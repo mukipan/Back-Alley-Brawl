@@ -273,6 +273,8 @@ html, body {
     touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    grid-auto-rows: min-content;
+    align-content: start;
 }
 .char-grid-scroll > button {
     min-width: 0;

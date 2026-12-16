@@ -97,7 +97,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 bg-zinc-900/95 border border-zinc-700/80 rounded-xl px-2.5 py-1.5 text-xs">
                     <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                         <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 font-black text-[10px] whitespace-nowrap truncate" id="title-player-title">称号：路地裏の新人</span>
-                        <span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-600 text-zinc-300 font-black text-[10px] whitespace-nowrap" id="title-challenge-best">🏆進行:0/26</span>
+                        <span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-600 text-zinc-300 font-black text-[10px] whitespace-nowrap" id="title-challenge-best">🏆進行:0/27</span>
                         <span class="text-zinc-300 font-bold text-[10px] whitespace-nowrap" id="title-survival-best">🔥最高:0連勝</span>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -111,7 +111,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 w-full">
                     <button onclick="openMode('challenge')" class="py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 text-white shadow-[0_0_20px_rgba(245,158,11,0.6)] active:scale-95 transition-transform border-2 border-amber-200 flex flex-col items-center justify-center cursor-pointer whitespace-nowrap">
                         <span class="text-xs sm:text-sm">🏆 チャレンジ</span>
-                        <span class="text-[9px] text-amber-100 font-bold mt-0.5">全26戦・強化有効</span>
+                        <span class="text-[9px] text-amber-100 font-bold mt-0.5">全27戦・強化有効</span>
                     </button>
                     <button onclick="openMode('survival')" class="py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-rose-600 via-red-700 to-purple-900 text-white shadow-[0_0_20px_rgba(225,29,72,0.6)] active:scale-95 transition-transform border-2 border-rose-300 flex flex-col items-center justify-center cursor-pointer whitespace-nowrap">
                         <span class="text-xs sm:text-sm">🔥 サバイバル</span>
@@ -134,7 +134,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-zinc-300 px-0.5">
-                    <span id="title-unlock-status" class="text-amber-300 font-bold truncate max-w-[180px] sm:max-w-xs">🔓 解放済 (3/34): 龍 / B-PAN / AIKI</span>
+                    <span id="title-unlock-status" class="text-amber-300 font-bold truncate max-w-[180px] sm:max-w-xs">🔓 解放済 (2/36): 龍 / B-PAN</span>
                     <div class="flex items-center gap-1 flex-shrink-0">
                         <button type="button" id="btn-render-mode-title" class="px-2 py-1 rounded-lg bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-500/70 text-[10px] font-black text-cyan-200 cursor-pointer flex items-center gap-0.5 whitespace-nowrap">
                             <span>🧊</span><span>3D</span>
@@ -291,11 +291,11 @@
                 </div>
             </div>
 
-            <!-- CHALLENGE 26-STAGE LADDER BAR -->
+            <!-- CHALLENGE 27-STAGE LADDER BAR -->
             <div id="challenge-ladder-bar" class="hidden w-full max-w-4xl mx-auto mt-1.5 bg-zinc-950/90 border border-amber-500/60 rounded-xl p-1.5 sm:p-2 grid grid-cols-7 sm:grid-cols-13 gap-1 text-[9px] sm:text-[10px] flex-shrink-0"></div>
 
             <div class="flex-1 min-h-[75px] sm:min-h-[120px] flex flex-col items-center justify-end pointer-events-none pb-1 gap-1">
-                <div id="secret-notice-toast" class="hidden bg-rose-950/95 border border-rose-400 text-rose-200 text-xs font-black px-4 py-1 rounded-full shadow-lg">
+                <div id="secret-notice-toast" class="hidden bg-rose-950/95 border border-rose-400 text-rose-200 text-[11px] font-black px-4 py-1.5 rounded-2xl max-w-2xl text-center leading-snug shadow-lg">
                     🔒 このキャラクターはシークレットです！チャレンジモードで勝利すると解放されます！
                 </div>
                 <div class="bg-black/85 backdrop-blur-md border border-zinc-700 rounded-2xl px-3.5 py-1.5 flex flex-col items-center gap-0.5 shadow-xl max-w-[95vw]">
@@ -404,10 +404,10 @@
                             <div><strong class="text-amber-300">ドラゴン：</strong>急降下爪斬り(飛行/空中弱) / 空中ブレス(飛行/空中強) / 尻尾なぎ払い(▼強)</div>
                         </div>
                     </div>
-                    <div id="moves-entry-aiki" class="p-3 rounded-xl border bg-rose-950/85 border-rose-400/90"><strong class="text-rose-300">📱 AIKI（初期解放・トリッキー逆転型／ダメージ蓄積で5段階に目が腫れ【Lv.0〜最大Lv.4『出目金』】、腫れるほど超必殺『出目金・眼球ビーム』の太さ・発生速度・弾速・威力が最大約2倍へ超強化！）：</strong>スタイリッシュ連撃(弱) / 煮込みハンバーグ鍋投げ(強：デミグラス飛道具) / 悪友召喚・穴掘り生き埋め(▼＋強：約2秒拘束※連続埋め防止あり) / 電話召喚・サウナ店の店長(崩・前＋強) / 出目金・眼球ビーム(超：画面端レーザー)</div>
+                    <div id="moves-entry-aiki" class="p-3 rounded-xl border bg-rose-950/85 border-rose-400/90"><strong class="text-rose-300">📱 AIKI（🚨隠し乱入：S5〜HP30%以下逆転で解放・トリッキー逆転型／ダメージ蓄積で5段階に目が腫れ【Lv.0〜最大Lv.4『出目金』】、腫れるほど超必殺『出目金・眼球ビーム』の太さ・発生速度・弾速・威力が最大約2倍へ超強化！）：</strong>スタイリッシュ連撃(弱) / 煮込みハンバーグ鍋投げ(強：デミグラス飛道具) / 悪友召喚・穴掘り生き埋め(▼＋強：約2秒拘束※連続埋め防止あり) / 電話召喚・サウナ店の店長(崩・前＋強) / 出目金・眼球ビーム(超：画面端レーザー)</div>
                     <div id="moves-entry-matron" class="p-3 rounded-xl border bg-pink-950/90 border-pink-300/90"><strong class="text-pink-300">👓 看護師長（🔑解放暗号専用シークレット／プレイヤー専用・CPU敵出現なし／相手のあらゆる攻撃を0ダメージで無効化してそのまま相手へ跳ね返す『絶対指導反射』を持つが、激務により体力が自動的に徐々に減っていき約26秒で自滅する！）：</strong>赤ペン査定ビシッ(弱) / 総回診カルテ強打(強) / 師長の絶対指導喝破(崩) / 臨時総回診・インシデント嵐(超)</div>
-                    <div id="moves-entry-father" class="p-3 rounded-xl border bg-purple-950/90 border-purple-300/90"><strong class="text-purple-300">✝️ ヨハネ神父（🔑解放暗号専用シークレット／プレイヤー専用・CPU敵出現なし／通常攻撃は背後に憑いた巨大な悪魔が魔爪と獄炎で攻撃し、必殺技では天上の『神』と背後の『悪魔』が一緒に攻撃してくる！）：</strong>魔神の黒爪引き裂き(弱) / 魔王獄炎なぎ払い(強) / 神魔融合・天地双裁き(崩：神＆悪魔同時攻撃) / 創世と終焉・神魔ラグナロク(超：神＆悪魔同時攻撃)</div>
-                    <div id="moves-entry-musashi" class="p-3 rounded-xl border bg-cyan-950/90 border-cyan-300/90"><strong class="text-cyan-300">⚔️ 零式・ムサシ（🔑解放暗号専用シークレット／プレイヤー専用・CPU敵出現なし／ガード削り75%軽減の『心眼』と時空を断つ二刀次元斬を操る暗号剣豪！）：</strong>疾風・二刀連斬(弱) / 紅蓮・居合抜刀波(強) / 秘剣・空間次元斬(崩：次元停止) / 奥義・無明一閃千本桜(超)</div>
+                    <div id="moves-entry-father" class="p-3 rounded-xl border bg-purple-950/90 border-purple-300/90"><strong class="text-purple-300">✝️ ヨハネ神父（🚨隠し乱入：S18〜JG2回以上または2-0勝利で解放／通常攻撃は背後に憑いた巨大な悪魔が魔爪と獄炎で攻撃し、必殺技では天上の『神』と背後の『悪魔』が一緒に攻撃してくる！）：</strong>魔神の黒爪引き裂き(弱) / 魔王獄炎なぎ払い(強) / 神魔融合・天地双裁き(崩：神＆悪魔同時攻撃) / 創世と終焉・神魔ラグナロク(超：神＆悪魔同時攻撃)</div>
+                    <div id="moves-entry-musashi" class="p-3 rounded-xl border bg-cyan-950/90 border-cyan-300/90"><strong class="text-cyan-300">⚔️ 零式・ムサシ（🚨隠し乱入：S10〜10HIT以上または無傷勝利で解放／ガード削り75%軽減の『心眼』と時空を断つ二刀次元斬を操る究極剣豪！）：</strong>疾風・二刀連斬(弱) / 紅蓮・居合抜刀波(強) / 秘剣・空間次元斬(崩：次元停止) / 奥義・無明一閃千本桜(超)</div>
                     <div id="moves-entry-helios" class="p-3 rounded-xl border bg-yellow-950/90 border-yellow-300/90"><strong class="text-yellow-300">☀️ ヘリオス（サバイバル50戦目ボス／6000℃の常時コロナ熱放射で接近する敵のHPを焼き続け、太陽風で吹き飛ばす恒星ボス！）：</strong>コロナフレア放射(弱) / 太陽風プラズマ衝撃波(強) / スーパーノヴァ・プロミネンス大爆発(崩・超)</div>
                     <div id="moves-entry-abyss" class="p-3 rounded-xl border bg-fuchsia-950/85 border-fuchsia-400/90"><strong class="text-fuchsia-300">🕳️ アビス（サバイバル40戦目ボス／常時重力吸引で相手を引き寄せ続け、必殺技で相手を『無重力浮遊』にして無防備にする暗黒天体！）：</strong>事象の地平線・重力波パルス(弱) / 空間歪曲・ブラックホール圧殺(強) / ゼロ・グラビティ無重力浮遊(崩) / シンギュラリティ超新星大崩壊(超)</div>
                     <div id="moves-entry-venus" class="p-3 rounded-xl border bg-amber-950/80 border-amber-400/90"><strong class="text-amber-300">🪐 ヴィーナス（サバイバル30戦目ボス／ラセツの体力2倍・攻撃1.5倍）：</strong>超重力・体当たり(弱) / 濃硫酸の蒸気＆衝撃波(強) / 惑星メテオぶつけ＆時間差大爆発(崩・超)</div>
@@ -438,6 +438,23 @@
                     <div class="p-3 rounded-xl bg-amber-900/30 border border-amber-500/60"><strong class="text-amber-300">🐓 Chickenleg：</strong>クチバシ連突き(弱) / ヘビーバーベル強打(強) / 咆哮バーベルスクワット(崩) / 200kgスクワット乱舞(超)</div>
                     <div class="p-3 rounded-xl bg-blue-950/40 border border-blue-800/60"><strong class="text-blue-400">👖 龍 / 🥊 B-PAN：</strong>ワンツー・ソバット・頭突き / フリッカー・リバーブロー・デンプシーロール</div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIDDEN INTRUSION CONTINUE MODAL -->
+    <div id="intrusion-continue-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+        <div class="bg-zinc-950 border-2 border-rose-500 rounded-2xl max-w-md w-full p-5 shadow-2xl text-white flex flex-col gap-3 text-center">
+            <div class="text-xs font-black tracking-widest text-rose-400">🚨 WARNING!! HIDDEN CHALLENGER</div>
+            <h3 id="intrusion-continue-title" class="text-xl font-black text-amber-300">乱入者に敗北...</h3>
+            <p id="intrusion-continue-desc" class="text-xs text-zinc-300 leading-relaxed">ここでコンティニューして乱入戦へ再挑戦できます！撃破すれば即座にプレイアブル解放！</p>
+            <div class="flex flex-col sm:flex-row gap-2 mt-2">
+                <button type="button" onclick="continueIntrusionBattle()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 text-white font-black text-sm border border-amber-200 shadow-lg active:scale-95 cursor-pointer">
+                    🔥 コンティニュー（再戦！）
+                </button>
+                <button type="button" onclick="giveUpIntrusionBattle()" class="flex-1 py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-sm border border-zinc-600 active:scale-95 cursor-pointer">
+                    諦めてキャラ選択へ
+                </button>
             </div>
         </div>
     </div>
@@ -554,13 +571,17 @@
 
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-    <script src="js/audio.js?v=2d19"></script>
-    <script src="js/characters.js?v=2d19"></script>
-    <script src="js/progression.js?v=2d19"></script>
-    <script src="js/renderer.js?v=2d19"></script>
-    <script src="js/renderer3d.js?v=2d19"></script>
-    <script src="js/combat.js?v=2d19"></script>
-    <script src="js/online.js?v=2d19"></script>
-    <script src="js/main.js?v=2d19"></script>
+    <script src="js/audio.js?v=2d20"></script>
+    <script src="js/characters.js?v=2d20"></script>
+    <script src="js/char-registry.js?v=2d20"></script>
+    <script src="js/progression.js?v=2d20"></script>
+    <script src="js/renderer.js?v=2d20"></script>
+    <script src="js/renderer3d.js?v=2d20"></script>
+    <script src="js/combat.js?v=2d20"></script>
+    <script src="js/online.js?v=2d20"></script>
+    <!-- ▼ 新プレイアブルキャラ追加（1キャラ＝1行追加 / _template.js は読み込まない） ▼ -->
+    <script src="js/chars/locker404.js?v=2d21"></script>
+    <script src="js/chars/azazel.js?v=2d21"></script>
+    <script src="js/main.js?v=2d21"></script>
 </body>
 </html>

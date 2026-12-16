@@ -18,6 +18,7 @@ const ORDERED_BASE_30_CHARS = [
 ];
 
 const SECRET_ONLY_IDS = ['musashi', 'father', 'matron'];
+const HIDDEN_INTRUSION_IDS = ['aiki', 'musashi', 'father', 'azazel'];
 
 const ALL_CHAR_IDS = [...ORDERED_BASE_30_CHARS, ...SECRET_ONLY_IDS];
 
@@ -27,7 +28,7 @@ const SURVIVAL_NORMAL_ORDER = [
     'gensan', 'baby', 'kraken', 'drskull', 'totonoi',
     'stretcher', 'bacteria', 'roentgen', 'traffic', 'slotjack',
     'pulserobo', 'phantom', 'doppel', 'gigapump', 'dragon',
-    'chronos', 'vending'
+    'chronos', 'vending', 'locker404'
 ];
 const INCHO_ORDER_IDX = SURVIVAL_NORMAL_ORDER.indexOf('incho');
 
@@ -38,7 +39,11 @@ const CUSTOM_FOURTEEN_IDS = [
 ];
 
 function isPasscodeOnlyChar(id) {
-    return SECRET_ONLY_IDS.includes(id);
+    return id === 'matron';
+}
+
+function isHiddenIntrusionChar(id) {
+    return HIDDEN_INTRUSION_IDS.includes(id);
 }
 
 const CHAR_DISPLAY_NAMES = {
@@ -199,7 +204,8 @@ const CHALLENGE_LADDER = [
     'dragon',    // S23: ドラゴン
     'chronos',   // S24: クロノス
     'vending',   // S25: 暴走自販機
-    'maou'       // S26 (BOSS): 魔王ラセツ
+    'locker404', // S26: 404番
+    'maou'       // S27 (BOSS): 魔王ラセツ
 ];
 
 const CHALLENGE_STAGE_SHORT_NAMES = {
@@ -228,6 +234,7 @@ const CHALLENGE_STAGE_SHORT_NAMES = {
     dragon:    'ドラゴン',
     chronos:   'クロノス',
     vending:   '自販機',
+    locker404: '404番',
     maou:      '魔王'
 };
 
@@ -264,7 +271,8 @@ const CHALLENGE_STAGE_SCALING = [
     { hp: 2320, atkMult: 1.71, aiRate: 0.80, recLv: 18 }, // S23: ドラゴン
     { hp: 2380, atkMult: 1.74, aiRate: 0.81, recLv: 19 }, // S24: クロノス
     { hp: 2450, atkMult: 1.78, aiRate: 0.82, recLv: 20 }, // S25: 暴走自販機
-    { hp: 2650, atkMult: 1.86, aiRate: 0.85, recLv: 20 }  // S26: 魔王ラセツ
+    { hp: 2520, atkMult: 1.82, aiRate: 0.83, recLv: 20 }, // S26: 404番
+    { hp: 2650, atkMult: 1.86, aiRate: 0.85, recLv: 20 }  // S27: 魔王ラセツ
 ];
 
 const VS_CUSTOM_14_HP = {
@@ -286,10 +294,13 @@ const VS_SECRET_3_BASE = {
 };
 
 function getCharUpgradeSteps(id) {
+    if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id)) {
+        return BABCharRegistry.getUpgradeSteps(id);
+    }
     if (id === 'helios') return { atkStep: 14, hpStep: 260, mtrStep: 10 };
     if (id === 'abyss')  return { atkStep: 13, hpStep: 240, mtrStep: 10 };
     if (id === 'venus')  return { atkStep: 12, hpStep: 220, mtrStep: 9 };
-    if (isPasscodeOnlyChar(id)) return { atkStep: 9, hpStep: 110, mtrStep: 9 };
+    if (Object.prototype.hasOwnProperty.call(VS_SECRET_3_BASE, id)) return { atkStep: 9, hpStep: 110, mtrStep: 9 };
     if (id === 'maou')   return { atkStep: 9, hpStep: 125, mtrStep: 9 };
     if (id === 'aiki')   return { atkStep: 7, hpStep: 70, mtrStep: 8 };
     if (CUSTOM_FOURTEEN_IDS.includes(id)) return { atkStep: 7, hpStep: 75, mtrStep: 8 };
@@ -301,6 +312,9 @@ const SMILE_DUMMY_ID = 'smiledummy';
 const SMILE_DUMMY_NAME = 'にこにこ人形';
 
 function computeFighterCombatStats(id, isP1) {
+    if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id)) {
+        return BABCharRegistry.computeCombatStats(id, isP1);
+    }
     const onlineActive = typeof isOnlineActive === 'function' && isOnlineActive();
     const useOnlineUpgrades = onlineActive && gameMode === 'vs' && typeof onlineUseUpgrades !== 'undefined' && onlineUseUpgrades;
 
@@ -309,7 +323,7 @@ function computeFighterCombatStats(id, isP1) {
     }
 
     if ((gameMode === 'vs' || gameMode === 'training') && !useOnlineUpgrades) {
-        if (isPasscodeOnlyChar(id)) return Object.assign({}, VS_SECRET_3_BASE[id]);
+        if (Object.prototype.hasOwnProperty.call(VS_SECRET_3_BASE, id)) return Object.assign({}, VS_SECRET_3_BASE[id]);
         if (id === 'helios') return { maxHp: 3600, atkMult: 2.10, mtrMult: 1.0, recLv: 10 };
         if (id === 'abyss')  return { maxHp: 3300, atkMult: 1.98, mtrMult: 1.0, recLv: 10 };
         if (id === 'venus')  return { maxHp: 3000, atkMult: 1.88, mtrMult: 1.0, recLv: 10 };
@@ -334,7 +348,7 @@ function computeFighterCombatStats(id, isP1) {
             }
         }
 
-        if (isPasscodeOnlyChar(id)) {
+        if (Object.prototype.hasOwnProperty.call(VS_SECRET_3_BASE, id)) {
             const baseUpgHp  = id === 'father' ? 2300 : (id === 'musashi' ? 2200 : 2000);
             const baseUpgAtk = id === 'father' ? 1.68 : (id === 'musashi' ? 1.65 : 1.45);
             return {
@@ -425,11 +439,14 @@ function computeFighterCombatStats(id, isP1) {
     }
 
     if (gameMode === 'challenge') {
-        const st = CHALLENGE_STAGE_SCALING[Math.min(challengeStageIndex, CHALLENGE_STAGE_SCALING.length - 1)];
+        const effectiveIdx = (typeof intrusionState !== 'undefined' && intrusionState.active && typeof intrusionState.stageIdx === 'number')
+            ? intrusionState.stageIdx
+            : challengeStageIndex;
+        const st = CHALLENGE_STAGE_SCALING[Math.min(effectiveIdx, CHALLENGE_STAGE_SCALING.length - 1)];
         return {
             maxHp: st.hp,
             atkMult: st.atkMult,
-            mtrMult: 1.0 + challengeStageIndex * 0.04,
+            mtrMult: 1.0 + effectiveIdx * 0.04,
             recLv: st.recLv
         };
     }
@@ -1175,18 +1192,24 @@ function getCharacterMoveVariant(id, variant, inkBlindTimer = 0) {
 
     moveObj.name = charMod.name || (isBaseLightOrHeavy ? base.name : `${mod.prefix || ''}${base.name}${mod.suffix || ''}`);
 
-    let startup = base.startup + mStartupAdd + (archMod.startupAdd || 0) + (charMod.startupAdd || 0);
+    let startup = (charMod.startupOverride !== undefined)
+        ? charMod.startupOverride
+        : (base.startup + mStartupAdd + (archMod.startupAdd || 0) + (charMod.startupAdd || 0));
     const sMin = charMod.startupMin || archMod.startupMin || (!isBaseLightOrHeavy ? mod.startupMin : 0) || 0;
     const sMax = charMod.startupMaxOverride || archMod.startupMaxOverride || (!isBaseLightOrHeavy ? mod.startupMaxOverride : 0) || 0;
-    if (sMin) startup = Math.max(sMin, startup);
-    if (sMax) startup = Math.min(sMax, startup);
+    if (charMod.startupOverride === undefined) {
+        if (sMin) startup = Math.max(sMin, startup);
+        if (sMax) startup = Math.min(sMax, startup);
+    }
     startup = Math.max(2, Math.round(startup));
 
     const activeLen = Math.max(1, Math.round(
         charMod.activeLen || archMod.activeLen || (!isBaseLightOrHeavy ? mod.activeLen : 0) || (base.activeEnd - base.startup + 1)
     ));
     const recovery = Math.max(3, Math.round(
-        (base.totalFrames - base.activeEnd) + mRecoveryAdd + (archMod.recoveryAdd || 0) + (charMod.recoveryAdd || 0)
+        charMod.recoveryOverride !== undefined
+            ? charMod.recoveryOverride
+            : ((base.totalFrames - base.activeEnd) + mRecoveryAdd + (archMod.recoveryAdd || 0) + (charMod.recoveryAdd || 0))
     ));
 
     moveObj.startup = startup;
@@ -1195,21 +1218,26 @@ function getCharacterMoveVariant(id, variant, inkBlindTimer = 0) {
     moveObj.active = activeLen;
     moveObj.recovery = recovery;
 
-    moveObj.damage = Math.max(1, Math.round(
-        base.damage * mDmg * (archMod.dmgMult || 1) * (charMod.dmgMult || 1)
-    ));
-    moveObj.range = Math.max(20, Math.round(
-        base.range * mRangeMult * (archMod.rangeMult || 1) * (charMod.rangeMult || 1)
-        + mRangeAdd + (archMod.rangeAdd || 0) + (charMod.rangeAdd || 0)
-    ));
-    let lunge = base.lungeSpeed * mLungeMult * (archMod.lungeMult || 1) * (charMod.lungeMult || 1);
+    moveObj.damage = (charMod.damageOverride !== undefined)
+        ? Math.max(1, Math.round(charMod.damageOverride))
+        : Math.max(1, Math.round(base.damage * mDmg * (archMod.dmgMult || 1) * (charMod.dmgMult || 1)));
+    const rawRange = (charMod.rangeOverride !== undefined)
+        ? charMod.rangeOverride
+        : (base.range * mRangeMult * (archMod.rangeMult || 1) * (charMod.rangeMult || 1)
+            + mRangeAdd + (archMod.rangeAdd || 0) + (charMod.rangeAdd || 0));
+    moveObj.range = Math.max(20, Math.round(inkBlindTimer > 0 && charMod.rangeOverride !== undefined ? rawRange * 0.80 : rawRange));
+    let lunge = (charMod.lungeOverride !== undefined)
+        ? charMod.lungeOverride
+        : (base.lungeSpeed * mLungeMult * (archMod.lungeMult || 1) * (charMod.lungeMult || 1));
     const lMin = charMod.lungeMin || archMod.lungeMin || (!isBaseLightOrHeavy ? mod.lungeMin : 0) || 0;
-    if (lMin) lunge = Math.max(lMin, lunge);
+    if (charMod.lungeOverride === undefined && lMin) lunge = Math.max(lMin, lunge);
     moveObj.lungeSpeed = Number(lunge.toFixed(2));
-    moveObj.pushback = Math.max(2, Math.round(
-        base.pushback * mPushMult * (archMod.pushMult || 1) * (charMod.pushMult || 1)
-    ));
-    moveObj.hitstun = Math.max(6, base.hitstun + mHitstunAdd + (archMod.hitstunAdd || 0) + (charMod.hitstunAdd || 0));
+    moveObj.pushback = (charMod.pushbackOverride !== undefined)
+        ? Math.max(2, Math.round(charMod.pushbackOverride))
+        : Math.max(2, Math.round(base.pushback * mPushMult * (archMod.pushMult || 1) * (charMod.pushMult || 1)));
+    moveObj.hitstun = (charMod.hitstunOverride !== undefined)
+        ? Math.max(6, Math.round(charMod.hitstunOverride))
+        : Math.max(6, base.hitstun + mHitstunAdd + (archMod.hitstunAdd || 0) + (charMod.hitstunAdd || 0));
 
     moveObj.keepMomentum = (charMod.keepMomentum !== undefined)
         ? !!charMod.keepMomentum
@@ -1231,6 +1259,8 @@ function getCharacterMoveVariant(id, variant, inkBlindTimer = 0) {
     moveObj.diveVx = charMod.diveVx || 0;
     moveObj.diveVy = charMod.diveVy || 0;
     moveObj.hoverAir = !!charMod.hoverAir;
+    moveObj.hitY = charMod.hitY || base.hitY || 0;
+    moveObj.suppressMeleeHit = !!(charMod.suppressMeleeHit || (isBaseLightOrHeavy && base.suppressMeleeHit));
 
     // AIKI 固有技フラグ伝播（heavy/airHeavyのみ飛び道具扱い）
     moveObj.isStewPotThrow = (id === 'aiki' && (v === 'heavy' || v === 'airHeavy'));
@@ -1273,9 +1303,12 @@ function buildMoveGuide(charId) {
     return TRAINING_GUIDE_ORDER.map(row => {
         const mv = getCharacterMoveVariant(charId, row.variant);
         const badge = getMoveBadgeInfo(mv, row.variant);
+        const customCmd = (typeof BABCharRegistry !== 'undefined')
+            ? BABCharRegistry.getMoveCmd(charId, row.variant)
+            : null;
         return {
             variant: row.variant,
-            cmd: row.cmd,
+            cmd: customCmd || row.cmd,
             name: mv.name,
             badge: badge.key,
             damage: mv.damage,

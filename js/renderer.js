@@ -31,6 +31,7 @@ function clearBattleFieldHazards() {
     aikiSummons = [];
     aikiVisualEffects = [];
     impactEffects = [];
+    if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.clearEffects();
 }
 
 function spawnAikiStewBurst(x, y) {
@@ -3346,6 +3347,10 @@ function drawTitlePhotoRecreation(ctx, time) {
     ctx.stroke();
     ctx.restore();
     ctx.restore();
+
+    if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.count() > 0) {
+        BABCharRegistry.renderTitlePortraits(ctx, time);
+    }
 }
 
 function updateTyrantHeadScale(f) {
@@ -9967,6 +9972,11 @@ function drawRealisticHead(ctx, id, x, y, scale = 1, isHit = false, exprOpts = n
         return;
     }
 
+    if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id)) {
+        BABCharRegistry.renderFace(ctx, id, x, y, scale, faceState, isLowHp, ctxExpr);
+        return;
+    }
+
     if (id === 'aiki') {
         drawAikiHead(
             ctx, x, y, scale, faceState, isLowHp,
@@ -12064,9 +12074,18 @@ function renderFighter(fighter, ctx) {
     }
 
     const renderY = Math.min(GROUND_Y, fighter.y);
+    if ((fighter._swallowedTimer || 0) > 0 && fighter.state !== 'ko') {
+        if ((!fighter.isP1 || !player2) && typeof BABCharRegistry !== 'undefined') {
+            BABCharRegistry.renderEffects(ctx);
+        }
+        return;
+    }
     const isPhantomStealthed = (fighter.id === 'phantom' && fighter.isInvisible && fighter.state !== 'ko' && fighter.state !== 'knockdown' && gameState === 'playing');
-    const bodyRenderer = CHARACTER_BODY_RENDERERS[fighter.id] || drawRyujiOrTakeshi_body;
-    const isGiantBoss = (fighter.id === 'maou' || fighter.id === 'venus' || fighter.id === 'abyss' || fighter.id === 'helios');
+    const isAddonChar = (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(fighter.id));
+    const bodyRenderer = CHARACTER_BODY_RENDERERS[fighter.id] ||
+        (isAddonChar ? BABCharRegistry.getBodyRenderer(fighter.id) : drawRyujiOrTakeshi_body);
+    const isGiantBoss = (fighter.id === 'maou' || fighter.id === 'venus' || fighter.id === 'abyss' || fighter.id === 'helios') ||
+        (isAddonChar && BABCharRegistry.isGiant(fighter.id));
     const bossScale = isGiantBoss ? 1.75 : 1.0;
 
     if (fighter.state === 'knockdown' && !fighter.knockdownLanded && !fighter.isGrounded) {
@@ -12112,6 +12131,7 @@ function renderFighter(fighter, ctx) {
         fighter._trueState = origState;
         _activeHeadExprCtx = {
             id: fighter.id,
+            fighter: fighter,
             faceState: activeFaceState,
             isLowHp: activeLowHp,
             animTime: fighter.animTime || 0,
@@ -12517,6 +12537,9 @@ function renderFighter(fighter, ctx) {
         if (typeof aikiVisualEffects !== 'undefined' && aikiVisualEffects.length > 0 && typeof drawAikiVisualEffects === 'function') {
             drawAikiVisualEffects(ctx);
         }
+        if (typeof BABCharRegistry !== 'undefined') {
+            BABCharRegistry.renderEffects(ctx);
+        }
     }
 
     if (fighter.id === 'traffic' && fighter.state !== 'ko' && gameState === 'playing') {
@@ -12879,15 +12902,22 @@ function drawHudFighterPortrait(ctx, fighter, boxX, boxY, boxSize, isLeft) {
     ctx.fillRect(bx, by, boxSize, boxSize);
 
     const id = fighter.id || 'ryuji';
+    const addonDef = (typeof BABCharRegistry !== 'undefined') ? BABCharRegistry.get(id) : null;
     const isCompactFace = (id === 'ryuji' || id === 'takeshi');
     const aikiSw = (id === 'aiki') ? (fighter.eyeSwellLevel || 0) : 0;
     ctx.translate(bx + boxSize * 0.5, by + boxSize * (id === 'aiki' ? 0.80 : 0.84));
     if (!isLeft) ctx.scale(-1, 1);
-    const headX = isCompactFace ? -1.5 : (id === 'aiki' ? (aikiSw >= 4 ? -1.8 : (aikiSw >= 3 ? -1.4 : -0.6)) : 0);
-    const headSc = isCompactFace ? 0.72 : (id === SMILE_DUMMY_ID ? 0.74 : id === 'aiki' ? (aikiSw >= 4 ? 0.56 : (aikiSw >= 3 ? 0.60 : 0.64)) : 0.62);
+    const headX = addonDef
+        ? addonDef.portraitOffsetX
+        : (isCompactFace ? -1.5 : (id === 'aiki' ? (aikiSw >= 4 ? -1.8 : (aikiSw >= 3 ? -1.4 : -0.6)) : 0));
+    const headSc = addonDef
+        ? addonDef.portraitScale
+        : (isCompactFace ? 0.72 : (id === SMILE_DUMMY_ID ? 0.74 : id === 'aiki' ? (aikiSw >= 4 ? 0.56 : (aikiSw >= 3 ? 0.60 : 0.64)) : 0.62));
     drawRealisticHead(ctx, id, headX, 0, headSc, isShakingHit || fs === 'down' || fs === 'ko', {
         faceState: fs,
         isLowHp: isLowHp,
+        fighter: fighter,
+        isPortrait: true,
         glintAlpha: fighter._currentGlintAlpha || 0,
         hairSway: fighter._hairSpringAngle || 0,
         eyeSwellLevel: aikiSw,
@@ -13069,7 +13099,9 @@ function drawHUD(ctx) {
         : gameMode === 'survival'
         ? `🔥 SURVIVAL ${survivalStreak}連勝中 (強化有効)`
         : (gameMode === 'challenge'
-            ? `STAGE ${challengeStageIndex + 1}/${CHALLENGE_LADDER.length}・ROUND ${currentRound} (2本先取)`
+            ? ((typeof intrusionState !== 'undefined' && intrusionState.active)
+                ? `🚨 WARNING!! 乱入戦・ROUND ${currentRound} (2本先取)`
+                : `STAGE ${challengeStageIndex + 1}/${CHALLENGE_LADDER.length}・ROUND ${currentRound} (2本先取)`)
             : `ROUND ${currentRound} (2本先取・${vsRuleLabel})`);
     ctx.strokeText(modeHeader, V_WIDTH / 2, topY - 13);
     ctx.fillText(modeHeader, V_WIDTH / 2, topY - 13);
@@ -13837,4 +13869,294 @@ function drawCenterBanner(ctx) {
         });
         ctx.restore();
     }
+}
+
+let _lockedSilhouetteCanvas = null;
+
+function drawLockedFighterSilhouette(ctx, fighter, fc) {
+    if (!ctx || !fighter) return;
+    const fx = fighter.x || 0;
+    const fy = fighter.y || 370;
+    const facing = fighter.facing || 1;
+    const id = fighter.id || '';
+    const pulse = 0.65 + 0.35 * Math.sin((fc || 0) * 0.08);
+
+    // Real canvas: offscreen tint buffer for silhouette (never calls renderFighter twice onto main ctx)
+    let usedOffscreen = false;
+    if (typeof document !== 'undefined' && typeof document.createElement === 'function' && typeof renderFighter === 'function') {
+        try {
+            if (!_lockedSilhouetteCanvas) {
+                _lockedSilhouetteCanvas = document.createElement('canvas');
+                _lockedSilhouetteCanvas.width = 440;
+                _lockedSilhouetteCanvas.height = 400;
+            }
+            const bufCtx = _lockedSilhouetteCanvas.getContext && _lockedSilhouetteCanvas.getContext('2d');
+            if (bufCtx && bufCtx !== ctx && typeof bufCtx.clearRect === 'function' && typeof ctx.drawImage === 'function') {
+                bufCtx.save();
+                bufCtx.clearRect(0, 0, 440, 400);
+                bufCtx.translate(220 - fx, 285 - fy);
+                renderFighter(fighter, bufCtx);
+                bufCtx.globalCompositeOperation = 'source-in';
+                bufCtx.fillStyle = '#050812';
+                bufCtx.fillRect(fx - 220, fy - 285, 440, 400);
+                bufCtx.restore();
+
+                ctx.save();
+                ctx.globalAlpha = 0.94;
+                ctx.drawImage(_lockedSilhouetteCanvas, fx - 220, fy - 285);
+                ctx.restore();
+                usedOffscreen = true;
+            }
+        } catch (e) {}
+    }
+
+    ctx.save();
+    if (!usedOffscreen) {
+        // Headless/fallback clean shadow body (single draw, no double renderFighter)
+        ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy - 62, 24, 58, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(fx, fy - 122, 16, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Character-specific eerie locked silhouette aura / outline
+    if (id === 'azazel') {
+        // 6枚翼がうっすら白金に光る堕天使シルエット
+        ctx.translate(fx, fy - 78);
+        ctx.scale(facing, 1);
+        for (let row = 0; row < 3; row++) {
+            const yOff = -28 + row * 24;
+            const span = 104 - row * 12;
+            const tilt = -0.35 + row * 0.25 + Math.sin((fc || 0) * 0.05 + row) * 0.04;
+            for (let side of [-1, 1]) {
+                ctx.save();
+                ctx.rotate(side * tilt);
+                ctx.strokeStyle = `rgba(250, 204, 21, ${(0.22 + 0.14 * pulse).toFixed(2)})`;
+                ctx.fillStyle = `rgba(15, 23, 42, 0.55)`;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(side * 12, yOff);
+                ctx.quadraticCurveTo(side * (span * 0.65), yOff - 42, side * span, yOff + 8);
+                ctx.quadraticCurveTo(side * (span * 0.55), yOff + 24, side * 12, yOff + 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+        // 背後のうっすら光輪
+        ctx.strokeStyle = `rgba(251, 191, 36, ${(0.24 + 0.14 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -48, 36, 0, Math.PI * 2);
+        ctx.stroke();
+    } else if (id === 'locker404') {
+        // 開かずのコインロッカーの輪郭＆スリットから覗く赤い目玉
+        ctx.strokeStyle = `rgba(239, 68, 68, ${(0.28 + 0.18 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(fx - 28, fy - 146, 56, 142);
+        ctx.fillStyle = `rgba(239, 68, 68, ${(0.55 + 0.35 * pulse).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(fx + facing * 6 - 5, fy - 102, 2.6, 0, Math.PI * 2);
+        ctx.arc(fx + facing * 6 + 5, fy - 102, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (id === 'aiki') {
+        ctx.fillStyle = `rgba(52, 211, 153, ${(0.40 + 0.35 * pulse).toFixed(2)})`;
+        ctx.fillRect(fx + facing * 14 - 4, fy - 86, 8, 13);
+    } else if (id === 'musashi') {
+        ctx.strokeStyle = `rgba(34, 211, 238, ${(0.35 + 0.30 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(fx - 18, fy - 90);
+        ctx.lineTo(fx + facing * 52, fy - 130);
+        ctx.stroke();
+    } else if (id === 'father') {
+        ctx.strokeStyle = `rgba(244, 63, 94, ${(0.32 + 0.28 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(fx, fy - 156);
+        ctx.lineTo(fx, fy - 118);
+        ctx.moveTo(fx - 14, fy - 142);
+        ctx.lineTo(fx + 14, fy - 142);
+        ctx.stroke();
+    }
+
+    // 「？？？」ネームバッジ
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+    ctx.strokeStyle = id === 'azazel' ? 'rgba(250, 204, 21, 0.65)' : 'rgba(148, 163, 184, 0.5)';
+    ctx.lineWidth = 1.6;
+    const badgeW = 92;
+    const badgeX = fx - badgeW / 2;
+    const badgeY = Math.max(24, fy - 172);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(badgeX, badgeY, badgeW, 24, 6);
+    else ctx.rect(badgeX, badgeY, badgeW, 24);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '900 13px "Noto Sans JP", sans-serif';
+    ctx.fillStyle = id === 'azazel' ? '#fde047' : '#cbd5e1';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🔒 ？？？', fx, badgeY + 12);
+    ctx.restore();
+}
+
+function drawIntrusionWarningOverlay(ctx) {
+    if (!ctx || typeof intrusionState === 'undefined' || !intrusionState || !intrusionState.charId) return;
+    const cid = intrusionState.charId;
+    const maxT = Math.max(1, intrusionState.maxTimer || 140);
+    const leftT = Math.max(0, intrusionState.timer || 0);
+    const p = Math.min(1, Math.max(0, 1 - leftT / maxT));
+    const fc = typeof frameCount !== 'undefined' ? frameCount : Math.floor(p * 120);
+    const pulse = 0.5 + 0.5 * Math.sin(fc * 0.45);
+
+    ctx.save();
+
+    if (cid === 'aiki') {
+        // 画面暗転＋スマホ着信風エフェクト＆警告表示
+        ctx.fillStyle = `rgba(3, 6, 12, ${(0.88 * Math.min(1, p * 3)).toFixed(2)})`;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        // 着信バイブレーション枠
+        const vibX = Math.sin(fc * 2.1) * 5;
+        const vibY = Math.cos(fc * 1.7) * 3;
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(0.45 + 0.45 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(V_WIDTH / 2 - 120 + vibX, 74 + vibY, 240, 86, 14);
+        else ctx.rect(V_WIDTH / 2 - 120 + vibX, 74 + vibY, 240, 86);
+        ctx.stroke();
+        ctx.font = '900 15px monospace';
+        ctx.fillStyle = '#6ee7b7';
+        ctx.textAlign = 'center';
+        ctx.fillText('📱 INCOMING CALL...', V_WIDTH / 2 + vibX, 108 + vibY);
+        ctx.font = 'bold 13px "Noto Sans JP", sans-serif';
+        ctx.fillStyle = '#a7f3d0';
+        ctx.fillText('非通知着信 — 応答せよ', V_WIDTH / 2 + vibX, 136 + vibY);
+    } else if (cid === 'musashi') {
+        // 警告アラート＋デジタルノイズ走査線
+        ctx.fillStyle = `rgba(2, 12, 20, 0.85)`;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        for (let y = 0; y < V_HEIGHT; y += 6) {
+            ctx.fillStyle = y % 12 === 0 ? 'rgba(6, 182, 212, 0.16)' : 'rgba(15, 23, 42, 0.25)';
+            ctx.fillRect(0, y, V_WIDTH, 2);
+        }
+        for (let i = 0; i < 8; i++) {
+            const gx = ((fc * 73 + i * 199) % V_WIDTH);
+            const gy = ((fc * 37 + i * 97) % V_HEIGHT);
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(34, 211, 238, 0.35)' : 'rgba(244, 63, 94, 0.35)';
+            ctx.fillRect(gx - 80, gy, 160, 4);
+        }
+    } else if (cid === 'father') {
+        // 画面の白閃光＋鐘の音風エフェクト（波紋リング）
+        const flashAlpha = Math.max(0.18, 0.92 * Math.pow(1 - p, 1.3));
+        ctx.fillStyle = `rgba(255, 252, 240, ${flashAlpha.toFixed(2)})`;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        ctx.fillStyle = 'rgba(15, 10, 20, 0.58)';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        for (let r = 0; r < 4; r++) {
+            const rad = ((p * 420 + r * 95) % 420);
+            ctx.strokeStyle = `rgba(253, 224, 71, ${(0.55 * (1 - rad / 420)).toFixed(2)})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(V_WIDTH / 2, V_HEIGHT / 2, rad, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+    } else if (cid === 'azazel') {
+        // 勝利画面にヒビが入って砕け散り、白黒の羽根が舞い落ちる
+        ctx.fillStyle = `rgba(8, 4, 14, 0.86)`;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        // ひび割れライン
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(0.55 + 0.35 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        const cracks = [
+            [[480, 270], [340, 150], [180, 95], [40, 25]],
+            [[480, 270], [630, 140], [790, 75], [940, 18]],
+            [[480, 270], [310, 340], [140, 440], [20, 525]],
+            [[480, 270], [660, 355], [820, 460], [950, 520]],
+            [[480, 270], [450, 90], [495, 10]],
+            [[480, 270], [515, 430], [470, 535]]
+        ];
+        cracks.forEach(poly => {
+            ctx.beginPath();
+            poly.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1]));
+            ctx.stroke();
+        });
+        // 舞い落ちる白黒の羽根
+        for (let i = 0; i < 24; i++) {
+            const fx = ((i * 89 + fc * (i % 2 === 0 ? 2.1 : -1.6)) % V_WIDTH + V_WIDTH) % V_WIDTH;
+            const fy = ((i * 53 + fc * 3.4) % V_HEIGHT);
+            ctx.save();
+            ctx.translate(fx, fy);
+            ctx.rotate(fc * 0.04 + i);
+            ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#0f172a';
+            ctx.strokeStyle = i % 2 === 0 ? '#94a3b8' : '#ef4444';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 12, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+    } else {
+        ctx.fillStyle = 'rgba(10, 5, 10, 0.84)';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+    }
+
+    // 上下WARNING帯
+    const barCol = cid === 'azazel' ? '#dc2626' : (cid === 'musashi' ? '#0891b2' : (cid === 'father' ? '#d97706' : '#be123c'));
+    ctx.fillStyle = barCol;
+    ctx.globalAlpha = 0.86;
+    ctx.fillRect(0, 18, V_WIDTH, 34);
+    ctx.fillRect(0, V_HEIGHT - 52, V_WIDTH, 34);
+    ctx.globalAlpha = 1;
+
+    ctx.font = '900 18px "Black Ops One", sans-serif';
+    ctx.fillStyle = '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const warnLine = '⚠️ WARNING!!  HIDDEN CHALLENGER APPROACHING  ⚠️ WARNING!!';
+    ctx.fillText(warnLine, V_WIDTH / 2, 35);
+    ctx.fillText(warnLine, V_WIDTH / 2, V_HEIGHT - 35);
+
+    // メインカットイン帯
+    const bannerY = V_HEIGHT / 2;
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+    ctx.strokeStyle = cid === 'azazel' ? '#ef4444' : (cid === 'musashi' ? '#22d3ee' : (cid === 'father' ? '#facc15' : '#34d399'));
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(60, bannerY - 62, V_WIDTH - 120, 124, 14);
+    else ctx.rect(60, bannerY - 62, V_WIDTH - 120, 124);
+    ctx.fill();
+    ctx.stroke();
+
+    const msgMap = {
+        aiki: '電話に出ろ…乱入者：AIKI',
+        musashi: 'ERROR // 機密プロトコル：零式 起動',
+        father: '黙示録ノ使徒：ヨハネ 降臨',
+        azazel: 'WARNING!! 終末の審判：アザゼル'
+    };
+    const subMap = {
+        aiki: 'ピンチからの逆転劇を聞きつけ、謎の通話男が緊急参戦！',
+        musashi: '究極の戦技に反応し、封印されていた対人戦闘機体が起動した！',
+        father: '神の領域に達した拳に応え、狂信の使徒が聖堂から降臨する！',
+        azazel: '魔王すら超えた者の前に、終末を司る六枚翼の堕天使が顕現する！'
+    };
+
+    ctx.font = '900 32px "Black Ops One", "Noto Sans JP", sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 6;
+    const titleStr = intrusionState.bannerText || msgMap[cid] || 'WARNING!! 乱入者出現';
+    ctx.strokeText(titleStr, V_WIDTH / 2, bannerY - 14);
+    ctx.fillText(titleStr, V_WIDTH / 2, bannerY - 14);
+
+    ctx.font = 'bold 15px "Noto Sans JP", sans-serif';
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText(intrusionState.subText || subMap[cid] || '勝利すれば即座にプレイアブル解放！', V_WIDTH / 2, bannerY + 28);
+
+    ctx.restore();
 }

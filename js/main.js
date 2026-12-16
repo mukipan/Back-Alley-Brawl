@@ -88,6 +88,26 @@ let customTitlePhoto = null;
 let currentRound = 1;
 let p1RoundWins = 0;
 let p2RoundWins = 0;
+let challengeContinuesUsed = 0;
+let lockedPreviewP1 = null;
+let lockedPreviewP2 = null;
+let challengeMatchMetrics = {
+    justGuards: 0,
+    maxCombo: 0,
+    p1TookDamage: false,
+    lastFinishSuper: false
+};
+let intrusionState = {
+    active: false,
+    pending: false,
+    charId: null,
+    bannerText: '',
+    subText: '',
+    stageIdx: 0,
+    timer: 0,
+    maxTimer: 140,
+    timeoutId: null
+};
 let player1 = new Fighter('ryuji', true);
 let player2 = new Fighter('takeshi', false);
 let roundTimer = 99;
@@ -114,6 +134,156 @@ function resetVisualEffectsState() {
     if (typeof impactEffects !== 'undefined') impactEffects = [];
 }
 
+function clearLockedPreviews() {
+    lockedPreviewP1 = null;
+    lockedPreviewP2 = null;
+}
+
+function resetChallengeMatchMetrics() {
+    challengeMatchMetrics.justGuards = 0;
+    challengeMatchMetrics.maxCombo = 0;
+    challengeMatchMetrics.p1TookDamage = false;
+    challengeMatchMetrics.lastFinishSuper = false;
+}
+
+function recordChallengeJustGuard() {
+    if (gameMode === 'challenge' && gameState === 'playing' && !intrusionState.active) {
+        challengeMatchMetrics.justGuards++;
+    }
+}
+
+function recordChallengeCombo(hits) {
+    if (gameMode === 'challenge' && gameState === 'playing' && !intrusionState.active) {
+        if (hits > challengeMatchMetrics.maxCombo) challengeMatchMetrics.maxCombo = hits;
+    }
+}
+
+function recordChallengeP1Damaged() {
+    if (gameMode === 'challenge' && gameState === 'playing' && !intrusionState.active) {
+        challengeMatchMetrics.p1TookDamage = true;
+    }
+}
+
+function recordChallengeRoundFinish(isSuperKill) {
+    if (gameMode === 'challenge' && !intrusionState.active) {
+        challengeMatchMetrics.lastFinishSuper = !!isSuperKill;
+    }
+}
+
+function clearIntrusionState() {
+    if (intrusionState.timeoutId) {
+        clearTimeout(intrusionState.timeoutId);
+        intrusionState.timeoutId = null;
+    }
+    intrusionState.active = false;
+    intrusionState.pending = false;
+    intrusionState.charId = null;
+    intrusionState.bannerText = '';
+    intrusionState.subText = '';
+    intrusionState.stageIdx = 0;
+    intrusionState.timer = 0;
+    const modal = document.getElementById('intrusion-continue-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
+    if (gameMode !== 'challenge' || intrusionState.active) return null;
+    if (defeatedCharId === 'maou' && !vsUnlocked.azazel && (challengeMatchMetrics.lastFinishSuper || challengeContinuesUsed === 0)) {
+        return {
+            charId: 'azazel',
+            bannerText: 'WARNING!! 終末の審判：アザゼル',
+            stageIdx: CHALLENGE_LADDER.length - 1
+        };
+    }
+    if (clearedStageNum >= 5 && !vsUnlocked.aiki && player1 && (player1.hp / Math.max(1, player1.maxHp)) <= 0.30) {
+        return {
+            charId: 'aiki',
+            bannerText: '電話に出ろ…乱入者：AIKI',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 10 && !vsUnlocked.musashi && (challengeMatchMetrics.maxCombo >= 10 || (!challengeMatchMetrics.p1TookDamage && player1 && player1.hp >= player1.maxHp))) {
+        return {
+            charId: 'musashi',
+            bannerText: 'ERROR // 機密プロトコル：零式 起動',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 18 && !vsUnlocked.father && (challengeMatchMetrics.justGuards >= 2 || (p1RoundWins >= 2 && p2RoundWins === 0))) {
+        return {
+            charId: 'father',
+            bannerText: '黙示録ノ使徒：ヨハネ 降臨',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    return null;
+}
+
+function startIntrusionWarningCutin(trigger) {
+    if (!trigger || !trigger.charId) return;
+    if (intrusionState.timeoutId) {
+        clearTimeout(intrusionState.timeoutId);
+        intrusionState.timeoutId = null;
+    }
+    intrusionState.pending = false;
+    intrusionState.active = true;
+    intrusionState.charId = trigger.charId;
+    intrusionState.bannerText = trigger.bannerText || '';
+    intrusionState.subText = trigger.subText || '';
+    intrusionState.stageIdx = typeof trigger.stageIdx === 'number' ? trigger.stageIdx : challengeStageIndex;
+    intrusionState.maxTimer = 140;
+    intrusionState.timer = 140;
+    gameState = 'intrusion_warning';
+    sfx.init();
+    sfx.superFlash();
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#ffffff', 14);
+}
+
+function launchIntrusionBattle() {
+    if (!intrusionState.charId) {
+        clearIntrusionState();
+        openCharacterSelect();
+        return;
+    }
+    const modal = document.getElementById('intrusion-continue-modal');
+    if (modal) modal.classList.add('hidden');
+    intrusionState.pending = false;
+    intrusionState.active = true;
+    intrusionState.timer = 0;
+    selectedP2Id = intrusionState.charId;
+    launchMatchCore(true);
+}
+
+function openIntrusionContinueModal() {
+    const modal = document.getElementById('intrusion-continue-modal');
+    if (!modal) {
+        giveUpIntrusionBattle();
+        return;
+    }
+    const intrName = CHAR_DISPLAY_NAMES[intrusionState.charId] || intrusionState.charId || '乱入者';
+    const tEl = document.getElementById('intrusion-continue-title');
+    const dEl = document.getElementById('intrusion-continue-desc');
+    if (tEl) tEl.textContent = `『${intrName}』に敗北...`;
+    if (dEl) dEl.textContent = `コンティニューして乱入戦へ再挑戦できます！撃破すれば『${intrName}』が即座にプレイアブル解放されます。`;
+    modal.classList.remove('hidden');
+}
+
+function continueIntrusionBattle() {
+    sfx.init();
+    sfx.superFlash();
+    challengeContinuesUsed++;
+    const modal = document.getElementById('intrusion-continue-modal');
+    if (modal) modal.classList.add('hidden');
+    launchIntrusionBattle();
+}
+
+function giveUpIntrusionBattle() {
+    sfx.init();
+    sfx.block();
+    clearIntrusionState();
+    openCharacterSelect();
+}
+
 const keys = { left: false, right: false, up: false, down: false };
 let lastFrameTime = performance.now();
 
@@ -134,13 +304,93 @@ function buildCharacterSelectDOM() {
         grid.innerHTML = ALL_CHAR_IDS.map(id => {
             const fnName = side === 'p1' ? 'selectP1' : 'selectP2';
             const lockedDesc = isPasscodeOnlyChar(id) ? '🔑解放暗号で出現' : 'チャレンジで解放';
-            return `<button type="button" onclick="${fnName}('${id}')" id="${side}-card-${id}" class="p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer">
+            return `<button type="button" onclick="${fnName}('${id}')" onmouseenter="hoverCharCard('${side}', '${id}')" id="${side}-card-${id}" class="p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer">
                 <div id="${side}-role-${id}" class="text-[9px] font-bold text-zinc-500">🔒 SECRET</div>
                 <div id="${side}-name-${id}" class="text-[10px] font-black text-white leading-tight truncate">？？？</div>
                 <div id="${side}-desc-${id}" class="text-[8px] text-zinc-400 leading-tight mt-0.5 truncate">${lockedDesc}</div>
             </button>`;
         }).join('');
     });
+}
+
+function getLockedCardLabels(id) {
+    if (isPasscodeOnlyChar(id)) {
+        return { role: '🔑 SECRET', desc: '🔑解放暗号で出現' };
+    }
+    if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(id)) {
+        return {
+            role: id === 'azazel' ? '🪽 ???' : '🚨 ???',
+            desc: '🚨隠し乱入で解放'
+        };
+    }
+    if (id === 'locker404') return { role: '🚪 ???', desc: 'S26撃破で解放' };
+    if (id === 'maou') return { role: '🔒 SECRET', desc: 'サバイバル20連勝' };
+    if (id === 'venus') return { role: '🔒 SECRET', desc: 'サバイバル30戦目' };
+    if (id === 'abyss') return { role: '🔒 SECRET', desc: 'サバイバル40戦目' };
+    if (id === 'helios') return { role: '🔒 SECRET', desc: 'サバイバル50戦目' };
+    return { role: '🔒 SECRET', desc: 'チャレンジで解放' };
+}
+
+function setLockedPreview(side, charId) {
+    if (!ALL_CHAR_IDS.includes(charId)) return;
+    if (side === 'p1') {
+        lockedPreviewP1 = new Fighter(charId, true);
+        lockedPreviewP1.x = 275;
+        lockedPreviewP1.facing = 1;
+        const prevP1 = document.getElementById('preview-p1-name');
+        const prevP1Arch = document.getElementById('preview-p1-archetype');
+        if (prevP1) prevP1.textContent = 'P1: ？？？';
+        if (prevP1Arch) {
+            prevP1Arch.textContent = charId === 'azazel' ? '🪽 ？？？' : '🔒 SECRET';
+            prevP1Arch.title = typeof getCharRumorHint === 'function' ? getCharRumorHint(charId) : '';
+        }
+    } else {
+        lockedPreviewP2 = new Fighter(charId, false);
+        lockedPreviewP2.x = 625;
+        lockedPreviewP2.facing = -1;
+        const prevP2 = document.getElementById('preview-p2-name');
+        const prevP2Arch = document.getElementById('preview-p2-archetype');
+        if (prevP2) prevP2.textContent = 'CPU: ？？？';
+        if (prevP2Arch) {
+            prevP2Arch.textContent = charId === 'azazel' ? '🪽 ？？？' : '🔒 SECRET';
+            prevP2Arch.title = typeof getCharRumorHint === 'function' ? getCharRumorHint(charId) : '';
+        }
+    }
+    const statComp = document.getElementById('preview-stat-comparison');
+    if (statComp && typeof getCharRumorHint === 'function') {
+        statComp.textContent = `💬 噂：${getCharRumorHint(charId)}`;
+        statComp.className = 'text-[10px] sm:text-[11px] font-bold text-amber-300';
+    }
+}
+
+function hoverCharCard(side, charId) {
+    if (gameState !== 'select') return;
+    const onlineActive = isOnlineActive();
+    let isLocked = false;
+    if (side === 'p1' || onlineActive) {
+        isLocked = onlineActive ? !isCharUnlockedOnMyDevice(charId) : !isCharUnlockedForCurrentMode(charId, false);
+    } else if (gameMode === 'challenge') {
+        const ladderIdx = CHALLENGE_LADDER.indexOf(charId);
+        if (isPasscodeOnlyChar(charId)) {
+            isLocked = !isSecretPassUnlocked;
+        } else if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(charId)) {
+            isLocked = !(vsUnlocked[charId] || challengeUnlocked[charId]);
+        } else if (charId === 'venus' || charId === 'abyss' || charId === 'helios') {
+            isLocked = !vsUnlocked[charId];
+        } else {
+            const stageOk = ladderIdx !== -1 && isChallengeStageSelectable(ladderIdx);
+            isLocked = !(stageOk || !!vsUnlocked[charId] || charId === 'ryuji');
+        }
+    } else {
+        isLocked = !isCharUnlockedForCurrentMode(charId, false);
+    }
+    if (isLocked) {
+        setLockedPreview(side, charId);
+    } else if ((side === 'p1' && lockedPreviewP1) || (side === 'p2' && lockedPreviewP2)) {
+        if (side === 'p1') lockedPreviewP1 = null;
+        else lockedPreviewP2 = null;
+        if (typeof syncSelectPreviewFighters === 'function') syncSelectPreviewFighters();
+    }
 }
 
 function refreshCharacterCardsUI() {
@@ -258,17 +508,20 @@ function refreshCharacterCardsUI() {
                 p1Role.className = 'text-[9px] font-bold ' + meta.color;
                 p1Name.textContent = meta.name;
                 p1Desc.textContent = meta.desc;
+                p1Card.title = meta.desc;
                 p1Card.className = (id === myOnlineCharId)
                     ? 'p-1.5 rounded-lg border-2 border-emerald-400 bg-emerald-950/85 text-left transition-all shadow cursor-pointer'
                     : 'p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer';
             } else {
-                p1Role.textContent = isPasscodeOnlyChar(id) ? '🔑 SECRET' : '🔒 SECRET';
-                p1Role.className = 'text-[9px] font-bold text-zinc-500';
+                const lockedLbl = getLockedCardLabels(id);
+                p1Role.textContent = lockedLbl.role;
+                p1Role.className = id === 'azazel' ? 'text-[9px] font-bold text-amber-300' : 'text-[9px] font-bold text-zinc-500';
                 p1Name.textContent = '？？？';
-                p1Desc.textContent = isPasscodeOnlyChar(id)
-                    ? '🔑解放暗号で出現'
-                    : (id === 'maou' ? 'サバイバル20連勝' : (id === 'venus' ? 'サバイバル30戦目' : (id === 'abyss' ? 'サバイバル40戦目' : (id === 'helios' ? 'サバイバル50戦目' : 'チャレンジで解放'))));
-                p1Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/90 text-left transition-all opacity-50 cursor-not-allowed';
+                p1Desc.textContent = lockedLbl.desc;
+                p1Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : lockedLbl.desc;
+                p1Card.className = id === 'azazel'
+                    ? 'p-1.5 rounded-lg border-2 border-amber-500/40 bg-zinc-950/90 text-left transition-all opacity-65 hover:opacity-90 cursor-not-allowed'
+                    : 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/90 text-left transition-all opacity-55 hover:opacity-80 cursor-not-allowed';
             }
         });
 
@@ -317,17 +570,20 @@ function refreshCharacterCardsUI() {
                 p1Role.className = 'text-[9px] font-bold ' + meta.color;
                 p1Name.textContent = meta.name;
                 p1Desc.textContent = meta.desc;
+                p1Card.title = meta.desc;
                 p1Card.className = (id === selectedP1Id)
                     ? 'p-1.5 rounded-lg border-2 border-sky-400 bg-sky-950/80 text-left transition-all shadow cursor-pointer'
                     : 'p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer';
             } else {
-                p1Role.textContent = isPasscodeOnlyChar(id) ? '🔑 SECRET' : '🔒 SECRET';
-                p1Role.className = 'text-[9px] font-bold text-zinc-500';
+                const lockedLbl = getLockedCardLabels(id);
+                p1Role.textContent = lockedLbl.role;
+                p1Role.className = id === 'azazel' ? 'text-[9px] font-bold text-amber-300' : 'text-[9px] font-bold text-zinc-500';
                 p1Name.textContent = '？？？';
-                p1Desc.textContent = isPasscodeOnlyChar(id)
-                    ? '🔑解放暗号で出現'
-                    : (id === 'maou' ? 'サバイバル20連勝' : (id === 'venus' ? 'サバイバル30戦目' : (id === 'abyss' ? 'サバイバル40戦目' : (id === 'helios' ? 'サバイバル50戦目' : 'チャレンジで解放'))));
-                p1Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/90 text-left transition-all opacity-50 cursor-not-allowed';
+                p1Desc.textContent = lockedLbl.desc;
+                p1Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : lockedLbl.desc;
+                p1Card.className = id === 'azazel'
+                    ? 'p-1.5 rounded-lg border-2 border-amber-500/40 bg-zinc-950/90 text-left transition-all opacity-65 hover:opacity-90 cursor-not-allowed'
+                    : 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/90 text-left transition-all opacity-55 hover:opacity-80 cursor-not-allowed';
             }
         }
 
@@ -342,6 +598,7 @@ function refreshCharacterCardsUI() {
                 p2Role.className = 'text-[9px] font-bold text-zinc-500';
                 p2Name.textContent = isSecretPassUnlocked ? meta.name : '？？？';
                 p2Desc.textContent = '敵出現なし(自機専用)';
+                p2Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : '敵出現なし(自機専用)';
                 p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
             } else if (gameMode === 'challenge') {
                 if (id === 'venus' || id === 'abyss' || id === 'helios') {
@@ -351,31 +608,52 @@ function refreshCharacterCardsUI() {
                         p2Role.className = 'text-[9px] font-bold ' + meta.color;
                         p2Name.textContent = meta.name;
                         p2Desc.textContent = 'サバイバル限定';
+                        p2Card.title = meta.desc;
                     } else {
                         p2Role.textContent = '🔒 SECRET';
                         p2Role.className = 'text-[9px] font-bold text-zinc-500';
                         p2Name.textContent = '？？？';
                         p2Desc.textContent = id === 'helios' ? 'サバイバル50戦目' : (id === 'abyss' ? 'サバイバル40戦目' : 'サバイバル30戦目');
+                        p2Card.title = p2Desc.textContent;
                     }
                     p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
+                } else if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(id)) {
+                    if (vsUnlocked[id] || challengeUnlocked[id]) {
+                        p2Role.textContent = meta.role;
+                        p2Role.className = 'text-[9px] font-bold ' + meta.color;
+                        p2Name.textContent = meta.name;
+                        p2Desc.textContent = '🚨 乱入解放済';
+                        p2Card.title = meta.desc;
+                    } else {
+                        const lockedLbl = getLockedCardLabels(id);
+                        p2Role.textContent = lockedLbl.role;
+                        p2Role.className = id === 'azazel' ? 'text-[9px] font-bold text-amber-300' : 'text-[9px] font-bold text-rose-400';
+                        p2Name.textContent = '？？？';
+                        p2Desc.textContent = '🚨 乱入枠';
+                        p2Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : lockedLbl.desc;
+                    }
+                    p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-50 cursor-not-allowed';
                 } else {
                     const ladderIdx = CHALLENGE_LADDER.indexOf(id);
                     const isTargetBoss = (id === selectedP2Id);
-                    const isStageSelectable = (ladderIdx !== -1 && isChallengeStageSelectable(ladderIdx)) || id === 'ryuji' || id === 'aiki';
+                    const isStageSelectable = (ladderIdx !== -1 && isChallengeStageSelectable(ladderIdx)) || id === 'ryuji';
                     const revealed = isTargetBoss || isStageSelectable || !!vsUnlocked[id];
                     if (revealed) {
                         p2Role.textContent = meta.role;
                         p2Role.className = 'text-[9px] font-bold ' + meta.color;
                         p2Name.textContent = meta.name;
                         p2Desc.textContent = isTargetBoss ? (`🔥S${ladderIdx + 1}選択中`) : (ladderIdx !== -1 ? (`S${ladderIdx + 1}挑戦可`) : meta.desc);
+                        p2Card.title = meta.desc;
                         p2Card.className = isTargetBoss
                             ? 'p-1.5 rounded-lg border-2 border-red-500 bg-red-950/80 text-left transition-all shadow cursor-pointer'
                             : 'p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer';
                     } else {
-                        p2Role.textContent = '🔒 SECRET';
+                        const lockedLbl = getLockedCardLabels(id);
+                        p2Role.textContent = lockedLbl.role;
                         p2Role.className = 'text-[9px] font-bold text-zinc-500';
                         p2Name.textContent = '？？？';
-                        p2Desc.textContent = '次戦以降';
+                        p2Desc.textContent = ladderIdx !== -1 ? `S${ladderIdx + 1}未到達` : '次戦以降';
+                        p2Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : lockedLbl.desc;
                         p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
                     }
                 }
@@ -386,17 +664,20 @@ function refreshCharacterCardsUI() {
                     p2Role.className = 'text-[9px] font-bold ' + meta.color;
                     p2Name.textContent = meta.name;
                     p2Desc.textContent = meta.desc;
+                    p2Card.title = meta.desc;
                     p2Card.className = (id === selectedP2Id)
                         ? 'p-1.5 rounded-lg border-2 border-red-500 bg-red-950/80 text-left transition-all shadow cursor-pointer'
                         : 'p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer';
                 } else {
-                    p2Role.textContent = isPasscodeOnlyChar(id) ? '🔑 SECRET' : '🔒 SECRET';
-                    p2Role.className = 'text-[9px] font-bold text-zinc-500';
+                    const lockedLbl = getLockedCardLabels(id);
+                    p2Role.textContent = lockedLbl.role;
+                    p2Role.className = id === 'azazel' ? 'text-[9px] font-bold text-amber-300' : 'text-[9px] font-bold text-zinc-500';
                     p2Name.textContent = '？？？';
-                    p2Desc.textContent = isPasscodeOnlyChar(id)
-                        ? '🔑解放暗号で出現'
-                        : (id === 'maou' ? 'サバイバル20連勝' : (id === 'venus' ? 'サバイバル30戦目' : (id === 'abyss' ? 'サバイバル40戦目' : (id === 'helios' ? 'サバイバル50戦目' : 'チャレンジで解放'))));
-                    p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/90 text-left transition-all opacity-50 cursor-not-allowed';
+                    p2Desc.textContent = lockedLbl.desc;
+                    p2Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : lockedLbl.desc;
+                    p2Card.className = id === 'azazel'
+                        ? 'p-1.5 rounded-lg border-2 border-amber-500/40 bg-zinc-950/90 text-left transition-all opacity-65 hover:opacity-90 cursor-not-allowed'
+                        : 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/90 text-left transition-all opacity-55 hover:opacity-80 cursor-not-allowed';
                 }
             }
         }
@@ -484,6 +765,9 @@ function openMode(mode) {
     cpuDifficulty = 'normal';
     gameMode = mode;
     survivalStreak = 0;
+    clearIntrusionState();
+    clearLockedPreviews();
+    if (mode === 'challenge') challengeContinuesUsed = 0;
 
     if (!isOnlineActive()) {
         setOpponentSelectBoxVisibility(false);
@@ -503,11 +787,12 @@ function openMode(mode) {
     } else if (mode === 'survival') {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
-        if (!vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        const isHiddenLocked = typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
+        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (mode === 'training') {
-        if (!ALL_CHAR_IDS.includes(selectedP1Id)) selectedP1Id = 'ryuji';
+        if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
     } else {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         if (!isCharUnlockedForCurrentMode(selectedP2Id, false)) selectedP2Id = 'takeshi';
@@ -522,6 +807,8 @@ function openCharacterSelect() {
     sfx.whoosh();
     gameState = 'select';
     sfx.stopBGM();
+    clearIntrusionState();
+    clearLockedPreviews();
 
     if (gameMode === 'challenge') {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
@@ -529,11 +816,12 @@ function openCharacterSelect() {
     } else if (gameMode === 'survival') {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
-        if (!vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        const isHiddenLocked = typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
+        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (gameMode === 'training') {
-        if (!ALL_CHAR_IDS.includes(selectedP1Id)) selectedP1Id = 'ryuji';
+        if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
     } else if (!isOnlineActive()) {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         if (!isCharUnlockedForCurrentMode(selectedP2Id, false)) selectedP2Id = 'takeshi';
@@ -566,7 +854,8 @@ function backToSelect() {
 
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool();
-        if (!vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        const isHiddenLocked = typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
+        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -581,17 +870,20 @@ function backToSelect() {
 
 function selectP1(charId) {
     sfx.init();
-    if (isPasscodeOnlyChar(charId) && !isSecretPassUnlocked && gameMode !== 'training') {
+    if (isPasscodeOnlyChar(charId) && !isSecretPassUnlocked) {
         sfx.block();
+        setLockedPreview('p1', charId);
         showSecretToast(charId);
         return;
     }
     if (isOnlineActive()) {
         if (!isCharUnlockedOnMyDevice(charId)) {
             sfx.block();
+            setLockedPreview('p1', charId);
             showSecretToast(charId);
             return;
         }
+        lockedPreviewP1 = null;
         playCharSelectVoice(charId);
         myOnlineCharId = charId;
         myReadyState = false;
@@ -612,9 +904,11 @@ function selectP1(charId) {
     }
     if (!isCharUnlockedForCurrentMode(charId, false)) {
         sfx.block();
+        setLockedPreview('p1', charId);
         showSecretToast(charId);
         return;
     }
+    lockedPreviewP1 = null;
     playCharSelectVoice(charId);
     selectedP1Id = charId;
     refreshCharacterCardsUI();
@@ -629,12 +923,20 @@ function selectP2(charId) {
     }
     if (isPasscodeOnlyChar(charId) && (gameMode === 'challenge' || gameMode === 'survival' || !isSecretPassUnlocked)) {
         sfx.block();
+        setLockedPreview('p2', charId);
         showSecretToast(charId);
         return;
     }
     if (gameMode === 'challenge') {
         if (charId === 'venus' || charId === 'abyss' || charId === 'helios') {
             sfx.block();
+            if (!vsUnlocked[charId]) setLockedPreview('p2', charId);
+            showSecretToast(charId);
+            return;
+        }
+        if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(charId)) {
+            sfx.block();
+            if (!(vsUnlocked[charId] || challengeUnlocked[charId])) setLockedPreview('p2', charId);
             showSecretToast(charId);
             return;
         }
@@ -648,9 +950,11 @@ function selectP2(charId) {
     }
     if (!isCharUnlockedForCurrentMode(charId, false)) {
         sfx.block();
+        setLockedPreview('p2', charId);
         showSecretToast(charId);
         return;
     }
+    lockedPreviewP2 = null;
     playCharSelectVoice(charId);
     selectedP2Id = charId;
     refreshCharacterCardsUI();
@@ -662,9 +966,12 @@ function selectChallengeStage(stageIdx) {
     if (gameMode !== 'challenge') return;
     if (!isChallengeStageSelectable(stageIdx)) {
         sfx.block();
-        showSecretToast();
+        const targetId = CHALLENGE_LADDER[stageIdx];
+        if (targetId) setLockedPreview('p2', targetId);
+        showSecretToast(targetId || null);
         return;
     }
+    lockedPreviewP2 = null;
     challengeStageIndex = stageIdx;
     selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
     playCharSelectVoice(selectedP2Id);
@@ -788,7 +1095,10 @@ function trainingPositionReset(announce = true) {
         f.guardHold = false; f.guardStunTimer = 0; f.dizzyTimer = 0; f.invincibleTimer = 0;
         f.consecutiveHits = 0; f.comboCount = 0; f.comboDamage = 0; f.comboTimer = 0;
         f.recoveryPenalty = 0; f.freezeTimer = 0; f.timeStopTimer = 0; f.zeroGravityTimer = 0;
-        f.isFlying = false; f.moveToast = null;
+        f.isFlying = false; f.moveToast = null; f._swallowedTimer = 0;
+        if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(f.id)) {
+            BABCharRegistry.runOnReset(f);
+        }
     });
     player1.x = 275; player1.facing = 1;
     player2.x = 625; player2.facing = -1;
@@ -838,6 +1148,11 @@ function trainingToggleGuide() {
 // その場でキャラ切替（試合を続行したまま自キャラだけ入れ替える）
 function trainingSwapCharacter(charId) {
     if (!ALL_CHAR_IDS.includes(charId)) return false;
+    if (!isCharUnlockedForCurrentMode(charId, false)) {
+        sfx.block();
+        if (typeof showSecretToast === 'function') showSecretToast(charId);
+        return false;
+    }
     selectedP1Id = charId;
     if (isTrainingMode() && gameState === 'playing') {
         clearBattleFieldHazards();
@@ -847,6 +1162,7 @@ function trainingSwapCharacter(charId) {
         trainingPositionReset(false);
         trainingApplySelfHp(trainingState.selfHpPct, true);
         updateControllerMoveLabels(charId);
+        syncTrainingBarUI();
         renderTrainingGuide();
         if (typeof spawnCallout === 'function') spawnCallout(`🔄 ${CHAR_DISPLAY_NAMES[charId]} に変更`, V_WIDTH / 2, 160, '#38bdf8');
     }
@@ -854,9 +1170,11 @@ function trainingSwapCharacter(charId) {
 }
 
 function trainingCycleCharacter(dir) {
-    const i = Math.max(0, ALL_CHAR_IDS.indexOf(selectedP1Id));
-    const n = ALL_CHAR_IDS.length;
-    return trainingSwapCharacter(ALL_CHAR_IDS[(i + dir + n) % n]);
+    const pool = ALL_CHAR_IDS.filter(id => isCharUnlockedForCurrentMode(id, false));
+    const list = pool.length ? pool : ['ryuji'];
+    const i = Math.max(0, list.indexOf(selectedP1Id));
+    const n = list.length;
+    return trainingSwapCharacter(list[(i + dir + n) % n]);
 }
 
 function trainingOnMoveStart(fighter, variant, move) {
@@ -1000,13 +1318,21 @@ function renderTrainingGuide() {
     }).join('');
 }
 
-function launchMatchCore() {
+function launchMatchCore(keepIntrusion = false) {
     sfx.init();
     sfx.superFlash();
     if (sfx.bgmTrack === 0) sfx.bgmTrack = 1;
     updateBGMButtonLabel();
 
     clearBattleFieldHazards();
+    clearLockedPreviews();
+    if (!keepIntrusion) {
+        clearIntrusionState();
+    } else {
+        const contModal = document.getElementById('intrusion-continue-modal');
+        if (contModal) contModal.classList.add('hidden');
+    }
+    resetChallengeMatchMetrics();
     if (typeof resetVisualEffectsState === 'function') resetVisualEffectsState();
     currentRound = 1;
     p1RoundWins = 0;
@@ -1024,7 +1350,9 @@ function launchMatchCore() {
     bannerMessage = isOnlineActive()
         ? '🌐 ONLINE VS — FIGHT!!'
         : (gameMode === 'challenge'
-            ? `STAGE ${challengeStageIndex + 1} — FIGHT!!`
+            ? (intrusionState.active
+                ? `🚨 WARNING!! 乱入戦：${CHAR_DISPLAY_NAMES[selectedP2Id] || selectedP2Id} — FIGHT!!`
+                : `STAGE ${challengeStageIndex + 1} — FIGHT!!`)
             : (gameMode === 'survival' ? '🔥 SURVIVAL 第1戦 — FIGHT!!' : 'FREE VS — FIGHT!!'));
     bannerTimer = 85;
     if (gameMode === 'training') {
@@ -1079,6 +1407,10 @@ function startGame() {
 
 function returnToTitle() {
     clearBattleFieldHazards();
+    clearLockedPreviews();
+    clearIntrusionState();
+    const contModal = document.getElementById('intrusion-continue-modal');
+    if (contModal) contModal.classList.add('hidden');
     if (typeof resetVisualEffectsState === 'function') resetVisualEffectsState();
     const discBtn = document.getElementById('btn-online-battle-disconnect');
     if (discBtn) discBtn.classList.add('hidden');
@@ -1247,15 +1579,46 @@ function handleRoundEnd(roundWinner) {
         }
 
         if (gameMode === 'challenge') {
-            if (matchWinner.isP1) {
+            if (intrusionState.active) {
+                if (matchWinner.isP1) {
+                    const unlockedIntrId = intrusionState.charId;
+                    const intrName = CHAR_DISPLAY_NAMES[unlockedIntrId] || String(unlockedIntrId || '').toUpperCase();
+                    if (unlockedIntrId) {
+                        challengeUnlocked[unlockedIntrId] = true;
+                        vsUnlocked[unlockedIntrId] = true;
+                    }
+                    clearIntrusionState();
+                    sfx.superFlash();
+                    awardBP(650, 'HIDDEN INTRUDER CLEAR');
+                    if (typeof spawnCallout === 'function') {
+                        spawnCallout(`🔓 隠しキャラ解放：${intrName}!!`, V_WIDTH / 2, 145, '#fde047');
+                    }
+                    bannerMessage = `🚨 乱入者撃破!! (+650BP)\n🔓『${intrName}』プレイアブル解放!!`;
+                    bannerTimer = 220;
+                    if (typeof checkTrophies === 'function') checkTrophies();
+                    updateTitleUnlockStatus();
+                    saveGameProgress();
+                    setTimeout(() => {
+                        if (gameState === 'ko') openCharacterSelect();
+                    }, 3600);
+                } else {
+                    awardBP(40, 'INTRUSION BONUS');
+                    bannerMessage = '💀 乱入者に敗北... コンティニュー可能！';
+                    bannerTimer = 190;
+                    setTimeout(() => {
+                        if (gameState === 'ko' && intrusionState.active) openIntrusionContinueModal();
+                    }, 1500);
+                }
+            } else if (matchWinner.isP1) {
                 const defeatedCharId = CHALLENGE_LADDER[challengeStageIndex];
+                const clearedStageIdx = challengeStageIndex;
                 const unlockedName = CHAR_DISPLAY_NAMES[defeatedCharId] || defeatedCharId.toUpperCase();
                 const curDiffRank = DIFF_RANK_MAP[cpuDifficulty] || 2;
                 const curDiffMeta = DIFF_META_BY_RANK[curDiffRank];
 
-                const prevStageRank = challengeStageBestDiff[challengeStageIndex] || 0;
+                const prevStageRank = challengeStageBestDiff[clearedStageIdx] || 0;
                 if (curDiffRank > prevStageRank) {
-                    challengeStageBestDiff[challengeStageIndex] = curDiffRank;
+                    challengeStageBestDiff[clearedStageIdx] = curDiffRank;
                 }
 
                 if (defeatedCharId === 'maou') {
@@ -1267,7 +1630,6 @@ function handleRoundEnd(roundWinner) {
                     const bestMeta = DIFF_META_BY_RANK[challengeFullClearBestDiff];
                     bannerMessage = `👑 チャレンジ【${curDiffMeta.short}】全ステージ制覇!! (+${diffBonusBp}BP)\n(現在最高制覇記録：${bestMeta.short})`;
                 } else {
-                    const clearedStageIdx = challengeStageIndex;
                     const reqDiffRank = CHAR_UNLOCK_REQ_DIFF[defeatedCharId] || 1;
                     const stageBp = 180 + clearedStageIdx * 40 + (curDiffRank - 1) * 35;
                     awardBP(stageBp, `STAGE CLEAR (${curDiffMeta.label})`);
@@ -1292,12 +1654,28 @@ function handleRoundEnd(roundWinner) {
                     }
                 }
                 bannerTimer = 210;
+                if (typeof checkTrophies === 'function') checkTrophies();
                 updateTitleUnlockStatus();
                 saveGameProgress();
-                setTimeout(() => {
-                    if (gameState === 'ko') openCharacterSelect();
-                }, 3600);
+
+                const intrTrigger = evaluateChallengeIntrusionTrigger(clearedStageIdx + 1, defeatedCharId);
+                if (intrTrigger) {
+                    intrusionState.pending = true;
+                    intrusionState.charId = intrTrigger.charId;
+                    intrusionState.bannerText = intrTrigger.bannerText;
+                    intrusionState.stageIdx = intrTrigger.stageIdx;
+                    intrusionState.timeoutId = setTimeout(() => {
+                        if (gameState === 'ko' && intrusionState.pending) {
+                            startIntrusionWarningCutin(intrTrigger);
+                        }
+                    }, 1450);
+                } else {
+                    setTimeout(() => {
+                        if (gameState === 'ko') openCharacterSelect();
+                    }, 3600);
+                }
             } else {
+                challengeContinuesUsed++;
                 awardBP(35, 'FIGHT BONUS');
                 bannerMessage = `💀 敗北... (${p1RoundWins}-${p2RoundWins})\n💪道場でキャラを強化して再挑戦しよう！`;
                 bannerTimer = 190;
@@ -1489,19 +1867,23 @@ function handlePlayerInput() {
 
     player1.guardHold = !!(player1.inputBack && player1.isGrounded && !effUp);
 
-    let walkSpd = player1.id === 'baby'
-        ? 8.6
-        : (player1.id === 'musashi'
-            ? 7.4
-            : (player1.id === 'dragon'
-                ? (player1.isFlying ? 7.4 : 6.2)
-                : (player1.id === 'bacteria' ? 5.8 : 6.4)));
+    const addonWalk = (typeof BABCharRegistry !== 'undefined') ? BABCharRegistry.getWalkSpeed(player1.id, false) : null;
+    let walkSpd = addonWalk !== null
+        ? addonWalk
+        : (player1.id === 'baby'
+            ? 8.6
+            : (player1.id === 'musashi'
+                ? 7.4
+                : (player1.id === 'dragon'
+                    ? (player1.isFlying ? 7.4 : 6.2)
+                    : (player1.id === 'bacteria' ? 5.8 : 6.4))));
     if ((player1.inkBlindTimer || 0) > 0) walkSpd *= 0.72;
     if (player1.id === 'traffic' && player1.trafficColor === 'green') walkSpd *= 1.35;
     if (player1.inputBack && player1.isGrounded) walkSpd *= 0.85;
 
     if (effUp && player1.isGrounded && player1.id !== 'dragon') {
-        player1.vy = player1.id === 'baby' ? -18.4 : -17.2;
+        const addonJumpVy = (typeof BABCharRegistry !== 'undefined') ? BABCharRegistry.getJumpVy(player1.id) : null;
+        player1.vy = addonJumpVy !== null ? addonJumpVy : (player1.id === 'baby' ? -18.4 : -17.2);
         player1.state = 'jump';
         player1.guardHold = false;
         sfx.whoosh();
@@ -1726,6 +2108,7 @@ function setupControls() {
     const btnRenderTitle = document.getElementById('btn-render-mode-title');
     if (btnRenderTitle) btnRenderTitle.addEventListener('click', toggleRenderMode);
     document.getElementById('btn-moves').addEventListener('click', () => {
+        if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.syncMovesModalDOM();
         document.getElementById('moves-modal').classList.remove('hidden');
     });
     document.getElementById('btn-close-moves').addEventListener('click', () => {
@@ -1823,6 +2206,12 @@ function stepSimulation() {
         return;
     }
 
+    if (gameState === 'intrusion_warning') {
+        if (intrusionState.timer > 0) intrusionState.timer--;
+        if (intrusionState.timer <= 0) launchIntrusionBattle();
+        return;
+    }
+
     const scene2dMode = getScene2dMode();
     if (updateScene2dStaging(scene2dMode)) return;
 
@@ -1835,10 +2224,14 @@ function stepSimulation() {
         hitStopFrames--;
     } else if (!isKoSlowFrame || (koSlowMoFrames % 3 === 0)) {
         if (gameState === 'playing') {
+            if (gameMode === 'challenge' && player1 && player1.hp < player1.maxHp) {
+                recordChallengeP1Damaged();
+            }
             if (gameMode !== 'training' && frameCounter % 60 === 0 && roundTimer > 0) {
                 roundTimer--;
                 if (roundTimer === 0) {
                     const winner = player1.hp >= player2.hp ? player1 : player2;
+                    recordChallengeRoundFinish(false);
                     handleRoundEnd(winner);
                 }
             }
@@ -1944,6 +2337,8 @@ function gameLoop(now = performance.now()) {
         } else if (gameState === 'select') {
             player1.animTime = frameCounter;
             player2.animTime = frameCounter;
+        } else if (gameState === 'intrusion_warning') {
+            if (typeof drawIntrusionWarningOverlay === 'function') drawIntrusionWarningOverlay(ctx);
         }
 
         ctx.restore();
@@ -2017,10 +2412,20 @@ function gameLoop(now = performance.now()) {
     else drawAlleyStage(ctx, camX, camY, superDark);
 
     if (gameState === 'select') {
-        player1.animTime = frameCounter;
-        player2.animTime = frameCounter;
-        player2.draw(ctx);
-        player1.draw(ctx);
+        const p1Preview = lockedPreviewP1 || player1;
+        const p2Preview = lockedPreviewP2 || player2;
+        p1Preview.animTime = frameCounter;
+        p2Preview.animTime = frameCounter;
+        if (lockedPreviewP2 && typeof drawLockedFighterSilhouette === 'function') {
+            drawLockedFighterSilhouette(ctx, p2Preview, frameCounter);
+        } else {
+            p2Preview.draw(ctx);
+        }
+        if (lockedPreviewP1 && typeof drawLockedFighterSilhouette === 'function') {
+            drawLockedFighterSilhouette(ctx, p1Preview, frameCounter);
+        } else {
+            p1Preview.draw(ctx);
+        }
         ctx.restore();
         ctx.restore();
         if (isOnlineActive()) enforceMyControlPanelDOM();
@@ -2035,6 +2440,12 @@ function gameLoop(now = performance.now()) {
 
     drawParticlesAndCallouts(ctx);
     ctx.restore();
+
+    if (gameState === 'intrusion_warning') {
+        if (typeof drawIntrusionWarningOverlay === 'function') drawIntrusionWarningOverlay(ctx);
+        ctx.restore();
+        return;
+    }
 
     drawSuperFreezeOverlay(ctx);
 
@@ -2061,6 +2472,7 @@ function gameLoop(now = performance.now()) {
 window.addEventListener('DOMContentLoaded', () => {
     cpuDifficulty = 'normal';
     selectedStage = 'alley';
+    if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.syncAll();
     buildCharacterSelectDOM();
     loadGameProgress();
     updateTitleUnlockStatus();

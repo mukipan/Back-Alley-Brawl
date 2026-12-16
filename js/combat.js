@@ -114,6 +114,9 @@ class Fighter {
         this._superLaserHitsDealt = 0;
         this._superLaserNextTickFrame = 0;
         this._lastAnnouncedSwell = 0;
+        this._swallowedTimer = 0;
+        this.customState = {};
+        if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.runOnReset(this);
     }
 
     get eyeSwellLevel() {
@@ -364,6 +367,9 @@ class Fighter {
                 maxTimer: 56
             };
             if (typeof trainingOnMoveStart === 'function') trainingOnMoveStart(this, variant, startedMove);
+            if (typeof BABCharRegistry !== 'undefined') {
+                BABCharRegistry.runOnAttack(this, opponent, variant, startedMove, type);
+            }
         }
         return true;
     }
@@ -592,6 +598,11 @@ class Fighter {
         if (this.downSyncGrace > 0) this.downSyncGrace--;
         if (this.buryImmuneTimer > 0) this.buryImmuneTimer--;
         if (this.buryCooldownTimer > 0) this.buryCooldownTimer--;
+        if (this._swallowedTimer > 0) this._swallowedTimer--;
+
+        if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(this.id)) {
+            BABCharRegistry.runOnUpdate(this, opponent, 1 / 60);
+        }
 
         if (this.id === 'aiki' && gameState === 'playing' && this.hp > 0) {
             const curSwell = this.eyeSwellLevel;
@@ -1020,13 +1031,19 @@ class Fighter {
             }
 
             const giantIds = ['maou', 'dragon', 'venus', 'abyss', 'helios'];
-            const baseHitY = (giantIds.includes(this.id) || (opponent && giantIds.includes(opponent.id))) ? 195 : 115;
+            const isEitherGiant = giantIds.includes(this.id) ||
+                (opponent && giantIds.includes(opponent.id)) ||
+                (typeof BABCharRegistry !== 'undefined' && (BABCharRegistry.isGiant(this.id) || (opponent && BABCharRegistry.isGiant(opponent.id))));
+            const baseHitY = isEitherGiant ? 195 : 115;
             const isAirAtk = (move.variant === 'airLight' || move.variant === 'airHeavy');
             let hitYHeight = isAirAtk ? Math.max(baseHitY, 145) : baseHitY;
             if (this.id === 'dragon' && isAirAtk) {
                 hitYHeight = 235;
             } else if (move.hopVy) {
                 hitYHeight = Math.max(hitYHeight, 150);
+            }
+            if (move.hitY && move.hitY > 0) {
+                hitYHeight = move.hitY;
             }
 
             const targetVulnerable = opponent && opponent.hp > 0 && opponent.state !== 'ko' &&
@@ -1063,7 +1080,7 @@ class Fighter {
                         }
                     }
                 }
-            } else if (this.attackType === 'super') {
+            } else if (this.attackType === 'super' && !move.suppressMeleeHit) {
                 const hitFrames = [5, 10, 15, 20, 25];
                 if (targetVulnerable && hitFrames.includes(this.attackFrame)) {
                     const dist = Math.abs(opponent.x - this.x);
@@ -1098,7 +1115,7 @@ class Fighter {
                         move: Object.assign({}, move, { isStewPotThrow: false })
                     });
                 }
-            } else if (!this.hasHit && targetVulnerable && this.attackFrame >= move.startup && this.attackFrame <= move.activeEnd) {
+            } else if (!move.suppressMeleeHit && !this.hasHit && targetVulnerable && this.attackFrame >= move.startup && this.attackFrame <= move.activeEnd) {
                 const dist = Math.abs(opponent.x - this.x);
                 const yDiff = Math.abs(opponent.y - this.y);
                 const facingRightWay = (opponent.x - this.x) * this.facing >= -30;
@@ -1457,6 +1474,10 @@ function updateFieldHazards() {
             if (aikiVisualEffects[i].life <= 0) aikiVisualEffects.splice(i, 1);
         }
     }
+
+    if (typeof BABCharRegistry !== 'undefined') {
+        BABCharRegistry.updateEffects();
+    }
 }
 
 function applyBacteriaEffects(attacker, defender, dealtDmg, move) {
@@ -1705,6 +1726,7 @@ function resolveHit(attacker, defender, move) {
 
         if (defender.isP1 && !onlineActive) {
             awardBP(25, 'JUST GUARD');
+            if (typeof recordChallengeJustGuard === 'function') recordChallengeJustGuard();
         }
         hitStopFrames = 7;
         shakeTime = 9;
@@ -1796,6 +1818,10 @@ function resolveHit(attacker, defender, move) {
         spawnCallout('💥 GUARD CRUSH!!', defender.x, defender.y - 165, '#f472b6');
 
         applyOnHitCharacterGimmicks(attacker, defender, modifiedMove, isAnySuperHit);
+        if (typeof BABCharRegistry !== 'undefined') {
+            BABCharRegistry.runOnHit(attacker, defender, prevDefHp - defender.hp, modifiedMove, { isGuardCrush: true });
+            BABCharRegistry.runOnDamaged(defender, attacker, prevDefHp - defender.hp, modifiedMove, { isGuardCrush: true });
+        }
         if (onlineActive && defender.hp < prevDefHp) {
             sendOnlineHitSync(attacker, defender, defender.dizzyTimer || 75, 'crush');
         }
@@ -1824,6 +1850,7 @@ function resolveHit(attacker, defender, move) {
                 spawnCallout('⚔️ 心眼・見切り!! (削り75%軽減)', defender.x, defender.y - 145, '#22d3ee');
             }
             defender.hp = Math.max(1, defender.hp - chip);
+            if (defender.isP1 && chip > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
             defender.guardStunTimer = modifiedMove.blockstun || 11;
 
             // ガードバック（密着連打の防止）
@@ -1853,6 +1880,9 @@ function resolveHit(attacker, defender, move) {
                 renderer3D.spawnEvent('guard', hitX, hitY, attacker.facing);
             }
             spawnCallout(extraRec >= 12 ? '🛡️ GUARD!! (反撃チャンス!)' : '🛡️ GUARD', defender.x, defender.y - 150, '#38bdf8');
+            if (typeof BABCharRegistry !== 'undefined' && prevDefHp > defender.hp) {
+                BABCharRegistry.runOnDamaged(defender, attacker, prevDefHp - defender.hp, modifiedMove, { isBlocked: true });
+            }
             if (onlineActive) {
                 sendOnlineHitSync(attacker, defender, defender.guardStunTimer || 11, 'guard');
             }
@@ -1942,6 +1972,8 @@ function resolveHit(attacker, defender, move) {
     attacker.comboCount++;
     attacker.comboDamage += finalDamage;
     attacker.comboTimer = 55;
+    if (attacker.isP1 && typeof recordChallengeCombo === 'function') recordChallengeCombo(attacker.comboCount);
+    if (defender.isP1 && finalDamage > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
     if (typeof trainingOnHit === 'function') trainingOnHit(attacker, defender, finalDamage);
     if (attacker.isP1 && gameMode !== 'training' && attacker.comboCount > lifetimeStats.maxCombo) {
         lifetimeStats.maxCombo = attacker.comboCount;
@@ -1952,6 +1984,10 @@ function resolveHit(attacker, defender, move) {
     spawnHitSparks(hitX, hitY, isCounterHit ? '#fde047' : '#fb923c', 16);
 
     applyOnHitCharacterGimmicks(attacker, defender, modifiedMove, isAnySuperHit);
+    if (typeof BABCharRegistry !== 'undefined') {
+        BABCharRegistry.runOnHit(attacker, defender, finalDamage, modifiedMove, { isCounter: isCounterHit, isSuper: !!modifiedMove.isSuper });
+        BABCharRegistry.runOnDamaged(defender, attacker, finalDamage, modifiedMove, { isCounter: isCounterHit, isSuper: !!modifiedMove.isSuper });
+    }
 
     const gimmickImmobilized = !isAnySuperHit && (
         defender.timeStopTimer > 0 ||
@@ -2031,8 +2067,12 @@ function checkKO(attacker, defender, move = null) {
         defender.knockdownLanded = false;
         defender.vy = -10;
         defender.vx = attacker ? attacker.facing * 12 : 0;
-        if (attacker && attacker.isP1 && move && move.isSuper) {
+        const isSuperKill = !!((move && (move.isSuper || move.key === 'super')) || (typeof isAnySuperHit !== 'undefined' && isAnySuperHit) || (attacker && attacker.attackType === 'super'));
+        if (attacker && attacker.isP1 && isSuperKill) {
             lifetimeStats.superFinishes++;
+        }
+        if (typeof recordChallengeRoundFinish === 'function') {
+            recordChallengeRoundFinish(!!(attacker && attacker.isP1 && isSuperKill));
         }
         handleRoundEnd(attacker);
     }
@@ -2088,7 +2128,10 @@ function updateCPU() {
     const dist = Math.abs(p1.x - cpu.x);
     let diffRate = cpuDifficulty === 'easy' ? 0.35 : cpuDifficulty === 'normal' ? 0.68 : 0.92;
     if (gameMode === 'challenge') {
-        const st = CHALLENGE_STAGE_SCALING[Math.min(challengeStageIndex, CHALLENGE_STAGE_SCALING.length - 1)];
+        const effIdx = (typeof intrusionState !== 'undefined' && intrusionState.active && typeof intrusionState.stageIdx === 'number')
+            ? intrusionState.stageIdx
+            : challengeStageIndex;
+        const st = CHALLENGE_STAGE_SCALING[Math.min(effIdx, CHALLENGE_STAGE_SCALING.length - 1)];
         const diffMod = cpuDifficulty === 'easy' ? -0.14 : (cpuDifficulty === 'hard' ? 0.10 : 0);
         diffRate = Math.max(0.28, Math.min(0.98, st.aiRate + diffMod));
     } else if (gameMode === 'survival') {
@@ -2319,7 +2362,10 @@ function updateCPU() {
         : (cpuArchetype === 'tricky' ? 142 : 118))));
     const cpuWalkSlow = (cpu.debuffTimer > 0 && cpu.activeDebuff === 'blue') ? 0.6 : 1.0;
     const cpuReactionPenalty = (cpu.debuffTimer > 0 && cpu.activeDebuff === 'emerald') ? 0.65 : 1.0;
-    const baseCpuWalk = cpu.id === 'baby' ? 7.6 : (cpuArchetype === 'striker' ? 5.9 : 5.4);
+    const addonCpuWalk = (typeof BABCharRegistry !== 'undefined') ? BABCharRegistry.getWalkSpeed(cpu.id, true) : null;
+    const baseCpuWalk = addonCpuWalk !== null
+        ? addonCpuWalk
+        : (cpu.id === 'baby' ? 7.6 : (cpuArchetype === 'striker' ? 5.9 : 5.4));
 
     // ドラゴン飛行中の空中ブレス / 急降下爪斬り判断
     if (cpu.id === 'dragon' && !cpu.isGrounded) {

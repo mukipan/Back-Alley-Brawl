@@ -34,8 +34,13 @@ function resetUnlockAndUpgradeMaps() {
     vsUnlocked = {};
     charUpgrades = {};
     ALL_CHAR_IDS.forEach(id => {
-        challengeUnlocked[id] = (id === 'ryuji' || id === 'aiki') || (isPasscodeOnlyChar(id) && isSecretPassUnlocked);
-        vsUnlocked[id] = (id === 'ryuji' || id === 'takeshi' || id === 'aiki') || (isPasscodeOnlyChar(id) && isSecretPassUnlocked);
+        const addonDefault = (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id))
+            ? BABCharRegistry.isDefaultUnlocked(id)
+            : false;
+        const isStarterChal = (id === 'ryuji') || addonDefault;
+        const isStarterVs = (id === 'ryuji' || id === 'takeshi') || addonDefault;
+        challengeUnlocked[id] = isStarterChal || (isPasscodeOnlyChar(id) && isSecretPassUnlocked);
+        vsUnlocked[id] = isStarterVs || (isPasscodeOnlyChar(id) && isSecretPassUnlocked);
         charUpgrades[id] = { atk: 1, hp: 1, mtr: 1 };
     });
 }
@@ -75,9 +80,9 @@ const TROPHY_LIST = [
     { id: 'combo_5',     icon: '🌪️', name: '怒涛のラッシュ',     titleReward: '連撃の鬼',           bp: 200,  desc: '5ヒット以上のコンボを達成する',         check: () => lifetimeStats.maxCombo >= 5 },
     { id: 'surv_3',      icon: '🩸', name: 'サバイバル3連勝',    titleReward: '不屈の挑戦者',       bp: 250,  desc: 'サバイバルで3連勝を達成する',           check: () => bestSurvivalStreak >= 3 },
     { id: 'surv_7',      icon: '👑', name: 'サバイバル7連勝',    titleReward: '百人組手の覇者',     bp: 500,  desc: 'サバイバルで7連勝を達成する',           check: () => bestSurvivalStreak >= 7 },
-    { id: 'all_unlock',  icon: '🔓', name: '全ファイター集結',   titleReward: '伝説の統率者',       bp: 1000, desc: '通常全31キャラクターを解放する',        check: () => ALL_CHAR_IDS.filter(id => !isPasscodeOnlyChar(id)).every(id => !!vsUnlocked[id]) },
+    { id: 'all_unlock',  icon: '🔓', name: '全ファイター集結',   titleReward: '伝説の統率者',       bp: 1000, desc: '通常全31キャラクターを解放する',        check: () => ALL_CHAR_IDS.filter(id => !isPasscodeOnlyChar(id) && !(typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(id))).every(id => !!vsUnlocked[id]) },
     { id: 'max_stat',    icon: '💪', name: '極限の肉体改造',     titleReward: '地上最強の生物',     bp: 600,  desc: 'いずれかの強化項目をLv.20にする',       check: () => ALL_CHAR_IDS.some(id => { const u = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 }; return u.atk >= MAX_UPG_LV || u.hp >= MAX_UPG_LV || u.mtr >= MAX_UPG_LV; }) },
-    { id: 'chal_all_26', icon: '🏆', name: '路地裏の完全覇者',   titleReward: '全26ステージ制覇王', bp: 1000, desc: 'チャレンジモード全26ステージを制覇する', check: () => !!challengeBossCleared },
+    { id: 'chal_all_26', icon: '🏆', name: '路地裏の完全覇者',   titleReward: `全${CHALLENGE_LADDER.length}ステージ制覇王`, bp: 1000, desc: `チャレンジモード全${CHALLENGE_LADDER.length}ステージを制覇する`, check: () => !!challengeBossCleared },
     { id: 'surv_20',     icon: '👹', name: 'サバイバル20連勝',   titleReward: '魔王を統べる者',     bp: 600,  desc: 'サバイバルで20連勝を達成する',          check: () => bestSurvivalStreak >= 20 },
     { id: 'surv_30',     icon: '🪐', name: 'サバイバル30連勝',   titleReward: '金星を砕く拳',       bp: 900,  desc: 'サバイバルで30連勝を達成する',          check: () => bestSurvivalStreak >= 30 },
     { id: 'surv_40',     icon: '🕳️', name: 'サバイバル40連勝',   titleReward: '事象の地平線の覇者', bp: 1400, desc: 'サバイバルで40連勝を達成する',          check: () => bestSurvivalStreak >= 40 },
@@ -121,6 +126,20 @@ function saveGameProgress() {
 
 function loadGameProgress() {
     try {
+        isSecretPassUnlocked = (
+            localStorage.getItem(SECRET_STORAGE_KEY) === '1' ||
+            localStorage.getItem(LEGACY_MUSASHI_KEY) === '1'
+        );
+    } catch (e) {
+        isSecretPassUnlocked = false;
+    }
+    challengeStageIndex = 0;
+    challengeBossCleared = false;
+    challengeFullClearBestDiff = 0;
+    CHALLENGE_LADDER.forEach((_, idx) => { challengeStageBestDiff[idx] = 0; });
+    resetUnlockAndUpgradeMaps();
+
+    try {
         const raw = localStorage.getItem(LOCAL_SAVE_KEY);
         if (raw) {
             const data = JSON.parse(raw);
@@ -160,17 +179,16 @@ function loadGameProgress() {
         }
     } catch (e) {}
 
-    try {
-        isSecretPassUnlocked = (
-            localStorage.getItem(SECRET_STORAGE_KEY) === '1' ||
-            localStorage.getItem(LEGACY_MUSASHI_KEY) === '1'
-        );
-    } catch (e) {}
-
     ALL_CHAR_IDS.forEach(id => {
-        if (typeof challengeUnlocked[id] === 'undefined') challengeUnlocked[id] = (id === 'ryuji' || id === 'aiki');
-        if (typeof vsUnlocked[id] === 'undefined') vsUnlocked[id] = (id === 'ryuji' || id === 'takeshi' || id === 'aiki');
-        if (!charUpgrades[id]) {
+        const isAddon = (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id));
+        const addonDefault = isAddon ? BABCharRegistry.isDefaultUnlocked(id) : false;
+        if (typeof challengeUnlocked[id] === 'undefined') challengeUnlocked[id] = (id === 'ryuji' || addonDefault);
+        if (typeof vsUnlocked[id] === 'undefined') vsUnlocked[id] = (id === 'ryuji' || id === 'takeshi' || addonDefault);
+        if (isAddon && addonDefault) {
+            challengeUnlocked[id] = true;
+            vsUnlocked[id] = true;
+        }
+        if (!charUpgrades[id] || typeof charUpgrades[id] !== 'object') {
             charUpgrades[id] = { atk: 1, hp: 1, mtr: 1 };
         } else {
             charUpgrades[id].atk = Math.max(1, Math.min(MAX_UPG_LV, Number(charUpgrades[id].atk) || 1));
@@ -178,9 +196,6 @@ function loadGameProgress() {
             charUpgrades[id].mtr = Math.max(1, Math.min(MAX_UPG_LV, Number(charUpgrades[id].mtr) || 1));
         }
     });
-
-    challengeUnlocked.aiki = true;
-    vsUnlocked.aiki = true;
 
     CHALLENGE_LADDER.forEach((_, idx) => {
         if (typeof challengeStageBestDiff[idx] !== 'number') challengeStageBestDiff[idx] = 0;
@@ -191,10 +206,21 @@ function loadGameProgress() {
     if (bestSurvivalStreak >= 40) { challengeUnlocked.abyss  = true; vsUnlocked.abyss  = true; }
     if (bestSurvivalStreak >= 50) { challengeUnlocked.helios = true; vsUnlocked.helios = true; }
 
-    SECRET_ONLY_IDS.forEach(id => {
-        vsUnlocked[id] = isSecretPassUnlocked;
-        challengeUnlocked[id] = isSecretPassUnlocked;
-    });
+    if (isSecretPassUnlocked) {
+        let hasFullPassStorage = false;
+        try { hasFullPassStorage = localStorage.getItem(SECRET_STORAGE_KEY) === '1'; } catch (e) {}
+        if (hasFullPassStorage) {
+            ALL_CHAR_IDS.forEach(id => {
+                vsUnlocked[id] = true;
+                challengeUnlocked[id] = true;
+            });
+        } else {
+            ['musashi', 'father', 'matron'].forEach(id => {
+                vsUnlocked[id] = true;
+                challengeUnlocked[id] = true;
+            });
+        }
+    }
 }
 
 function openResetConfirmModal() {
@@ -221,6 +247,8 @@ function executeDataReset() {
     challengeBossCleared = false;
     challengeFullClearBestDiff = 0;
     CHALLENGE_LADDER.forEach((_, idx) => { challengeStageBestDiff[idx] = 0; });
+    if (typeof challengeContinuesUsed !== 'undefined') challengeContinuesUsed = 0;
+    if (typeof clearIntrusionState === 'function') clearIntrusionState();
     resetUnlockAndUpgradeMaps();
     lifetimeStats = { totalWins: 0, totalMatches: 0, counterHits: 0, guardCrushes: 0, superFinishes: 0, perfectRounds: 0, maxCombo: 0 };
     unlockedTrophies = {};
@@ -269,7 +297,7 @@ function updateBPDisplays() {
         for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
             if ((challengeStageBestDiff[i] || 0) > 0) clearedCount++;
         }
-        chalBest.textContent = challengeBossCleared ? '🏆全26ステージ制覇!' : `🏆進行:${clearedCount}/${CHALLENGE_LADDER.length}`;
+        chalBest.textContent = challengeBossCleared ? `🏆全${CHALLENGE_LADDER.length}ステージ制覇!` : `🏆進行:${clearedCount}/${CHALLENGE_LADDER.length}`;
         chalBest.className = `px-2 py-0.5 rounded border font-black text-[10px] whitespace-nowrap ${diffMeta.cls}`;
     }
     if (auraBadge) {
@@ -492,12 +520,16 @@ function renderTrophyList() {
 }
 
 function isCharUnlockedForCurrentMode(charId, forCpuSide = false) {
-    if (gameMode === 'training') return true;
     if (isPasscodeOnlyChar(charId)) {
         if (forCpuSide && (gameMode === 'challenge' || gameMode === 'survival')) {
             return false;
         }
-        return !!isSecretPassUnlocked;
+        return !!(isSecretPassUnlocked || vsUnlocked[charId] || challengeUnlocked[charId]);
+    }
+    if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(charId)) {
+        if (forCpuSide && gameMode === 'challenge') return false;
+        if (forCpuSide && gameMode === 'survival') return !!(vsUnlocked[charId] || challengeUnlocked[charId]);
+        return !!(vsUnlocked[charId] || challengeUnlocked[charId]);
     }
     if (gameMode === 'challenge') {
         if (forCpuSide) return true;
@@ -518,7 +550,34 @@ function isChallengeStageSelectable(stageIdx) {
     return !!(prevCleared || thisCleared);
 }
 
+const CHAR_RUMOR_HINTS = {
+    aiki: '絶体絶命のピンチから逆転した者の前に、電話をかける男が現れるらしい…（チャレンジ5戦目以降・残HP30%以下で勝利）',
+    musashi: '完璧な無傷勝利、あるいは怒涛の10連撃を叩き込むと機密兵器が起動するらしい…（チャレンジ10戦目以降）',
+    father: '終盤の激闘で完璧な見切り（ジャストガード2回以上）を重ねるか、圧倒的ストレート勝ちで降臨するらしい…（チャレンジ18戦目以降）',
+    azazel: '魔王を究極の一撃（超必殺技）で葬るか、一度も倒れず辿り着いた者の前に終末の堕天使が舞い降りるらしい…（魔王撃破直後）',
+    locker404: 'チャレンジ終盤（26戦目）のホラー区域にある開かずのコインロッカーを撃破すると解放されるらしい…',
+    matron: 'タイトル画面の「🔑解放暗号」を知る者だけが呼び出せる謎のシークレットファイターらしい…'
+};
+
+function getCharRumorHint(charId) {
+    if (CHAR_RUMOR_HINTS[charId]) return CHAR_RUMOR_HINTS[charId];
+    if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(charId)) {
+        const regHint = BABCharRegistry.getRumorHint(charId) || BABCharRegistry.getUnlockHint(charId);
+        if (regHint) return regHint;
+    }
+    return getCharUnlockRequirementText(charId);
+}
+
 function getCharUnlockRequirementText(charId) {
+    if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(charId)) {
+        if (charId === 'aiki')   return '🚨隠し乱入（S5〜・HP30%以下勝利）で解放';
+        if (charId === 'musashi') return '🚨隠し乱入（S10〜・10HIT/無傷勝利）で解放';
+        if (charId === 'father') return '🚨隠し乱入（S18〜・JG2回/2-0勝利）で解放';
+        if (charId === 'azazel') return '🚨隠し乱入（魔王戦・超必/ノーコン）で解放';
+    }
+    if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(charId)) {
+        return BABCharRegistry.getUnlockHint(charId) || BABCharRegistry.getRumorHint(charId) || '🔑解放暗号（全キャラ解放）で出現';
+    }
     if (isPasscodeOnlyChar(charId)) return '🔑解放暗号（全キャラ解放）で出現';
     if (charId === 'maou')   return '🔥サバイバル20連勝で解放';
     if (charId === 'venus')  return '🔥サバイバル30戦目撃破で解放';
@@ -531,8 +590,11 @@ function showSecretToast(charId = null) {
     const toast = document.getElementById('secret-notice-toast');
     if (!toast) return;
     if (isPasscodeOnlyChar(charId)) {
-        const cName = CHAR_DISPLAY_NAMES[charId] || 'このキャラ';
-        toast.textContent = `🔒『${cName}』はタイトル画面の「🔑解放暗号」でキャラ全解放を入力した時のみ出現する隠しキャラクターです！（※CPU敵としては出現しません）`;
+        toast.textContent = `🔒 ？？？｜💬 噂：${getCharRumorHint(charId)}`;
+    } else if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(charId)) {
+        toast.textContent = `🚨 未確認の乱入者（？？？）｜💬 噂：${getCharRumorHint(charId)}`;
+    } else if (charId === 'locker404') {
+        toast.textContent = `🔒 ？？？｜💬 噂：${getCharRumorHint(charId)}`;
     } else if (charId === 'maou') {
         toast.textContent = '🔒『魔王ラセツ』はサバイバルモードで20連勝を達成すると解放されます！';
     } else if (charId === 'venus') {
@@ -541,12 +603,14 @@ function showSecretToast(charId = null) {
         toast.textContent = '🔒『アビス』はサバイバルモード40戦目に出現し、撃破すると解放されます！';
     } else if (charId === 'helios') {
         toast.textContent = '🔒『ヘリオス』はサバイバルモード50戦目に出現し、撃破すると解放されます！';
+    } else if (charId && typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(charId)) {
+        toast.textContent = `🔒 ？？？｜💬 噂：${getCharRumorHint(charId)}`;
     } else {
-        toast.textContent = '🔒 このキャラクターはシークレットです！チャレンジモードで前の対戦相手に勝利すると開きます！';
+        toast.textContent = '🔒 このキャラクターはシークレットです！チャレンジモードで対戦相手に勝利すると開きます！';
     }
     toast.classList.remove('hidden');
     if (secretToastTimer) clearTimeout(secretToastTimer);
-    secretToastTimer = setTimeout(() => toast.classList.add('hidden'), isPasscodeOnlyChar(charId) ? 3200 : 2800);
+    secretToastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
 }
 
 function getSurvivalAllowedPool() {
@@ -557,7 +621,12 @@ function getSurvivalAllowedPool() {
             if (i > maxUnlockedIdx) maxUnlockedIdx = i;
         }
     }
-    return SURVIVAL_NORMAL_ORDER.slice(0, maxUnlockedIdx + 1);
+    return SURVIVAL_NORMAL_ORDER.slice(0, maxUnlockedIdx + 1).filter(cid => {
+        if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(cid)) {
+            return !!(vsUnlocked[cid] || challengeUnlocked[cid]);
+        }
+        return true;
+    });
 }
 
 function updateTitleUnlockStatus() {
@@ -667,6 +736,7 @@ function unlockAllCharactersBySecret() {
     sfx.superFlash();
     checkTrophies();
     updateTitleUnlockStatus();
+    if (typeof clearLockedPreviews === 'function') clearLockedPreviews();
     if (typeof refreshCharacterCardsUI === 'function') refreshCharacterCardsUI();
     saveGameProgress();
 }
@@ -687,7 +757,7 @@ function submitSecretCode() {
         } else {
             unlockAllCharactersBySecret();
             if (msg) {
-                msg.textContent = '🔓 全34キャラクター解放完了！！';
+                msg.textContent = `🔓 全${ALL_CHAR_IDS.length}キャラクター解放完了！！`;
                 msg.className = 'text-[11px] font-black h-4 text-emerald-400';
             }
         }
