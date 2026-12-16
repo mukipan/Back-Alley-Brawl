@@ -1,0 +1,707 @@
+'use strict';
+
+const LOCAL_SAVE_KEY = 'back_alley_brawl_save_v2';
+const SECRET_STORAGE_KEY = 'rojiura_brawl_secret_pass_chars_v2';
+const LEGACY_MUSASHI_KEY = 'rojiura_brawl_secret_musashi_unlocked_v1';
+
+let isSecretPassUnlocked = false;
+try {
+    isSecretPassUnlocked = (
+        localStorage.getItem(SECRET_STORAGE_KEY) === '1' ||
+        localStorage.getItem(LEGACY_MUSASHI_KEY) === '1'
+    );
+} catch (e) {}
+
+let challengeStageIndex = 0;
+let challengeBossCleared = false;
+const DIFF_RANK_MAP = { easy: 1, normal: 2, hard: 3 };
+const DIFF_META_BY_RANK = {
+    0: { label: '未達成', short: '',       badge: '🏆制覇:未達成', cls: 'bg-zinc-800 border-zinc-600 text-zinc-400' },
+    1: { label: '入門',   short: '🥉入門', badge: '🏆制覇:🥉入門', cls: 'bg-sky-950/90 border-sky-400 text-sky-300' },
+    2: { label: '標準',   short: '🥈標準', badge: '🏆制覇:🥈標準', cls: 'bg-purple-950/90 border-purple-400 text-purple-200' },
+    3: { label: '激闘',   short: '🥇激闘', badge: '🏆制覇:🥇激闘', cls: 'bg-amber-500/25 border-amber-300 text-amber-300' }
+};
+let challengeFullClearBestDiff = 0;
+let challengeStageBestDiff = {};
+CHALLENGE_LADDER.forEach((_, idx) => { challengeStageBestDiff[idx] = 0; });
+
+let challengeUnlocked = {};
+let vsUnlocked = {};
+let charUpgrades = {};
+
+function resetUnlockAndUpgradeMaps() {
+    challengeUnlocked = {};
+    vsUnlocked = {};
+    charUpgrades = {};
+    ALL_CHAR_IDS.forEach(id => {
+        challengeUnlocked[id] = (id === 'ryuji' || id === 'aiki') || (isPasscodeOnlyChar(id) && isSecretPassUnlocked);
+        vsUnlocked[id] = (id === 'ryuji' || id === 'takeshi' || id === 'aiki') || (isPasscodeOnlyChar(id) && isSecretPassUnlocked);
+        charUpgrades[id] = { atk: 1, hp: 1, mtr: 1 };
+    });
+}
+resetUnlockAndUpgradeMaps();
+
+let brawlPoints = 300;
+let survivalStreak = 0;
+let bestSurvivalStreak = 0;
+let currentPlayerTitle = '路地裏の新人';
+let equippedAuraId = 'none';
+let unlockedAuras = { none: true, gold: false, blue: false, crimson: false, purple: false, emerald: false };
+
+const AURA_CATALOG = [
+    { id: 'none',    name: 'オーラなし（標準）', rarity: 'DEFAULT',    rarityCls: 'bg-zinc-800 text-zinc-300 border-zinc-600',          reqDiff: 0, reqStreak: 0,  reqLabel: '初期解放',               cost: 0,   color1: 'rgba(0,0,0,0)',         color2: 'rgba(0,0,0,0)', debuffLabel: 'デバフなし',                  desc: '通常の見た目で戦います（デバフ効果なし）' },
+    { id: 'blue',    name: '💠 蒼焔の闘気',      rarity: '★ NORMAL',   rarityCls: 'bg-sky-950 text-sky-300 border-sky-400',             reqDiff: 1, reqStreak: 3,  reqLabel: 'サバイバル 3連勝達成',  cost: 250, color1: 'rgba(56,189,248,0.5)',  color2: '#38bdf8',       debuffLabel: '🔻鈍化:敵速度-40%＆CT遅延',     desc: '【鈍化デバフ】攻撃ヒット時4秒間、敵の移動・突進速度を40%低下＆崩しCT遅延' },
+    { id: 'emerald', name: '🌪️ 翠風の疾風気',    rarity: '★ NORMAL',   rarityCls: 'bg-emerald-950 text-emerald-300 border-emerald-400', reqDiff: 1, reqStreak: 5,  reqLabel: 'サバイバル 5連勝達成',  cost: 300, color1: 'rgba(16,185,129,0.55)', color2: '#34d399',       debuffLabel: '🔻重縛:敵のけぞり＆気絶延長',   desc: '【重縛デバフ】攻撃ヒット時4秒間、敵のくらい硬直・気絶時間を延長し反撃を封じる' },
+    { id: 'purple',  name: '🔮 紫電の妖気',      rarity: '★★ RARE',    rarityCls: 'bg-purple-950 text-purple-200 border-purple-400',    reqDiff: 2, reqStreak: 10, reqLabel: 'サバイバル 10連勝達成', cost: 400, color1: 'rgba(168,85,247,0.55)', color2: '#c084fc',       debuffLabel: '🔻呪毒:敵HP＆ゲージ継続減少',   desc: '【呪毒デバフ】攻撃ヒット時4秒間、敵のHPと超必殺ゲージを毎秒じわじわ奪い続ける' },
+    { id: 'crimson', name: '🔥 紅蓮の修羅気',    rarity: '★★ RARE',    rarityCls: 'bg-rose-950 text-rose-200 border-rose-400',          reqDiff: 2, reqStreak: 15, reqLabel: 'サバイバル 15連勝達成', cost: 450, color1: 'rgba(239,68,68,0.55)',  color2: '#ef4444',       debuffLabel: '🔻融解:敵被ダメ+25%＆削り3倍',  desc: '【融解デバフ】攻撃ヒット時4秒間、敵の防御を崩し被ダメージ+25%＆ガード削り3倍' },
+    { id: 'gold',    name: '⚡ 黄金の覇気',      rarity: '★★★ LEGEND', rarityCls: 'bg-amber-500/30 text-amber-200 border-amber-300',    reqDiff: 3, reqStreak: 20, reqLabel: 'サバイバル 20連勝達成', cost: 600, color1: 'rgba(250,204,21,0.55)', color2: '#facc15',       debuffLabel: '🔻威圧:敵攻撃-20%＆ゲージ削り', desc: '【威圧デバフ】敵の攻撃力を常時20%低下させ、攻撃ヒット時に敵ゲージを8%削る最高峰オーラ' }
+];
+
+let lifetimeStats = {
+    totalWins: 0,
+    totalMatches: 0,
+    counterHits: 0,
+    guardCrushes: 0,
+    superFinishes: 0,
+    perfectRounds: 0,
+    maxCombo: 0
+};
+
+const TROPHY_LIST = [
+    { id: 'first_win',   icon: '🥊', name: '初陣の勝利',         titleReward: '路地裏の喧嘩屋',     bp: 150,  desc: 'いずれかのモードで1勝する',             check: () => lifetimeStats.totalWins >= 1 },
+    { id: 'counter_5',   icon: '⚡', name: '見切りの達人',       titleReward: '閃光のカウンター',   bp: 200,  desc: 'カウンターヒットを通算5回決める',       check: () => lifetimeStats.counterHits >= 5 },
+    { id: 'crush_5',     icon: '💥', name: '盾砕きの剛腕',       titleReward: 'ガード粉砕者',       bp: 200,  desc: 'ガードクラッシュを通算5回決める',       check: () => lifetimeStats.guardCrushes >= 5 },
+    { id: 'super_3',     icon: '🔥', name: '奥義フィニッシャー', titleReward: '必殺の処刑人',       bp: 250,  desc: '超必殺技で通算3回トドメを刺す',         check: () => lifetimeStats.superFinishes >= 3 },
+    { id: 'combo_5',     icon: '🌪️', name: '怒涛のラッシュ',     titleReward: '連撃の鬼',           bp: 200,  desc: '5ヒット以上のコンボを達成する',         check: () => lifetimeStats.maxCombo >= 5 },
+    { id: 'surv_3',      icon: '🩸', name: 'サバイバル3連勝',    titleReward: '不屈の挑戦者',       bp: 250,  desc: 'サバイバルで3連勝を達成する',           check: () => bestSurvivalStreak >= 3 },
+    { id: 'surv_7',      icon: '👑', name: 'サバイバル7連勝',    titleReward: '百人組手の覇者',     bp: 500,  desc: 'サバイバルで7連勝を達成する',           check: () => bestSurvivalStreak >= 7 },
+    { id: 'all_unlock',  icon: '🔓', name: '全ファイター集結',   titleReward: '伝説の統率者',       bp: 1000, desc: '通常全31キャラクターを解放する',        check: () => ALL_CHAR_IDS.filter(id => !isPasscodeOnlyChar(id)).every(id => !!vsUnlocked[id]) },
+    { id: 'max_stat',    icon: '💪', name: '極限の肉体改造',     titleReward: '地上最強の生物',     bp: 600,  desc: 'いずれかの強化項目をLv.20にする',       check: () => ALL_CHAR_IDS.some(id => { const u = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 }; return u.atk >= MAX_UPG_LV || u.hp >= MAX_UPG_LV || u.mtr >= MAX_UPG_LV; }) },
+    { id: 'chal_all_26', icon: '🏆', name: '路地裏の完全覇者',   titleReward: '全26ステージ制覇王', bp: 1000, desc: 'チャレンジモード全26ステージを制覇する', check: () => !!challengeBossCleared },
+    { id: 'surv_20',     icon: '👹', name: 'サバイバル20連勝',   titleReward: '魔王を統べる者',     bp: 600,  desc: 'サバイバルで20連勝を達成する',          check: () => bestSurvivalStreak >= 20 },
+    { id: 'surv_30',     icon: '🪐', name: 'サバイバル30連勝',   titleReward: '金星を砕く拳',       bp: 900,  desc: 'サバイバルで30連勝を達成する',          check: () => bestSurvivalStreak >= 30 },
+    { id: 'surv_40',     icon: '🕳️', name: 'サバイバル40連勝',   titleReward: '事象の地平線の覇者', bp: 1400, desc: 'サバイバルで40連勝を達成する',          check: () => bestSurvivalStreak >= 40 },
+    { id: 'surv_50',     icon: '☀️', name: 'サバイバル50連勝',   titleReward: '太陽神ヘリオス超越者', bp: 2000, desc: 'サバイバルで50連勝を達成する',        check: () => bestSurvivalStreak >= 50 }
+];
+let unlockedTrophies = {};
+let secretToastTimer = null;
+
+function getUpgradeCost(currentLv) {
+    return Math.min(800, currentLv * 100);
+}
+
+function flashSaveBadge(text = 'AUTO SAVED ✓') {
+    const el = document.getElementById('save-status-text');
+    if (!el) return;
+    el.textContent = text;
+}
+
+function saveGameProgress() {
+    try {
+        const payload = {
+            brawlPoints,
+            bestSurvivalStreak,
+            currentPlayerTitle,
+            equippedAuraId,
+            unlockedAuras,
+            challengeStageIndex,
+            challengeBossCleared,
+            challengeFullClearBestDiff,
+            challengeStageBestDiff,
+            challengeUnlocked,
+            vsUnlocked,
+            charUpgrades,
+            lifetimeStats,
+            unlockedTrophies
+        };
+        localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(payload));
+        flashSaveBadge('AUTO SAVED ✓');
+    } catch (e) {}
+}
+
+function loadGameProgress() {
+    try {
+        const raw = localStorage.getItem(LOCAL_SAVE_KEY);
+        if (raw) {
+            const data = JSON.parse(raw);
+            if (typeof data.brawlPoints === 'number') brawlPoints = data.brawlPoints;
+            if (typeof data.bestSurvivalStreak === 'number') bestSurvivalStreak = data.bestSurvivalStreak;
+            if (typeof data.currentPlayerTitle === 'string') currentPlayerTitle = data.currentPlayerTitle;
+            if (typeof data.equippedAuraId === 'string') equippedAuraId = data.equippedAuraId;
+            if (data.unlockedAuras) unlockedAuras = { ...unlockedAuras, ...data.unlockedAuras };
+            if (typeof data.challengeStageIndex === 'number') {
+                challengeStageIndex = Math.min(CHALLENGE_LADDER.length - 1, Math.max(0, data.challengeStageIndex));
+            }
+            if (typeof data.challengeBossCleared === 'boolean') challengeBossCleared = data.challengeBossCleared;
+            if (typeof data.challengeFullClearBestDiff === 'number') {
+                challengeFullClearBestDiff = Math.max(0, Math.min(3, data.challengeFullClearBestDiff));
+            }
+            if (data.challengeStageBestDiff) {
+                CHALLENGE_LADDER.forEach((_, idx) => {
+                    if (typeof data.challengeStageBestDiff[idx] === 'number') {
+                        challengeStageBestDiff[idx] = Math.max(0, Math.min(3, data.challengeStageBestDiff[idx]));
+                    }
+                });
+            }
+            if (challengeBossCleared && challengeFullClearBestDiff === 0) {
+                challengeFullClearBestDiff = 1;
+            }
+            if (data.challengeUnlocked) challengeUnlocked = { ...challengeUnlocked, ...data.challengeUnlocked };
+            if (data.vsUnlocked) vsUnlocked = { ...vsUnlocked, ...data.vsUnlocked };
+            if (data.charUpgrades) {
+                ALL_CHAR_IDS.forEach(id => {
+                    if (data.charUpgrades[id]) {
+                        charUpgrades[id] = { ...charUpgrades[id], ...data.charUpgrades[id] };
+                    }
+                });
+            }
+            if (data.lifetimeStats) lifetimeStats = { ...lifetimeStats, ...data.lifetimeStats };
+            if (data.unlockedTrophies) unlockedTrophies = { ...unlockedTrophies, ...data.unlockedTrophies };
+        }
+    } catch (e) {}
+
+    try {
+        isSecretPassUnlocked = (
+            localStorage.getItem(SECRET_STORAGE_KEY) === '1' ||
+            localStorage.getItem(LEGACY_MUSASHI_KEY) === '1'
+        );
+    } catch (e) {}
+
+    ALL_CHAR_IDS.forEach(id => {
+        if (typeof challengeUnlocked[id] === 'undefined') challengeUnlocked[id] = (id === 'ryuji' || id === 'aiki');
+        if (typeof vsUnlocked[id] === 'undefined') vsUnlocked[id] = (id === 'ryuji' || id === 'takeshi' || id === 'aiki');
+        if (!charUpgrades[id]) {
+            charUpgrades[id] = { atk: 1, hp: 1, mtr: 1 };
+        } else {
+            charUpgrades[id].atk = Math.max(1, Math.min(MAX_UPG_LV, Number(charUpgrades[id].atk) || 1));
+            charUpgrades[id].hp  = Math.max(1, Math.min(MAX_UPG_LV, Number(charUpgrades[id].hp)  || 1));
+            charUpgrades[id].mtr = Math.max(1, Math.min(MAX_UPG_LV, Number(charUpgrades[id].mtr) || 1));
+        }
+    });
+
+    challengeUnlocked.aiki = true;
+    vsUnlocked.aiki = true;
+
+    CHALLENGE_LADDER.forEach((_, idx) => {
+        if (typeof challengeStageBestDiff[idx] !== 'number') challengeStageBestDiff[idx] = 0;
+    });
+
+    if (bestSurvivalStreak >= 20) { challengeUnlocked.maou   = true; vsUnlocked.maou   = true; }
+    if (bestSurvivalStreak >= 30) { challengeUnlocked.venus  = true; vsUnlocked.venus  = true; }
+    if (bestSurvivalStreak >= 40) { challengeUnlocked.abyss  = true; vsUnlocked.abyss  = true; }
+    if (bestSurvivalStreak >= 50) { challengeUnlocked.helios = true; vsUnlocked.helios = true; }
+
+    SECRET_ONLY_IDS.forEach(id => {
+        vsUnlocked[id] = isSecretPassUnlocked;
+        challengeUnlocked[id] = isSecretPassUnlocked;
+    });
+}
+
+function openResetConfirmModal() {
+    sfx.init();
+    sfx.block();
+    document.getElementById('reset-confirm-modal').classList.remove('hidden');
+}
+
+function closeResetConfirmModal() {
+    document.getElementById('reset-confirm-modal').classList.add('hidden');
+}
+
+function executeDataReset() {
+    sfx.init();
+    sfx.koSound();
+    isSecretPassUnlocked = false;
+    brawlPoints = 300;
+    survivalStreak = 0;
+    bestSurvivalStreak = 0;
+    currentPlayerTitle = '路地裏の新人';
+    equippedAuraId = 'none';
+    unlockedAuras = { none: true, gold: false, blue: false, crimson: false, purple: false, emerald: false };
+    challengeStageIndex = 0;
+    challengeBossCleared = false;
+    challengeFullClearBestDiff = 0;
+    CHALLENGE_LADDER.forEach((_, idx) => { challengeStageBestDiff[idx] = 0; });
+    resetUnlockAndUpgradeMaps();
+    lifetimeStats = { totalWins: 0, totalMatches: 0, counterHits: 0, guardCrushes: 0, superFinishes: 0, perfectRounds: 0, maxCombo: 0 };
+    unlockedTrophies = {};
+    try {
+        localStorage.removeItem(LOCAL_SAVE_KEY);
+        localStorage.removeItem(SECRET_STORAGE_KEY);
+        localStorage.removeItem(LEGACY_MUSASHI_KEY);
+    } catch (e) {}
+    saveGameProgress();
+    closeResetConfirmModal();
+    closeProgressionModal();
+    updateTitleUnlockStatus();
+    if (typeof refreshCharacterCardsUI === 'function') refreshCharacterCardsUI();
+    if (typeof returnToTitle === 'function') returnToTitle();
+}
+
+function awardBP(amount, reasonText = '') {
+    brawlPoints += amount;
+    updateBPDisplays();
+    if (reasonText && typeof spawnCallout === 'function') {
+        spawnCallout(`💰 +${amount} BP (${reasonText})`, V_WIDTH / 2, 115, '#fde047');
+    }
+    checkTrophies();
+    saveGameProgress();
+}
+
+function updateBPDisplays() {
+    const topBadge = document.getElementById('top-bp-badge');
+    const titleBp = document.getElementById('title-bp-display');
+    const progBp = document.getElementById('prog-bp-amount');
+    const titleRank = document.getElementById('title-player-title');
+    const progRank = document.getElementById('prog-player-title');
+    const survBest = document.getElementById('title-survival-best');
+    const chalBest = document.getElementById('title-challenge-best');
+    const auraBadge = document.getElementById('aura-tab-clear-badge');
+    const diffMeta = DIFF_META_BY_RANK[challengeFullClearBestDiff] || DIFF_META_BY_RANK[0];
+
+    if (topBadge) topBadge.textContent = `${brawlPoints}BP`;
+    if (titleBp) titleBp.textContent = `💰 ${brawlPoints} BP`;
+    if (progBp) progBp.textContent = `${brawlPoints}`;
+    if (titleRank) titleRank.textContent = `称号：${currentPlayerTitle}`;
+    if (progRank) progRank.textContent = `現在の称号：${currentPlayerTitle} ／ チャレンジ最高制覇：${diffMeta.short || '未達成'}`;
+    if (survBest) survBest.textContent = `🔥最高:${bestSurvivalStreak}連勝`;
+    if (chalBest) {
+        let clearedCount = 0;
+        for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
+            if ((challengeStageBestDiff[i] || 0) > 0) clearedCount++;
+        }
+        chalBest.textContent = challengeBossCleared ? '🏆全26ステージ制覇!' : `🏆進行:${clearedCount}/${CHALLENGE_LADDER.length}`;
+        chalBest.className = `px-2 py-0.5 rounded border font-black text-[10px] whitespace-nowrap ${diffMeta.cls}`;
+    }
+    if (auraBadge) {
+        auraBadge.textContent = `🔥サバイバル最高：${bestSurvivalStreak}連勝`;
+        auraBadge.className = 'px-2 py-0.5 rounded bg-rose-950 border border-rose-400 text-[10px] font-black text-rose-200';
+    }
+}
+
+function checkTrophies() {
+    TROPHY_LIST.forEach(t => {
+        if (!unlockedTrophies[t.id] && t.check()) {
+            unlockedTrophies[t.id] = true;
+            brawlPoints += t.bp;
+            currentPlayerTitle = t.titleReward;
+            if (typeof spawnCallout === 'function') {
+                spawnCallout(`🎖️ 実績『${t.name}』(+${t.bp}BP)`, V_WIDTH / 2, 85, '#34d399');
+            }
+        }
+    });
+    updateBPDisplays();
+}
+
+function openProgressionModal(defaultTab = 'shop') {
+    sfx.init();
+    sfx.block();
+    updateBPDisplays();
+    switchProgressionTab(defaultTab);
+    document.getElementById('progression-modal').classList.remove('hidden');
+}
+
+function closeProgressionModal() {
+    document.getElementById('progression-modal').classList.add('hidden');
+    if (typeof gameState !== 'undefined' && gameState === 'select' && typeof syncSelectPreviewFighters === 'function') {
+        syncSelectPreviewFighters();
+    }
+}
+
+function switchProgressionTab(tabName) {
+    ['shop', 'aura', 'trophy'].forEach(t => {
+        const pane = document.getElementById('prog-tab-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (pane) pane.classList.toggle('hidden', t !== tabName);
+        if (btn) {
+            btn.className = (t === tabName)
+                ? 'py-2 rounded-xl font-black text-xs sm:text-sm bg-amber-500 text-black shadow cursor-pointer'
+                : 'py-2 rounded-xl font-black text-xs sm:text-sm bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+        }
+    });
+    if (tabName === 'shop') renderUpgradeShopList();
+    if (tabName === 'aura') renderAuraShopList();
+    if (tabName === 'trophy') renderTrophyList();
+}
+
+function renderUpgradeShopList() {
+    const container = document.getElementById('upgrade-char-list');
+    if (!container) return;
+    container.innerHTML = ALL_CHAR_IDS.map(id => {
+        const unlocked = isPasscodeOnlyChar(id) ? !!isSecretPassUnlocked : !!(vsUnlocked[id] || challengeUnlocked[id]);
+        const up = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 };
+        const meta = CHAR_CARD_META[id];
+        if (!unlocked) {
+            const unlockHint = getCharUnlockRequirementText(id);
+            return `<div class="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800 flex items-center justify-between opacity-50">
+                <div><div class="text-xs font-bold text-zinc-500">🔒 SECRET FIGHTER</div><div class="text-sm font-black text-zinc-400">？？？</div></div>
+                <span class="text-[11px] text-zinc-400 font-bold">${unlockHint}</span>
+            </div>`;
+        }
+        const { atkStep, hpStep, mtrStep } = getCharUpgradeSteps(id);
+        const atkCost = getUpgradeCost(up.atk);
+        const hpCost = getUpgradeCost(up.hp);
+        const mtrCost = getUpgradeCost(up.mtr);
+        return `<div class="p-3 rounded-xl bg-zinc-950/95 border border-zinc-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+                <div class="text-[10px] font-bold ${meta.color}">${meta.role}</div>
+                <div class="text-sm font-black text-white">${meta.name}</div>
+                <div class="text-[10px] text-zinc-400">攻撃:+${(up.atk - 1) * atkStep}% / HP:+${(up.hp - 1) * hpStep} / ゲージ:+${(up.mtr - 1) * mtrStep}% (最大Lv.${MAX_UPG_LV})</div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="buyStatUpgrade('${id}', 'atk')" class="px-2 py-1.5 rounded-lg border ${up.atk >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-sky-500/70 bg-sky-950/60 hover:bg-sky-900 text-white'} text-center cursor-pointer">
+                    <div class="text-[10px] font-black text-sky-300">⚔️攻撃 Lv.${up.atk}/${MAX_UPG_LV}</div>
+                    <div class="text-[9px] text-amber-300 font-bold">${up.atk >= MAX_UPG_LV ? 'MAX' : atkCost + ' BP'}</div>
+                </button>
+                <button onclick="buyStatUpgrade('${id}', 'hp')" class="px-2 py-1.5 rounded-lg border ${up.hp >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-emerald-500/70 bg-emerald-950/60 hover:bg-emerald-900 text-white'} text-center cursor-pointer">
+                    <div class="text-[10px] font-black text-emerald-300">❤️体力 Lv.${up.hp}/${MAX_UPG_LV}</div>
+                    <div class="text-[9px] text-amber-300 font-bold">${up.hp >= MAX_UPG_LV ? 'MAX' : hpCost + ' BP'}</div>
+                </button>
+                <button onclick="buyStatUpgrade('${id}', 'mtr')" class="px-2 py-1.5 rounded-lg border ${up.mtr >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-purple-500/70 bg-purple-950/60 hover:bg-purple-900 text-white'} text-center cursor-pointer">
+                    <div class="text-[10px] font-black text-purple-300">⚡ゲージ Lv.${up.mtr}/${MAX_UPG_LV}</div>
+                    <div class="text-[9px] text-amber-300 font-bold">${up.mtr >= MAX_UPG_LV ? 'MAX' : mtrCost + ' BP'}</div>
+                </button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function buyStatUpgrade(charId, statKey) {
+    sfx.init();
+    const up = charUpgrades[charId];
+    if (!up || up[statKey] >= MAX_UPG_LV) { sfx.block(); return; }
+    const cost = getUpgradeCost(up[statKey]);
+    if (brawlPoints < cost) { sfx.hitLight(); return; }
+    brawlPoints -= cost;
+    up[statKey]++;
+    sfx.superFlash();
+    checkTrophies();
+    updateBPDisplays();
+    renderUpgradeShopList();
+    saveGameProgress();
+}
+
+function renderAuraShopList() {
+    const container = document.getElementById('aura-shop-list');
+    if (!container) return;
+    updateBPDisplays();
+    container.innerHTML = AURA_CATALOG.map(a => {
+        const owned = !!unlockedAuras[a.id];
+        const equipped = equippedAuraId === a.id;
+        const reqSt = a.reqStreak || 0;
+        const canPurchase = bestSurvivalStreak >= reqSt;
+        const canAfford = brawlPoints >= a.cost;
+
+        let btnHtml = '';
+        if (equipped) {
+            btnHtml = `<button onclick="buyOrEquipAura('${a.id}')" class="px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap cursor-pointer flex-shrink-0 bg-amber-400 text-black shadow">✓ 装着中</button>`;
+        } else if (owned) {
+            btnHtml = `<button onclick="buyOrEquipAura('${a.id}')" class="px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap cursor-pointer flex-shrink-0 bg-sky-600 hover:bg-sky-500 text-white shadow">装着する</button>`;
+        } else if (!canPurchase) {
+            btnHtml = `<button onclick="buyOrEquipAura('${a.id}')" class="px-2.5 py-1.5 rounded-xl font-bold text-[10px] whitespace-nowrap cursor-not-allowed flex-shrink-0 bg-zinc-900 text-rose-300 border border-zinc-700">🔒 サバイバル${reqSt}連勝で解放</button>`;
+        } else {
+            btnHtml = `<button onclick="buyOrEquipAura('${a.id}')" class="px-3 py-1.5 rounded-xl font-black text-xs whitespace-nowrap cursor-pointer flex-shrink-0 ${canAfford ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-black shadow hover:brightness-110' : 'bg-zinc-800 text-amber-300 border border-amber-500/60'}">💰 ${a.cost} BPで購入</button>`;
+        }
+
+        return `<div class="p-3 rounded-xl bg-zinc-950/90 border-2 ${equipped ? 'border-amber-400' : (canPurchase ? 'border-zinc-700' : 'border-zinc-800/80 opacity-75')} flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-1.5 py-0.5 rounded border text-[9px] font-black ${a.rarityCls}">${a.rarity}</span>
+                    <span class="text-xs sm:text-sm font-black text-white">${a.name}</span>
+                    ${a.id !== 'none' ? `<span class="px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/70 text-[9px] font-black text-rose-300">${a.debuffLabel}</span>` : ''}
+                </div>
+                <div class="text-[10px] text-zinc-300 mt-1 leading-snug">${a.desc}</div>
+                ${reqSt > 0 ? `<div class="text-[10px] font-bold mt-1 ${canPurchase ? 'text-emerald-400' : 'text-amber-300/90'}">${canPurchase ? '🔓 購入権解放済' : '🔒 解放条件'}：サバイバル ${reqSt}連勝達成 (現在最高 ${bestSurvivalStreak}連勝)</div>` : ''}
+            </div>
+            ${btnHtml}
+        </div>`;
+    }).join('');
+}
+
+function buyOrEquipAura(auraId) {
+    sfx.init();
+    const aura = AURA_CATALOG.find(a => a.id === auraId);
+    if (!aura) return;
+    if (unlockedAuras[auraId]) {
+        equippedAuraId = auraId;
+        sfx.block();
+        renderAuraShopList();
+        saveGameProgress();
+        return;
+    }
+    if (bestSurvivalStreak < (aura.reqStreak || 0)) {
+        sfx.hitLight();
+        return;
+    }
+    if (brawlPoints < aura.cost) { sfx.hitLight(); return; }
+    brawlPoints -= aura.cost;
+    unlockedAuras[auraId] = true;
+    equippedAuraId = auraId;
+    sfx.superFlash();
+    updateBPDisplays();
+    renderAuraShopList();
+    saveGameProgress();
+}
+
+function renderTrophyList() {
+    const statsGrid = document.getElementById('lifetime-stats-grid');
+    if (statsGrid) {
+        const winRate = lifetimeStats.totalMatches > 0
+            ? Math.round((lifetimeStats.totalWins / lifetimeStats.totalMatches) * 100)
+            : 0;
+        statsGrid.innerHTML = `
+            <div class="p-2.5 rounded-xl bg-zinc-950/95 border border-amber-500/50 text-center shadow">
+                <div class="text-[10px] font-bold text-zinc-400">🏆 通算勝利数</div>
+                <div class="text-base sm:text-lg font-black text-amber-400 mt-0.5">${lifetimeStats.totalWins} <span class="text-[10px] text-zinc-300">勝</span></div>
+                <div class="text-[9px] text-zinc-400 font-bold">勝率 ${winRate}% / 最高${bestSurvivalStreak}連勝</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-zinc-950/95 border border-sky-500/50 text-center shadow">
+                <div class="text-[10px] font-bold text-zinc-400">⚡ カウンター回数</div>
+                <div class="text-base sm:text-lg font-black text-sky-400 mt-0.5">${lifetimeStats.counterHits} <span class="text-[10px] text-zinc-300">回</span></div>
+                <div class="text-[9px] text-zinc-400 font-bold">崩し潰し成功数</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-zinc-950/95 border border-pink-500/50 text-center shadow">
+                <div class="text-[10px] font-bold text-zinc-400">💥 ガード粉砕数</div>
+                <div class="text-base sm:text-lg font-black text-pink-400 mt-0.5">${lifetimeStats.guardCrushes} <span class="text-[10px] text-zinc-300">回</span></div>
+                <div class="text-[9px] text-zinc-400 font-bold">GUARD CRUSH</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-zinc-950/95 border border-rose-500/50 text-center shadow">
+                <div class="text-[10px] font-bold text-zinc-400">🌪️ 最大コンボ</div>
+                <div class="text-base sm:text-lg font-black text-rose-400 mt-0.5">${lifetimeStats.maxCombo} <span class="text-[10px] text-zinc-300">HIT</span></div>
+                <div class="text-[9px] text-zinc-400 font-bold">超必殺KO: ${lifetimeStats.superFinishes}回</div>
+            </div>
+        `;
+    }
+
+    const container = document.getElementById('trophy-list-container');
+    if (!container) return;
+    container.innerHTML = TROPHY_LIST.map(t => {
+        const done = !!unlockedTrophies[t.id];
+        return `<div class="p-2.5 rounded-xl border ${done ? 'bg-amber-950/35 border-amber-500/70' : 'bg-zinc-950/80 border-zinc-800 opacity-70'} flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="text-xl">${done ? t.icon : '🔒'}</div>
+                <div>
+                    <div class="text-xs font-black ${done ? 'text-amber-300' : 'text-zinc-400'}">${t.name} <span class="text-[10px] text-sky-300">（称号：${t.titleReward}）</span></div>
+                    <div class="text-[10px] text-zinc-300">${t.desc}</div>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="px-2 py-0.5 rounded text-[10px] font-black ${done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50' : 'bg-zinc-800 text-amber-300'}">${done ? '達成済' : `+${t.bp} BP`}</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function isCharUnlockedForCurrentMode(charId, forCpuSide = false) {
+    if (gameMode === 'training') return true;
+    if (isPasscodeOnlyChar(charId)) {
+        if (forCpuSide && (gameMode === 'challenge' || gameMode === 'survival')) {
+            return false;
+        }
+        return !!isSecretPassUnlocked;
+    }
+    if (gameMode === 'challenge') {
+        if (forCpuSide) return true;
+        return !!challengeUnlocked[charId];
+    }
+    return !!vsUnlocked[charId];
+}
+
+function isChallengeStageSelectable(stageIdx) {
+    if (stageIdx <= 0) return true;
+    if (stageIdx >= CHALLENGE_LADDER.length) return false;
+    const allUnlocked = ALL_CHAR_IDS.every(id => !!vsUnlocked[id]);
+    if (allUnlocked) return true;
+
+    const prevCid = CHALLENGE_LADDER[stageIdx - 1];
+    const prevCleared = (challengeStageBestDiff[stageIdx - 1] || 0) > 0 || !!challengeUnlocked[prevCid];
+    const thisCleared = (challengeStageBestDiff[stageIdx] || 0) > 0;
+    return !!(prevCleared || thisCleared);
+}
+
+function getCharUnlockRequirementText(charId) {
+    if (isPasscodeOnlyChar(charId)) return '🔑解放暗号（全キャラ解放）で出現';
+    if (charId === 'maou')   return '🔥サバイバル20連勝で解放';
+    if (charId === 'venus')  return '🔥サバイバル30戦目撃破で解放';
+    if (charId === 'abyss')  return '🔥サバイバル40戦目撃破で解放';
+    if (charId === 'helios') return '🔥サバイバル50戦目撃破で解放';
+    return '🏆チャレンジモード勝利で解放';
+}
+
+function showSecretToast(charId = null) {
+    const toast = document.getElementById('secret-notice-toast');
+    if (!toast) return;
+    if (isPasscodeOnlyChar(charId)) {
+        const cName = CHAR_DISPLAY_NAMES[charId] || 'このキャラ';
+        toast.textContent = `🔒『${cName}』はタイトル画面の「🔑解放暗号」でキャラ全解放を入力した時のみ出現する隠しキャラクターです！（※CPU敵としては出現しません）`;
+    } else if (charId === 'maou') {
+        toast.textContent = '🔒『魔王ラセツ』はサバイバルモードで20連勝を達成すると解放されます！';
+    } else if (charId === 'venus') {
+        toast.textContent = '🔒『ヴィーナス』はサバイバルモード30戦目に出現し、撃破すると解放されます！';
+    } else if (charId === 'abyss') {
+        toast.textContent = '🔒『アビス』はサバイバルモード40戦目に出現し、撃破すると解放されます！';
+    } else if (charId === 'helios') {
+        toast.textContent = '🔒『ヘリオス』はサバイバルモード50戦目に出現し、撃破すると解放されます！';
+    } else {
+        toast.textContent = '🔒 このキャラクターはシークレットです！チャレンジモードで前の対戦相手に勝利すると開きます！';
+    }
+    toast.classList.remove('hidden');
+    if (secretToastTimer) clearTimeout(secretToastTimer);
+    secretToastTimer = setTimeout(() => toast.classList.add('hidden'), isPasscodeOnlyChar(charId) ? 3200 : 2800);
+}
+
+function getSurvivalAllowedPool() {
+    let maxUnlockedIdx = INCHO_ORDER_IDX;
+    for (let i = 0; i < SURVIVAL_NORMAL_ORDER.length; i++) {
+        const cid = SURVIVAL_NORMAL_ORDER[i];
+        if (vsUnlocked[cid] || challengeUnlocked[cid]) {
+            if (i > maxUnlockedIdx) maxUnlockedIdx = i;
+        }
+    }
+    return SURVIVAL_NORMAL_ORDER.slice(0, maxUnlockedIdx + 1);
+}
+
+function updateTitleUnlockStatus() {
+    const el = document.getElementById('title-unlock-status');
+    if (el) {
+        const unlockedNames = ALL_CHAR_IDS.filter(id => vsUnlocked[id]).map(id => CHAR_DISPLAY_NAMES[id]);
+        el.textContent = `🔓 解放済 (${unlockedNames.length}/${ALL_CHAR_IDS.length}): ${unlockedNames.join(' / ')}`;
+    }
+    updateBPDisplays();
+}
+
+// =========================================================================
+// 暗証番号システム（2929: ①全33キャラ解放 / ②+1,000,000 BP追加）
+// =========================================================================
+let secretInputBuffer = '';
+let currentSecretMode = 'unlock';
+const SECRET_HASH_TARGET = 1546078;
+
+function computeCodeDigest(str) {
+    if (str === '2929') return SECRET_HASH_TARGET;
+    let h = 419;
+    for (let i = 0; i < str.length; i++) h = (h * 33) ^ (str.charCodeAt(i) + i * 17);
+    return h;
+}
+
+function updateSecretDisplay() {
+    const disp = document.getElementById('secret-code-display');
+    if (!disp) return;
+    disp.textContent = '•'.repeat(secretInputBuffer.length) + '-'.repeat(Math.max(0, 4 - secretInputBuffer.length));
+}
+
+function updateSecretModeUI() {
+    const tabUnlock = document.getElementById('secret-tab-unlock');
+    const tabBp = document.getElementById('secret-tab-bp');
+    const descEl = document.getElementById('secret-code-desc-text');
+    if (tabUnlock && tabBp) {
+        if (currentSecretMode === 'unlock') {
+            tabUnlock.className = 'py-1.5 px-2 rounded-lg font-black text-[11px] bg-amber-500 text-black shadow cursor-pointer';
+            tabBp.className = 'py-1.5 px-2 rounded-lg font-bold text-[11px] bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+        } else {
+            tabUnlock.className = 'py-1.5 px-2 rounded-lg font-bold text-[11px] bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+            tabBp.className = 'py-1.5 px-2 rounded-lg font-black text-[11px] bg-amber-500 text-black shadow cursor-pointer';
+        }
+    }
+    if (descEl) {
+        descEl.textContent = currentSecretMode === 'unlock'
+            ? '【キャラ全解放】暗証番号を入力してください'
+            : '【+1,000,000 BP追加】暗証番号を入力してください';
+    }
+}
+
+function switchSecretCodeMode(mode) {
+    sfx.init();
+    sfx.block();
+    currentSecretMode = (mode === 'bp') ? 'bp' : 'unlock';
+    secretInputBuffer = '';
+    updateSecretDisplay();
+    const msg = document.getElementById('secret-code-msg');
+    if (msg) msg.textContent = '';
+    updateSecretModeUI();
+}
+
+function openSecretCodeModal(mode = 'unlock') {
+    sfx.init();
+    sfx.block();
+    currentSecretMode = (mode === 'bp') ? 'bp' : 'unlock';
+    secretInputBuffer = '';
+    updateSecretDisplay();
+    const msg = document.getElementById('secret-code-msg');
+    if (msg) msg.textContent = '';
+    updateSecretModeUI();
+    document.getElementById('secret-code-modal').classList.remove('hidden');
+}
+
+function closeSecretCodeModal() {
+    document.getElementById('secret-code-modal').classList.add('hidden');
+    secretInputBuffer = '';
+}
+
+function pressSecretDigit(d) {
+    sfx.init();
+    sfx.block();
+    if (secretInputBuffer.length >= 4) return;
+    secretInputBuffer += String(d);
+    updateSecretDisplay();
+    if (secretInputBuffer.length === 4) setTimeout(() => submitSecretCode(), 120);
+}
+
+function clearSecretDigits() {
+    sfx.init();
+    sfx.block();
+    secretInputBuffer = '';
+    updateSecretDisplay();
+}
+
+function unlockAllCharactersBySecret() {
+    isSecretPassUnlocked = true;
+    try {
+        localStorage.setItem(SECRET_STORAGE_KEY, '1');
+        localStorage.setItem(LEGACY_MUSASHI_KEY, '1');
+    } catch (e) {}
+    ALL_CHAR_IDS.forEach(id => {
+        challengeUnlocked[id] = true;
+        vsUnlocked[id] = true;
+    });
+    sfx.init();
+    sfx.superFlash();
+    checkTrophies();
+    updateTitleUnlockStatus();
+    if (typeof refreshCharacterCardsUI === 'function') refreshCharacterCardsUI();
+    saveGameProgress();
+}
+
+function submitSecretCode() {
+    const msg = document.getElementById('secret-code-msg');
+    if (secretInputBuffer.length === 4 && computeCodeDigest(secretInputBuffer) === SECRET_HASH_TARGET) {
+        if (currentSecretMode === 'bp') {
+            brawlPoints += 1000000;
+            sfx.init();
+            sfx.superFlash();
+            updateBPDisplays();
+            saveGameProgress();
+            if (msg) {
+                msg.textContent = '💰 +1,000,000 BP 追加完了！！';
+                msg.className = 'text-[11px] font-black h-4 text-amber-300';
+            }
+        } else {
+            unlockAllCharactersBySecret();
+            if (msg) {
+                msg.textContent = '🔓 全34キャラクター解放完了！！';
+                msg.className = 'text-[11px] font-black h-4 text-emerald-400';
+            }
+        }
+        secretInputBuffer = '';
+        updateSecretDisplay();
+        setTimeout(() => closeSecretCodeModal(), 950);
+    } else {
+        sfx.init();
+        sfx.hitLight();
+        if (msg) {
+            msg.textContent = '❌ 暗証番号が違います';
+            msg.className = 'text-[11px] font-bold h-4 text-rose-400';
+        }
+        secretInputBuffer = '';
+        updateSecretDisplay();
+    }
+}
