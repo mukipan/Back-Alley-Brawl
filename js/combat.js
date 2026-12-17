@@ -57,6 +57,10 @@ class Fighter {
         this.isInvisible = false;
         this.hasAutoRevived = false;
         this.timeStopTimer = 0;
+        this.timeStopStoredDamage = 0;
+        this.timeStopStoredHits = 0;
+        this.timeStopAttacker = null;
+        this.timeStopStoredSuper = false;
         this.freezeTimer = 0;
         this.burnTimer = 0;
         this.zeroGravityTimer = 0;
@@ -135,7 +139,7 @@ class Fighter {
 
     // ガード姿勢: 'crouch'（▼しゃがみガード：上段・下段を防ぐ）/ 'stand'（後ろ入力の立ちガード：上段・中段を防ぐ）/ null
     get guardStance() {
-        if (!this.isGrounded || this.dizzyTimer > 0 || this.hp <= 0 || (this.buriedTimer || 0) > 0) return null;
+        if (!this.isGrounded || this.dizzyTimer > 0 || this.hp <= 0 || (this.buriedTimer || 0) > 0 || (this.timeStopTimer || 0) > 0 || (this.freezeTimer || 0) > 0 || (this.zeroGravityTimer || 0) > 0) return null;
         const st = this.state;
         if (st === 'crouch') return 'crouch';
         if (st !== 'idle' && st !== 'walk') return null;
@@ -366,6 +370,7 @@ class Fighter {
                 timer: 56,
                 maxTimer: 56
             };
+            if (this.isP1 && typeof recordChallengeMoveUsed === 'function') recordChallengeMoveUsed(type);
             if (typeof trainingOnMoveStart === 'function') trainingOnMoveStart(this, variant, startedMove);
             if (typeof BABCharRegistry !== 'undefined') {
                 BABCharRegistry.runOnAttack(this, opponent, variant, startedMove, type);
@@ -639,10 +644,61 @@ class Fighter {
         }
 
         if (this.timeStopTimer > 0 || this.freezeTimer > 0) {
-            if (this.timeStopTimer > 0) this.timeStopTimer--;
+            const wasTimeStopped = this.timeStopTimer > 0;
+            if (this.timeStopTimer > 0) {
+                this.timeStopTimer--;
+                if (this.state === 'knockdown' || this.state === 'wakeup') {
+                    this.state = 'hit';
+                    this.knockdownTimer = 0;
+                    this.wakeupTimer = 0;
+                }
+                this.invincibleTimer = 0;
+            }
             if (this.freezeTimer > 0) this.freezeTimer--;
             this.vx = 0;
             this.vy = 0;
+            if (wasTimeStopped && this.timeStopTimer === 0 && (this.timeStopStoredDamage || 0) > 0) {
+                const storedDmg = Math.round(this.timeStopStoredDamage || 0);
+                const storedHits = this.timeStopStoredHits || 0;
+                const tsAttacker = this.timeStopAttacker || opponent;
+                const storedSuper = !!this.timeStopStoredSuper;
+                this.timeStopStoredDamage = 0;
+                this.timeStopStoredHits = 0;
+                this.timeStopAttacker = null;
+                this.timeStopStoredSuper = false;
+                if (gameState === 'playing' && this.hp > 0 && this.state !== 'ko') {
+                    const prevHp = this.hp;
+                    this.hp = Math.max(0, this.hp - storedDmg);
+                    if (this.isP1 && storedDmg > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
+                    sfx.hitHeavy();
+                    if (typeof sfx.chronosBellSound === 'function') sfx.chronosBellSound();
+                    shakeTime = Math.max(shakeTime, 20);
+                    shakeMag = Math.max(shakeMag, 16);
+                    hitStopFrames = Math.max(hitStopFrames, 7);
+                    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#fde047', 10);
+                    if (typeof spawnImpactRing === 'function') {
+                        spawnImpactRing(this.x, this.y - 95, '#fde047', '#ef4444', 175, 8, 20);
+                    }
+                    spawnHitSparks(this.x, this.y - 95, '#fde047', 30);
+                    spawnHitSparks(this.x, this.y - 95, '#ef4444', 18);
+                    spawnCallout(`⏱️💥 そして時は動き出す!! (-${storedDmg} HP / ${storedHits}HIT)`, this.x, this.y - 195, '#fde047');
+                    if (typeof BABCharRegistry !== 'undefined' && prevHp > this.hp) {
+                        BABCharRegistry.runOnDamaged(this, tsAttacker, prevHp - this.hp, { name: 'TIME STOP解放', isSuper: storedSuper }, { isTimeStopRelease: true });
+                    }
+                    if (this.hp > 0 && this.id !== 'matron') {
+                        const pushDir = tsAttacker ? (this.x >= tsAttacker.x ? 1 : -1) : -this.facing;
+                        this.vx = pushDir * 15;
+                        this.vy = -11.0;
+                        this.enterKnockdown(tsAttacker, true);
+                    }
+                    if (onlineActive && tsAttacker) {
+                        sendOnlineHitSync(tsAttacker, this, 24, this.hp > 0 ? 'knockdown' : 'hit');
+                    }
+                    checkKO(tsAttacker, this, { isSuper: storedSuper });
+                }
+            } else if (wasTimeStopped && this.timeStopTimer === 0 && this.state === 'hit' && this.hp > 0) {
+                this.state = this.isGrounded ? 'idle' : 'jump';
+            }
             if (this.displayHp > this.hp) {
                 this.displayHp -= Math.max(1.5, (this.displayHp - this.hp) * 0.12);
             }
@@ -1047,7 +1103,7 @@ class Fighter {
             }
 
             const targetVulnerable = opponent && opponent.hp > 0 && opponent.state !== 'ko' &&
-                (opponent.id === 'matron' || ((opponent.invincibleTimer || 0) <= 0 && opponent.state !== 'knockdown'));
+                (opponent.id === 'matron' || (opponent.timeStopTimer || 0) > 0 || ((opponent.invincibleTimer || 0) <= 0 && opponent.state !== 'knockdown'));
 
             if (this.id === 'aiki' && this.attackType === 'super') {
                 const lv = (typeof this.activeSuperSwellLevel === 'number') ? this.activeSuperSwellLevel : this.eyeSwellLevel;
@@ -1279,6 +1335,117 @@ class Fighter {
     }
 }
 
+
+let attackClashCooldown = 0;
+
+function playClashMetalSound() {
+    let ac = null;
+    if (typeof sfx !== 'undefined' && sfx) {
+        if (sfx.seEnabled === false) return;
+        if (typeof sfx.init === 'function' && !sfx.ctx) {
+            try { sfx.init(); } catch (_) {}
+        }
+        ac = sfx.ctx || null;
+    }
+    if (!ac) return;
+    if (ac.state === 'suspended') {
+        try { ac.resume(); } catch (_) {}
+    }
+    const now = ac.currentTime;
+    // 鋭い金属激突音（高次倍音＋重低音ショック）
+    const freqs = [920, 1480, 2260, 3140];
+    freqs.forEach((f, idx) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = idx % 2 === 0 ? 'triangle' : 'square';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.22);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(idx < 2 ? 0.14 : 0.06, now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+    });
+    const thud = ac.createOscillator();
+    const tg = ac.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(160, now);
+    thud.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    tg.gain.setValueAtTime(0.26, now);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    thud.connect(tg);
+    tg.connect(ac.destination);
+    thud.start(now);
+    thud.stop(now + 0.18);
+}
+
+function checkAttackClash(p1, p2) {
+    if (attackClashCooldown > 0) {
+        attackClashCooldown--;
+        return false;
+    }
+    if (!p1 || !p2 || p1.hp <= 0 || p2.hp <= 0) return false;
+    if (p1.state !== 'attack' || p2.state !== 'attack') return false;
+    if (p1.attackType === 'super' || p2.attackType === 'super') return false;
+    if (p1.hasHit || p2.hasHit) return false;
+    if ((p1.timeStopTimer || 0) > 0 || (p2.timeStopTimer || 0) > 0) return false;
+    if ((p1.freezeTimer || 0) > 0 || (p2.freezeTimer || 0) > 0) return false;
+    if ((p1.buriedTimer || 0) > 0 || (p2.buriedTimer || 0) > 0) return false;
+
+    const m1 = p1.getCurrentMove ? p1.getCurrentMove() : null;
+    const m2 = p2.getCurrentMove ? p2.getCurrentMove() : null;
+    if (!m1 || !m2) return false;
+    if (m1.suppressMeleeHit || m2.suppressMeleeHit) return false;
+
+    const inWin1 = p1.attackFrame >= Math.max(1, m1.startup - 1) && p1.attackFrame <= m1.activeEnd;
+    const inWin2 = p2.attackFrame >= Math.max(1, m2.startup - 1) && p2.attackFrame <= m2.activeEnd;
+    if (!inWin1 || !inWin2) return false;
+
+    // 双方向き合ってリーチ内でぶつかり合ったかチェック
+    const dist = Math.abs(p2.x - p1.x);
+    const yDiff = Math.abs(p2.y - p1.y);
+    const facingEachOther = ((p2.x - p1.x) * p1.facing >= -24) && ((p1.x - p2.x) * p2.facing >= -24);
+    const clashRange = Math.min(268, Math.max(m1.range || 165, m2.range || 165) + 18);
+    if (!facingEachOther || dist > clashRange || yDiff > 125) return false;
+
+    // 相殺クラッシュ成立!!
+    attackClashCooldown = 24;
+    playClashMetalSound();
+    hitStopFrames = Math.max(hitStopFrames, 10);
+    shakeTime = Math.max(shakeTime, 14);
+    shakeMag = Math.max(shakeMag, 12);
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#ffffff', 8);
+
+    const mx = (p1.x + p2.x) * 0.5;
+    const my = Math.min(p1.y, p2.y) - 96;
+    spawnHitSparks(mx, my, '#fde047', 22);
+    spawnHitSparks(mx, my, '#ffffff', 16);
+    if (typeof spawnImpactRing === 'function') {
+        spawnImpactRing(mx, my, '#fde047', '#ffffff', 148, 7, 18);
+        spawnImpactRing(mx, my, '#38bdf8', '#fde047', 96, 5, 14);
+    }
+    if (typeof spawnCounterCross === 'function') {
+        spawnCounterCross(mx, my, '#ffffff', 112, 16);
+    }
+    spawnCallout('⚡ CLASH!! 相殺!!', mx, my - 72, '#fde047');
+
+    // 双方をニュートラルへ弾き戻し、ゲージ+12%
+    [p1, p2].forEach(f => {
+        f.state = f.isGrounded ? 'idle' : 'jump';
+        f.attackType = null;
+        f.attackVariant = null;
+        f.attackFrame = 0;
+        f.hasHit = false;
+        f.recoveryPenalty = 0;
+        f.bufferedAttack = null;
+        f.vx = -(f.facing || 1) * 10.5;
+        f.meter = Math.min(100, (f.meter || 0) + 12);
+    });
+    return true;
+}
+
 function triggerSuperFreeze(attacker) {
     superFreezeFrames = 24;
     if (typeof superFreezeMax !== 'undefined') superFreezeMax = 24;
@@ -1508,6 +1675,13 @@ function applyOnHitCharacterGimmicks(attacker, defender, move, isAnySuperHit) {
         }
         if (move.isDimensionCut) {
             defender.timeStopTimer = 75;
+            defender.timeStopAttacker = attacker;
+            defender.state = 'hit';
+            defender.knockdownTimer = 0;
+            defender.wakeupTimer = 0;
+            defender.invincibleTimer = 0;
+            defender.vx = 0;
+            defender.vy = 0;
             sfx.katanaSlashSound();
             spawnHitSparks(defender.x, defender.y - 95, '#22d3ee', 24);
             spawnHitSparks(defender.x, defender.y - 95, '#f43f5e', 24);
@@ -1523,6 +1697,13 @@ function applyOnHitCharacterGimmicks(attacker, defender, move, isAnySuperHit) {
         if (move.isGodAndDemon) {
             defender.burnTimer = 240;
             defender.timeStopTimer = 85;
+            defender.timeStopAttacker = attacker;
+            defender.state = 'hit';
+            defender.knockdownTimer = 0;
+            defender.wakeupTimer = 0;
+            defender.invincibleTimer = 0;
+            defender.vx = 0;
+            defender.vy = 0;
             sfx.godDemonBellSound();
             spawnHitSparks(defender.x, defender.y - 95, '#fde047', 26);
             spawnHitSparks(defender.x, defender.y - 95, '#ef4444', 26);
@@ -1532,8 +1713,17 @@ function applyOnHitCharacterGimmicks(attacker, defender, move, isAnySuperHit) {
 
     if (attacker.id === 'chronos' && move.isTimeStop && defender.hp > 0) {
         defender.timeStopTimer = 150;
+        defender.timeStopAttacker = attacker;
+        defender.state = 'hit';
+        defender.stateTimer = 20;
+        defender.knockdownTimer = 0;
+        defender.wakeupTimer = 0;
+        defender.invincibleTimer = 0;
+        defender.guardHold = false;
+        defender.vx = 0;
+        defender.vy = 0;
         sfx.chronosBellSound();
-        spawnCallout('⏱️ TIME STOP!! (2.5秒間・時間完全停止)', defender.x, defender.y - 195, '#fde047');
+        spawnCallout('⏱️ TIME STOP!! (2.5秒間・ダメージ蓄積)', defender.x, defender.y - 195, '#fde047');
     }
 
     if (attacker.id === 'vending' && move.isThermalCan && defender.hp > 0) {
@@ -1653,7 +1843,7 @@ function applyOnHitCharacterGimmicks(attacker, defender, move, isAnySuperHit) {
 function resolveHit(attacker, defender, move) {
     if (!attacker || !defender) return;
     if (defender.state === 'ko') return;
-    if (defender.id !== 'matron' && (defender.state === 'knockdown' || (defender.invincibleTimer || 0) > 0)) {
+    if (defender.id !== 'matron' && (defender.timeStopTimer || 0) <= 0 && (defender.state === 'knockdown' || (defender.invincibleTimer || 0) > 0)) {
         return;
     }
     if (move && move.isPitfallBury && (defender.buriedTimer || 0) > 0) {
@@ -1727,6 +1917,7 @@ function resolveHit(attacker, defender, move) {
         if (defender.isP1 && !onlineActive) {
             awardBP(25, 'JUST GUARD');
             if (typeof recordChallengeJustGuard === 'function') recordChallengeJustGuard();
+            if (typeof recordChallengeGuard === 'function') recordChallengeGuard();
         }
         hitStopFrames = 7;
         shakeTime = 9;
@@ -1768,7 +1959,8 @@ function resolveHit(attacker, defender, move) {
     const emeraldStunBonus = (auraDebuffEnabled && attacker.isP1 && equippedAuraId === 'emerald') ? 7 : 0;
     const emeraldDizzyBonus = (auraDebuffEnabled && attacker.isP1 && equippedAuraId === 'emerald') ? 32 : 0;
 
-    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * goldAtkPenalty * crimsonVulnBonus);
+    const kouramaruNakedVuln = (defender.id === 'kouramaru' && defender.customState && defender.customState.shellBroken) ? 1.15 : 1.0;
+    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * goldAtkPenalty * crimsonVulnBonus * kouramaruNakedVuln);
     const scaledMeterGain = Math.round(modifiedMove.meterGain * (attacker.mtrMult || 1));
 
     const applyAuraDebuffToDefender = () => {
@@ -1792,6 +1984,48 @@ function resolveHit(attacker, defender, move) {
     const prevDefState = defender.state;
     const stance = defender.guardStance; // 'stand' | 'crouch' | null
 
+    // 4.5. 甲羅丸：殻こもり鉄壁ガード（殻がある状態で↓しゃがみ中は全攻撃を殻が肩代わり・本体ダメージ完全0！）
+    if (defender.id === 'kouramaru' && defender.state === 'crouch' && defender.customState && !defender.customState.shellBroken && (defender.customState.shellHp || 0) > 0) {
+        const cs = defender.customState;
+        const shellDmg = Math.max(12, Math.round(scaledMoveDamage * (modifiedMove.isGuardBreak ? 1.35 : 1.0)));
+        cs.shellHp = Math.max(0, cs.shellHp - shellDmg);
+        cs.shellHitFlash = 10;
+        defender.guardStunTimer = Math.min(10, modifiedMove.blockstun || 8);
+        defender.guardPushVx = attacker.facing * Math.max(4, (modifiedMove.pushback || 10) * 0.45);
+        attacker.vx = -attacker.facing * 7.5;
+        attacker.meter = Math.min(100, attacker.meter + 5);
+        defender.meter = Math.min(100, defender.meter + 10);
+        if (defender.isP1 && !onlineActive && typeof recordChallengeGuard === 'function') recordChallengeGuard();
+        const brokeNow = cs.shellHp <= 0;
+        hitStopFrames = brokeNow ? 11 : 4;
+        shakeTime = Math.max(shakeTime, brokeNow ? 16 : 6);
+        shakeMag = Math.max(shakeMag, brokeNow ? 13 : 5);
+        if (typeof BABCharRegistry !== 'undefined') {
+            BABCharRegistry.runOnDamaged(defender, attacker, shellDmg, modifiedMove, { isShellGuard: true, shellBrokenNow: brokeNow });
+        }
+        if (brokeNow) {
+            cs.shellBroken = true;
+            defender.state = 'dizzy';
+            defender.dizzyTimer = 42;
+            defender.guardHold = false;
+            defender.vx = attacker.facing * 10;
+            if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#fde047', 8);
+            spawnHitSparks(hitX, hitY, '#4ade80', 26);
+            spawnHitSparks(hitX, hitY, '#fde047', 16);
+            spawnCallout('💥🐢 甲羅大破!! 中身の人間(赤ふんどし一丁)露出!!', defender.x, defender.y - 266, '#f43f5e');
+        } else {
+            sfx.block();
+            spawnHitSparks(hitX, hitY, '#4ade80', 14);
+            if (typeof spawnImpactRing === 'function') spawnImpactRing(hitX, hitY, '#4ade80', '#fef08a', 76, 4.5, 11);
+            const pct = Math.round((cs.shellHp / Math.max(1, cs.shellMaxHp || 450)) * 100);
+            spawnCallout(`🐢🛡️ 鉄壁甲羅ガード!! 本体ダメ0 (殻残 ${cs.shellHp} / ${pct}%)`, defender.x, defender.y - 178, pct <= 30 ? '#facc15' : '#4ade80');
+        }
+        if (onlineActive) {
+            sendOnlineHitSync(attacker, defender, defender.guardStunTimer || 8, 'guard');
+        }
+        return;
+    }
+
     // 5. Guard Crush (崩 vs ガード)
     if (stance !== null && modifiedMove.isGuardBreak) {
         sfx.guardCrush();
@@ -1808,6 +2042,9 @@ function resolveHit(attacker, defender, move) {
         if (attacker.isP1 && !onlineActive) {
             lifetimeStats.guardCrushes++;
             awardBP(25, 'GUARD CRUSH');
+            if (typeof recordChallengeGuardBreak === 'function') recordChallengeGuardBreak();
+            if (typeof recordChallengeHit === 'function') recordChallengeHit();
+            if (typeof recordCharCombatRecord === 'function') recordCharCombatRecord(attacker.id, attacker.comboCount || 1, crushDmg);
         }
         hitStopFrames = 9;
         shakeTime = 14; shakeMag = 12;
@@ -1850,6 +2087,7 @@ function resolveHit(attacker, defender, move) {
                 spawnCallout('⚔️ 心眼・見切り!! (削り75%軽減)', defender.x, defender.y - 145, '#22d3ee');
             }
             defender.hp = Math.max(1, defender.hp - chip);
+            if (defender.isP1 && !onlineActive && typeof recordChallengeGuard === 'function') recordChallengeGuard();
             if (defender.isP1 && chip > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
             defender.guardStunTimer = modifiedMove.blockstun || 11;
 
@@ -1904,6 +2142,7 @@ function resolveHit(attacker, defender, move) {
         if (attacker.isP1 && !onlineActive) {
             lifetimeStats.counterHits++;
             awardBP(20, 'COUNTER');
+            if (typeof recordChallengeCounterHit === 'function') recordChallengeCounterHit();
         }
         spawnCallout('⚡ COUNTER HIT!!', defender.x, defender.y - 170, '#fde047');
         hitStopFrames = 8; shakeTime = 11; shakeMag = 11;
@@ -1941,6 +2180,41 @@ function resolveHit(attacker, defender, move) {
         spawnCallout(guardOpenedMsg, defender.x, defender.y - 165, '#facc15');
     }
 
+    if (attacker.isP1 && !onlineActive && modifiedMove.isGuardBreak && typeof recordChallengeGuardBreak === 'function') {
+        recordChallengeGuardBreak();
+    }
+
+    // ザ・ワールド式：時間停止中の相手への追撃はダメージを蓄積し、時間再開時に一気に解放！
+    const wasAlreadyTimeStopped = (defender.timeStopTimer || 0) > 0;
+    if (wasAlreadyTimeStopped) {
+        defender.timeStopStoredDamage = (defender.timeStopStoredDamage || 0) + finalDamage;
+        defender.timeStopStoredHits = (defender.timeStopStoredHits || 0) + 1;
+        defender.timeStopAttacker = attacker;
+        if (isAnySuperHit) defender.timeStopStoredSuper = true;
+        defender.state = 'hit';
+        defender.vx = 0;
+        defender.vy = 0;
+        attacker.comboCount++;
+        attacker.comboDamage += finalDamage;
+        attacker.comboTimer = Math.max(attacker.comboTimer || 0, (defender.timeStopTimer || 0) + 45);
+        if (attacker.isP1 && typeof recordChallengeCombo === 'function') recordChallengeCombo(attacker.comboCount);
+        if (attacker.isP1 && typeof recordChallengeHit === 'function') recordChallengeHit();
+        if (typeof trainingOnHit === 'function') trainingOnHit(attacker, defender, finalDamage);
+        if (attacker.isP1 && gameMode !== 'training' && attacker.comboCount > lifetimeStats.maxCombo) {
+            lifetimeStats.maxCombo = attacker.comboCount;
+        }
+        if (attacker.isP1 && typeof recordCharCombatRecord === 'function') {
+            recordCharCombatRecord(attacker.id, attacker.comboCount, finalDamage);
+        }
+        attacker.meter = Math.min(100, attacker.meter + scaledMeterGain);
+        spawnHitSparks(hitX, hitY, '#fde047', 16);
+        spawnCallout(`⏱️ 蓄積 +${finalDamage} (計 ${Math.round(defender.timeStopStoredDamage)} / ${defender.timeStopStoredHits}HIT)`, defender.x, defender.y - 165, '#fde047');
+        if (typeof BABCharRegistry !== 'undefined') {
+            BABCharRegistry.runOnHit(attacker, defender, finalDamage, modifiedMove, { isCounter: isCounterHit, isSuper: !!modifiedMove.isSuper });
+        }
+        return;
+    }
+
     defender.hp = Math.max(0, defender.hp - finalDamage);
     applyBacteriaEffects(attacker, defender, finalDamage, modifiedMove);
     defender.guardStunTimer = 0;
@@ -1973,10 +2247,14 @@ function resolveHit(attacker, defender, move) {
     attacker.comboDamage += finalDamage;
     attacker.comboTimer = 55;
     if (attacker.isP1 && typeof recordChallengeCombo === 'function') recordChallengeCombo(attacker.comboCount);
+    if (attacker.isP1 && typeof recordChallengeHit === 'function') recordChallengeHit();
     if (defender.isP1 && finalDamage > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
     if (typeof trainingOnHit === 'function') trainingOnHit(attacker, defender, finalDamage);
     if (attacker.isP1 && gameMode !== 'training' && attacker.comboCount > lifetimeStats.maxCombo) {
         lifetimeStats.maxCombo = attacker.comboCount;
+    }
+    if (attacker.isP1 && typeof recordCharCombatRecord === 'function') {
+        recordCharCombatRecord(attacker.id, attacker.comboCount, finalDamage);
     }
     attacker.meter = Math.min(100, attacker.meter + scaledMeterGain);
     defender.meter = Math.min(100, defender.meter + Math.floor(scaledMeterGain * 0.65));
@@ -1989,13 +2267,12 @@ function resolveHit(attacker, defender, move) {
         BABCharRegistry.runOnDamaged(defender, attacker, finalDamage, modifiedMove, { isCounter: isCounterHit, isSuper: !!modifiedMove.isSuper });
     }
 
-    const gimmickImmobilized = !isAnySuperHit && (
-        defender.timeStopTimer > 0 ||
+    const gimmickImmobilized = (defender.timeStopTimer > 0) || (!isAnySuperHit && (
         defender.freezeTimer > 0 ||
         defender.zeroGravityTimer > 0 ||
         defender.dizzyTimer > 0 ||
         (defender.buriedTimer || 0) > 0
-    );
+    ));
 
     let hitResult = 'hit';
     if (!armored && defender.hp > 0 && !gimmickImmobilized && !modifiedMove.isSuperIntermediate) {
@@ -2055,6 +2332,13 @@ function checkKO(attacker, defender, move = null) {
             attacker.vy = -8;
         }
         return;
+    }
+
+    if (defender.id === 'bitbraver' && defender.hp <= 0 && !(defender.customState && defender.customState.reviveUsed) && gameState === 'playing') {
+        if (typeof BABCharRegistry !== 'undefined') {
+            BABCharRegistry.runOnDamaged(defender, attacker, 1, move || {}, { isLethalSave: true });
+            if (defender.hp > 0) return;
+        }
     }
 
     if (defender.hp <= 0 && gameState === 'playing') {
@@ -2245,6 +2529,15 @@ function updateCPU() {
     // Specialist CPU AI behaviors
     if (cpu.id === 'drskull' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
         if (p1.state === 'attack' && p1.attackType !== 'special' && p1.attackType !== 'super' && dist < 215 && Math.random() < 0.35) {
+            cpu.state = 'crouch';
+            cpu.guardHold = false;
+            cpu.vx = 0;
+            return;
+        }
+    }
+
+    if (cpu.id === 'kouramaru' && cpu.isGrounded && cpu.customState && !cpu.customState.shellBroken && (cpu.customState.shellHp || 0) > 0 && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (p1.state === 'attack' && dist < 230 && Math.random() < 0.42) {
             cpu.state = 'crouch';
             cpu.guardHold = false;
             cpu.vx = 0;

@@ -78,10 +78,398 @@ window.addEventListener('orientationchange', () => {
 });
 
 let gameState = 'title';
+let titlePhase = 'op'; // 'op' | 'splash' | 'home'
+let opStartTime = (typeof performance !== 'undefined') ? performance.now() : 0;
+const OP_DURATION_MS = 2500;
+let lastTitlePhaseSwitchTime = 0;
+
+const UI_SETTINGS_KEY = 'back_alley_brawl_ui_settings_v1';
+let uiSettings = {
+    btnSize: 'md',          // 'sm' | 'md' | 'lg'
+    landscapeOpacity: 'mid', // 'low' | 'mid' | 'high'
+    bgmTrack: 1,            // 0 | 1 | 2 | 3
+    seEnabled: true
+};
+
+function loadUISettings() {
+    try {
+        const raw = localStorage.getItem(UI_SETTINGS_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+                if (['sm', 'md', 'lg'].includes(parsed.btnSize)) uiSettings.btnSize = parsed.btnSize;
+                if (['low', 'mid', 'high'].includes(parsed.landscapeOpacity)) uiSettings.landscapeOpacity = parsed.landscapeOpacity;
+                if (typeof parsed.bgmTrack === 'number' && parsed.bgmTrack >= 0 && parsed.bgmTrack <= 3) uiSettings.bgmTrack = parsed.bgmTrack;
+                if (typeof parsed.seEnabled === 'boolean') uiSettings.seEnabled = parsed.seEnabled;
+            }
+        }
+    } catch (e) {}
+}
+
+function saveUISettings() {
+    try {
+        localStorage.setItem(UI_SETTINGS_KEY, JSON.stringify(uiSettings));
+    } catch (e) {}
+}
+
+function applyUISettings() {
+    if (typeof document !== 'undefined' && document.body) {
+        document.body.setAttribute('data-ctrl-size', uiSettings.btnSize);
+        document.body.setAttribute('data-ctrl-opacity', uiSettings.landscapeOpacity);
+    }
+    if (typeof sfx !== 'undefined' && sfx) {
+        sfx.bgmTrack = uiSettings.bgmTrack;
+        sfx.seEnabled = uiSettings.seEnabled;
+    }
+    updateBGMButtonLabel();
+    const soundBtn = document.getElementById('btn-sound');
+    if (soundBtn) soundBtn.textContent = uiSettings.seEnabled ? '🔊SE' : '🔇SE';
+    syncSettingsModalUI();
+    if (typeof resizeCanvas === 'function') resizeCanvas();
+}
+
+function syncSettingsModalUI() {
+    const activePill = 'py-1.5 px-1 rounded-lg text-[11px] font-black bg-amber-500 text-black shadow cursor-pointer';
+    const inactivePill = 'py-1.5 px-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+    [0, 1, 2, 3].forEach(n => {
+        const el = document.getElementById('set-bgm-' + n);
+        if (el) el.className = (uiSettings.bgmTrack === n) ? activePill : inactivePill;
+    });
+    const seOn = document.getElementById('set-se-on');
+    const seOff = document.getElementById('set-se-off');
+    if (seOn) seOn.className = uiSettings.seEnabled
+        ? 'py-1.5 rounded-lg text-[11px] font-black bg-emerald-500 text-black shadow cursor-pointer'
+        : 'py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+    if (seOff) seOff.className = !uiSettings.seEnabled
+        ? 'py-1.5 rounded-lg text-[11px] font-black bg-rose-500 text-white shadow cursor-pointer'
+        : 'py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+    ['sm', 'md', 'lg'].forEach(sz => {
+        const el = document.getElementById('set-size-' + sz);
+        if (el) el.className = (uiSettings.btnSize === sz) ? activePill : inactivePill;
+    });
+    ['low', 'mid', 'high'].forEach(op => {
+        const el = document.getElementById('set-opacity-' + op);
+        if (el) el.className = (uiSettings.landscapeOpacity === op) ? activePill : inactivePill;
+    });
+}
+
+function setSettingsBGM(trackNum) {
+    sfx.init();
+    uiSettings.bgmTrack = Math.max(0, Math.min(3, Number(trackNum) || 0));
+    saveUISettings();
+    applyUISettings();
+    if (uiSettings.bgmTrack === 0) sfx.stopBGM();
+    else if (gameState === 'playing') sfx.startBGM();
+    else sfx.block();
+}
+
+function setSettingsSE(enabled) {
+    uiSettings.seEnabled = !!enabled;
+    saveUISettings();
+    applyUISettings();
+    if (uiSettings.seEnabled) {
+        sfx.init();
+        sfx.block();
+    }
+}
+
+function setControllerSize(sizeKey) {
+    if (!['sm', 'md', 'lg'].includes(sizeKey)) return;
+    sfx.init();
+    sfx.block();
+    uiSettings.btnSize = sizeKey;
+    saveUISettings();
+    applyUISettings();
+}
+
+function setControllerOpacity(opacityKey) {
+    if (!['low', 'mid', 'high'].includes(opacityKey)) return;
+    sfx.init();
+    sfx.block();
+    uiSettings.landscapeOpacity = opacityKey;
+    saveUISettings();
+    applyUISettings();
+}
+
+function openSettingsModal() {
+    sfx.init();
+    sfx.block();
+    syncSettingsModalUI();
+    const modal = document.getElementById('settings-modal');
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeSettingsModal() {
+    const modal = document.getElementById('settings-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function openMovesFromSettings() {
+    sfx.init();
+    sfx.block();
+    if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.syncMovesModalDOM();
+    const mm = document.getElementById('moves-modal');
+    if (mm) mm.classList.remove('hidden');
+}
+
+function replayOpeningSequence() {
+    if (typeof isOnlineActive === 'function' && isOnlineActive() && typeof disconnectOnlineAndExit === 'function') {
+        disconnectOnlineAndExit();
+    } else {
+        returnToTitle();
+    }
+    sfx.init();
+    sfx.whoosh();
+    gameState = 'title';
+    opStartTime = performance.now();
+    setTitlePhase('op');
+    resizeCanvas();
+}
+
+// Encyclopedia & Rumor Board modals are provided by js/codex.js (loaded before main.js).
+if (typeof openEncyclopediaModal !== 'function') {
+    window.openEncyclopediaModal = function () {
+        const m = document.getElementById('encyclopedia-modal');
+        if (m) m.classList.remove('hidden');
+    };
+}
+if (typeof closeEncyclopediaModal !== 'function') {
+    window.closeEncyclopediaModal = function () {
+        const m = document.getElementById('encyclopedia-modal');
+        if (m) m.classList.add('hidden');
+    };
+}
+if (typeof openRumorBoardModal !== 'function') {
+    window.openRumorBoardModal = function () {
+        const m = document.getElementById('rumor-board-modal');
+        if (m) m.classList.remove('hidden');
+    };
+}
+if (typeof closeRumorBoardModal !== 'function') {
+    window.closeRumorBoardModal = function () {
+        const m = document.getElementById('rumor-board-modal');
+        if (m) m.classList.add('hidden');
+    };
+}
+
+function setTitlePhase(nextPhase) {
+    titlePhase = nextPhase;
+    lastTitlePhaseSwitchTime = performance.now();
+    const titleScreen = document.getElementById('title-screen');
+    const splashUI = document.getElementById('title-splash-ui');
+    const skipHint = document.getElementById('op-skip-hint');
+    const homeScreen = document.getElementById('home-screen');
+    const topHudBar = document.getElementById('top-hud-bar');
+    const ctrlDeck = document.getElementById('controller-deck');
+    const selectScreen = document.getElementById('char-select-screen');
+    const btnCharTop = document.getElementById('btn-char-select-top');
+
+    if (typeof hideMatchResultOverlay === 'function') hideMatchResultOverlay();
+    if (topHudBar) topHudBar.classList.add('hidden');
+    if (ctrlDeck) ctrlDeck.classList.add('hidden');
+    if (selectScreen) selectScreen.classList.add('hidden');
+    if (btnCharTop) btnCharTop.classList.add('hidden');
+
+    if (nextPhase === 'op') {
+        if (titleScreen) titleScreen.classList.remove('hidden');
+        if (splashUI) splashUI.classList.add('hidden');
+        if (skipHint) skipHint.classList.remove('hidden');
+        if (homeScreen) homeScreen.classList.add('hidden');
+    } else if (nextPhase === 'splash') {
+        if (typeof updateTitleUnlockStatus === 'function') updateTitleUnlockStatus();
+        if (titleScreen) titleScreen.classList.remove('hidden');
+        if (splashUI) splashUI.classList.remove('hidden');
+        if (skipHint) skipHint.classList.add('hidden');
+        if (homeScreen) homeScreen.classList.add('hidden');
+    } else {
+        if (typeof updateTitleUnlockStatus === 'function') updateTitleUnlockStatus();
+        if (titleScreen) titleScreen.classList.add('hidden');
+        if (splashUI) splashUI.classList.add('hidden');
+        if (skipHint) skipHint.classList.add('hidden');
+        if (homeScreen) homeScreen.classList.remove('hidden');
+    }
+}
+
+function handleTitleScreenInteraction() {
+    if (gameState !== 'title') return;
+    if (titlePhase === 'op') {
+        try { sfx.init(); sfx.whoosh(); } catch (e) {}
+        setTitlePhase('splash');
+        return;
+    }
+    if (titlePhase === 'splash') {
+        if (performance.now() - lastTitlePhaseSwitchTime < 280) return;
+        try {
+            sfx.init();
+            sfx.superFlash();
+        } catch (e) {}
+        setTitlePhase('home');
+    }
+}
+
+let activeSelectSide = 'p1';
+let activeCharFilter = 'all'; // 'all' | 'normal' | 'boss' | 'intrusion'
+let resultOverlayTimer = null;
+let resultOverlayContext = null;
+
+function hideMatchResultOverlay() {
+    if (resultOverlayTimer) {
+        clearTimeout(resultOverlayTimer);
+        resultOverlayTimer = null;
+    }
+    resultOverlayContext = null;
+    const el = document.getElementById('match-result-overlay');
+    if (el) el.classList.add('hidden');
+}
+
+function scheduleMatchResultOverlay(opts, delayMs = 1650) {
+    if (resultOverlayTimer) clearTimeout(resultOverlayTimer);
+    resultOverlayTimer = setTimeout(() => {
+        resultOverlayTimer = null;
+        if (gameState !== 'ko') return;
+        showMatchResultOverlay(opts);
+    }, delayMs);
+}
+
+function showMatchResultOverlay(opts) {
+    const el = document.getElementById('match-result-overlay');
+    if (!el) return;
+    const o = opts || {};
+    resultOverlayContext = o;
+
+    const kickerEl = document.getElementById('result-overlay-kicker');
+    const titleEl = document.getElementById('result-overlay-title');
+    const subEl = document.getElementById('result-overlay-sub');
+    const nextBtn = document.getElementById('btn-result-next-stage');
+    const rematchBtn = document.getElementById('btn-result-rematch');
+    const dojoBtn = document.getElementById('btn-result-dojo');
+    const selectBtn = document.getElementById('btn-result-select');
+
+    const tone = o.kickerTone || 'amber';
+    if (kickerEl) {
+        kickerEl.textContent = o.kicker || 'MATCH RESULT';
+        kickerEl.className = tone === 'rose'
+            ? 'inline-block px-3 py-0.5 rounded-full bg-rose-500/20 border border-rose-400 text-[10px] font-black tracking-widest text-rose-300'
+            : (tone === 'sky'
+                ? 'inline-block px-3 py-0.5 rounded-full bg-sky-500/20 border border-sky-400 text-[10px] font-black tracking-widest text-sky-300'
+                : 'inline-block px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-[10px] font-black tracking-widest text-amber-300');
+    }
+    if (titleEl) titleEl.textContent = o.title || 'MATCH RESULT';
+    if (subEl) subEl.textContent = o.sub || '';
+    const quoteEl = document.getElementById('result-overlay-quote');
+    if (quoteEl) {
+        if (o.victoryQuote) {
+            quoteEl.textContent = o.victoryQuote;
+            quoteEl.classList.remove('hidden');
+        } else {
+            quoteEl.textContent = '';
+            quoteEl.classList.add('hidden');
+        }
+    }
+
+    if (nextBtn) {
+        if (typeof o.nextStageIdx === 'number' && o.nextStageIdx >= 0 && o.nextStageIdx < CHALLENGE_LADDER.length) {
+            const nextCid = CHALLENGE_LADDER[o.nextStageIdx];
+            const nextName = CHAR_DISPLAY_NAMES[nextCid] || nextCid;
+            nextBtn.textContent = `⚔️ 次のステージへ（STAGE ${o.nextStageIdx + 1}: ${nextName}）`;
+            nextBtn.classList.remove('hidden');
+        } else {
+            nextBtn.classList.add('hidden');
+        }
+    }
+    if (rematchBtn) {
+        rematchBtn.textContent = o.rematchLabel || '🔁 もう1戦（即リマッチ）';
+        rematchBtn.classList.toggle('hidden', !!o.hideRematch);
+    }
+    if (dojoBtn && selectBtn) {
+        if (o.showDojo) {
+            dojoBtn.classList.remove('hidden');
+            selectBtn.classList.remove('col-span-2');
+        } else {
+            dojoBtn.classList.add('hidden');
+            selectBtn.classList.add('col-span-2');
+        }
+    }
+    el.classList.remove('hidden');
+}
+
+function resultOverlayNextStage() {
+    const ctxData = resultOverlayContext || {};
+    hideMatchResultOverlay();
+    if (typeof ctxData.nextStageIdx === 'number' && ctxData.nextStageIdx < CHALLENGE_LADDER.length) {
+        challengeStageIndex = ctxData.nextStageIdx;
+        selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
+    }
+    launchMatchCore();
+}
+
+function resultOverlayRematch() {
+    const ctxData = resultOverlayContext || {};
+    hideMatchResultOverlay();
+    if (ctxData.rematchType === 'survival') {
+        const pool = getSurvivalAllowedPool();
+        selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
+    } else if (ctxData.rematchType === 'challenge' && typeof ctxData.rematchStageIdx === 'number') {
+        challengeStageIndex = ctxData.rematchStageIdx;
+        selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
+    }
+    launchMatchCore();
+}
+
+function resultOverlayOpenDojo() {
+    hideMatchResultOverlay();
+    openCharacterSelect();
+    openProgressionModal('shop');
+}
+
+function resultOverlayGoSelect() {
+    hideMatchResultOverlay();
+    openCharacterSelect();
+}
+
 let gameMode = 'challenge'; // 'challenge' | 'survival' | 'vs' | 'training'
 let selectedP1Id = 'ryuji';
 let selectedP2Id = 'takeshi';
 let selectedStage = 'alley';
+let selectedStageChoice = 'alley'; // 'alley' | 'gym' | 'hospital' | 'livehouse' | 'desktop' | 'random'
+const PLAYABLE_STAGE_IDS = ['alley', 'gym', 'hospital', 'livehouse', 'desktop'];
+const STAGE_LABELS = {
+    alley: '🧱路地裏',
+    gym: '🏋️ジム',
+    hospital: '🏥病院',
+    livehouse: '🎸ライブ',
+    desktop: '💻PC',
+    random: '🎲おまかせ'
+};
+
+function pickThematicStageForChar(charId) {
+    if (['incho', 'matron', 'sayuri', 'stretcher', 'roentgen', 'drskull', 'bacteria', 'pulserobo'].includes(charId)) return 'hospital';
+    if (['hellshred', 'slotjack'].includes(charId)) return 'livehouse';
+    if (['error98', 'bitbraver'].includes(charId)) return 'desktop';
+    if (['gallo', 'gigapump', 'takeshi', 'totonoi'].includes(charId)) return 'gym';
+    return 'alley';
+}
+
+function resolveStageForMatch() {
+    if (gameMode === 'challenge' && selectedStageChoice === 'random') {
+        return pickThematicStageForChar(selectedP2Id);
+    }
+    if (selectedStageChoice === 'random') {
+        return PLAYABLE_STAGE_IDS[Math.floor(Math.random() * PLAYABLE_STAGE_IDS.length)];
+    }
+    return PLAYABLE_STAGE_IDS.includes(selectedStageChoice) ? selectedStageChoice : 'alley';
+}
+
+function syncStageSelectorUI() {
+    ['alley', 'gym', 'hospital', 'livehouse', 'desktop', 'random'].forEach(st => {
+        const btn = document.getElementById('cs-stage-' + st);
+        if (!btn) return;
+        btn.className = (selectedStageChoice === st)
+            ? 'px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-black bg-amber-500 text-black shadow cursor-pointer whitespace-nowrap transition-all'
+            : 'px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-bold bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer whitespace-nowrap transition-all';
+    });
+}
+
 let cpuDifficulty = 'normal';
 let customTitlePhoto = null;
 
@@ -95,7 +483,16 @@ let challengeMatchMetrics = {
     justGuards: 0,
     maxCombo: 0,
     p1TookDamage: false,
-    lastFinishSuper: false
+    lastFinishSuper: false,
+    guardBreaks: 0,
+    usedLight: false,
+    usedHeavy: false,
+    usedSpecial: false,
+    usedSuper: false,
+    totalHits: 0,
+    counterHits: 0,
+    hadPerfectRound: false,
+    guards: 0
 };
 let intrusionState = {
     active: false,
@@ -144,6 +541,47 @@ function resetChallengeMatchMetrics() {
     challengeMatchMetrics.maxCombo = 0;
     challengeMatchMetrics.p1TookDamage = false;
     challengeMatchMetrics.lastFinishSuper = false;
+    challengeMatchMetrics.guardBreaks = 0;
+    challengeMatchMetrics.usedLight = false;
+    challengeMatchMetrics.usedHeavy = false;
+    challengeMatchMetrics.usedSpecial = false;
+    challengeMatchMetrics.usedSuper = false;
+    challengeMatchMetrics.totalHits = 0;
+    challengeMatchMetrics.counterHits = 0;
+    challengeMatchMetrics.hadPerfectRound = false;
+    challengeMatchMetrics.guards = 0;
+}
+
+function recordChallengeGuard() {
+    if (gameMode === 'challenge' && gameState === 'playing' && !intrusionState.active) {
+        challengeMatchMetrics.guards++;
+    }
+}
+
+function recordChallengeHit() {
+    if (gameMode === 'challenge' && gameState === 'playing' && !intrusionState.active) {
+        challengeMatchMetrics.totalHits++;
+    }
+}
+
+function recordChallengeCounterHit() {
+    if (gameMode === 'challenge' && gameState === 'playing' && !intrusionState.active) {
+        challengeMatchMetrics.counterHits++;
+    }
+}
+
+function recordChallengeGuardBreak() {
+    if (gameMode === 'challenge' && gameState === 'playing' && !intrusionState.active) {
+        challengeMatchMetrics.guardBreaks++;
+    }
+}
+
+function recordChallengeMoveUsed(baseType) {
+    if (gameMode !== 'challenge' || gameState !== 'playing' || intrusionState.active) return;
+    if (baseType === 'light') challengeMatchMetrics.usedLight = true;
+    else if (baseType === 'heavy') challengeMatchMetrics.usedHeavy = true;
+    else if (baseType === 'special') challengeMatchMetrics.usedSpecial = true;
+    else if (baseType === 'super') challengeMatchMetrics.usedSuper = true;
 }
 
 function recordChallengeJustGuard() {
@@ -202,10 +640,57 @@ function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
             stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
         };
     }
+    if (clearedStageNum >= 7 && !vsUnlocked.bitbraver && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('bitbraver')) && challengeMatchMetrics.usedLight && challengeMatchMetrics.usedHeavy && challengeMatchMetrics.usedSpecial && challengeMatchMetrics.usedSuper) {
+        return {
+            charId: 'bitbraver',
+            bannerText: 'ERROR 0x08：異世界のバグ勇者 ドット・ブレイバー 乱入!!',
+            subText: 'しらない カセットが ささりました',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 8 && !vsUnlocked.mofumofu && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('mofumofu')) && (challengeMatchMetrics.maxCombo >= 5 || !challengeMatchMetrics.usedSuper)) {
+        return {
+            charId: 'mofumofu',
+            bannerText: '🎀 ご当地キャラ乱入！：モフモフ様 が あらわれた！',
+            subText: '…セナカ ノ チャック ヲ ミルナ',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
     if (clearedStageNum >= 10 && !vsUnlocked.musashi && (challengeMatchMetrics.maxCombo >= 10 || (!challengeMatchMetrics.p1TookDamage && player1 && player1.hp >= player1.maxHp))) {
         return {
             charId: 'musashi',
             bannerText: 'ERROR // 機密プロトコル：零式 起動',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 11 && !vsUnlocked.kouramaru && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('kouramaru')) && (challengeMatchMetrics.guards >= 3 || roundTimer <= 80)) {
+        return {
+            charId: 'kouramaru',
+            bannerText: 'WARNING // 鉄壁の甲羅：甲羅丸 参戦!!（※割れ注意）',
+            subText: 'SHIELD TURTLE INTRUSION',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 12 && !vsUnlocked.hellshred && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('hellshred')) && (challengeMatchMetrics.totalHits >= 15 || challengeMatchMetrics.lastFinishSuper)) {
+        return {
+            charId: 'hellshred',
+            bannerText: 'WARNING // 爆音乱入LIVE：ヘル・シュレッド 開演!!',
+            subText: 'LIVE STAGE CRASH!!',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 14 && !vsUnlocked.kurogane && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('kurogane')) && (challengeMatchMetrics.guardBreaks >= 2 || roundTimer >= 70)) {
+        return {
+            charId: 'kurogane',
+            bannerText: 'WARNING // 戦場制圧作戦：鬼軍曹クロガネ 降下!!',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 16 && !vsUnlocked.error98 && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('error98')) && (challengeMatchMetrics.counterHits >= 2 || (player1 && (player1.hp / Math.max(1, player1.maxHp)) >= 0.70))) {
+        return {
+            charId: 'error98',
+            bannerText: 'FATAL ERROR 0x98：システム異常『エラー98』強制起動!!',
+            subText: 'DO NOT LOOK AT THE HIDDEN FILE',
             stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
         };
     }
@@ -216,11 +701,20 @@ function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
             stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
         };
     }
+    if (clearedStageNum >= 20 && !vsUnlocked.cinemanoir && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('cinemanoir')) && ((p1RoundWins >= 2 && p2RoundWins >= 1) || challengeMatchMetrics.hadPerfectRound)) {
+        return {
+            charId: 'cinemanoir',
+            bannerText: 'SPECIAL SCENE：無声映画の怪人『シネマ・ノワール』開演!!',
+            subText: 'ACTION — SILENT FILM REEL',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
     return null;
 }
 
 function startIntrusionWarningCutin(trigger) {
     if (!trigger || !trigger.charId) return;
+    hideMatchResultOverlay();
     if (intrusionState.timeoutId) {
         clearTimeout(intrusionState.timeoutId);
         intrusionState.timeoutId = null;
@@ -240,6 +734,7 @@ function startIntrusionWarningCutin(trigger) {
 }
 
 function launchIntrusionBattle() {
+    hideMatchResultOverlay();
     if (!intrusionState.charId) {
         clearIntrusionState();
         openCharacterSelect();
@@ -255,6 +750,7 @@ function launchIntrusionBattle() {
 }
 
 function openIntrusionContinueModal() {
+    hideMatchResultOverlay();
     const modal = document.getElementById('intrusion-continue-modal');
     if (!modal) {
         giveUpIntrusionBattle();
@@ -287,10 +783,141 @@ function giveUpIntrusionBattle() {
 const keys = { left: false, right: false, up: false, down: false };
 let lastFrameTime = performance.now();
 
+function getCharFilterCategory(id) {
+    const regDef = (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id)) ? BABCharRegistry.get(id) : null;
+    if ((typeof isIntrusionCharId === 'function' && isIntrusionCharId(id)) || (regDef && String(regDef.unlockTag || '').includes('乱入'))) {
+        return 'intrusion';
+    }
+    if (['maou', 'venus', 'abyss', 'helios'].includes(id) || (typeof isPasscodeOnlyChar === 'function' && isPasscodeOnlyChar(id)) || (regDef && regDef.type === 'boss')) {
+        return 'boss';
+    }
+    return 'normal';
+}
+
+function applyCharFilterToCards() {
+    const counts = { all: ALL_CHAR_IDS.length, normal: 0, boss: 0, intrusion: 0 };
+    let visibleCount = 0;
+    for (let i = 0; i < ALL_CHAR_IDS.length; i++) {
+        const id = ALL_CHAR_IDS[i];
+        const cat = getCharFilterCategory(id);
+        counts[cat] = (counts[cat] || 0) + 1;
+        const match = (activeCharFilter === 'all') || (cat === activeCharFilter);
+        if (match) visibleCount++;
+        const p1Card = document.getElementById('p1-card-' + id);
+        const p2Card = document.getElementById('p2-card-' + id);
+        if (p1Card) p1Card.classList.toggle('char-filter-hidden', !match);
+        if (p2Card) p2Card.classList.toggle('char-filter-hidden', !match);
+    }
+    const labels = {
+        all: `すべて(${counts.all})`,
+        normal: `通常(${counts.normal})`,
+        boss: `ボス(${counts.boss})`,
+        intrusion: `隠し乱入(${counts.intrusion})`
+    };
+    ['all', 'normal', 'boss', 'intrusion'].forEach(key => {
+        const btn = document.getElementById('filter-tab-' + key);
+        if (!btn) return;
+        btn.textContent = labels[key];
+        btn.className = (activeCharFilter === key)
+            ? 'py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-black bg-amber-500 text-black shadow cursor-pointer whitespace-nowrap truncate'
+            : 'py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate';
+    });
+    const c1 = document.getElementById('p1-filter-count');
+    const c2 = document.getElementById('p2-filter-count');
+    if (c1) c1.textContent = `表示: ${visibleCount}体`;
+    if (c2) c2.textContent = `表示: ${visibleCount}体`;
+}
+
+function setCharFilter(filterKey) {
+    if (!['all', 'normal', 'boss', 'intrusion'].includes(filterKey)) return;
+    sfx.init();
+    sfx.block();
+    activeCharFilter = filterKey;
+    applyCharFilterToCards();
+}
+
+function syncSelectSideTabUI() {
+    const onlineActive = isOnlineActive();
+    const lockP2 = onlineActive || gameMode === 'training';
+    if (lockP2) activeSelectSide = 'p1';
+
+    const p1Box = document.getElementById('p1-select-box');
+    const p2Box = document.getElementById('p2-select-box');
+    if (p1Box) p1Box.classList.toggle('select-side-hidden', activeSelectSide !== 'p1');
+    if (p2Box) p2Box.classList.toggle('select-side-hidden', lockP2 || activeSelectSide !== 'p2');
+
+    const tabP1 = document.getElementById('tab-select-p1');
+    const tabP2 = document.getElementById('tab-select-p2');
+    const tabP2Label = document.getElementById('tab-select-p2-label');
+    const randP2Btn = document.getElementById('btn-random-p2');
+
+    if (tabP2Label) {
+        tabP2Label.textContent = gameMode === 'training'
+            ? '🧸 人形'
+            : (gameMode === 'challenge' ? `🟥 S${challengeStageIndex + 1}` : '🟥 CPU');
+    }
+    if (tabP1) {
+        tabP1.className = (activeSelectSide === 'p1')
+            ? 'py-1.5 px-2 rounded-xl border-2 border-sky-400 bg-sky-950/90 text-sky-200 font-black text-[11px] sm:text-xs flex items-center justify-between gap-1 cursor-pointer transition-all shadow whitespace-nowrap min-w-0'
+            : 'py-1.5 px-2 rounded-xl border-2 border-zinc-700 bg-zinc-950/90 text-zinc-400 font-bold text-[11px] sm:text-xs flex items-center justify-between gap-1 cursor-pointer transition-all hover:text-zinc-200 whitespace-nowrap min-w-0';
+    }
+    if (tabP2) {
+        tabP2.classList.toggle('hidden', onlineActive);
+        if (gameMode === 'training') {
+            tabP2.className = 'py-1.5 px-2 rounded-xl border-2 border-zinc-800 bg-zinc-950/60 text-zinc-500 font-bold text-[11px] sm:text-xs flex items-center justify-between gap-1 opacity-75 cursor-not-allowed whitespace-nowrap min-w-0';
+        } else {
+            tabP2.className = (activeSelectSide === 'p2')
+                ? 'py-1.5 px-2 rounded-xl border-2 border-red-400 bg-red-950/90 text-red-200 font-black text-[11px] sm:text-xs flex items-center justify-between gap-1 cursor-pointer transition-all shadow whitespace-nowrap min-w-0'
+                : 'py-1.5 px-2 rounded-xl border-2 border-zinc-700 bg-zinc-950/90 text-zinc-400 font-bold text-[11px] sm:text-xs flex items-center justify-between gap-1 cursor-pointer transition-all hover:text-zinc-200 whitespace-nowrap min-w-0';
+        }
+    }
+    if (randP2Btn) {
+        randP2Btn.classList.toggle('hidden', lockP2);
+    }
+}
+
+function switchSelectSideTab(side) {
+    if (isOnlineActive() || gameMode === 'training') return;
+    sfx.init();
+    sfx.block();
+    activeSelectSide = (side === 'p2') ? 'p2' : 'p1';
+    syncSelectSideTabUI();
+}
+
+function selectRandomCharacter(side) {
+    const onlineActive = isOnlineActive();
+    if (side === 'p2') {
+        if (onlineActive || gameMode === 'training') return;
+        if (gameMode === 'challenge') {
+            const stagePool = CHALLENGE_LADDER.map((_, i) => i).filter(i => isChallengeStageSelectable(i));
+            if (stagePool.length === 0) return;
+            const filtered = stagePool.length > 1 ? stagePool.filter(i => i !== challengeStageIndex) : stagePool;
+            const pickedIdx = filtered[Math.floor(Math.random() * filtered.length)];
+            selectChallengeStage(pickedIdx);
+            return;
+        }
+        let pool = gameMode === 'survival'
+            ? getSurvivalAllowedPool().filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(id))
+            : ALL_CHAR_IDS.filter(id => isCharUnlockedForCurrentMode(id, false));
+        if (pool.length === 0) pool = ['takeshi'];
+        const choices = pool.length > 1 ? pool.filter(id => id !== selectedP2Id) : pool;
+        const picked = choices[Math.floor(Math.random() * choices.length)];
+        selectP2(picked);
+        return;
+    }
+
+    const pool = ALL_CHAR_IDS.filter(id => onlineActive ? isCharUnlockedOnMyDevice(id) : isCharUnlockedForCurrentMode(id, false));
+    if (pool.length === 0) return;
+    const currentId = onlineActive ? myOnlineCharId : selectedP1Id;
+    const choices = pool.length > 1 ? pool.filter(id => id !== currentId) : pool;
+    const picked = choices[Math.floor(Math.random() * choices.length)];
+    selectP1(picked);
+}
+
 function buildCharacterSelectDOM() {
     const ladderBar = document.getElementById('challenge-ladder-bar');
     if (ladderBar) {
-        ladderBar.className = 'hidden w-full max-w-4xl mx-auto mt-1.5 bg-zinc-950/90 border border-amber-500/60 rounded-xl p-1.5 sm:p-2 grid grid-cols-7 sm:grid-cols-13 gap-1 text-[9px] sm:text-[10px] flex-shrink-0';
+        ladderBar.className = 'hidden w-full bg-zinc-950/90 border border-amber-500/60 rounded-xl p-1 grid grid-cols-7 sm:grid-cols-9 lg:grid-cols-13 gap-1 text-[9px] flex-shrink-0';
         ladderBar.innerHTML = CHALLENGE_LADDER.map((cid, idx) => {
             const isBoss = idx === CHALLENGE_LADDER.length - 1;
             return `<button type="button" onclick="selectChallengeStage(${idx})" id="ladder-step-${idx}" class="text-center py-1 px-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-400 ${isBoss ? 'font-black' : 'font-bold'} whitespace-nowrap truncate cursor-pointer active:scale-95 transition-transform">${isBoss ? 'BOSS' : 'S' + (idx + 1)}</button>`;
@@ -300,11 +927,11 @@ function buildCharacterSelectDOM() {
     ['p1', 'p2'].forEach(side => {
         const grid = document.getElementById(side + '-card-grid');
         if (!grid) return;
-        grid.className = 'char-grid-scroll grid grid-cols-5 sm:grid-cols-6 gap-1 max-h-[155px] sm:max-h-[185px] overflow-y-auto pr-0.5';
+        grid.className = 'char-grid-scroll grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-1 flex-1 min-h-0 overflow-y-auto pr-0.5';
         grid.innerHTML = ALL_CHAR_IDS.map(id => {
             const fnName = side === 'p1' ? 'selectP1' : 'selectP2';
             const lockedDesc = isPasscodeOnlyChar(id) ? '🔑解放暗号で出現' : 'チャレンジで解放';
-            return `<button type="button" onclick="${fnName}('${id}')" onmouseenter="hoverCharCard('${side}', '${id}')" id="${side}-card-${id}" class="p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer">
+            return `<button type="button" onclick="${fnName}('${id}')" id="${side}-card-${id}" class="p-1.5 rounded-lg border-2 border-zinc-700 bg-zinc-900/80 text-left transition-all opacity-80 hover:opacity-100 cursor-pointer">
                 <div id="${side}-role-${id}" class="text-[9px] font-bold text-zinc-500">🔒 SECRET</div>
                 <div id="${side}-name-${id}" class="text-[10px] font-black text-white leading-tight truncate">？？？</div>
                 <div id="${side}-desc-${id}" class="text-[8px] text-zinc-400 leading-tight mt-0.5 truncate">${lockedDesc}</div>
@@ -317,9 +944,10 @@ function getLockedCardLabels(id) {
     if (isPasscodeOnlyChar(id)) {
         return { role: '🔑 SECRET', desc: '🔑解放暗号で出現' };
     }
-    if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(id)) {
+    if ((typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(id)) {
+        const iconRole = id === 'azazel' ? '🪽 ???' : (id === 'kurogane' ? '🎖️ ???' : (id === 'bitbraver' ? '👾 ???' : (id === 'hellshred' ? '🎸 ???' : (id === 'error98' ? '💻 ???' : (id === 'cinemanoir' ? '🎞️ ???' : (id === 'mofumofu' ? '🎀 ???' : (id === 'kouramaru' ? '🐢 ???' : '🚨 ???')))))));
         return {
-            role: id === 'azazel' ? '🪽 ???' : '🚨 ???',
+            role: iconRole,
             desc: '🚨隠し乱入で解放'
         };
     }
@@ -335,7 +963,7 @@ function setLockedPreview(side, charId) {
     if (!ALL_CHAR_IDS.includes(charId)) return;
     if (side === 'p1') {
         lockedPreviewP1 = new Fighter(charId, true);
-        lockedPreviewP1.x = 275;
+        lockedPreviewP1.x = 325;
         lockedPreviewP1.facing = 1;
         const prevP1 = document.getElementById('preview-p1-name');
         const prevP1Arch = document.getElementById('preview-p1-archetype');
@@ -346,7 +974,7 @@ function setLockedPreview(side, charId) {
         }
     } else {
         lockedPreviewP2 = new Fighter(charId, false);
-        lockedPreviewP2.x = 625;
+        lockedPreviewP2.x = 575;
         lockedPreviewP2.facing = -1;
         const prevP2 = document.getElementById('preview-p2-name');
         const prevP2Arch = document.getElementById('preview-p2-archetype');
@@ -359,38 +987,12 @@ function setLockedPreview(side, charId) {
     const statComp = document.getElementById('preview-stat-comparison');
     if (statComp && typeof getCharRumorHint === 'function') {
         statComp.textContent = `💬 噂：${getCharRumorHint(charId)}`;
-        statComp.className = 'text-[10px] sm:text-[11px] font-bold text-amber-300';
+        statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-300 text-center truncate max-w-full';
     }
 }
 
-function hoverCharCard(side, charId) {
-    if (gameState !== 'select') return;
-    const onlineActive = isOnlineActive();
-    let isLocked = false;
-    if (side === 'p1' || onlineActive) {
-        isLocked = onlineActive ? !isCharUnlockedOnMyDevice(charId) : !isCharUnlockedForCurrentMode(charId, false);
-    } else if (gameMode === 'challenge') {
-        const ladderIdx = CHALLENGE_LADDER.indexOf(charId);
-        if (isPasscodeOnlyChar(charId)) {
-            isLocked = !isSecretPassUnlocked;
-        } else if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(charId)) {
-            isLocked = !(vsUnlocked[charId] || challengeUnlocked[charId]);
-        } else if (charId === 'venus' || charId === 'abyss' || charId === 'helios') {
-            isLocked = !vsUnlocked[charId];
-        } else {
-            const stageOk = ladderIdx !== -1 && isChallengeStageSelectable(ladderIdx);
-            isLocked = !(stageOk || !!vsUnlocked[charId] || charId === 'ryuji');
-        }
-    } else {
-        isLocked = !isCharUnlockedForCurrentMode(charId, false);
-    }
-    if (isLocked) {
-        setLockedPreview(side, charId);
-    } else if ((side === 'p1' && lockedPreviewP1) || (side === 'p2' && lockedPreviewP2)) {
-        if (side === 'p1') lockedPreviewP1 = null;
-        else lockedPreviewP2 = null;
-        if (typeof syncSelectPreviewFighters === 'function') syncSelectPreviewFighters();
-    }
+function hoverCharCard() {
+    // Intentionally disabled: cursor movement must never override the confirmed character preview.
 }
 
 function refreshCharacterCardsUI() {
@@ -403,13 +1005,13 @@ function refreshCharacterCardsUI() {
     if (gameMode === 'challenge') {
         const st = CHALLENGE_STAGE_SCALING[Math.min(challengeStageIndex, CHALLENGE_STAGE_SCALING.length - 1)];
         const stageNum = challengeStageIndex + 1;
-        if (titleEl) titleEl.textContent = `🏆 CHALLENGE MODE - STAGE ${stageNum} / ${CHALLENGE_LADDER.length}`;
+        if (titleEl) titleEl.textContent = `🏆 CHALLENGE - STAGE ${stageNum}/${CHALLENGE_LADDER.length}`;
         if (subEl) {
-            subEl.textContent = '勝利すると対戦相手がプレイアブル解放され、次のステージのシークレットが開きます！';
-            subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight truncate';
+            subEl.textContent = '勝利で対戦相手を解放＆次ステージが開きます';
+            subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight';
         }
         if (ladderBar) ladderBar.classList.remove('hidden');
-        if (cpuLabel) cpuLabel.textContent = `🟥 STAGE ${stageNum} 対戦相手（推奨強化Lv.${st.recLv}・ステージ切替可）`;
+        if (cpuLabel) cpuLabel.textContent = `🟥 STAGE ${stageNum} 対戦相手（推奨強化Lv.${st.recLv}・切替可）`;
 
         CHALLENGE_LADDER.forEach((cid, idx) => {
             const stepEl = document.getElementById('ladder-step-' + idx);
@@ -430,33 +1032,33 @@ function refreshCharacterCardsUI() {
                         : 'text-center py-1 px-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-500 font-bold whitespace-nowrap truncate opacity-55 cursor-not-allowed'));
         });
     } else if (gameMode === 'survival') {
-        if (titleEl) titleEl.textContent = `🔥 SURVIVAL MODE - 百人組手 【最高記録:${bestSurvivalStreak}連勝】`;
+        if (titleEl) titleEl.textContent = `🔥 SURVIVAL 【最高:${bestSurvivalStreak}連勝】`;
         if (subEl) {
-            subEl.textContent = '20戦目ラセツ・30戦目ヴィーナス・40戦目アビス・50戦目ヘリオス降臨！撃破で解放！';
-            subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight truncate';
+            subEl.textContent = '20/30/40/50戦目にボス降臨・撃破で解放！';
+            subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight';
         }
         if (ladderBar) ladderBar.classList.add('hidden');
         if (cpuLabel) cpuLabel.textContent = '🟥 最初の対戦相手（連勝ごとに強化）';
     } else if (gameMode === 'training' && !onlineActive) {
-        if (titleEl) titleEl.textContent = '🥋 TRAINING MODE - 練習（全キャラ使用可）';
+        if (titleEl) titleEl.textContent = '🥋 TRAINING MODE';
         if (subEl) {
-            subEl.textContent = '自分のキャラを選んで FIGHT START！相手は固定の「にこにこ人形」です';
-            subEl.className = 'text-[10px] sm:text-xs text-emerald-300 font-bold leading-tight truncate';
+            subEl.textContent = '全キャラ使用可・相手は固定の「にこにこ人形」';
+            subEl.className = 'text-[10px] sm:text-xs text-emerald-300 font-bold leading-tight';
         }
         if (ladderBar) ladderBar.classList.add('hidden');
     } else {
-        if (titleEl) titleEl.textContent = onlineActive ? '🌐 ONLINE VS MODE - 通信対戦' : '⚔️ FREE VS MODE - フリー対戦（キャラ強化なし・公平ルール）';
+        if (titleEl) titleEl.textContent = onlineActive ? '🌐 ONLINE VS MODE' : '⚔️ FREE VS MODE';
         if (subEl) {
             if (onlineActive) {
                 subEl.textContent = onlineUseUpgrades
-                    ? '🔥【ホスト設定：強化反映あり】お互いの道場強化Lv＆闘気オーラが反映されます！'
-                    : '⚖️【ホスト設定：強化反映なし】道場の強化レベルは反映されず、全キャラ標準ステータスで戦います！';
+                    ? '🔥【ホスト設定：強化反映あり】道場強化Lv＆闘気オーラが反映！'
+                    : '⚖️【ホスト設定：強化反映なし】全員標準ステータスで公平勝負！';
                 subEl.className = onlineUseUpgrades
-                    ? 'text-[10px] sm:text-xs text-amber-300 font-black'
-                    : 'text-[10px] sm:text-xs text-sky-300 font-bold';
+                    ? 'text-[10px] sm:text-xs text-amber-300 font-black leading-tight'
+                    : 'text-[10px] sm:text-xs text-sky-300 font-bold leading-tight';
             } else {
-                subEl.textContent = '道場の強化レベルは反映されず、全キャラ標準ステータスで純粋な腕前を競います！';
-                subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight truncate';
+                subEl.textContent = '道場強化なし・全キャラ標準ステータスで公平勝負！';
+                subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight';
             }
         }
         if (ladderBar) ladderBar.classList.add('hidden');
@@ -528,15 +1130,17 @@ function refreshCharacterCardsUI() {
         if (fightBtn) {
             if (myReadyState && !remoteReadyState) {
                 fightBtn.textContent = '✅ 準備完了！ 相手のスタートボタン押下を待っています...';
-                fightBtn.className = 'w-full py-3 px-6 rounded-xl font-black text-sm sm:text-base tracking-wider bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-lg cursor-pointer animate-pulse border-2 border-emerald-200 flex items-center justify-center gap-2';
+                fightBtn.className = 'w-full py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-lg cursor-pointer animate-pulse border-2 border-emerald-200 flex items-center justify-center gap-2';
             } else if (!myReadyState && remoteReadyState) {
-                fightBtn.textContent = '🔥 相手が準備完了しています！押すと対戦スタート！！';
-                fightBtn.className = 'w-full py-3 px-6 rounded-xl font-black text-sm sm:text-base tracking-wider bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 text-white shadow-lg cursor-pointer animate-bounce border-2 border-amber-200 flex items-center justify-center gap-2';
+                fightBtn.textContent = '🔥 相手が準備完了！押すと対戦スタート！！';
+                fightBtn.className = 'w-full py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 text-white shadow-lg cursor-pointer animate-bounce border-2 border-amber-200 flex items-center justify-center gap-2';
             } else {
-                fightBtn.textContent = '🌐 対戦スタート（両方が押すとバトル開始！）';
-                fightBtn.className = 'w-full py-3 px-6 rounded-xl font-black text-sm sm:text-base tracking-wider bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white shadow-lg cursor-pointer border-2 border-amber-200 flex items-center justify-center gap-2';
+                fightBtn.textContent = '🌐 対戦スタート（両方が押すと開始！）';
+                fightBtn.className = 'w-full py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white shadow-lg cursor-pointer border-2 border-amber-200 flex items-center justify-center gap-2';
             }
         }
+        syncSelectSideTabUI();
+        applyCharFilterToCards();
         return;
     }
 
@@ -548,9 +1152,9 @@ function refreshCharacterCardsUI() {
 
     if (fightBtn) {
         fightBtn.innerHTML = gameMode === 'training'
-            ? '<span>🥋 TRAINING START（このキャラで練習開始！）</span>'
-            : '<span>⚡ FIGHT START（このカードで試合開始！）⚡</span>';
-        fightBtn.className = 'w-full py-3 px-6 rounded-xl font-black text-base sm:text-xl tracking-wider bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white shadow-[0_0_25px_rgba(239,68,68,0.75)] active:scale-95 transition-transform border-2 border-amber-200 flex items-center justify-center gap-2 cursor-pointer';
+            ? '<span>🥋 TRAINING START（練習開始！）</span>'
+            : '<span>⚡ FIGHT START（試合開始！）⚡</span>';
+        fightBtn.className = 'w-full py-2.5 sm:py-3 px-4 rounded-xl font-black text-sm sm:text-lg tracking-wider bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white shadow-[0_0_22px_rgba(239,68,68,0.7)] active:scale-95 transition-transform border-2 border-amber-200 flex items-center justify-center gap-2 cursor-pointer';
     }
 
     ALL_CHAR_IDS.forEach(id => {
@@ -617,7 +1221,7 @@ function refreshCharacterCardsUI() {
                         p2Card.title = p2Desc.textContent;
                     }
                     p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
-                } else if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(id)) {
+                } else if ((typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(id)) {
                     if (vsUnlocked[id] || challengeUnlocked[id]) {
                         p2Role.textContent = meta.role;
                         p2Role.className = 'text-[9px] font-bold ' + meta.color;
@@ -682,13 +1286,17 @@ function refreshCharacterCardsUI() {
             }
         }
     });
+
+    syncSelectSideTabUI();
+    applyCharFilterToCards();
+    syncStageSelectorUI();
 }
 
 function syncSelectPreviewFighters() {
     player1 = new Fighter(selectedP1Id, true);
     player2 = new Fighter(gameMode === 'training' ? SMILE_DUMMY_ID : selectedP2Id, false);
-    player1.x = 275;
-    player2.x = 625;
+    player1.x = 325;
+    player2.x = 575;
 
     const onlineActive = isOnlineActive();
     const p1Tag = document.getElementById('p1-char-tag');
@@ -704,19 +1312,20 @@ function syncSelectPreviewFighters() {
     const myOnlineMeta = getCharacterArchetypeMeta(myOnlineCharId || 'ryuji');
 
     if (p1Tag) p1Tag.textContent = onlineActive
-        ? `${onlineRole === 'host' ? '1P(左): ' : '2P(右): '}${CHAR_DISPLAY_NAMES[myOnlineCharId] || '龍'} (${myOnlineMeta.shortLabel})`
-        : `${CHAR_DISPLAY_NAMES[selectedP1Id]} (${p1Meta.shortLabel})`;
-    if (p2Tag) p2Tag.textContent = `${CHAR_DISPLAY_NAMES[selectedP2Id]} (${p2Meta.shortLabel})`;
+        ? (CHAR_DISPLAY_NAMES[myOnlineCharId] || '龍')
+        : (CHAR_DISPLAY_NAMES[selectedP1Id] || '龍');
+    if (p2Tag) p2Tag.textContent = CHAR_DISPLAY_NAMES[selectedP2Id] || 'B-PAN';
     if (gameMode === 'training' && !onlineActive) {
         if (p2Tag) p2Tag.textContent = SMILE_DUMMY_NAME;
-        if (prevP2) prevP2.textContent = `DUMMY: ${SMILE_DUMMY_NAME}`;
         if (statComp) {
-            statComp.textContent = '🥋 練習モード：KOなし・時間無制限・強化は反映されません（にこにこ人形が相手）';
-            statComp.className = 'text-[10px] sm:text-[11px] font-bold text-emerald-300 whitespace-nowrap';
+            statComp.textContent = '🥋 練習：KOなし・時間無制限・強化無効（相手：にこにこ人形）';
+            statComp.className = 'text-[9px] sm:text-[11px] font-bold text-emerald-300 text-center leading-snug max-w-full';
         }
     }
     if (prevP1) prevP1.textContent = `${onlineActive ? '1P' : 'P1'}: ${CHAR_DISPLAY_NAMES[selectedP1Id]}`;
-    if (prevP2) prevP2.textContent = `${onlineActive ? '2P' : 'CPU'}: ${CHAR_DISPLAY_NAMES[selectedP2Id]}`;
+    if (prevP2) prevP2.textContent = (gameMode === 'training' && !onlineActive)
+        ? `DUMMY: ${SMILE_DUMMY_NAME}`
+        : `${onlineActive ? '2P' : 'CPU'}: ${CHAR_DISPLAY_NAMES[selectedP2Id]}`;
     if (prevP1Arch) {
         prevP1Arch.textContent = p1Meta.shortLabel;
         prevP1Arch.title = `${p1Meta.label}: ${p1Meta.desc}`;
@@ -736,23 +1345,23 @@ function syncSelectPreviewFighters() {
         const p1Stats = computeFighterCombatStats(selectedP1Id, true);
         const p2Stats = computeFighterCombatStats(selectedP2Id, false);
         if (onlineActive) {
-            const ruleLabel = onlineUseUpgrades ? '🔥ホスト設定：強化反映あり' : '⚖️ホスト設定：強化反映なし(公平)';
-            statComp.textContent = `${ruleLabel} ｜ 1P(HP:${p1Stats.maxHp}/攻撃${Math.round(p1Stats.atkMult * 100)}%) vs 2P(HP:${p2Stats.maxHp}/攻撃${Math.round(p2Stats.atkMult * 100)}%)`;
+            const ruleLabel = onlineUseUpgrades ? '🔥強化反映あり' : '⚖️強化反映なし(公平)';
+            statComp.textContent = `${ruleLabel} ｜ 1P(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs 2P(HP:${p2Stats.maxHp}/攻${Math.round(p2Stats.atkMult * 100)}%)`;
             statComp.className = onlineUseUpgrades
-                ? 'text-[10px] sm:text-xs font-black text-amber-300 whitespace-nowrap'
-                : 'text-[10px] sm:text-xs font-bold text-sky-300 whitespace-nowrap';
+                ? 'text-[9px] sm:text-xs font-black text-amber-300 text-center leading-snug max-w-full'
+                : 'text-[9px] sm:text-xs font-bold text-sky-300 text-center leading-snug max-w-full';
         } else if (gameMode === 'vs') {
-            statComp.textContent = `⚖️ フリー対戦（強化無効）：P1 (HP:${p1Stats.maxHp}/攻撃${Math.round(p1Stats.atkMult * 100)}%) vs CPU (HP:${p2Stats.maxHp}/攻撃${Math.round(p2Stats.atkMult * 100)}%)`;
-            statComp.className = 'text-[10px] sm:text-[11px] font-bold text-amber-200 whitespace-nowrap';
+            statComp.textContent = `⚖️ 公平戦(強化無)：P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs CPU(HP:${p2Stats.maxHp}/攻${Math.round(p2Stats.atkMult * 100)}%)`;
+            statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         } else if (gameMode === 'challenge') {
             const unlockNote = (selectedP2Id === 'maou')
                 ? '※魔王ラセツはサバイバル20連勝で解放'
-                : (vsUnlocked[selectedP2Id] ? '🔓キャラ解放済' : '🔓勝利すればキャラ解放＆次ステージ開放！');
-            statComp.textContent = `💪 P1(HP:${p1Stats.maxHp}/攻撃${Math.round(p1Stats.atkMult * 100)}%) vs 敵S${challengeStageIndex + 1}(HP:${p2Stats.maxHp}/攻撃${Math.round(p2Stats.atkMult * 100)}%/推奨Lv.${p2Stats.recLv}) ｜ ${unlockNote}`;
-            statComp.className = 'text-[10px] sm:text-[11px] font-bold text-amber-200 whitespace-nowrap';
+                : (vsUnlocked[selectedP2Id] ? '🔓解放済' : '🔓勝利で解放＆次開放');
+            statComp.textContent = `💪 P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs S${challengeStageIndex + 1}(HP:${p2Stats.maxHp}/推奨Lv.${p2Stats.recLv}) ｜ ${unlockNote}`;
+            statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         } else {
-            statComp.textContent = `🔥 P1強化有効 (HP:${p1Stats.maxHp}/攻撃${Math.round(p1Stats.atkMult * 100)}%) — 連勝ごとに敵のHPと攻撃力が上昇！`;
-            statComp.className = 'text-[10px] sm:text-[11px] font-bold text-amber-200 whitespace-nowrap';
+            statComp.textContent = `🔥 P1強化有効 (HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) — 連勝ごとに敵が強化！`;
+            statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         }
     }
 
@@ -787,7 +1396,7 @@ function openMode(mode) {
     } else if (mode === 'survival') {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
-        const isHiddenLocked = typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
+        const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
         if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
@@ -798,11 +1407,15 @@ function openMode(mode) {
         if (!isCharUnlockedForCurrentMode(selectedP2Id, false)) selectedP2Id = 'takeshi';
     }
 
-    selectedStage = 'alley';
+    if (mode === 'challenge') {
+        selectedStageChoice = 'random';
+        selectedStage = pickThematicStageForChar(selectedP2Id);
+    }
     openCharacterSelect();
 }
 
 function openCharacterSelect() {
+    hideMatchResultOverlay();
     sfx.init();
     sfx.whoosh();
     gameState = 'select';
@@ -816,7 +1429,7 @@ function openCharacterSelect() {
     } else if (gameMode === 'survival') {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
-        const isHiddenLocked = typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
+        const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
         if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
@@ -827,8 +1440,14 @@ function openCharacterSelect() {
         if (!isCharUnlockedForCurrentMode(selectedP2Id, false)) selectedP2Id = 'takeshi';
     }
 
+    if (isOnlineActive() || gameMode === 'training') activeSelectSide = 'p1';
+
     showTrainingUI(false);
     document.getElementById('title-screen').classList.add('hidden');
+    const homeEl = document.getElementById('home-screen');
+    if (homeEl) homeEl.classList.add('hidden');
+    const topHud = document.getElementById('top-hud-bar');
+    if (topHud) topHud.classList.add('hidden');
     document.getElementById('char-select-screen').classList.remove('hidden');
     document.getElementById('controller-deck').classList.add('hidden');
     document.getElementById('btn-char-select-top').classList.add('hidden');
@@ -854,7 +1473,7 @@ function backToSelect() {
 
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool();
-        const isHiddenLocked = typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
+        const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
         if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
@@ -872,14 +1491,12 @@ function selectP1(charId) {
     sfx.init();
     if (isPasscodeOnlyChar(charId) && !isSecretPassUnlocked) {
         sfx.block();
-        setLockedPreview('p1', charId);
         showSecretToast(charId);
         return;
     }
     if (isOnlineActive()) {
         if (!isCharUnlockedOnMyDevice(charId)) {
             sfx.block();
-            setLockedPreview('p1', charId);
             showSecretToast(charId);
             return;
         }
@@ -904,7 +1521,6 @@ function selectP1(charId) {
     }
     if (!isCharUnlockedForCurrentMode(charId, false)) {
         sfx.block();
-        setLockedPreview('p1', charId);
         showSecretToast(charId);
         return;
     }
@@ -923,20 +1539,17 @@ function selectP2(charId) {
     }
     if (isPasscodeOnlyChar(charId) && (gameMode === 'challenge' || gameMode === 'survival' || !isSecretPassUnlocked)) {
         sfx.block();
-        setLockedPreview('p2', charId);
         showSecretToast(charId);
         return;
     }
     if (gameMode === 'challenge') {
         if (charId === 'venus' || charId === 'abyss' || charId === 'helios') {
             sfx.block();
-            if (!vsUnlocked[charId]) setLockedPreview('p2', charId);
             showSecretToast(charId);
             return;
         }
-        if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(charId)) {
+        if ((typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(charId)) {
             sfx.block();
-            if (!(vsUnlocked[charId] || challengeUnlocked[charId])) setLockedPreview('p2', charId);
             showSecretToast(charId);
             return;
         }
@@ -950,7 +1563,6 @@ function selectP2(charId) {
     }
     if (!isCharUnlockedForCurrentMode(charId, false)) {
         sfx.block();
-        setLockedPreview('p2', charId);
         showSecretToast(charId);
         return;
     }
@@ -967,7 +1579,6 @@ function selectChallengeStage(stageIdx) {
     if (!isChallengeStageSelectable(stageIdx)) {
         sfx.block();
         const targetId = CHALLENGE_LADDER[stageIdx];
-        if (targetId) setLockedPreview('p2', targetId);
         showSecretToast(targetId || null);
         return;
     }
@@ -975,7 +1586,9 @@ function selectChallengeStage(stageIdx) {
     challengeStageIndex = stageIdx;
     selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
     playCharSelectVoice(selectedP2Id);
-    selectedStage = 'alley';
+    if (selectedStageChoice === 'random') {
+        selectedStage = pickThematicStageForChar(selectedP2Id);
+    }
     refreshCharacterCardsUI();
     syncSelectPreviewFighters();
     saveGameProgress();
@@ -984,14 +1597,12 @@ function selectChallengeStage(stageIdx) {
 function selectStage(st) {
     sfx.init();
     sfx.block();
-    selectedStage = 'alley';
-    ['alley', 'gym'].forEach(s => {
-        const el = document.getElementById('stage-' + s);
-        if (!el) return;
-        el.className = (s === selectedStage)
-            ? 'px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-black shadow cursor-pointer'
-            : 'px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer';
-    });
+    if (!['alley', 'gym', 'hospital', 'livehouse', 'desktop', 'random'].includes(st)) st = 'alley';
+    selectedStageChoice = st;
+    selectedStage = (st === 'random')
+        ? (gameMode === 'challenge' ? pickThematicStageForChar(selectedP2Id) : PLAYABLE_STAGE_IDS[Math.floor(Math.random() * PLAYABLE_STAGE_IDS.length)])
+        : st;
+    syncStageSelectorUI();
 }
 
 function setDifficulty(level) {
@@ -1319,9 +1930,10 @@ function renderTrainingGuide() {
 }
 
 function launchMatchCore(keepIntrusion = false) {
+    hideMatchResultOverlay();
     sfx.init();
     sfx.superFlash();
-    if (sfx.bgmTrack === 0) sfx.bgmTrack = 1;
+    sfx.bgmTrack = uiSettings.bgmTrack;
     updateBGMButtonLabel();
 
     clearBattleFieldHazards();
@@ -1339,9 +1951,23 @@ function launchMatchCore(keepIntrusion = false) {
     p2RoundWins = 0;
     if (gameMode === 'survival') survivalStreak = 0;
 
+    if (!isOnlineActive()) {
+        selectedStage = resolveStageForMatch();
+    } else {
+        selectedStage = 'alley';
+    }
+    if (typeof attackClashCooldown !== 'undefined') attackClashCooldown = 0;
+
     player1 = new Fighter(selectedP1Id, true);
     player2 = new Fighter(gameMode === 'training' ? SMILE_DUMMY_ID : selectedP2Id, false);
     updateControllerMoveLabels(isOnlineActive() && onlineRole === 'guest' ? selectedP2Id : selectedP1Id);
+    if (!isOnlineActive() && typeof recordCharMatchStart === 'function') {
+        recordCharMatchStart(selectedP1Id);
+    }
+    if (typeof startPreMatchBanter === 'function') {
+        if (gameMode !== 'training') startPreMatchBanter(player1.id, player2.id);
+        else if (typeof clearPreMatchBanter === 'function') clearPreMatchBanter();
+    }
 
     roundTimer = 99;
     particles = [];
@@ -1363,16 +1989,21 @@ function launchMatchCore(keepIntrusion = false) {
     }
 
     document.getElementById('title-screen').classList.add('hidden');
+    const homeEl = document.getElementById('home-screen');
+    if (homeEl) homeEl.classList.add('hidden');
     document.getElementById('char-select-screen').classList.add('hidden');
+    const topHud = document.getElementById('top-hud-bar');
+    if (topHud) topHud.classList.remove('hidden');
     document.getElementById('controller-deck').classList.remove('hidden');
     document.getElementById('btn-char-select-top').classList.remove('hidden');
-    sfx.startBGM();
+    if (sfx.bgmTrack > 0) sfx.startBGM();
+    else sfx.stopBGM();
     resizeCanvas();
 }
 
 function startGame() {
-    selectedStage = 'alley';
     if (isOnlineActive()) {
+        selectedStage = 'alley';
         sfx.init();
         if (remoteReadyState) {
             myReadyState = true;
@@ -1406,6 +2037,10 @@ function startGame() {
 }
 
 function returnToTitle() {
+    hideMatchResultOverlay();
+    closeSettingsModal();
+    closeEncyclopediaModal();
+    closeRumorBoardModal();
     clearBattleFieldHazards();
     clearLockedPreviews();
     clearIntrusionState();
@@ -1417,11 +2052,10 @@ function returnToTitle() {
     gameState = 'title';
     showTrainingUI(false);
     sfx.stopBGM();
-    updateTitleUnlockStatus();
-    document.getElementById('title-screen').classList.remove('hidden');
     document.getElementById('char-select-screen').classList.add('hidden');
     document.getElementById('controller-deck').classList.add('hidden');
     document.getElementById('btn-char-select-top').classList.add('hidden');
+    setTitlePhase('home');
     resizeCanvas();
 }
 
@@ -1467,6 +2101,9 @@ function handleRoundEnd(roundWinner) {
 
     if (roundWinner.isP1 && player1.hp >= player1.maxHp) {
         lifetimeStats.perfectRounds++;
+        if (gameMode === 'challenge' && !intrusionState.active) {
+            challengeMatchMetrics.hadPerfectRound = true;
+        }
     }
 
     if (gameMode === 'survival') {
@@ -1479,6 +2116,7 @@ function handleRoundEnd(roundWinner) {
         if (roundWinner.isP1) {
             survivalStreak++;
             lifetimeStats.totalWins++;
+            if (typeof recordCharMatchWin === 'function') recordCharMatchWin(player1.id);
             if (survivalStreak > bestSurvivalStreak) bestSurvivalStreak = survivalStreak;
             const bonusBp = 80 + survivalStreak * 25;
 
@@ -1552,9 +2190,15 @@ function handleRoundEnd(roundWinner) {
             saveGameProgress();
             bannerMessage = `💀 サバイバル終了：記録 ${survivalStreak}連勝\n(最高:${bestSurvivalStreak}連勝 / 20連勝で魔王ラセツ解放)`;
             bannerTimer = 200;
-            setTimeout(() => {
-                if (gameState === 'ko') openCharacterSelect();
-            }, 3400);
+            scheduleMatchResultOverlay({
+                kicker: 'SURVIVAL OVER',
+                kickerTone: 'rose',
+                title: `💀 サバイバル終了：記録 ${survivalStreak}連勝`,
+                sub: `最高記録：${bestSurvivalStreak}連勝（20連勝で魔王ラセツ解放）\nこのまま即リマッチまたは道場で強化できます！`,
+                showDojo: true,
+                rematchType: 'survival',
+                victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(player2.id, player1.id) : ''
+            }, 1650);
         }
         return;
     }
@@ -1570,7 +2214,10 @@ function handleRoundEnd(roundWinner) {
         const matchWinner = p1RoundWins >= 2 ? player1 : player2;
         if (!onlineActive) {
             lifetimeStats.totalMatches++;
-            if (matchWinner.isP1) lifetimeStats.totalWins++;
+            if (matchWinner.isP1) {
+                lifetimeStats.totalWins++;
+                if (typeof recordCharMatchWin === 'function') recordCharMatchWin(player1.id);
+            }
         } else {
             myReadyState = false;
             remoteReadyState = false;
@@ -1598,9 +2245,14 @@ function handleRoundEnd(roundWinner) {
                     if (typeof checkTrophies === 'function') checkTrophies();
                     updateTitleUnlockStatus();
                     saveGameProgress();
-                    setTimeout(() => {
-                        if (gameState === 'ko') openCharacterSelect();
-                    }, 3600);
+                    scheduleMatchResultOverlay({
+                        kicker: 'INTRUDER DEFEATED',
+                        kickerTone: 'amber',
+                        title: `🚨 乱入者『${intrName}』撃破!!`,
+                        sub: `🔓『${intrName}』がプレイアブル解放されました！ (+650 BP)`,
+                        victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(player1.id, unlockedIntrId) : '',
+                        hideRematch: true
+                    }, 2200);
                 } else {
                     awardBP(40, 'INTRUSION BONUS');
                     bannerMessage = '💀 乱入者に敗北... コンティニュー可能！';
@@ -1670,18 +2322,33 @@ function handleRoundEnd(roundWinner) {
                         }
                     }, 1450);
                 } else {
-                    setTimeout(() => {
-                        if (gameState === 'ko') openCharacterSelect();
-                    }, 3600);
+                    scheduleMatchResultOverlay({
+                        kicker: defeatedCharId === 'maou' ? 'ALL STAGES CLEAR!!' : `STAGE ${clearedStageIdx + 1} CLEAR`,
+                        kickerTone: 'amber',
+                        title: defeatedCharId === 'maou' ? '👑 魔王ラセツ撃破！全制覇!!' : `🏆 ${unlockedName} 撃破!!`,
+                        sub: bannerMessage,
+                        nextStageIdx: defeatedCharId === 'maou' ? null : challengeStageIndex,
+                        rematchStageIdx: clearedStageIdx,
+                        rematchType: 'challenge',
+                        rematchLabel: `🔁 STAGE ${clearedStageIdx + 1} をもう1戦`,
+                        victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(player1.id, defeatedCharId) : ''
+                    }, 1800);
                 }
             } else {
                 challengeContinuesUsed++;
                 awardBP(35, 'FIGHT BONUS');
                 bannerMessage = `💀 敗北... (${p1RoundWins}-${p2RoundWins})\n💪道場でキャラを強化して再挑戦しよう！`;
                 bannerTimer = 190;
-                setTimeout(() => {
-                    if (gameState === 'ko') openCharacterSelect();
-                }, 3400);
+                scheduleMatchResultOverlay({
+                    kicker: 'DEFEAT',
+                    kickerTone: 'rose',
+                    title: `💀 STAGE ${challengeStageIndex + 1} 敗北… (${p1RoundWins} - ${p2RoundWins})`,
+                    sub: '💪 道場でステータスを強化して再挑戦するか、即リマッチできます！',
+                    showDojo: true,
+                    rematchStageIdx: challengeStageIndex,
+                    rematchType: 'challenge',
+                    victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(player2.id, player1.id) : ''
+                }, 1650);
             }
         } else {
             if (!onlineActive) {
@@ -1690,12 +2357,20 @@ function handleRoundEnd(roundWinner) {
             }
             bannerMessage = `🏆 ${matchWinner.name} MATCH WIN!!\n(${p1RoundWins} - ${p2RoundWins})`;
             bannerTimer = 190;
-            setTimeout(() => {
-                if (gameState === 'ko') {
-                    if (isOnlineActive()) backToSelect();
-                    else openCharacterSelect();
-                }
-            }, 3400);
+            if (onlineActive) {
+                setTimeout(() => {
+                    if (gameState === 'ko') backToSelect();
+                }, 3400);
+            } else {
+                scheduleMatchResultOverlay({
+                    kicker: matchWinner.isP1 ? 'VICTORY' : 'DEFEAT',
+                    kickerTone: matchWinner.isP1 ? 'sky' : 'rose',
+                    title: `🏆 ${matchWinner.name} MATCH WIN!!`,
+                    sub: `SCORE: ${p1RoundWins} - ${p2RoundWins}（${matchWinner.isP1 ? '+100 BP獲得！' : '+25 BP獲得！'}）`,
+                    rematchType: 'vs',
+                    victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(matchWinner.id, (matchWinner.isP1 ? player2.id : player1.id)) : ''
+                }, 1650);
+            }
         }
     } else {
         const nextRoundNum = currentRound + 1;
@@ -1726,10 +2401,17 @@ function startNextSurvivalOpponent() {
     player1.hp = keepHp;
     player1.displayHp = keepHp;
     player1.meter = keepMeter;
+    if (selectedStageChoice === 'random') {
+        selectedStage = pickThematicStageForChar(selectedP2Id);
+    }
+    if (typeof attackClashCooldown !== 'undefined') attackClashCooldown = 0;
     player2 = new Fighter(selectedP2Id, false);
     player2.name = CHAR_DISPLAY_NAMES[selectedP2Id] || player2.name;
 
     updateControllerMoveLabels(player1.id);
+    if (typeof startPreMatchBanter === 'function') {
+        startPreMatchBanter(player1.id, player2.id);
+    }
 
     roundTimer = 99;
     particles = [];
@@ -2075,6 +2757,13 @@ function setupControls() {
     }
 
     window.addEventListener('keydown', e => {
+        if (gameState === 'title' && (titlePhase === 'op' || titlePhase === 'splash') && !e.repeat) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleTitleScreenInteraction();
+                return;
+            }
+        }
         if (e.key >= '0' && e.key <= '9' && (gameState === 'title' || gameState === 'select')) {
             secretInputBuffer = (secretInputBuffer + e.key).slice(-4);
             updateSecretDisplay();
@@ -2103,6 +2792,14 @@ function setupControls() {
         if (e.key === 's' || e.key === 'ArrowDown') keys.down = false;
     });
 
+    const titleScreenEl = document.getElementById('title-screen');
+    if (titleScreenEl) {
+        titleScreenEl.addEventListener('click', (e) => {
+            e.preventDefault();
+            handleTitleScreenInteraction();
+        });
+    }
+
     const btnRenderHud = document.getElementById('btn-render-mode');
     if (btnRenderHud) btnRenderHud.addEventListener('click', toggleRenderMode);
     const btnRenderTitle = document.getElementById('btn-render-mode-title');
@@ -2115,15 +2812,10 @@ function setupControls() {
         document.getElementById('moves-modal').classList.add('hidden');
     });
     document.getElementById('btn-bgm').addEventListener('click', () => {
-        sfx.init();
-        sfx.bgmTrack = (sfx.bgmTrack + 1) % 4;
-        updateBGMButtonLabel();
-        if (sfx.bgmTrack === 0) sfx.stopBGM();
-        else sfx.startBGM();
+        setSettingsBGM((uiSettings.bgmTrack + 1) % 4);
     });
-    document.getElementById('btn-sound').addEventListener('click', e => {
-        sfx.seEnabled = !sfx.seEnabled;
-        e.currentTarget.textContent = sfx.seEnabled ? '🔊SE' : '🔇SE';
+    document.getElementById('btn-sound').addEventListener('click', () => {
+        setSettingsSE(!uiSettings.seEnabled);
     });
     document.getElementById('btn-menu').addEventListener('click', () => {
         if (isOnlineActive()) {
@@ -2241,6 +2933,9 @@ function stepSimulation() {
             if (gameMode === 'training') updateTrainingMode();
             else if (!isCloseupPreview && !scene2dMode) updateCPU();
         }
+        if (gameState === 'playing' && typeof checkAttackClash === 'function') {
+            checkAttackClash(player1, player2);
+        }
         player1.update(player2);
         player2.update(player1);
 
@@ -2285,6 +2980,7 @@ function stepSimulation() {
         if (c.life <= 0) callouts.splice(i, 1);
     }
     if (bannerTimer > 0) bannerTimer--;
+    if (typeof tickPreMatchBanter === 'function') tickPreMatchBanter();
 }
 
 function gameLoop(now = performance.now()) {
@@ -2332,6 +3028,7 @@ function gameLoop(now = performance.now()) {
                 ctx.restore();
             }
 
+            if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
             drawHUD(ctx);
             drawCenterBanner(ctx);
         } else if (gameState === 'select') {
@@ -2352,6 +3049,97 @@ function gameLoop(now = performance.now()) {
 
     ctx.fillStyle = '#090a0f';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (gameState === 'title') {
+        if (titlePhase === 'op') {
+            const opElapsed = now - opStartTime;
+            if (opElapsed >= OP_DURATION_MS) {
+                setTitlePhase('splash');
+                if (typeof drawTitleSceneResponsive === 'function') {
+                    drawTitleSceneResponsive(ctx, canvas.width, canvas.height, dpr, frameCounter);
+                } else {
+                    ctx.translate(offsetX, offsetY);
+                    ctx.scale(scale, scale);
+                    drawTitlePhotoRecreation(ctx, frameCounter);
+                }
+            } else if (typeof drawCinematicOpening === 'function') {
+                drawCinematicOpening(ctx, canvas.width, canvas.height, dpr, opElapsed, frameCounter);
+            }
+        } else {
+            if (typeof drawTitleSceneResponsive === 'function') {
+                drawTitleSceneResponsive(ctx, canvas.width, canvas.height, dpr, frameCounter);
+            } else {
+                ctx.translate(offsetX, offsetY);
+                ctx.scale(scale, scale);
+                drawAlleyStage(ctx, 0, 0, 0);
+                drawTitlePhotoRecreation(ctx, frameCounter);
+            }
+        }
+        ctx.restore();
+        return;
+    }
+
+    if (gameState === 'select') {
+        if (typeof drawAlleyFullBleedBackdrop === 'function') {
+            drawAlleyFullBleedBackdrop(ctx, canvas.width, canvas.height, frameCounter, {
+                lightLevel: 0.85,
+                neonAlpha: 0.85,
+                sparkIntensity: 0.25
+            });
+        }
+        const p1Preview = lockedPreviewP1 || player1;
+        const p2Preview = lockedPreviewP2 || player2;
+        p1Preview.animTime = frameCounter;
+        p2Preview.animTime = frameCounter;
+
+        const anchorEl = document.getElementById('cs-preview-anchor');
+        const cRect = canvas.getBoundingClientRect();
+        const aRect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+        let ax = 0, ay = 0, aw = canvas.width, ah = canvas.height;
+        if (aRect && cRect && cRect.width > 0 && cRect.height > 0 && aRect.width > 40 && aRect.height > 40) {
+            const rx = canvas.width / cRect.width;
+            const ry = canvas.height / cRect.height;
+            ax = (aRect.left - cRect.left) * rx;
+            ay = (aRect.top - cRect.top) * ry;
+            aw = aRect.width * rx;
+            ah = aRect.height * ry;
+        }
+        const pairMidX = (p1Preview.x + p2Preview.x) * 0.5;
+        const pairSpan = Math.max(360, Math.abs(p2Preview.x - p1Preview.x) + 150);
+        const pScale = Math.min(aw / pairSpan, (ah * 0.78) / 225);
+        const targetCenterX = ax + aw * 0.5;
+        const targetGroundY = ay + ah * 0.93;
+
+        ctx.save();
+        const spotG = ctx.createRadialGradient(targetCenterX, targetGroundY, 6, targetCenterX, targetGroundY, aw * 0.44);
+        spotG.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+        spotG.addColorStop(0.6, 'rgba(56, 189, 248, 0.08)');
+        spotG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = spotG;
+        ctx.beginPath();
+        ctx.ellipse(targetCenterX, targetGroundY, aw * 0.44, Math.max(14, ah * 0.09), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(targetCenterX - pairMidX * pScale, targetGroundY - GROUND_Y * pScale);
+        ctx.scale(pScale, pScale);
+        if (lockedPreviewP2 && typeof drawLockedFighterSilhouette === 'function') {
+            drawLockedFighterSilhouette(ctx, p2Preview, frameCounter);
+        } else {
+            p2Preview.draw(ctx);
+        }
+        if (lockedPreviewP1 && typeof drawLockedFighterSilhouette === 'function') {
+            drawLockedFighterSilhouette(ctx, p1Preview, frameCounter);
+        } else {
+            p1Preview.draw(ctx);
+        }
+        ctx.restore();
+        ctx.restore();
+        if (isOnlineActive()) enforceMyControlPanelDOM();
+        return;
+    }
+
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
 
@@ -2362,13 +3150,6 @@ function gameLoop(now = performance.now()) {
         camY += (Math.random() * 2 - 1) * shakeMag;
     }
     const superDark = superFreezeFrames > 0 ? 1 : 0;
-
-    if (gameState === 'title') {
-        drawAlleyStage(ctx, camX, camY, 0);
-        drawTitlePhotoRecreation(ctx, frameCounter);
-        ctx.restore();
-        return;
-    }
 
     const closeup2dMatch = (typeof window !== 'undefined' && window.location && window.location.search)
         ? /[?&]closeup=(p1|p2|both)(?:&|$)/.exec(window.location.search)
@@ -2408,29 +3189,9 @@ function gameLoop(now = performance.now()) {
         }
     }
 
-    if (selectedStage === 'gym') drawGymStage(ctx, camX, camY, superDark);
+    if (typeof drawBattleStage === 'function') drawBattleStage(ctx, selectedStage, camX, camY, superDark);
+    else if (selectedStage === 'gym') drawGymStage(ctx, camX, camY, superDark);
     else drawAlleyStage(ctx, camX, camY, superDark);
-
-    if (gameState === 'select') {
-        const p1Preview = lockedPreviewP1 || player1;
-        const p2Preview = lockedPreviewP2 || player2;
-        p1Preview.animTime = frameCounter;
-        p2Preview.animTime = frameCounter;
-        if (lockedPreviewP2 && typeof drawLockedFighterSilhouette === 'function') {
-            drawLockedFighterSilhouette(ctx, p2Preview, frameCounter);
-        } else {
-            p2Preview.draw(ctx);
-        }
-        if (lockedPreviewP1 && typeof drawLockedFighterSilhouette === 'function') {
-            drawLockedFighterSilhouette(ctx, p1Preview, frameCounter);
-        } else {
-            p1Preview.draw(ctx);
-        }
-        ctx.restore();
-        ctx.restore();
-        if (isOnlineActive()) enforceMyControlPanelDOM();
-        return;
-    }
 
     ctx.save();
     ctx.translate(camX * 0.45, camY * 0.45);
@@ -2458,6 +3219,7 @@ function gameLoop(now = performance.now()) {
     }
 
     if (!activeCloseup2d) {
+        if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
         drawHUD(ctx);
         drawCenterBanner(ctx);
     }
@@ -2472,6 +3234,7 @@ function gameLoop(now = performance.now()) {
 window.addEventListener('DOMContentLoaded', () => {
     cpuDifficulty = 'normal';
     selectedStage = 'alley';
+    loadUISettings();
     if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.syncAll();
     buildCharacterSelectDOM();
     loadGameProgress();
@@ -2487,9 +3250,12 @@ window.addEventListener('DOMContentLoaded', () => {
         if (el && !ALLOW_3D_MODE && el.classList) el.classList.add('hidden');
     });
     updateRenderModeToggleUI();
+    applyUISettings();
     resizeCanvas();
     setupControls();
     bindOnlinePadEvents();
+    opStartTime = performance.now();
+    setTitlePhase('op');
     setTimeout(resizeCanvas, 60);
     gameLoop();
 });

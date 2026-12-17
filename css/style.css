@@ -1,3 +1,19 @@
+:root {
+    --ctrl-scale: 1;
+    --ctrl-landscape-alpha: 0.64;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+}
+body[data-ctrl-size="sm"] { --ctrl-scale: 0.84; }
+body[data-ctrl-size="md"] { --ctrl-scale: 1.00; }
+body[data-ctrl-size="lg"] { --ctrl-scale: 1.16; }
+
+body[data-ctrl-opacity="low"]  { --ctrl-landscape-alpha: 0.36; }
+body[data-ctrl-opacity="mid"]  { --ctrl-landscape-alpha: 0.64; }
+body[data-ctrl-opacity="high"] { --ctrl-landscape-alpha: 0.90; }
+
 * {
     box-sizing: border-box;
     user-select: none;
@@ -36,6 +52,10 @@ html, body {
 .font-impact {
     font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
 }
+
+/* =====================================================================
+   ARCADE CONTROLLER BASE STYLES
+   ===================================================================== */
 .arcade-btn {
     position: relative;
     touch-action: none;
@@ -93,180 +113,131 @@ html, body {
 .cooldown-disabled {
     filter: grayscale(0.75) brightness(0.7);
 }
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: #1e293b; }
 ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 3px; }
 
-/* 🎮 1.5x アーケード操作パッド＆透過グラス背景（PC・タブレット標準） */
-#controller-deck {
-    position: relative;
-    height: 182px;
-    padding: 8px 22px;
-    touch-action: none;
-    background: linear-gradient(180deg, rgba(9, 13, 24, 0.28) 0%, rgba(9, 13, 24, 0.68) 48%, rgba(6, 9, 17, 0.86) 100%);
-    border-top: 1px solid rgba(56, 189, 248, 0.24);
-    box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.18);
-    transition: height 0.15s ease;
-}
-#dpad-zone {
-    width: 168px;
-    height: 168px;
-    flex-shrink: 0;
-}
-#btn-up, #btn-down {
-    width: 58px;
-    height: 56px;
-}
-#btn-left, #btn-right {
-    width: 56px;
-    height: 58px;
-}
-#dpad-center-hub {
-    width: 44px;
-    height: 44px;
-}
-#action-pad {
-    width: 304px;
-    gap: 12px;
-    flex-shrink: 0;
-}
-#action-pad .arcade-btn {
-    height: 74px;
-    border-radius: 18px;
-}
-@media (min-width: 640px) {
-    #btn-heavy, #btn-super {
-        top: -4px;
+/* =====================================================================
+   TITLE SPLASH SCREEN (2-STAGE OP -> TAP TO START)
+   ===================================================================== */
+@keyframes tapPulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 16px rgba(251, 191, 36, 0.38), inset 0 0 10px rgba(251, 191, 36, 0.18);
+        border-color: rgba(253, 224, 71, 0.75);
     }
+    50% {
+        transform: scale(1.03);
+        box-shadow: 0 0 30px rgba(251, 191, 36, 0.72), 0 0 48px rgba(239, 68, 68, 0.35), inset 0 0 16px rgba(254, 240, 138, 0.35);
+        border-color: rgba(254, 240, 138, 1);
+    }
+}
+@keyframes splashFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+#title-splash-ui:not(.hidden) {
+    animation: splashFadeIn 0.28s ease-out forwards;
+}
+.tap-start-glow {
+    animation: tapPulse 1.8s ease-in-out infinite;
+}
+.title-top-vignette {
+    padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) 18px calc(14px + var(--safe-left));
+    background: linear-gradient(180deg, rgba(5, 7, 14, 0.88) 0%, rgba(5, 7, 14, 0.45) 68%, rgba(5, 7, 14, 0) 100%);
+}
+.title-bottom-vignette {
+    padding: 24px calc(14px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    background: linear-gradient(0deg, rgba(5, 7, 14, 0.92) 0%, rgba(5, 7, 14, 0.56) 65%, rgba(5, 7, 14, 0) 100%);
 }
 
-/* 📱 スマホ縦向き（ポートレート）：はみ出し・HUD重なりゼロの1.5x操作エリア */
-@media (max-width: 639px) {
-    #controller-deck {
-        height: 168px;
-        padding: 6px 10px;
+@media (orientation: landscape) and (max-height: 480px) {
+    .title-top-vignette {
+        padding: calc(6px + var(--safe-top)) calc(14px + var(--safe-right)) 10px calc(14px + var(--safe-left));
     }
-    #dpad-zone {
-        width: clamp(138px, 38vw, 158px);
-        height: clamp(138px, 38vw, 158px);
-    }
-    #btn-up, #btn-down {
-        width: 36%;
-        height: 34%;
-    }
-    #btn-left, #btn-right {
-        width: 34%;
-        height: 36%;
-    }
-    #dpad-center-hub {
-        width: 34px;
-        height: 34px;
-        font-size: 8px;
-    }
-    #combo-guide-wrap {
-        position: absolute;
-        left: 50%;
-        top: -25px;
-        transform: translateX(-50%);
-        z-index: 35;
-    }
-    #action-pad {
-        width: clamp(198px, 53vw, 272px);
-        gap: 8px;
-    }
-    #action-pad .arcade-btn {
-        height: 68px;
-        border-radius: 15px;
-    }
-}
-
-/* 📱 スマホ横向き（ランドスケープ）時のワイド透過戦闘画面＆1.5x操作パッド */
-@media (orientation: landscape) and (max-height: 580px) {
-    #controller-deck {
-        height: 114px;
-        padding: 4px 16px;
-        background: linear-gradient(180deg, rgba(9, 13, 24, 0.10) 0%, rgba(6, 9, 17, 0.54) 100%);
-        border-top-width: 1px;
-    }
-    #dpad-zone {
-        width: 108px;
-        height: 106px;
-    }
-    #btn-up, #btn-down {
-        width: 38px;
-        height: 35px;
-        border-radius: 9px;
-    }
-    #btn-up span:last-child,
-    #btn-down span:first-child {
+    .title-sub-pill {
         display: none;
     }
-    #btn-left, #btn-right {
-        width: 35px;
-        height: 38px;
-        border-radius: 9px;
+    .title-main-logo {
+        font-size: 1.85rem !important;
+        line-height: 1.05 !important;
     }
-    #dpad-center-hub {
-        width: 28px;
-        height: 28px;
-        font-size: 7px;
+    .title-tagline {
+        font-size: 10px !important;
     }
-    #combo-guide-wrap {
-        position: absolute;
-        left: 50%;
-        top: -24px;
-        transform: translateX(-50%);
-        z-index: 35;
+    .title-bottom-vignette {
+        padding: 10px calc(14px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(14px + var(--safe-left));
+        gap: 4px !important;
     }
-    #action-pad {
-        width: 284px;
-        gap: 8px;
-    }
-    #action-pad .arcade-btn {
-        height: 49px;
-        border-radius: 12px;
-        box-shadow: 0 3px 0 rgba(0,0,0,0.65), inset 0 1px 2px rgba(255,255,255,0.3);
-    }
-    /* 横向き時のタイトル画面・キャラ選択画面が1画面にスッキリ収まるよう自動圧縮 */
-    #title-screen {
-        padding: 26px 12px 4px 12px !important;
-    }
-    #title-screen h1 {
-        font-size: 1.75rem !important;
-        line-height: 1.1 !important;
-    }
-    #title-screen > div:nth-child(2) {
-        min-height: 20px !important;
-        padding-bottom: 0 !important;
-    }
-    #char-select-screen {
-        padding: 28px 10px 4px 10px !important;
-    }
-    #challenge-ladder-bar {
-        margin-top: 2px !important;
-        padding: 3px !important;
-        gap: 2px !important;
-    }
-    #challenge-ladder-bar button {
-        padding: 1px 2px !important;
-        font-size: 8px !important;
-    }
-    #char-select-screen > div:nth-child(3) {
-        min-height: 28px !important;
-        padding-bottom: 2px !important;
-    }
-    #char-select-screen .char-grid-scroll {
-        max-height: 82px !important;
-    }
-    #char-select-screen button[onclick="startGame()"] {
-        padding-top: 6px !important;
-        padding-bottom: 6px !important;
+    #tap-to-start-prompt {
+        padding: 6px 20px !important;
         font-size: 13px !important;
     }
 }
 
-/* タイトル画面の「💰BP暗号」ボタン非表示（「🔑解放暗号」1つに統一） */
-#btn-bp-secret-title {
+/* =====================================================================
+   NEW ORGANIZED HOME MENU (#home-screen)
+   ===================================================================== */
+.home-shell {
+    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+}
+@media (orientation: landscape) and (max-height: 460px) {
+    .home-shell {
+        padding: calc(4px + var(--safe-top)) calc(14px + var(--safe-right)) calc(5px + var(--safe-bottom)) calc(14px + var(--safe-left));
+        gap: 4px !important;
+    }
+    .home-header-bar {
+        padding: 3px 10px !important;
+    }
+    .home-main-area {
+        gap: 4px !important;
+    }
+    .home-challenge-card > div {
+        padding: 4px 12px !important;
+        gap: 2px !important;
+    }
+    .home-mode-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 5px !important;
+    }
+    .home-mode-card {
+        padding: 5px 12px !important;
+        gap: 2px !important;
+    }
+    .home-bottom-dock button {
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+        flex-direction: row !important;
+        gap: 6px !important;
+    }
+}
+
+/* =====================================================================
+   CHARACTER SELECT SCREEN: PORTRAIT STACK vs LANDSCAPE 2-COLUMN
+   ===================================================================== */
+#char-select-screen:not(.hidden) {
+    padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+}
+.cs-shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(150px, 26dvh) minmax(0, 1fr) auto;
+    grid-template-areas:
+        "header"
+        "preview"
+        "roster"
+        "actions";
+    gap: 6px;
+}
+.cs-header  { grid-area: header; }
+.cs-preview { grid-area: preview; }
+.cs-roster  { grid-area: roster; min-height: 0; }
+.cs-actions { grid-area: actions; }
+
+.select-side-hidden {
+    display: none !important;
+}
+.char-filter-hidden {
     display: none !important;
 }
 .char-grid-scroll {
@@ -280,3 +251,341 @@ html, body {
     min-width: 0;
 }
 
+/* 横画面（スマホ横・PC横共通）：左38%プレビュー＆操作固定 / 右62%キャラグリッド */
+@media (orientation: landscape) {
+    .cs-shell {
+        grid-template-columns: 38% minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "header roster"
+            "preview roster"
+            "actions roster";
+        gap: 8px 12px;
+    }
+    #challenge-ladder-bar:not(.hidden) {
+        display: flex !important;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 4px;
+        padding: 4px 6px;
+    }
+    #challenge-ladder-bar > button {
+        flex: 0 0 auto;
+        min-width: 68px;
+        padding: 2px 6px;
+        font-size: 9px;
+    }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+    #char-select-screen:not(.hidden) {
+        padding: calc(4px + var(--safe-top)) calc(8px + var(--safe-right)) calc(4px + var(--safe-bottom)) calc(8px + var(--safe-left));
+    }
+    .cs-shell {
+        grid-template-columns: 37% minmax(0, 1fr);
+        gap: 4px 8px;
+    }
+    .cs-header {
+        gap: 4px !important;
+    }
+    .cs-header button {
+        padding: 4px 7px !important;
+        font-size: 10px !important;
+    }
+    #select-mode-title {
+        font-size: 0.72rem !important;
+        letter-spacing: 0.01em !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        line-height: 1.08 !important;
+    }
+    #select-mode-subtitle {
+        display: none;
+    }
+    #btn-random-p1, #btn-random-p2 {
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+        font-size: 11px !important;
+    }
+    #btn-start-game {
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+        font-size: 13px !important;
+    }
+}
+
+/* =====================================================================
+   BATTLE PORTRAIT: 独立下部コントローラーデッキ（画面に被らない）
+   ===================================================================== */
+@media (orientation: portrait) {
+    #controller-deck:not(.hidden) {
+        position: relative;
+        height: calc(168px * var(--ctrl-scale) + var(--safe-bottom));
+        padding: 6px calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(10px + var(--safe-left));
+        touch-action: none;
+        background: linear-gradient(180deg, rgba(9, 13, 24, 0.36) 0%, rgba(9, 13, 24, 0.78) 48%, rgba(6, 9, 17, 0.94) 100%);
+        border-top: 1px solid rgba(56, 189, 248, 0.26);
+        box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.18);
+    }
+    #dpad-zone {
+        width: clamp(114px, calc(144px * var(--ctrl-scale)), 40vw);
+        height: clamp(114px, calc(144px * var(--ctrl-scale)), 40vw);
+        flex-shrink: 0;
+    }
+    #btn-up, #btn-down {
+        width: 36%;
+        height: 34%;
+    }
+    #btn-left, #btn-right {
+        width: 34%;
+        height: 36%;
+    }
+    #dpad-center-hub {
+        width: 32px;
+        height: 32px;
+        font-size: 8px;
+    }
+    #combo-guide-wrap {
+        position: absolute;
+        left: 50%;
+        top: -26px;
+        transform: translateX(-50%);
+        z-index: 35;
+    }
+    #action-pad {
+        width: clamp(174px, calc(228px * var(--ctrl-scale)), 54vw);
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    #action-pad .arcade-btn {
+        height: clamp(54px, calc(66px * var(--ctrl-scale)), 82px);
+        border-radius: 15px;
+    }
+}
+
+/* =====================================================================
+   BATTLE LANDSCAPE: フルスクリーンCanvas + 半透明フローティングパッド
+   ===================================================================== */
+@media (orientation: landscape) {
+    #viewport-container {
+        width: 100%;
+        flex: 1 1 100%;
+    }
+    #controller-deck:not(.hidden) {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        pointer-events: none;
+        z-index: 32;
+    }
+    #dpad-zone {
+        position: fixed;
+        left: calc(14px + var(--safe-left));
+        bottom: calc(12px + var(--safe-bottom));
+        width: calc(148px * var(--ctrl-scale));
+        height: calc(148px * var(--ctrl-scale));
+        pointer-events: auto;
+        opacity: var(--ctrl-landscape-alpha);
+        transition: opacity 0.12s ease;
+        flex-shrink: 0;
+    }
+    #dpad-zone:active {
+        opacity: min(1, calc(var(--ctrl-landscape-alpha) + 0.2));
+    }
+    #btn-up, #btn-down {
+        width: 35%;
+        height: 34%;
+        border-radius: 12px;
+    }
+    #btn-left, #btn-right {
+        width: 34%;
+        height: 35%;
+        border-radius: 12px;
+    }
+    #dpad-center-hub {
+        width: 26%;
+        height: 26%;
+        font-size: 8px;
+    }
+    #action-pad {
+        position: fixed;
+        right: calc(14px + var(--safe-right));
+        bottom: calc(12px + var(--safe-bottom));
+        width: calc(272px * var(--ctrl-scale));
+        gap: 9px;
+        pointer-events: auto;
+        opacity: var(--ctrl-landscape-alpha);
+        transition: opacity 0.12s ease;
+        flex-shrink: 0;
+    }
+    #action-pad:active {
+        opacity: min(1, calc(var(--ctrl-landscape-alpha) + 0.2));
+    }
+    #action-pad .arcade-btn {
+        height: calc(62px * var(--ctrl-scale));
+        border-radius: 15px;
+        box-shadow: 0 3px 0 rgba(0,0,0,0.65), inset 0 1px 2px rgba(255,255,255,0.3);
+    }
+    #btn-heavy, #btn-super {
+        top: -3px;
+    }
+    #combo-guide-wrap {
+        position: fixed;
+        left: 50%;
+        bottom: calc(6px + var(--safe-bottom));
+        transform: translateX(-50%);
+        pointer-events: auto;
+        opacity: 0.72;
+        z-index: 35;
+    }
+    #combo-guide-wrap:hover {
+        opacity: 1;
+    }
+    /* バトル中上部HUDボタン：横画面時は端寄せ・極小化して視界を最大化 */
+    #top-hud-bar:not(.hidden) {
+        top: calc(3px + var(--safe-top));
+        left: calc(6px + var(--safe-left));
+        right: calc(6px + var(--safe-right));
+    }
+    #save-status-badge {
+        opacity: 0.55;
+        padding: 2px 6px;
+        font-size: 9px;
+    }
+    .hud-pill-btn {
+        opacity: 0.78;
+    }
+    .hud-pill-btn:hover {
+        opacity: 1;
+    }
+}
+
+/* スマホ横画面（高さ500px以下）向けさらにコンパクト最適化 */
+@media (orientation: landscape) and (max-height: 500px) {
+    #dpad-zone {
+        left: calc(10px + var(--safe-left));
+        bottom: calc(8px + var(--safe-bottom));
+        width: calc(114px * var(--ctrl-scale));
+        height: calc(114px * var(--ctrl-scale));
+    }
+    #btn-up, #btn-down {
+        border-radius: 9px;
+    }
+    #btn-up span:last-child,
+    #btn-down span:first-child {
+        display: none;
+    }
+    #btn-left, #btn-right {
+        border-radius: 9px;
+    }
+    #dpad-center-hub {
+        font-size: 7px;
+    }
+    #action-pad {
+        right: calc(10px + var(--safe-right));
+        bottom: calc(8px + var(--safe-bottom));
+        width: calc(216px * var(--ctrl-scale));
+        gap: 6px;
+    }
+    #action-pad .arcade-btn {
+        height: calc(46px * var(--ctrl-scale));
+        border-radius: 11px;
+    }
+    #action-pad .atk-btn-main {
+        font-size: 13px !important;
+    }
+    #action-pad .atk-btn-tag {
+        font-size: 9px !important;
+    }
+    #action-pad .atk-btn-sub {
+        font-size: 8.5px !important;
+        margin-top: 1px !important;
+    }
+    #combo-guide-wrap {
+        bottom: calc(3px + var(--safe-bottom));
+    }
+    #btn-combo-guide-toggle {
+        padding: 2px 8px !important;
+        font-size: 9px !important;
+    }
+    #top-hud-bar:not(.hidden) {
+        top: calc(2px + var(--safe-top));
+    }
+    #save-status-badge {
+        display: none !important;
+    }
+    #top-hud-actions {
+        margin-left: auto;
+        gap: 3px !important;
+    }
+    .hud-pill-btn {
+        padding: 2px 6px !important;
+        font-size: 10px !important;
+        border-radius: 7px !important;
+        opacity: 0.72;
+    }
+    .hud-btn-text {
+        display: none !important;
+    }
+    #btn-online-battle-disconnect {
+        top: 26px !important;
+        right: 6px !important;
+        font-size: 9px !important;
+        padding: 2px 6px !important;
+    }
+}
+
+/* 互換用：解放暗号1つに統一（BP暗号はモーダル内タブで切替） */
+#btn-bp-secret-title {
+    display: none !important;
+}
+
+
+/* =====================================================================
+   PHASE 2 & 3: FIGHTER CODEX (PORTRAIT / LANDSCAPE) & STAGE BAR
+   ===================================================================== */
+.codex-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(120px, 34%) minmax(0, 1fr);
+}
+@media (orientation: landscape) {
+    .codex-body {
+        grid-template-columns: 44% minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+}
+#cs-stage-bar {
+    scrollbar-width: none;
+}
+#cs-stage-bar::-webkit-scrollbar {
+    display: none;
+}
+@media (orientation: landscape) and (max-height: 460px) {
+    #cs-stage-bar {
+        padding: 2px 4px !important;
+        gap: 3px !important;
+    }
+    #cs-stage-bar button {
+        padding: 2px 5px !important;
+        font-size: 9px !important;
+    }
+}
+
+/* 噂ボード：行圧縮による文字見切れを防止し、内容量に応じて確実にスクロール表示 */
+.rumor-grid-scroll,
+#rumor-preview-list {
+    align-content: start;
+    align-items: start;
+    grid-auto-rows: max-content;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+.rumor-card {
+    height: auto;
+    min-height: 82px;
+}

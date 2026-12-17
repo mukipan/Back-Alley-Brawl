@@ -700,6 +700,75 @@
     // ------------------------------------------------------------------------
     // Sync into Engine Tables & UI
     // ------------------------------------------------------------------------
+    function sortAllCharIdsForDisplay() {
+        if (typeof ALL_CHAR_IDS === 'undefined' || !Array.isArray(ALL_CHAR_IDS)) return;
+        const currentIds = [];
+        for (let i = 0; i < ALL_CHAR_IDS.length; i++) {
+            const cid = ALL_CHAR_IDS[i];
+            if (cid && !currentIds.includes(cid)) currentIds.push(cid);
+        }
+        const present = new Set(currentIds);
+        const ordered = [];
+        const addIfPresent = (cid) => {
+            if (cid && present.has(cid) && !ordered.includes(cid)) ordered.push(cid);
+        };
+
+        const isIntrusion = (cid) => {
+            if (typeof isIntrusionCharId === 'function' && isIntrusionCharId(cid)) return true;
+            if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(cid)) return true;
+            const reg = _registered[cid];
+            if (reg && reg.unlockTag && reg.unlockTag.includes('乱入')) return true;
+            return ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'error98', 'father', 'cinemanoir', 'azazel'].includes(cid);
+        };
+        const isPassOnly = (cid) => {
+            if (typeof isPasscodeOnlyChar === 'function' && isPasscodeOnlyChar(cid)) return true;
+            if (typeof SECRET_ONLY_IDS !== 'undefined' && Array.isArray(SECRET_ONLY_IDS) && SECRET_ONLY_IDS.includes(cid)) return true;
+            return cid === 'matron';
+        };
+        const survivalBosses = ['venus', 'abyss', 'helios'];
+
+        // 1. 初期主人公（龍）
+        addIfPresent('ryuji');
+
+        // 2. チャレンジモード順（魔王ラセツより前の通常ステージ敵＋コインロッカー404）
+        if (typeof CHALLENGE_LADDER !== 'undefined' && Array.isArray(CHALLENGE_LADDER)) {
+            for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
+                const cid = CHALLENGE_LADDER[i];
+                if (cid === 'maou') break;
+                if (!isIntrusion(cid) && !isPassOnly(cid) && !survivalBosses.includes(cid)) {
+                    addIfPresent(cid);
+                }
+            }
+        }
+        // コインロッカー404は必ず魔王ラセツの直前に配置
+        addIfPresent('locker404');
+
+        // その他の通常キャラ（チャレンジ未登録の初期解放追加キャラ等）も魔王の前へ
+        for (let i = 0; i < currentIds.length; i++) {
+            const cid = currentIds[i];
+            if (cid === 'maou' || survivalBosses.includes(cid) || isIntrusion(cid) || isPassOnly(cid)) continue;
+            addIfPresent(cid);
+        }
+
+        // 3. チャレンジ最終ボス（魔王）→ サバイバル限定天体ボス
+        addIfPresent('maou');
+        for (let i = 0; i < survivalBosses.length; i++) addIfPresent(survivalBosses[i]);
+
+        // 4. 隠し乱入キャラ（発生ステージ順：AIKI → 勇者 → 零式 → ヘルシュレッド → クロガネ → ヨハネ → アザゼル）
+        const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'error98', 'father', 'cinemanoir', 'azazel'];
+        for (let i = 0; i < intrusionPriority.length; i++) addIfPresent(intrusionPriority[i]);
+        for (let i = 0; i < currentIds.length; i++) {
+            if (isIntrusion(currentIds[i])) addIfPresent(currentIds[i]);
+        }
+
+        // 5. 暗号限定シークレット（看護師長など）
+        addIfPresent('matron');
+        for (let i = 0; i < currentIds.length; i++) addIfPresent(currentIds[i]);
+
+        ALL_CHAR_IDS.length = 0;
+        for (let i = 0; i < ordered.length; i++) ALL_CHAR_IDS.push(ordered[i]);
+    }
+
     function syncCharacterIntoEngine(normDef) {
         const id = normDef.id;
 
@@ -718,6 +787,7 @@
                 }
             }
         }
+        sortAllCharIdsForDisplay();
 
         if (typeof CHAR_DISPLAY_NAMES !== 'undefined') {
             CHAR_DISPLAY_NAMES[id] = normDef.name;
@@ -875,7 +945,11 @@
             _registeredOrder.forEach(id => {
                 if (_registered[id]) syncCharacterIntoEngine(_registered[id]);
             });
+            sortAllCharIdsForDisplay();
             this.syncMovesModalDOM();
+        },
+        sortCharOrder() {
+            sortAllCharIdsForDisplay();
         },
 
         isDefaultUnlocked(id) {

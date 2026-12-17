@@ -414,6 +414,378 @@ function drawGymStage(ctx, camX, camY, superDark = 0) {
     ctx.restore();
 }
 
+function drawHospitalStage(ctx, camX, camY, superDark = 0) {
+    const fc = typeof frameCounter !== 'undefined' ? frameCounter : 0;
+    ctx.save();
+    ctx.translate(camX, camY);
+
+    // 1. 深夜の病院廊下・奥行き天井＆壁グラデーション
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, 380);
+    wallGrad.addColorStop(0, '#07111a');
+    wallGrad.addColorStop(0.45, '#0f2230');
+    wallGrad.addColorStop(1, '#152c3b');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, V_WIDTH, 385);
+
+    // 2. 中央奥の廊下消失点と防火扉
+    ctx.fillStyle = '#07121b';
+    ctx.fillRect(340, 105, 220, 260);
+    ctx.strokeStyle = '#1e3a4c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(340, 105, 220, 260);
+
+    // 奥の非常口緑ランプ（EXIT）
+    ctx.fillStyle = '#065f46';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(422, 114, 56, 18);
+    ctx.strokeRect(422, 114, 56, 18);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.font = '900 10px "Black Ops One", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('EXIT', 450, 127);
+
+    // 奥の病棟ガラス両開きドア
+    ctx.fillStyle = '#0c1f2e';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(386, 162, 62, 198);
+    ctx.strokeRect(386, 162, 62, 198);
+    ctx.fillRect(452, 162, 62, 198);
+    ctx.strokeRect(452, 162, 62, 198);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+    ctx.fillRect(396, 178, 42, 74);
+    ctx.fillRect(462, 178, 42, 74);
+
+    // 左右パース壁（白い医療パネル＋腰壁ミントグリーンライン）
+    ctx.fillStyle = '#1a3342';
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(340, 105); ctx.lineTo(340, 365); ctx.lineTo(0, 440);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#172e3c';
+    ctx.beginPath();
+    ctx.moveTo(V_WIDTH, 0); ctx.lineTo(560, 105); ctx.lineTo(560, 365); ctx.lineTo(V_WIDTH, 440);
+    ctx.closePath(); ctx.fill();
+
+    // 左右の手すり＆病室ドア（404号室 / ICU）
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 325); ctx.lineTo(340, 290);
+    ctx.moveTo(V_WIDTH, 325); ctx.lineTo(560, 290);
+    ctx.stroke();
+
+    // 左壁：病室ドア「404」＋明滅するナースコール赤ランプ
+    const callBlink = (fc % 56) < 28;
+    ctx.fillStyle = '#0f202c';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(118, 128); ctx.lineTo(222, 150); ctx.lineTo(222, 392); ctx.lineTo(118, 414);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '900 13px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('404', 170, 186);
+
+    const lampCol = callBlink ? 'rgba(239, 68, 68, 0.92)' : 'rgba(127, 29, 29, 0.45)';
+    ctx.fillStyle = lampCol;
+    ctx.beginPath(); ctx.arc(170, 130, 6.5, 0, Math.PI * 2); ctx.fill();
+    if (callBlink) {
+        const rg = ctx.createRadialGradient(170, 130, 2, 170, 130, 48);
+        rg.addColorStop(0, 'rgba(239, 68, 68, 0.42)');
+        rg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(170, 130, 48, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 右壁：病室ドア「ICU」＋青いモニター光
+    ctx.fillStyle = '#0f202c';
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(782, 128); ctx.lineTo(678, 150); ctx.lineTo(678, 392); ctx.lineTo(782, 414);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '900 13px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('ICU', 730, 186);
+
+    // 3. 天井の明滅する蛍光灯（1本だけジジッと不気味にチラつく）
+    const tubeFlicker = ((fc % 167) < 5 || (fc % 167) === 9) ? 0.25 : 0.88;
+    const tubes = [
+        { x: 450, y: 42, w: 190, h: 7, a: 0.82 },
+        { x: 450, y: 84, w: 130, h: 5, a: tubeFlicker },
+        { x: 450, y: 112, w: 84, h: 4, a: 0.65 }
+    ];
+    tubes.forEach(tb => {
+        ctx.fillStyle = `rgba(224, 242, 254, ${tb.a})`;
+        ctx.fillRect(tb.x - tb.w * 0.5, tb.y, tb.w, tb.h);
+        const lg = ctx.createRadialGradient(tb.x, tb.y + 4, 4, tb.x, tb.y + 4, tb.w * 0.65);
+        lg.addColorStop(0, `rgba(186, 230, 253, ${0.22 * tb.a})`);
+        lg.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(tb.x, tb.y + 4, tb.w * 0.65, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 4. 光沢のあるリノリウム病院床＋タイル目地
+    const floorGrad = ctx.createLinearGradient(0, 360, 0, V_HEIGHT);
+    floorGrad.addColorStop(0, '#162b38');
+    floorGrad.addColorStop(0.45, '#0e1d27');
+    floorGrad.addColorStop(1, '#070f16');
+    ctx.fillStyle = floorGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 440); ctx.lineTo(340, 365); ctx.lineTo(560, 365); ctx.lineTo(V_WIDTH, 440);
+    ctx.lineTo(V_WIDTH, V_HEIGHT); ctx.lineTo(0, V_HEIGHT);
+    ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.14)';
+    ctx.lineWidth = 1.4;
+    for (let tx = 140; tx <= 760; tx += 124) {
+        ctx.beginPath();
+        ctx.moveTo(450 + (tx - 450) * 0.36, 365);
+        ctx.lineTo(tx, V_HEIGHT);
+        ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(65, GROUND_Y + 4); ctx.lineTo(835, GROUND_Y + 4);
+    ctx.stroke();
+
+    // 床面の蛍光灯・ナースコール反射
+    ctx.fillStyle = `rgba(186, 230, 253, ${0.10 * tubeFlicker})`;
+    ctx.beginPath(); ctx.ellipse(450, 422, 130, 16, 0, 0, Math.PI * 2); ctx.fill();
+    if (callBlink) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.12)';
+        ctx.beginPath(); ctx.ellipse(180, 434, 70, 14, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    drawSuperDarkBackdrop(ctx, superDark);
+    ctx.restore();
+}
+
+function drawLivehouseStage(ctx, camX, camY, superDark = 0) {
+    const fc = typeof frameCounter !== 'undefined' ? frameCounter : 0;
+    ctx.save();
+    ctx.translate(camX, camY);
+
+    // 1. 暗黒ライブハウス空間
+    const bg = ctx.createLinearGradient(0, 0, 0, V_HEIGHT);
+    bg.addColorStop(0, '#09030f');
+    bg.addColorStop(0.6, '#180822');
+    bg.addColorStop(1, '#09040c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+    // 2. 天井照明トラス
+    ctx.strokeStyle = '#3f3f46';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 54); ctx.lineTo(V_WIDTH, 54);
+    ctx.moveTo(0, 74); ctx.lineTo(V_WIDTH, 74);
+    for (let x = 20; x < V_WIDTH; x += 44) {
+        ctx.moveTo(x, 54); ctx.lineTo(x + 22, 74);
+        ctx.moveTo(x + 22, 74); ctx.lineTo(x + 44, 54);
+    }
+    ctx.stroke();
+
+    // 3. 巨大なマーシャル風アンプ壁（左右＋中央）
+    const beatPulse = Math.abs(Math.sin(fc * 0.22));
+    const ampStacks = [
+        { x: 58, y: 150, w: 122, h: 225 },
+        { x: 192, y: 185, w: 108, h: 190 },
+        { x: 600, y: 185, w: 108, h: 190 },
+        { x: 720, y: 150, w: 122, h: 225 }
+    ];
+    ampStacks.forEach((st, idx) => {
+        ctx.fillStyle = '#141418';
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 2;
+        ctx.fillRect(st.x, st.y, st.w, st.h);
+        ctx.strokeRect(st.x, st.y, st.w, st.h);
+        // 金ロゴプレート
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(st.x + 10, st.y + 10, st.w - 20, 16);
+        // 振動するスピーカーコーン×4
+        const spR = 17 + beatPulse * 1.8;
+        const cols = [st.x + st.w * 0.29, st.x + st.w * 0.71];
+        const rows = [st.y + 62, st.y + 120, st.y + 174].filter(ry => ry + 22 < st.y + st.h);
+        rows.forEach(ry => {
+            cols.forEach(cx => {
+                ctx.fillStyle = '#09090b';
+                ctx.strokeStyle = '#52525b';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(cx, ry, spR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = idx % 2 === 0 ? 'rgba(244, 63, 94, 0.25)' : 'rgba(168, 85, 247, 0.25)';
+                ctx.beginPath(); ctx.arc(cx, ry, spR * 0.42, 0, Math.PI * 2); ctx.fill();
+            });
+        });
+    });
+
+    // 中央奥のネオン「LIVE HELL」サイン
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
+    ctx.beginPath(); ctx.ellipse(450, 200, 150, 56, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(344, 162, 212, 66);
+    ctx.fillStyle = '#fda4af';
+    ctx.font = '900 28px "Black Ops One", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('LIVE STAGE', 450, 206);
+
+    // 4. 揺れる赤・紫・シアンのスポットライト光束
+    const beams = [
+        { ox: 140, color: '244, 63, 94',  sway: Math.sin(fc * 0.032) * 160 },
+        { ox: 450, color: '168, 85, 247', sway: Math.cos(fc * 0.028) * 180 },
+        { ox: 760, color: '56, 189, 248', sway: Math.sin(fc * 0.036 + 1.5) * 160 }
+    ];
+    beams.forEach(bm => {
+        const g = ctx.createLinearGradient(bm.ox, 70, bm.ox + bm.sway, 430);
+        g.addColorStop(0, `rgba(${bm.color}, 0.36)`);
+        g.addColorStop(0.75, `rgba(${bm.color}, 0.11)`);
+        g.addColorStop(1, `rgba(${bm.color}, 0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(bm.ox - 12, 70);
+        ctx.lineTo(bm.ox + 12, 70);
+        ctx.lineTo(bm.ox + bm.sway + 95, 445);
+        ctx.lineTo(bm.ox + bm.sway - 95, 445);
+        ctx.closePath();
+        ctx.fill();
+    });
+
+    // 5. ステージ床＆脈打つLEDイコライザーバー
+    const stageFloor = ctx.createLinearGradient(0, 368, 0, V_HEIGHT);
+    stageFloor.addColorStop(0, '#1f1629');
+    stageFloor.addColorStop(0.4, '#110b17');
+    stageFloor.addColorStop(1, '#07040a');
+    ctx.fillStyle = stageFloor;
+    ctx.fillRect(0, 368, V_WIDTH, V_HEIGHT - 368);
+
+    const eqCount = 18;
+    const eqW = 36;
+    const eqStart = (V_WIDTH - eqCount * (eqW + 6)) * 0.5;
+    for (let i = 0; i < eqCount; i++) {
+        const lv = 0.25 + 0.75 * Math.abs(Math.sin(fc * 0.16 + i * 0.7));
+        const h = 10 + lv * 34;
+        const col = i % 3 === 0 ? 'rgba(244, 63, 94, 0.55)' : (i % 3 === 1 ? 'rgba(168, 85, 247, 0.55)' : 'rgba(56, 189, 248, 0.50)');
+        ctx.fillStyle = col;
+        ctx.fillRect(eqStart + i * (eqW + 6), 368 - h, eqW, h);
+    }
+
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.42)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 370); ctx.lineTo(V_WIDTH, 370);
+    ctx.stroke();
+
+    drawSuperDarkBackdrop(ctx, superDark);
+    ctx.restore();
+}
+
+function drawDesktopStage(ctx, camX, camY, superDark = 0) {
+    const fc = typeof frameCounter !== 'undefined' ? frameCounter : 0;
+    ctx.save();
+    ctx.translate(camX, camY);
+
+    // 1. 懐かしいレトロPCデスクトップ背景（暗めティールでキャラ視認性を確保）
+    const deskGrad = ctx.createLinearGradient(0, 0, 0, V_HEIGHT);
+    deskGrad.addColorStop(0, '#005b5b');
+    deskGrad.addColorStop(0.75, '#006e6e');
+    deskGrad.addColorStop(1, '#004242');
+    ctx.fillStyle = deskGrad;
+    ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+    // 繊細なCRT走査線
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
+    for (let y = 0; y < V_HEIGHT; y += 6) {
+        ctx.fillRect(0, y, V_WIDTH, 2);
+    }
+
+    // 2. 左側のデスクトップアイコン列
+    const icons = [
+        { y: 108, label: 'ﾏｲｺﾝﾋﾟｭｰﾀ', col: '#93c5fd', sym: '💻' },
+        { y: 178, label: 'ゴミ箱',     col: '#cbd5e1', sym: '🗑' },
+        { y: 248, label: 'ERROR_98',   col: '#fca5a5', sym: '⚠' },
+        { y: 318, label: '秘密ﾌｫﾙﾀﾞ',  col: '#fde047', sym: '📁' }
+    ];
+    icons.forEach(ic => {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+        ctx.fillRect(24, ic.y - 16, 46, 36);
+        ctx.strokeStyle = ic.col;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(24, ic.y - 16, 46, 36);
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ic.sym, 47, ic.y + 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9.5px "Noto Sans JP", sans-serif';
+        ctx.fillText(ic.label, 47, ic.y + 32);
+    });
+
+    // 3. 背後のクラシックエラー窓装飾（控えめコントラストで視認性維持）
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = '#b4b8be';
+    ctx.fillRect(548, 128, 290, 174);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.strokeRect(549, 129, 288, 172);
+    ctx.fillStyle = '#000080';
+    ctx.fillRect(554, 134, 278, 22);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('SYSTEM_ARENA_98.EXE', 562, 149);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(558, 162, 270, 130);
+    ctx.fillStyle = '#4ade80';
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.fillText('C:\\BRAWL> run_fight.exe', 568, 184);
+    ctx.fillText(`MEM: 640KB OK // FPS: 60`, 568, 206);
+    ctx.fillText((fc % 40 < 20) ? 'STATUS: READY_' : 'STATUS: READY', 568, 228);
+    ctx.restore();
+
+    // 4. 足場（クラシックWin98立体タスクバーがそのまま戦闘フロア！）
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(0, GROUND_Y, V_WIDTH, V_HEIGHT - GROUND_Y);
+    ctx.fillStyle = '#f3f4f6';
+    ctx.fillRect(0, GROUND_Y, V_WIDTH, 3);
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(0, GROUND_Y + 3, V_WIDTH, 2);
+
+    // 左端スタートボタン
+    ctx.fillStyle = '#d1d5db';
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 2;
+    ctx.fillRect(10, GROUND_Y + 10, 96, 36);
+    ctx.strokeRect(10, GROUND_Y + 10, 96, 36);
+    ctx.fillStyle = '#111827';
+    ctx.font = '900 14px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🪟 スタート', 58, GROUND_Y + 33);
+
+    // タスクバー右端時計
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#4b5563';
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(V_WIDTH - 102, GROUND_Y + 10, 90, 36);
+    ctx.strokeRect(V_WIDTH - 102, GROUND_Y + 10, 90, 36);
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.fillText('00:98', V_WIDTH - 57, GROUND_Y + 32);
+
+    drawSuperDarkBackdrop(ctx, superDark);
+    ctx.restore();
+}
+
+function drawBattleStage(ctx, stageId, camX, camY, superDark = 0) {
+    if (stageId === 'gym') return drawGymStage(ctx, camX, camY, superDark);
+    if (stageId === 'hospital') return drawHospitalStage(ctx, camX, camY, superDark);
+    if (stageId === 'livehouse') return drawLivehouseStage(ctx, camX, camY, superDark);
+    if (stageId === 'desktop') return drawDesktopStage(ctx, camX, camY, superDark);
+    return drawAlleyStage(ctx, camX, camY, superDark);
+}
+
 function drawRoundedLimb(ctx, x1, y1, x2, y2, r1, r2, fillStyle, strokeStyle = null) {
     const dx = x2 - x1, dy = y2 - y1;
     const len = Math.hypot(dx, dy);
@@ -2903,57 +3275,60 @@ function drawDemonKanabo(ctx, x, y, angle = 0, scale = 1) {
 }
 
 
-function drawTitlePhotoRecreation(ctx, time) {
+function drawTitlePhotoRecreation(ctx, time, opts) {
     const breath1 = Math.sin(time * 0.045) * 1.8;
     const breath2 = Math.cos(time * 0.05) * 1.8;
+    const skipBackdrop = !!(opts && opts.skipBackdrop);
 
-    ctx.save();
-    const bgSky = ctx.createLinearGradient(0, 0, 0, V_HEIGHT);
-    bgSky.addColorStop(0, '#475569');
-    bgSky.addColorStop(0.5, '#334155');
-    bgSky.addColorStop(1, '#0f172a');
-    ctx.fillStyle = bgSky;
-    ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+    if (!skipBackdrop) {
+        ctx.save();
+        const bgSky = ctx.createLinearGradient(0, 0, 0, V_HEIGHT);
+        bgSky.addColorStop(0, '#475569');
+        bgSky.addColorStop(0.5, '#334155');
+        bgSky.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bgSky;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
 
-    ctx.fillStyle = '#3e4c5e';
-    ctx.fillRect(350, 65, 200, 320);
-    ctx.fillStyle = '#263040';
-    for (let wy = 95; wy < 310; wy += 34) {
-        for (let wx = 370; wx < 520; wx += 32) {
-            ctx.fillRect(wx, wy, 18, 20);
+        ctx.fillStyle = '#3e4c5e';
+        ctx.fillRect(350, 65, 200, 320);
+        ctx.fillStyle = '#263040';
+        for (let wy = 95; wy < 310; wy += 34) {
+            for (let wx = 370; wx < 520; wx += 32) {
+                ctx.fillRect(wx, wy, 18, 20);
+            }
         }
+
+        const leftWall = ctx.createLinearGradient(0, 0, 355, 0);
+        leftWall.addColorStop(0, '#1e2229');
+        leftWall.addColorStop(0.65, '#3a404a');
+        leftWall.addColorStop(1, '#2b3038');
+        ctx.fillStyle = leftWall;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(355, 70); ctx.lineTo(355, 430); ctx.lineTo(0, V_HEIGHT);
+        ctx.closePath(); ctx.fill();
+
+        const rightWall = ctx.createLinearGradient(545, 0, V_WIDTH, 0);
+        rightWall.addColorStop(0, '#2b3038');
+        rightWall.addColorStop(0.4, '#3a404a');
+        rightWall.addColorStop(1, '#181b20');
+        ctx.fillStyle = rightWall;
+        ctx.beginPath();
+        ctx.moveTo(V_WIDTH, 0); ctx.lineTo(545, 70); ctx.lineTo(545, 430); ctx.lineTo(V_WIDTH, V_HEIGHT);
+        ctx.closePath(); ctx.fill();
+
+        const drawGraffitiSpot = (gx, gy, r, col) => {
+            const g = ctx.createRadialGradient(gx, gy, r * 0.1, gx, gy, r);
+            g.addColorStop(0, col);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2); ctx.fill();
+        };
+        drawGraffitiSpot(660, 290, 58, 'rgba(220, 38, 38, 0.55)');
+        drawGraffitiSpot(735, 305, 55, 'rgba(234, 179, 8, 0.55)');
+        drawGraffitiSpot(785, 355, 56, 'rgba(59, 130, 246, 0.45)');
+        drawGraffitiSpot(705, 365, 50, 'rgba(234, 88, 12, 0.5)');
+        ctx.restore();
     }
-
-    const leftWall = ctx.createLinearGradient(0, 0, 355, 0);
-    leftWall.addColorStop(0, '#1e2229');
-    leftWall.addColorStop(0.65, '#3a404a');
-    leftWall.addColorStop(1, '#2b3038');
-    ctx.fillStyle = leftWall;
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(355, 70); ctx.lineTo(355, 430); ctx.lineTo(0, V_HEIGHT);
-    ctx.closePath(); ctx.fill();
-
-    const rightWall = ctx.createLinearGradient(545, 0, V_WIDTH, 0);
-    rightWall.addColorStop(0, '#2b3038');
-    rightWall.addColorStop(0.4, '#3a404a');
-    rightWall.addColorStop(1, '#181b20');
-    ctx.fillStyle = rightWall;
-    ctx.beginPath();
-    ctx.moveTo(V_WIDTH, 0); ctx.lineTo(545, 70); ctx.lineTo(545, 430); ctx.lineTo(V_WIDTH, V_HEIGHT);
-    ctx.closePath(); ctx.fill();
-
-    const drawGraffitiSpot = (gx, gy, r, col) => {
-        const g = ctx.createRadialGradient(gx, gy, r * 0.1, gx, gy, r);
-        g.addColorStop(0, col);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2); ctx.fill();
-    };
-    drawGraffitiSpot(660, 290, 58, 'rgba(220, 38, 38, 0.55)');
-    drawGraffitiSpot(735, 305, 55, 'rgba(234, 179, 8, 0.55)');
-    drawGraffitiSpot(785, 355, 56, 'rgba(59, 130, 246, 0.45)');
-    drawGraffitiSpot(705, 365, 50, 'rgba(234, 88, 12, 0.5)');
-    ctx.restore();
 
     // 1. RIGHT FIGHTER: B-PAN (TAKESHI)
     ctx.save();
@@ -3347,9 +3722,622 @@ function drawTitlePhotoRecreation(ctx, time) {
     ctx.stroke();
     ctx.restore();
     ctx.restore();
+}
 
-    if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.count() > 0) {
-        BABCharRegistry.renderTitlePortraits(ctx, time);
+function drawAlleyFullBleedBackdrop(ctx, canvasW, canvasH, time, opts) {
+    const o = opts || {};
+    const lightLv = typeof o.lightLevel === 'number' ? Math.max(0, Math.min(1, o.lightLevel)) : 1;
+    const neonAlpha = typeof o.neonAlpha === 'number' ? Math.max(0, Math.min(1, o.neonAlpha)) : 1;
+    const sparkIntensity = typeof o.sparkIntensity === 'number' ? Math.max(0, Math.min(1, o.sparkIntensity)) : 0.45;
+    const t = time || 0;
+
+    ctx.save();
+    // 1. Deep night sky & horizon gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, canvasH);
+    sky.addColorStop(0, '#050814');
+    sky.addColorStop(0.45, lightLv > 0.15 ? '#182438' : '#090d18');
+    sky.addColorStop(0.78, lightLv > 0.15 ? '#263348' : '#0d1322');
+    sky.addColorStop(1, '#06080f');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    // 2. Distant alley building silhouette
+    const midX = canvasW * 0.5;
+    const bldW = Math.min(canvasW * 0.46, Math.max(canvasW * 0.24, canvasH * 0.34));
+    const bldX = midX - bldW * 0.5;
+    const bldTop = canvasH * 0.14;
+    const bldH = canvasH * 0.64;
+    ctx.fillStyle = lightLv > 0.1 ? '#1e293b' : '#080c14';
+    ctx.fillRect(bldX, bldTop, bldW, bldH);
+
+    const winCols = 4;
+    const winRows = 7;
+    const winCellW = bldW / (winCols + 1);
+    const winCellH = bldH / (winRows + 2);
+    for (let r = 0; r < winRows; r++) {
+        for (let c = 0; c < winCols; c++) {
+            const seed = (r * 19 + c * 11) % 7;
+            if (seed === 0 || seed === 4) continue;
+            const wx = bldX + winCellW * (c + 0.65);
+            const wy = bldTop + winCellH * (r + 0.8);
+            const wAlpha = (0.12 + lightLv * 0.48) * (seed === 2 ? 0.65 : 1);
+            ctx.fillStyle = seed % 2 === 0
+                ? `rgba(253, 224, 71, ${wAlpha})`
+                : `rgba(125, 211, 252, ${wAlpha})`;
+            ctx.fillRect(wx, wy, Math.max(6, winCellW * 0.46), Math.max(8, winCellH * 0.52));
+        }
+    }
+
+    // 3. Left & Right perspective alley walls
+    const wallInnerL = bldX;
+    const wallInnerR = bldX + bldW;
+    const wallTopY = canvasH * 0.15;
+    const wallBotY = canvasH * 0.78;
+
+    const lWall = ctx.createLinearGradient(0, 0, wallInnerL, 0);
+    lWall.addColorStop(0, '#0f131b');
+    lWall.addColorStop(0.65, lightLv > 0.15 ? '#2c3442' : '#111622');
+    lWall.addColorStop(1, '#181e29');
+    ctx.fillStyle = lWall;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(wallInnerL, wallTopY);
+    ctx.lineTo(wallInnerL, wallBotY);
+    ctx.lineTo(0, canvasH * 0.92);
+    ctx.closePath();
+    ctx.fill();
+
+    const rWall = ctx.createLinearGradient(wallInnerR, 0, canvasW, 0);
+    rWall.addColorStop(0, '#181e29');
+    rWall.addColorStop(0.35, lightLv > 0.15 ? '#2c3442' : '#111622');
+    rWall.addColorStop(1, '#0d1017');
+    ctx.fillStyle = rWall;
+    ctx.beginPath();
+    ctx.moveTo(canvasW, 0);
+    ctx.lineTo(wallInnerR, wallTopY);
+    ctx.lineTo(wallInnerR, wallBotY);
+    ctx.lineTo(canvasW, canvasH * 0.92);
+    ctx.closePath();
+    ctx.fill();
+
+    // 4. Alley streetlamps & volumetric glows
+    if (lightLv > 0.02) {
+        const lampSpots = [
+            { x: wallInnerL * 0.42, y: canvasH * 0.24, r: Math.max(canvasW, canvasH) * 0.24, rgb: '251, 146, 60' },
+            { x: wallInnerR + (canvasW - wallInnerR) * 0.58, y: canvasH * 0.24, r: Math.max(canvasW, canvasH) * 0.24, rgb: '56, 189, 248' },
+            { x: midX, y: canvasH * 0.26, r: Math.max(canvasW, canvasH) * 0.30, rgb: '253, 224, 71' }
+        ];
+        for (let i = 0; i < lampSpots.length; i++) {
+            const lp = lampSpots[i];
+            const g = ctx.createRadialGradient(lp.x, lp.y, 4, lp.x, lp.y, lp.r);
+            g.addColorStop(0, `rgba(${lp.rgb}, ${0.36 * lightLv})`);
+            g.addColorStop(0.45, `rgba(${lp.rgb}, ${0.14 * lightLv})`);
+            g.addColorStop(1, `rgba(${lp.rgb}, 0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(lp.x, lp.y, lp.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // 5. Left Crimson Neon (酒 BAR) & Right Cyan Neon (闘 24H)
+    if (neonAlpha > 0.02) {
+        const signScale = Math.max(0.55, Math.min(1.25, Math.min(canvasW, canvasH) / 480));
+        const lSignX = Math.max(48 * signScale, wallInnerL * 0.48);
+        const rSignX = Math.min(canvasW - 48 * signScale, wallInnerR + (canvasW - wallInnerR) * 0.52);
+        const signY = canvasH * 0.30;
+
+        // Left crimson neon
+        ctx.save();
+        ctx.translate(lSignX, signY);
+        ctx.scale(signScale, signScale);
+        ctx.transform(1, 0.14, 0, 1, 0, 0);
+        ctx.fillStyle = `rgba(15, 23, 42, ${0.85 * neonAlpha})`;
+        ctx.fillRect(-46, -22, 92, 44);
+        ctx.strokeStyle = `rgba(244, 63, 94, ${0.95 * neonAlpha})`;
+        ctx.lineWidth = 2.6;
+        ctx.strokeRect(-44, -20, 88, 40);
+        const nGL = ctx.createRadialGradient(0, 0, 4, 0, 0, 72);
+        nGL.addColorStop(0, `rgba(244, 63, 94, ${0.32 * neonAlpha})`);
+        nGL.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = nGL;
+        ctx.beginPath(); ctx.arc(0, 0, 72, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(253, 164, 175, ${neonAlpha})`;
+        ctx.font = '900 16px "Black Ops One", "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('酒 BAR', 0, 6);
+        ctx.restore();
+
+        // Right cyan neon
+        ctx.save();
+        ctx.translate(rSignX, signY);
+        ctx.scale(signScale, signScale);
+        ctx.transform(1, -0.14, 0, 1, 0, 0);
+        ctx.fillStyle = `rgba(9, 13, 24, ${0.88 * neonAlpha})`;
+        ctx.fillRect(-46, -22, 92, 44);
+        ctx.strokeStyle = `rgba(34, 211, 238, ${0.95 * neonAlpha})`;
+        ctx.lineWidth = 2.6;
+        ctx.strokeRect(-44, -20, 88, 40);
+        const nGR = ctx.createRadialGradient(0, 0, 4, 0, 0, 72);
+        nGR.addColorStop(0, `rgba(34, 211, 238, ${0.30 * neonAlpha})`);
+        nGR.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = nGR;
+        ctx.beginPath(); ctx.arc(0, 0, 72, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(165, 243, 252, ${neonAlpha})`;
+        ctx.font = '900 16px "Black Ops One", "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('闘 24H', 0, 6);
+        ctx.restore();
+    }
+
+    // 6. Wet asphalt floor + reflections
+    const roadG = ctx.createLinearGradient(0, wallBotY, 0, canvasH);
+    roadG.addColorStop(0, '#111827');
+    roadG.addColorStop(0.5, '#090d16');
+    roadG.addColorStop(1, '#04060a');
+    ctx.fillStyle = roadG;
+    ctx.beginPath();
+    ctx.moveTo(0, canvasH * 0.92);
+    ctx.lineTo(wallInnerL, wallBotY);
+    ctx.lineTo(wallInnerR, wallBotY);
+    ctx.lineTo(canvasW, canvasH * 0.92);
+    ctx.lineTo(canvasW, canvasH);
+    ctx.lineTo(0, canvasH);
+    ctx.closePath();
+    ctx.fill();
+
+    if (neonAlpha > 0.05) {
+        ctx.fillStyle = `rgba(244, 63, 94, ${0.14 * neonAlpha})`;
+        ctx.beginPath(); ctx.ellipse(canvasW * 0.24, canvasH * 0.89, canvasW * 0.16, canvasH * 0.03, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(34, 211, 238, ${0.13 * neonAlpha})`;
+        ctx.beginPath(); ctx.ellipse(canvasW * 0.76, canvasH * 0.89, canvasW * 0.16, canvasH * 0.03, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 7. Rising ember sparks
+    if (sparkIntensity > 0.02) {
+        const sparkCount = Math.round(44 * sparkIntensity);
+        for (let i = 0; i < sparkCount; i++) {
+            const seed = (i * 137.508) % 1;
+            const speedY = 0.0022 + (i % 5) * 0.00055;
+            const prog = (seed + t * speedY) % 1;
+            const sx = (((i * 73 + 29) % 100) / 100) * canvasW + Math.sin(t * 0.04 + i) * (canvasW * 0.025);
+            const sy = canvasH * (1.02 - prog * 1.06);
+            const sr = Math.max(1.2, (1.4 + (i % 3) * 0.9) * (Math.min(canvasW, canvasH) / 480));
+            const alpha = Math.sin(prog * Math.PI) * (0.45 + 0.45 * sparkIntensity);
+            ctx.fillStyle = i % 3 === 0
+                ? `rgba(254, 240, 138, ${alpha})`
+                : (i % 2 === 0 ? `rgba(251, 146, 60, ${alpha})` : `rgba(239, 68, 68, ${alpha})`);
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+}
+
+function drawTitleSceneResponsive(ctx, canvasW, canvasH, dpr, time, opts) {
+    const scaleDpr = dpr || 1;
+    const cssH = canvasH / scaleDpr;
+    const aspect = canvasW / Math.max(1, canvasH);
+    const isPortrait = aspect < 0.95;
+    const isCompactLandscape = !isPortrait && cssH <= 480;
+
+    drawAlleyFullBleedBackdrop(ctx, canvasW, canvasH, time, {
+        lightLevel: 1,
+        neonAlpha: 1,
+        sparkIntensity: 0.42
+    });
+
+    // Framing the two protagonists (x: 214..712 -> center 463, y: 108..522)
+    let figScale, targetBottomY;
+    if (isPortrait) {
+        figScale = Math.min((canvasW * 0.98) / 506, (canvasH * 0.60) / 418);
+        targetBottomY = canvasH * 0.805;
+    } else if (isCompactLandscape) {
+        figScale = Math.min((canvasW * 0.92) / 540, (canvasH * 0.79) / 420);
+        targetBottomY = canvasH * 0.96;
+    } else {
+        figScale = Math.min((canvasW * 0.92) / 580, (canvasH * 0.86) / 424);
+        targetBottomY = canvasH * 0.965;
+    }
+    const targetCenterX = canvasW * 0.5;
+    const tx = targetCenterX - 463 * figScale;
+    const ty = targetBottomY - 522 * figScale;
+
+    // Subtle rim glow behind both fighters
+    ctx.save();
+    const backGlow = ctx.createRadialGradient(targetCenterX, targetBottomY - 220 * figScale, 12, targetCenterX, targetBottomY - 220 * figScale, 320 * figScale);
+    backGlow.addColorStop(0, 'rgba(251, 191, 36, 0.22)');
+    backGlow.addColorStop(0.55, 'rgba(239, 68, 68, 0.10)');
+    backGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = backGlow;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.scale(figScale, figScale);
+    drawTitlePhotoRecreation(ctx, time, { skipBackdrop: true });
+    ctx.restore();
+
+    // Smooth bottom vignette so lower waist blends behind TAP TO START
+    ctx.save();
+    const botFadeStart = isPortrait ? canvasH * 0.76 : canvasH * 0.78;
+    const botVig = ctx.createLinearGradient(0, botFadeStart, 0, canvasH);
+    botVig.addColorStop(0, 'rgba(5, 7, 14, 0)');
+    botVig.addColorStop(0.55, 'rgba(5, 7, 14, 0.62)');
+    botVig.addColorStop(1, 'rgba(5, 7, 14, 0.92)');
+    ctx.fillStyle = botVig;
+    ctx.fillRect(0, botFadeStart, canvasW, canvasH - botFadeStart);
+    ctx.restore();
+}
+
+function drawOpEyeCutinRyuji(ctx, cx, cy, bandW, bandH, eyeGleam) {
+    ctx.save();
+    const bg = ctx.createLinearGradient(cx - bandW * 0.5, cy, cx + bandW * 0.5, cy);
+    bg.addColorStop(0, '#071324');
+    bg.addColorStop(0.5, '#0f2847');
+    bg.addColorStop(1, '#09111f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(cx - bandW * 0.55, cy - bandH * 0.65, bandW * 1.1, bandH * 1.3);
+
+    // Speed lines
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+    ctx.lineWidth = 2;
+    for (let i = -6; i <= 6; i++) {
+        const ly = cy + i * (bandH * 0.085);
+        ctx.beginPath();
+        ctx.moveTo(cx - bandW * 0.52, ly);
+        ctx.lineTo(cx + bandW * 0.52, ly - bandH * 0.06);
+        ctx.stroke();
+    }
+
+    const s = bandH / 100;
+    ctx.translate(cx, cy + bandH * 0.06);
+    ctx.scale(s, s);
+
+    // Skin shadow mask
+    const faceG = ctx.createRadialGradient(0, 0, 12, 0, 0, 120);
+    faceG.addColorStop(0, '#c68a62');
+    faceG.addColorStop(0.7, '#9c623d');
+    faceG.addColorStop(1, '#58321b');
+    ctx.fillStyle = faceG;
+    ctx.fillRect(-130, -56, 260, 112);
+
+    // Intense glare eyes (Ryuji)
+    [-46, 46].forEach((ex, idx) => {
+        const tilt = idx === 0 ? 0.16 : -0.16;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(ex, 0, 26, 11, tilt, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(ex, 0, 22, 8.5, tilt, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sharp dark iris + cyan fighting gleam
+        ctx.fillStyle = '#0f0805';
+        ctx.beginPath();
+        ctx.arc(ex + (idx === 0 ? 2 : -2), 0, 7.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.75 * eyeGleam})`;
+        ctx.beginPath();
+        ctx.arc(ex + (idx === 0 ? 2 : -2), 0, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 2, -2.5, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Furrowed angry brows & nose bridge creases
+    ctx.strokeStyle = '#090b10';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-82, -22); ctx.quadraticCurveTo(-46, -18, -12, -5);
+    ctx.moveTo(82, -22); ctx.quadraticCurveTo(46, -18, 12, -5);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(54, 22, 8, 0.78)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-5, -18); ctx.lineTo(-3, 2);
+    ctx.moveTo(5, -18); ctx.lineTo(3, 2);
+    ctx.stroke();
+
+    // Flowing center-part dark hair locks sweeping across forehead
+    ctx.fillStyle = '#080a0f';
+    ctx.beginPath();
+    ctx.moveTo(-140, -60);
+    ctx.lineTo(140, -60);
+    ctx.lineTo(130, -10);
+    ctx.quadraticCurveTo(95, -24, 65, -36);
+    ctx.quadraticCurveTo(28, -42, 0, -24);
+    ctx.quadraticCurveTo(-28, -42, -65, -36);
+    ctx.quadraticCurveTo(-95, -24, -130, -10);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-78, -40); ctx.quadraticCurveTo(-42, -46, -14, -30);
+    ctx.moveTo(78, -40); ctx.quadraticCurveTo(42, -46, 14, -30);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawOpEyeCutinTakeshi(ctx, cx, cy, bandW, bandH, eyeGleam) {
+    ctx.save();
+    const bg = ctx.createLinearGradient(cx - bandW * 0.5, cy, cx + bandW * 0.5, cy);
+    bg.addColorStop(0, '#1f070b');
+    bg.addColorStop(0.5, '#471017');
+    bg.addColorStop(1, '#120508');
+    ctx.fillStyle = bg;
+    ctx.fillRect(cx - bandW * 0.55, cy - bandH * 0.65, bandW * 1.1, bandH * 1.3);
+
+    // Speed lines
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.30)';
+    ctx.lineWidth = 2;
+    for (let i = -6; i <= 6; i++) {
+        const ly = cy + i * (bandH * 0.085);
+        ctx.beginPath();
+        ctx.moveTo(cx - bandW * 0.52, ly - bandH * 0.06);
+        ctx.lineTo(cx + bandW * 0.52, ly);
+        ctx.stroke();
+    }
+
+    const s = bandH / 100;
+    ctx.translate(cx, cy + bandH * 0.06);
+    ctx.scale(s, s);
+
+    const faceG = ctx.createRadialGradient(0, 0, 14, 0, 0, 130);
+    faceG.addColorStop(0, '#c58c65');
+    faceG.addColorStop(0.68, '#9b6441');
+    faceG.addColorStop(1, '#5d361d');
+    ctx.fillStyle = faceG;
+    ctx.fillRect(-130, -56, 260, 112);
+
+    // Buzz-cut hairline shadow at top
+    ctx.fillStyle = '#111318';
+    ctx.beginPath();
+    ctx.moveTo(-135, -58);
+    ctx.lineTo(135, -58);
+    ctx.lineTo(135, -34);
+    ctx.quadraticCurveTo(0, -44, -135, -34);
+    ctx.closePath();
+    ctx.fill();
+
+    // Intense boxer eyes (B-PAN)
+    [-44, 44].forEach((ex, idx) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(ex, -2, 24, 9.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(ex, -2, 20, 7.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#1c120c';
+        ctx.beginPath();
+        ctx.arc(ex + (idx === 0 ? 1 : -1), -2, 7.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.75 * eyeGleam})`;
+        ctx.beginPath();
+        ctx.arc(ex + (idx === 0 ? 1 : -1), -2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 2, -4.2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Heavy straight boxer brows
+    ctx.strokeStyle = '#0c0e13';
+    ctx.lineWidth = 9.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-78, -20); ctx.lineTo(-15, -13);
+    ctx.moveTo(78, -20); ctx.lineTo(15, -13);
+    ctx.stroke();
+
+    // Red boxing glove silhouette raised near right cheek
+    const gloveG = ctx.createRadialGradient(-98, 28, 6, -96, 34, 44);
+    gloveG.addColorStop(0, '#f87171');
+    gloveG.addColorStop(0.5, '#dc2626');
+    gloveG.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = gloveG;
+    ctx.beginPath();
+    ctx.ellipse(-98, 34, 38, 30, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawCinematicOpening(ctx, canvasW, canvasH, dpr, elapsedMs, time) {
+    const ms = Math.max(0, Math.min(2500, elapsedMs || 0));
+    const scaleDpr = dpr || 1;
+    const cssH = canvasH / scaleDpr;
+    const aspect = canvasW / Math.max(1, canvasH);
+    const isPortrait = aspect < 0.95;
+    const easeOutCubic = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+
+    // ACT 3 (1820ms - 2500ms): Flash -> Fighters revealed + Logo slam at top
+    if (ms >= 1820) {
+        const postMs = ms - 1820;
+        const shakeAmt = postMs < 240 ? (1 - postMs / 240) * 6 * scaleDpr : 0;
+        const sx = shakeAmt ? Math.sin(postMs * 0.45) * shakeAmt : 0;
+        const sy = shakeAmt ? Math.cos(postMs * 0.61) * shakeAmt : 0;
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        drawTitleSceneResponsive(ctx, canvasW, canvasH, scaleDpr, time);
+        ctx.restore();
+
+        // Top logo impact slam (aligns with splash UI header)
+        const slamP = easeOutCubic(Math.min(1, postMs / 280));
+        const logoScale = 2.25 - 1.25 * slamP;
+        const logoY = isPortrait ? canvasH * 0.115 : (cssH <= 480 ? canvasH * 0.12 : canvasH * 0.135);
+        const logoX = canvasW * 0.5;
+        const baseFontPx = isPortrait
+            ? Math.max(28, canvasW * 0.088)
+            : (cssH <= 480 ? Math.max(24, canvasH * 0.085) : Math.max(36, Math.min(canvasW * 0.048, 62)));
+
+        if (postMs > 180 && postMs < 620) {
+            const ringP = (postMs - 180) / 440;
+            ctx.save();
+            ctx.strokeStyle = `rgba(251, 191, 36, ${(1 - ringP) * 0.72})`;
+            ctx.lineWidth = Math.max(2, (1 - ringP) * 6 * scaleDpr);
+            ctx.beginPath();
+            ctx.ellipse(logoX, logoY, canvasW * 0.46 * ringP, canvasH * 0.09 * ringP, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(logoX, logoY);
+        ctx.scale(logoScale, logoScale);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${Math.round(baseFontPx)}px "Black Ops One", "Noto Sans JP", sans-serif`;
+        ctx.lineWidth = Math.max(4, baseFontPx * 0.14);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+        ctx.strokeText('BACK ALLEY BRAWL', 0, 0);
+        const lgGrad = ctx.createLinearGradient(0, -baseFontPx * 0.5, 0, baseFontPx * 0.5);
+        lgGrad.addColorStop(0, '#ffffff');
+        lgGrad.addColorStop(0.55, '#e2e8f0');
+        lgGrad.addColorStop(1, '#ef4444');
+        ctx.fillStyle = lgGrad;
+        ctx.fillText('BACK ALLEY BRAWL', 0, 0);
+        ctx.restore();
+
+        // White-amber flash decaying smoothly
+        if (postMs < 460) {
+            const flashA = Math.pow(1 - postMs / 460, 1.5) * 0.94;
+            ctx.save();
+            ctx.fillStyle = `rgba(255, 250, 235, ${flashA})`;
+            ctx.fillRect(0, 0, canvasW, canvasH);
+            ctx.restore();
+        }
+        return;
+    }
+
+    // ACT 1 & ACT 2 (0 - 1820ms): Alley ignition + sparks + crossing eye cut-ins
+    let lightLv = 0;
+    let neonAlpha = 0;
+    if (ms < 120) {
+        lightLv = 0.04;
+        neonAlpha = 0;
+    } else if (ms < 210) {
+        lightLv = 0.38;
+        neonAlpha = 0.55;
+    } else if (ms < 280) {
+        lightLv = 0.12;
+        neonAlpha = 0.18;
+    } else if (ms < 420) {
+        lightLv = 0.65;
+        neonAlpha = 0.80;
+    } else {
+        lightLv = 0.85 + 0.15 * Math.min(1, (ms - 420) / 360);
+        neonAlpha = 0.92 + 0.08 * Math.sin(ms * 0.05);
+    }
+
+    drawAlleyFullBleedBackdrop(ctx, canvasW, canvasH, time, {
+        lightLevel: lightLv,
+        neonAlpha: neonAlpha,
+        sparkIntensity: ms < 180 ? 0.35 : 1.0
+    });
+
+    // ACT 2 (680ms - 1820ms): Crossing Eye Cut-Ins
+    if (ms >= 680) {
+        const slideP = easeOutCubic(Math.min(1, (ms - 680) / 340));
+        const eyeGleam = 0.72 + 0.28 * Math.sin(ms * 0.04);
+        const dimA = 0.74 * slideP;
+
+        ctx.save();
+        ctx.fillStyle = `rgba(3, 5, 12, ${dimA})`;
+        ctx.fillRect(0, 0, canvasW, canvasH);
+        ctx.restore();
+
+        const bandW = isPortrait ? canvasW * 0.92 : canvasW * 0.78;
+        const bandH = isPortrait ? canvasH * 0.17 : canvasH * 0.24;
+        const skew = bandH * 0.32;
+
+        // Left cut-in: Ryuji (slides in from left)
+        const ryujiTargetX = isPortrait ? canvasW * 0.48 : canvasW * 0.42;
+        const ryujiX = (-bandW * 0.65) + (ryujiTargetX + bandW * 0.65) * slideP;
+        const ryujiY = isPortrait ? canvasH * 0.36 : canvasH * 0.35;
+
+        const traceRyujiBand = () => {
+            ctx.beginPath();
+            ctx.moveTo(ryujiX - bandW * 0.5 + skew, ryujiY - bandH * 0.5);
+            ctx.lineTo(ryujiX + bandW * 0.5 + skew, ryujiY - bandH * 0.5);
+            ctx.lineTo(ryujiX + bandW * 0.5 - skew, ryujiY + bandH * 0.5);
+            ctx.lineTo(ryujiX - bandW * 0.5 - skew, ryujiY + bandH * 0.5);
+            ctx.closePath();
+        };
+        ctx.save();
+        traceRyujiBand();
+        ctx.save();
+        ctx.clip();
+        drawOpEyeCutinRyuji(ctx, ryujiX, ryujiY, bandW, bandH, eyeGleam);
+        ctx.restore();
+        traceRyujiBand();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = Math.max(2.5, 3.2 * scaleDpr);
+        ctx.stroke();
+        ctx.restore();
+
+        // Right cut-in: Takeshi / B-PAN (slides in from right)
+        const bpanTargetX = isPortrait ? canvasW * 0.52 : canvasW * 0.58;
+        const bpanX = (canvasW + bandW * 0.65) - (canvasW + bandW * 0.65 - bpanTargetX) * slideP;
+        const bpanY = isPortrait ? canvasH * 0.59 : canvasH * 0.62;
+
+        const traceBpanBand = () => {
+            ctx.beginPath();
+            ctx.moveTo(bpanX - bandW * 0.5 + skew, bpanY - bandH * 0.5);
+            ctx.lineTo(bpanX + bandW * 0.5 + skew, bpanY - bandH * 0.5);
+            ctx.lineTo(bpanX + bandW * 0.5 - skew, bpanY + bandH * 0.5);
+            ctx.lineTo(bpanX - bandW * 0.5 - skew, bpanY + bandH * 0.5);
+            ctx.closePath();
+        };
+        ctx.save();
+        traceBpanBand();
+        ctx.save();
+        ctx.clip();
+        drawOpEyeCutinTakeshi(ctx, bpanX, bpanY, bandW, bandH, eyeGleam);
+        ctx.restore();
+        traceBpanBand();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = Math.max(2.5, 3.2 * scaleDpr);
+        ctx.stroke();
+        ctx.restore();
+
+        // Central cross-spark clash once cut-ins meet
+        if (ms >= 1020) {
+            const clashP = Math.min(1, (ms - 1020) / 780);
+            const midY = (ryujiY + bpanY) * 0.5;
+            ctx.save();
+            ctx.strokeStyle = `rgba(254, 240, 138, ${0.55 + 0.4 * Math.sin(ms * 0.08)})`;
+            ctx.lineWidth = Math.max(2, (2.2 + clashP * 2.5) * scaleDpr);
+            ctx.beginPath();
+            ctx.moveTo(canvasW * 0.1, midY + canvasH * 0.02);
+            ctx.lineTo(canvasW * 0.44, midY - canvasH * 0.01);
+            ctx.lineTo(canvasW * 0.56, midY + canvasH * 0.012);
+            ctx.lineTo(canvasW * 0.9, midY - canvasH * 0.02);
+            ctx.stroke();
+            ctx.restore();
+        }
     }
 }
 
@@ -13636,8 +14624,16 @@ function drawMoveToast(ctx, fighter, isLeft) {
     }
     const boxW = Math.min(340, Math.max(150, nameWidth + tagsW + 26));
     const boxH = 28;
-    const boxY = V_HEIGHT - boxH - 10;
-    const boxX = isLeft ? (14 - slideOffset) : (V_WIDTH - 14 - boxW + slideOffset);
+    const isLandscapeView = (typeof window !== 'undefined' && window.innerWidth > window.innerHeight);
+    let boxY = V_HEIGHT - boxH - 10;
+    let boxX = isLeft ? (14 - slideOffset) : (V_WIDTH - 14 - boxW + slideOffset);
+    if (isLandscapeView) {
+        const hasAuraLine = isLeft
+            ? (typeof equippedAuraId !== 'undefined' && equippedAuraId !== 'none')
+            : (gameMode !== 'vs' && typeof player2 !== 'undefined' && player2 && player2.debuffTimer > 0 && !!player2.activeDebuff);
+        boxY = hasAuraLine ? 105 : 94;
+        boxX = isLeft ? (72 - slideOffset) : (V_WIDTH - 72 - boxW + slideOffset);
+    }
 
     ctx.fillStyle = 'rgba(9, 13, 24, 0.86)';
     ctx.strokeStyle = isLeft ? '#38bdf8' : '#f87171';

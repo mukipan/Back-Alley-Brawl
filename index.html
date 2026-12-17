@@ -7,12 +7,12 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="css/style.css?v=2d19">
+    <link rel="stylesheet" href="css/style.css?v=2d30">
 </head>
-<body class="flex flex-col h-screen w-screen bg-zinc-950 select-none overflow-hidden">
+<body class="flex flex-col h-screen w-screen bg-zinc-950 select-none overflow-hidden" data-ctrl-size="md" data-ctrl-opacity="mid">
     <canvas id="gameCanvas3D" class="hidden fixed inset-0 w-full h-full block z-0 pointer-events-none"></canvas>
 
-    <!-- TRAINING MODE CONTROL BAR（練習モード中のみ表示・戦闘画面の上に配置して重ならない） -->
+    <!-- TRAINING MODE CONTROL BAR（練習モード中のみ表示） -->
     <div id="training-bar" class="hidden relative z-30 w-full flex-shrink-0 bg-zinc-950/95 border-b border-emerald-500/60 px-1.5 py-1 text-[10px] text-zinc-300 pointer-events-auto">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="font-black text-emerald-300 whitespace-nowrap">🥋練習</span>
@@ -36,7 +36,7 @@
             <button type="button" class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-600 text-zinc-200 font-bold cursor-pointer" onclick="trainingCycleCharacter(1)">▶</button>
             <button type="button" id="btn-train-char" class="px-1.5 py-0.5 rounded bg-sky-700 border border-sky-400 text-white font-black whitespace-nowrap cursor-pointer" onclick="openCharacterSelect()">🔄キャラ変更</button>
             <button type="button" id="btn-train-reset" class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-500 text-zinc-100 font-black whitespace-nowrap cursor-pointer" onclick="trainingPositionReset()">📍位置リセット</button>
-            <button type="button" id="btn-train-title" class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-500 text-zinc-100 font-black whitespace-nowrap cursor-pointer" onclick="returnToTitle()">🏠タイトルへ</button>
+            <button type="button" id="btn-train-title" class="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-500 text-zinc-100 font-black whitespace-nowrap cursor-pointer" onclick="returnToTitle()">🏠ホームへ</button>
             <button type="button" id="btn-train-guide" onclick="trainingToggleGuide()">📋技＆コンボガイド</button>
         </div>
         <div id="training-guide-panel" class="hidden mt-1 max-h-[26vh] overflow-y-auto bg-black/85 border border-zinc-700 rounded-lg p-1.5 text-[10px] leading-tight">
@@ -48,396 +48,723 @@
     <div id="viewport-container" class="relative flex-1 w-full overflow-hidden bg-transparent z-10 flex items-center justify-center">
         <canvas id="gameCanvas" class="w-full h-full block"></canvas>
 
-        <!-- TOP BAR CONTROLS -->
-        <div class="absolute top-1.5 inset-x-1.5 z-30 flex items-start justify-between gap-1 pointer-events-auto">
-            <div id="save-status-badge" class="px-1.5 sm:px-2 py-1 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-[10px] font-bold text-emerald-400 backdrop-blur-sm shadow whitespace-nowrap flex items-center gap-1 flex-shrink-0">
+        <!-- BATTLE TOP HUD BAR（バトル中のみ表示・横画面では端寄せ極小化） -->
+        <div id="top-hud-bar" class="hidden absolute top-1.5 inset-x-1.5 z-30 flex items-start justify-between gap-1 pointer-events-none">
+            <div id="save-status-badge" class="pointer-events-auto px-1.5 sm:px-2 py-1 rounded-lg bg-zinc-900/80 border border-zinc-700/75 text-[10px] font-bold text-emerald-400 backdrop-blur-sm shadow whitespace-nowrap flex items-center gap-1 flex-shrink-0">
                 <span>💾</span><span id="save-status-text" class="hidden sm:inline">AUTO SAVE</span>
             </div>
 
-            <div class="flex flex-wrap items-center justify-end gap-1">
-                <button onclick="openProgressionModal('shop')" class="px-1.5 sm:px-2 py-1 rounded-lg bg-amber-500/95 hover:bg-amber-400 border border-amber-200 text-[10px] sm:text-[11px] font-black text-black active:scale-95 backdrop-blur-sm flex items-center gap-1 shadow-lg cursor-pointer whitespace-nowrap flex-shrink-0">
-                    <span>💪<span class="hidden sm:inline">強化</span></span><span id="top-bp-badge" class="px-1 py-0.5 rounded bg-black/85 text-amber-300 text-[10px] leading-none">300BP</span>
+            <div id="top-hud-actions" class="pointer-events-auto flex items-center justify-end gap-1">
+                <button id="btn-hud-dojo" onclick="openProgressionModal('shop')" class="hidden px-1.5 py-1 rounded-lg bg-amber-500/95 hover:bg-amber-400 border border-amber-200 text-[10px] font-black text-black active:scale-95 flex items-center gap-1 shadow-lg cursor-pointer whitespace-nowrap flex-shrink-0">
+                    <span>💪</span><span id="top-bp-badge" class="px-1 py-0.5 rounded bg-black/85 text-amber-300 text-[10px] leading-none">300BP</span>
                 </button>
-                <button id="btn-render-mode" class="px-1.5 sm:px-2 py-1 rounded-lg bg-cyan-950/90 border border-cyan-500/80 text-[10px] sm:text-[11px] font-black text-cyan-200 hover:bg-cyan-900 active:scale-95 backdrop-blur-sm flex items-center gap-0.5 shadow-lg whitespace-nowrap flex-shrink-0" title="3D / 2D表示切替">
+                <button id="btn-render-mode" class="px-1.5 py-1 rounded-lg bg-cyan-950/90 border border-cyan-500/80 text-[10px] font-black text-cyan-200 hover:bg-cyan-900 active:scale-95 backdrop-blur-sm flex items-center gap-0.5 shadow-lg whitespace-nowrap flex-shrink-0" title="3D / 2D表示切替">
                     <span>🧊</span><span>3D</span>
                 </button>
-                <button id="btn-moves" class="px-1.5 sm:px-2 py-1 rounded-lg bg-zinc-900/90 border border-zinc-600/80 text-[10px] sm:text-[11px] font-bold text-zinc-200 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm flex items-center gap-0.5 shadow-lg whitespace-nowrap flex-shrink-0">
-                    <span>📖</span><span class="hidden sm:inline">技表</span>
+                <button id="btn-moves" class="hud-pill-btn px-2 py-1 rounded-lg bg-zinc-900/85 border border-zinc-600/80 text-[10px] sm:text-[11px] font-bold text-zinc-200 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm flex items-center gap-0.5 shadow-lg whitespace-nowrap flex-shrink-0 cursor-pointer" title="技表">
+                    <span>📖</span><span class="hud-btn-text hidden sm:inline">技表</span>
                 </button>
-                <button id="btn-char-select-top" class="hidden px-1.5 sm:px-2 py-1 rounded-lg bg-zinc-900/90 border border-sky-500/80 text-[10px] sm:text-[11px] font-bold text-sky-300 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm shadow-lg whitespace-nowrap flex-shrink-0">
-                    🔄選択
+                <button id="btn-char-select-top" class="hidden hud-pill-btn px-2 py-1 rounded-lg bg-zinc-900/85 border border-sky-500/80 text-[10px] sm:text-[11px] font-bold text-sky-300 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm shadow-lg whitespace-nowrap flex-shrink-0 cursor-pointer" title="キャラ選択へ">
+                    <span>🔄</span><span class="hud-btn-text hidden sm:inline">選択</span>
                 </button>
-                <button id="btn-bgm" class="px-1.5 sm:px-2 py-1 rounded-lg bg-zinc-900/90 border border-amber-500/80 text-[10px] sm:text-[11px] font-bold text-amber-300 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm shadow-lg whitespace-nowrap flex-shrink-0">
+                <button id="btn-battle-settings" onclick="openSettingsModal()" class="hud-pill-btn px-2 py-1 rounded-lg bg-zinc-900/85 border border-zinc-600/80 text-[10px] sm:text-[11px] font-bold text-zinc-200 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm shadow-lg whitespace-nowrap flex-shrink-0 cursor-pointer" title="設定">
+                    <span>⚙</span><span class="hud-btn-text hidden sm:inline">設定</span>
+                </button>
+                <button id="btn-bgm" class="hidden px-1.5 py-1 rounded-lg bg-zinc-900/90 border border-amber-500/80 text-[10px] font-bold text-amber-300 whitespace-nowrap flex-shrink-0">
                     🎵BGM1
                 </button>
-                <button id="btn-sound" class="px-1.5 sm:px-2 py-1 rounded-lg bg-zinc-900/90 border border-zinc-600/80 text-[10px] sm:text-[11px] font-bold text-emerald-400 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm shadow-lg whitespace-nowrap flex-shrink-0">
+                <button id="btn-sound" class="hidden px-1.5 py-1 rounded-lg bg-zinc-900/90 border border-zinc-600/80 text-[10px] font-bold text-emerald-400 whitespace-nowrap flex-shrink-0">
                     🔊SE
                 </button>
-                <button id="btn-menu" class="px-1.5 sm:px-2 py-1 rounded-lg bg-zinc-900/90 border border-zinc-600/80 text-[10px] sm:text-[11px] font-bold text-zinc-200 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm shadow-lg whitespace-nowrap flex-shrink-0">
-                    🏠TOP
+                <button id="btn-menu" class="hud-pill-btn px-2 py-1 rounded-lg bg-zinc-900/85 border border-zinc-600/80 text-[10px] sm:text-[11px] font-bold text-zinc-200 hover:bg-zinc-800 active:scale-95 backdrop-blur-sm shadow-lg whitespace-nowrap flex-shrink-0 cursor-pointer" title="ホームへ">
+                    <span>🏠</span><span class="hud-btn-text hidden sm:inline">HOME</span>
                 </button>
             </div>
         </div>
 
-        <!-- STEP 1: INITIAL TITLE SCREEN -->
-        <div id="title-screen" class="absolute inset-0 z-40 flex flex-col justify-between p-3 pt-10 sm:p-6 sm:pt-12 bg-gradient-to-t from-black/90 via-transparent to-black/65 pointer-events-auto">
-            <div class="text-center mt-1 sm:mt-2 flex-shrink-0">
-                <div class="inline-block px-3 py-0.5 rounded-full bg-red-600/90 text-[10px] sm:text-xs font-black tracking-widest uppercase mb-1 shadow-md border border-red-400">
-                    REALISTIC 2D STREET &amp; GYM FIGHTING
-                </div>
-                <h1 class="font-impact text-3xl sm:text-5xl md:text-6xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-200 to-zinc-400 drop-shadow-[0_4px_12px_rgba(0,0,0,0.95)]">
-                    BACK ALLEY <span class="text-red-500">BRAWL</span>
-                </h1>
-                <p class="text-xs sm:text-sm text-zinc-200 font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">― 路地裏の激闘：プライドを懸けたリアルストリートバトル ―</p>
+        <!-- STEP 1A / 1B: CINEMATIC OP & CLEAN SPLASH TITLE SCREEN -->
+        <div id="title-screen" class="absolute inset-0 z-40 flex flex-col justify-between pointer-events-auto cursor-pointer">
+            <!-- OPスキップ案内（OP再生中のみ表示） -->
+            <div id="op-skip-hint" class="absolute bottom-4 right-4 z-20 px-3 py-1.5 rounded-full bg-black/70 border border-zinc-500/70 text-[11px] font-black tracking-widest text-zinc-200 backdrop-blur-sm animate-pulse pointer-events-none">
+                TAP TO SKIP ▶▶
             </div>
 
-            <div class="flex-1 min-h-[120px] flex items-end justify-center pointer-events-none pb-2"></div>
-
-            <div class="w-full max-w-xl mx-auto bg-zinc-950/90 border border-zinc-700/90 rounded-2xl p-3 sm:p-4 shadow-2xl backdrop-blur-md flex flex-col gap-2 flex-shrink-0">
-                <div class="flex flex-wrap items-center justify-between gap-1.5 bg-zinc-900/95 border border-zinc-700/80 rounded-xl px-2.5 py-1.5 text-xs">
-                    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                        <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400 text-amber-300 font-black text-[10px] whitespace-nowrap truncate" id="title-player-title">称号：路地裏の新人</span>
-                        <span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-600 text-zinc-300 font-black text-[10px] whitespace-nowrap" id="title-challenge-best">🏆進行:0/27</span>
-                        <span class="text-zinc-300 font-bold text-[10px] whitespace-nowrap" id="title-survival-best">🔥最高:0連勝</span>
+            <!-- 2段階目：二人の男が主役のクリーンなタイトルスプラッシュUI -->
+            <div id="title-splash-ui" class="hidden absolute inset-0 flex flex-col justify-between pointer-events-none">
+                <div class="title-top-vignette text-center flex-shrink-0">
+                    <div class="title-sub-pill inline-block px-3 py-0.5 rounded-full bg-red-600/90 text-[10px] sm:text-xs font-black tracking-widest uppercase mb-1 shadow-md border border-red-400">
+                        REALISTIC 2D STREET &amp; GYM FIGHTING
                     </div>
-                    <div class="flex items-center gap-1.5 flex-shrink-0">
-                        <span class="font-black text-amber-400 text-xs whitespace-nowrap" id="title-bp-display">💰 300 BP</span>
-                        <button onclick="openProgressionModal('shop')" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-500 text-black font-black text-[11px] shadow hover:brightness-110 active:scale-95 cursor-pointer whitespace-nowrap">
-                            💪 強化・実績
+                    <h1 class="title-main-logo font-impact text-4xl sm:text-5xl md:text-6xl tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-100 to-zinc-400 drop-shadow-[0_5px_14px_rgba(0,0,0,0.95)]">
+                        BACK ALLEY <span class="text-red-500">BRAWL</span>
+                    </h1>
+                    <p class="title-tagline text-[11px] sm:text-sm text-zinc-200 font-bold drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+                        ― 路地裏の激闘：プライドを懸けたリアルストリートバトル ―
+                    </p>
+                </div>
+
+                <!-- 中央は完全な空白：龍とたけしの顔・上半身を遮らない -->
+                <div class="flex-1 pointer-events-none"></div>
+
+                <div class="title-bottom-vignette flex flex-col items-center justify-end gap-2 flex-shrink-0">
+                    <div id="tap-to-start-prompt" class="tap-start-glow px-7 py-2.5 rounded-full bg-gradient-to-r from-red-600/35 via-amber-500/30 to-red-600/35 border border-amber-300/75 text-base sm:text-xl font-black tracking-[0.22em] text-amber-100 shadow-2xl backdrop-blur-sm">
+                        — TAP TO START —
+                    </div>
+                    <div id="splash-char-count" class="text-[11px] sm:text-xs font-black tracking-wider text-zinc-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
+                        ALL 43 FIGHTERS ／ 解放済 2 / 43
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 1C: NEW ORGANIZED HOME MENU -->
+        <div id="home-screen" class="hidden absolute inset-0 z-40 flex flex-col justify-between bg-gradient-to-b from-black/80 via-zinc-950/60 to-black/90 backdrop-blur-[2px] pointer-events-auto overflow-y-auto">
+            <div class="home-shell w-full max-w-3xl mx-auto flex-1 flex flex-col justify-between gap-2.5 sm:gap-3">
+                <!-- 上部バー：左に称号・所持BP、右端に⚙設定ボタン1つのみ -->
+                <header class="home-header-bar flex items-center justify-between gap-2 bg-zinc-950/90 border border-zinc-700/85 rounded-2xl px-3 py-2 shadow-xl backdrop-blur-md flex-shrink-0">
+                    <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                        <span id="title-player-title" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/80 text-amber-300 font-black text-[11px] sm:text-xs whitespace-nowrap truncate max-w-[180px] sm:max-w-none">
+                            称号：路地裏の新人
+                        </span>
+                        <span id="title-bp-display" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-amber-500/50 font-black text-amber-400 text-[11px] sm:text-xs whitespace-nowrap">
+                            💰 300 BP
+                        </span>
+                    </div>
+                    <button type="button" id="btn-open-settings" onclick="openSettingsModal()" class="px-3 py-1.5 rounded-xl bg-zinc-800/95 hover:bg-zinc-700 border border-zinc-500/80 text-xs sm:text-sm font-black text-zinc-100 shadow-lg active:scale-95 transition-transform cursor-pointer whitespace-nowrap flex items-center gap-1.5 flex-shrink-0">
+                        <span>⚙</span><span>設定</span>
+                    </button>
+                </header>
+
+                <!-- メインエリア -->
+                <main class="home-main-area flex-1 flex flex-col justify-center gap-2.5 sm:gap-3 min-h-0">
+                    <!-- 最上段（横幅いっぱい）：🏆チャレンジモード -->
+                    <button type="button" id="btn-home-challenge" onclick="openMode('challenge')" class="home-challenge-card group relative w-full overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-600 to-red-700 p-[2px] shadow-[0_6px_26px_rgba(245,158,11,0.38)] active:scale-[0.99] transition-transform cursor-pointer text-left">
+                        <div class="bg-gradient-to-r from-zinc-950/92 via-zinc-900/85 to-red-950/88 group-hover:from-zinc-900/90 rounded-[14px] px-4 py-3 sm:py-4 flex flex-col gap-2">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="text-2xl sm:text-3xl leading-none">🏆</span>
+                                    <div class="min-w-0">
+                                        <div class="text-base sm:text-xl font-black text-amber-300 tracking-wide leading-tight">チャレンジモード</div>
+                                        <div class="text-[10px] sm:text-xs text-zinc-300 font-bold">全27戦の路地裏制覇・強化有効・隠し乱入あり</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                    <span id="title-challenge-best" class="hidden px-2 py-0.5 rounded bg-zinc-800 border border-zinc-600 text-zinc-200 font-black text-[10px] whitespace-nowrap"></span>
+                                    <span id="home-challenge-progress" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/70 text-amber-200 font-black text-[11px] sm:text-xs whitespace-nowrap">進行度 0/27</span>
+                                </div>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-zinc-900 border border-zinc-700/80 overflow-hidden">
+                                <div id="home-challenge-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
+                                <span id="home-challenge-next" class="font-black text-amber-200 truncate">NEXT ▸ STAGE 1：B-PAN</span>
+                                <span class="font-black text-amber-300 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">出撃する ▶</span>
+                            </div>
+                        </div>
+                    </button>
+
+                    <!-- 中段（2×2 均等グリッド） -->
+                    <div class="home-mode-grid grid grid-cols-2 gap-2.5 sm:gap-3">
+                        <button type="button" id="btn-home-survival" onclick="openMode('survival')" class="home-mode-card rounded-2xl bg-gradient-to-br from-rose-950/95 via-red-950/90 to-zinc-950 border-2 border-rose-500/75 hover:border-rose-400 p-3 sm:p-4 text-left shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col justify-between gap-1.5">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xl sm:text-2xl leading-none">🔥</span>
+                                <span id="title-survival-best" class="px-2 py-0.5 rounded-full bg-rose-900/80 border border-rose-400/60 text-rose-200 font-black text-[10px] whitespace-nowrap">🔥最高:0連勝</span>
+                            </div>
+                            <div>
+                                <div class="text-sm sm:text-base font-black text-white">サバイバル</div>
+                                <div class="text-[10px] sm:text-[11px] text-rose-200/85 font-bold mt-0.5">強化有効・無限連戦</div>
+                            </div>
+                        </button>
+
+                        <button type="button" id="btn-home-vs" onclick="openMode('vs')" class="home-mode-card rounded-2xl bg-gradient-to-br from-sky-950/95 via-blue-950/90 to-zinc-950 border-2 border-sky-500/75 hover:border-sky-400 p-3 sm:p-4 text-left shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col justify-between gap-1.5">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xl sm:text-2xl leading-none">⚔️</span>
+                                <span class="px-2 py-0.5 rounded-full bg-sky-900/80 border border-sky-400/60 text-sky-200 font-black text-[10px] whitespace-nowrap">FAIR RULE</span>
+                            </div>
+                            <div>
+                                <div class="text-sm sm:text-base font-black text-white">フリー対戦</div>
+                                <div class="text-[10px] sm:text-[11px] text-sky-200/85 font-bold mt-0.5">強化なし・純粋勝負</div>
+                            </div>
+                        </button>
+
+                        <button type="button" id="btn-open-online-mode" onclick="openOnlineLobbyModal()" class="home-mode-card rounded-2xl bg-gradient-to-br from-emerald-950/95 via-teal-950/90 to-zinc-950 border-2 border-emerald-500/75 hover:border-emerald-400 p-3 sm:p-4 text-left shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col justify-between gap-1.5">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xl sm:text-2xl leading-none">🌐</span>
+                                <span class="px-2 py-0.5 rounded-full bg-emerald-900/80 border border-emerald-400/60 text-emerald-200 font-black text-[10px] whitespace-nowrap">P2P 6桁部屋</span>
+                            </div>
+                            <div>
+                                <div class="text-sm sm:text-base font-black text-white">オンライン対戦</div>
+                                <div class="text-[10px] sm:text-[11px] text-emerald-200/85 font-bold mt-0.5">ホスト強化ルール設定可</div>
+                            </div>
+                        </button>
+
+                        <button type="button" id="btn-open-training-mode" onclick="openMode('training')" class="home-mode-card rounded-2xl bg-gradient-to-br from-teal-950/95 via-cyan-950/90 to-zinc-950 border-2 border-cyan-500/75 hover:border-cyan-400 p-3 sm:p-4 text-left shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col justify-between gap-1.5">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xl sm:text-2xl leading-none">🥋</span>
+                                <span class="px-2 py-0.5 rounded-full bg-cyan-900/80 border border-cyan-400/60 text-cyan-200 font-black text-[10px] whitespace-nowrap">全キャラ可</span>
+                            </div>
+                            <div>
+                                <div class="text-sm sm:text-base font-black text-white">練習モード</div>
+                                <div class="text-[10px] sm:text-[11px] text-cyan-200/85 font-bold mt-0.5">コマンド・コンボ確認</div>
+                            </div>
+                        </button>
+                    </div>
+                </main>
+
+                <!-- 下部ドック（3ボタン横並び） -->
+                <footer class="home-bottom-dock grid grid-cols-3 gap-2 sm:gap-2.5 flex-shrink-0">
+                    <button type="button" id="btn-home-dojo" onclick="openProgressionModal('shop')" class="py-2.5 sm:py-3 px-2 rounded-2xl bg-gradient-to-b from-amber-500/25 to-zinc-950/95 hover:from-amber-500/35 border border-amber-400/75 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+                        <span class="text-lg sm:text-xl leading-none">💪</span>
+                        <span class="text-[11px] sm:text-xs font-black text-amber-300 whitespace-nowrap">道場・強化</span>
+                    </button>
+                    <button type="button" id="btn-home-encyclopedia" onclick="openEncyclopediaModal()" class="py-2.5 sm:py-3 px-2 rounded-2xl bg-zinc-900/95 hover:bg-zinc-800 border border-sky-500/60 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+                        <span class="text-lg sm:text-xl leading-none">📖</span>
+                        <span class="text-[11px] sm:text-xs font-black text-sky-300 whitespace-nowrap">キャラ図鑑</span>
+                    </button>
+                    <button type="button" id="btn-home-rumor" onclick="openRumorBoardModal()" class="py-2.5 sm:py-3 px-2 rounded-2xl bg-zinc-900/95 hover:bg-zinc-800 border border-rose-500/60 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+                        <span class="text-lg sm:text-xl leading-none">🚨</span>
+                        <span class="text-[11px] sm:text-xs font-black text-rose-300 whitespace-nowrap">噂ボード</span>
+                    </button>
+                </footer>
+            </div>
+        </div>
+
+        <!-- STEP 2: CHARACTER SELECT SCREEN (縦積み / 横2カラム自動切替) -->
+        <div id="char-select-screen" class="hidden absolute inset-0 z-40 bg-gradient-to-t from-black/95 via-black/35 to-black/85 pointer-events-auto">
+            <div class="cs-shell w-full h-full max-w-6xl mx-auto">
+                <!-- AREA: cs-header -->
+                <div class="cs-header flex items-center justify-between gap-2 min-w-0">
+                    <button type="button" onclick="returnToTitle()" class="px-2.5 py-1.5 rounded-xl bg-zinc-900/95 border border-zinc-700 text-[11px] sm:text-xs font-bold text-zinc-200 hover:bg-zinc-800 active:scale-95 cursor-pointer whitespace-nowrap flex-shrink-0">
+                        ◀ ホームへ
+                    </button>
+                    <div class="text-center flex-1 min-w-0 px-1">
+                        <h2 id="select-mode-title" class="font-impact text-sm sm:text-xl text-amber-400 tracking-wider drop-shadow truncate">SELECT FIGHTERS</h2>
+                        <p id="select-mode-subtitle" class="text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight truncate">プレイヤー（自分）と敵キャラ（CPU）を選択してください</p>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0">
+                        <button type="button" onclick="openProgressionModal('shop')" class="px-2 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] shadow active:scale-95 cursor-pointer whitespace-nowrap">
+                            💪 <span class="hidden sm:inline">強化</span>
+                        </button>
+                        <button type="button" onclick="openSettingsModal()" class="px-2 py-1.5 rounded-xl bg-zinc-900/95 border border-zinc-700 text-[11px] font-black text-zinc-200 hover:bg-zinc-800 active:scale-95 cursor-pointer whitespace-nowrap" title="設定">
+                            ⚙
                         </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 w-full">
-                    <button onclick="openMode('challenge')" class="py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 text-white shadow-[0_0_20px_rgba(245,158,11,0.6)] active:scale-95 transition-transform border-2 border-amber-200 flex flex-col items-center justify-center cursor-pointer whitespace-nowrap">
-                        <span class="text-xs sm:text-sm">🏆 チャレンジ</span>
-                        <span class="text-[9px] text-amber-100 font-bold mt-0.5">全27戦・強化有効</span>
-                    </button>
-                    <button onclick="openMode('survival')" class="py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-rose-600 via-red-700 to-purple-900 text-white shadow-[0_0_20px_rgba(225,29,72,0.6)] active:scale-95 transition-transform border-2 border-rose-300 flex flex-col items-center justify-center cursor-pointer whitespace-nowrap">
-                        <span class="text-xs sm:text-sm">🔥 サバイバル</span>
-                        <span class="text-[9px] text-rose-100 font-bold mt-0.5">強化有効・無限連戦</span>
-                    </button>
-                    <button onclick="openMode('vs')" class="py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-sky-600 via-blue-700 to-indigo-800 text-white shadow-[0_0_20px_rgba(56,189,248,0.5)] active:scale-95 transition-transform border-2 border-sky-300 flex flex-col items-center justify-center cursor-pointer whitespace-nowrap">
-                        <span class="text-xs sm:text-sm">⚔️ フリー対戦</span>
-                        <span class="text-[9px] text-sky-100 font-bold mt-0.5">強化なし・公平対戦</span>
-                    </button>
-                    <button type="button" id="btn-open-training-mode" onclick="openMode('training')" class="col-span-2 sm:col-span-1 py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm tracking-wider bg-gradient-to-r from-emerald-500 via-teal-600 to-cyan-700 text-white shadow-[0_0_20px_rgba(16,185,129,0.5)] active:scale-95 transition-transform border-2 border-emerald-200 flex flex-col items-center justify-center cursor-pointer whitespace-nowrap">
-                        <span class="text-xs sm:text-sm">🥋 練習</span>
-                        <span class="text-[9px] text-emerald-100 font-bold mt-0.5">TRAINING・技確認</span>
-                    </button>
-                    <button type="button" id="btn-open-online-mode" onclick="openOnlineLobbyModal()" class="group relative overflow-hidden rounded-xl bg-gradient-to-b from-emerald-500 to-teal-900 p-0.5 shadow-lg active:scale-95 transition-all cursor-pointer">
-                        <div class="bg-zinc-950/90 group-hover:bg-zinc-900/75 rounded-[10px] py-2 px-2 h-full flex flex-col items-center justify-center text-center transition-all">
-                            <div class="font-black text-xs sm:text-sm text-emerald-300 tracking-wider whitespace-nowrap">🌐 オンライン対戦</div>
-                            <div class="text-[9px] text-zinc-300 mt-0.5 whitespace-nowrap">6桁部屋・ホスト強化設定</div>
+                <!-- AREA: cs-preview (立ち姿プレビュー領域＋比較カード) -->
+                <div class="cs-preview flex flex-col justify-end min-h-0 pointer-events-none">
+                    <div id="cs-preview-anchor" class="flex-1 min-h-[76px] w-full pointer-events-none"></div>
+                    <div id="secret-notice-toast" class="hidden mx-auto mb-1 bg-rose-950/95 border border-rose-400 text-rose-200 text-[11px] font-black px-3 py-1 rounded-xl max-w-full text-center leading-snug shadow-lg pointer-events-auto">
+                        🔒 このキャラクターはシークレットです！チャレンジモードで勝利すると解放されます！
+                    </div>
+                    <div class="bg-black/85 backdrop-blur-md border border-zinc-700 rounded-2xl px-2.5 py-1.5 flex flex-col items-center gap-0.5 shadow-xl w-full pointer-events-auto">
+                        <div class="flex items-center flex-wrap justify-center gap-1 sm:gap-2">
+                            <span id="preview-p1-name" class="text-[11px] sm:text-sm font-black text-sky-400">P1: 龍</span>
+                            <span id="preview-p1-archetype" class="px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black border border-sky-500 text-sky-300 bg-sky-500/20">🥊 近接</span>
+                            <span class="font-impact text-[11px] sm:text-sm text-amber-400">VS</span>
+                            <span id="preview-p2-name" class="text-[11px] sm:text-sm font-black text-red-400">CPU: B-PAN</span>
+                            <span id="preview-p2-archetype" class="px-1.5 py-0.5 rounded-md text-[9px] sm:text-[10px] font-black border border-sky-500 text-sky-300 bg-sky-500/20">🥊 近接</span>
                         </div>
+                        <div id="preview-stat-comparison" class="text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full">
+                            P1強化有効 (HP:1000 / 攻撃100%) vs 敵STAGE1 (HP:1000 / 攻撃100% / 推奨Lv.1)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AREA: cs-actions (🏟️ステージ選択・🎲ランダム・FIGHT START固定) -->
+                <div class="cs-actions flex flex-col gap-1.5 flex-shrink-0">
+                    <div id="cs-stage-bar" class="bg-zinc-950/90 border border-zinc-700/80 rounded-xl p-1 flex items-center gap-1 overflow-x-auto">
+                        <span class="text-[9px] sm:text-[10px] font-black text-amber-300 px-1 whitespace-nowrap flex-shrink-0">🏟️舞台</span>
+                        <button type="button" id="cs-stage-alley" onclick="selectStage('alley')" class="px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-black bg-amber-500 text-black shadow cursor-pointer whitespace-nowrap">🧱路地裏</button>
+                        <button type="button" id="cs-stage-gym" onclick="selectStage('gym')" class="px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-bold bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer whitespace-nowrap">🏋️ジム</button>
+                        <button type="button" id="cs-stage-hospital" onclick="selectStage('hospital')" class="px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-bold bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer whitespace-nowrap">🏥病院</button>
+                        <button type="button" id="cs-stage-livehouse" onclick="selectStage('livehouse')" class="px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-bold bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer whitespace-nowrap">🎸ライブ</button>
+                        <button type="button" id="cs-stage-desktop" onclick="selectStage('desktop')" class="px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-bold bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer whitespace-nowrap">💻PC</button>
+                        <button type="button" id="cs-stage-random" onclick="selectStage('random')" class="px-1.5 py-1 rounded-lg text-[9.5px] sm:text-[10.5px] font-bold bg-zinc-900/90 border border-zinc-700 text-zinc-300 hover:bg-zinc-800 cursor-pointer whitespace-nowrap">🎲おまかせ</button>
+                    </div>
+                    <div id="cs-random-row" class="flex items-center gap-1.5">
+                        <button type="button" id="btn-random-p1" onclick="selectRandomCharacter('p1')" class="flex-1 py-1.5 px-2.5 rounded-xl bg-sky-950/90 hover:bg-sky-900 border border-sky-400/75 text-[11px] sm:text-xs font-black text-sky-200 shadow active:scale-95 transition-transform cursor-pointer whitespace-nowrap">
+                            🎲 1Pおまかせ
+                        </button>
+                        <button type="button" id="btn-random-p2" onclick="selectRandomCharacter('p2')" class="flex-1 py-1.5 px-2.5 rounded-xl bg-rose-950/90 hover:bg-rose-900 border border-rose-400/75 text-[11px] sm:text-xs font-black text-rose-200 shadow active:scale-95 transition-transform cursor-pointer whitespace-nowrap">
+                            🎲 CPUおまかせ
+                        </button>
+                    </div>
+                    <button id="btn-start-game" onclick="startGame()" class="w-full py-2.5 sm:py-3 px-4 rounded-xl font-black text-sm sm:text-lg tracking-wider bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white shadow-[0_0_22px_rgba(239,68,68,0.7)] active:scale-95 transition-transform border-2 border-amber-200 flex items-center justify-center gap-2 cursor-pointer">
+                        <span>⚡ FIGHT START（試合開始！）⚡</span>
                     </button>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] text-zinc-300 px-0.5">
-                    <span id="title-unlock-status" class="text-amber-300 font-bold truncate max-w-[180px] sm:max-w-xs">🔓 解放済 (2/36): 龍 / B-PAN</span>
-                    <div class="flex items-center gap-1 flex-shrink-0">
-                        <button type="button" id="btn-render-mode-title" class="px-2 py-1 rounded-lg bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-500/70 text-[10px] font-black text-cyan-200 cursor-pointer flex items-center gap-0.5 whitespace-nowrap">
+                <!-- AREA: cs-roster (1P/CPU切替タブ・絞り込みタブ・キャラグリッド) -->
+                <div class="cs-roster bg-zinc-900/95 border border-zinc-700 rounded-2xl p-2 sm:p-2.5 shadow-2xl backdrop-blur-md flex flex-col gap-1.5 min-h-0">
+                    <!-- ONLINE SELECT STATUS BAR -->
+                    <div id="online-select-bar" class="hidden w-full px-2.5 py-1.5 rounded-xl bg-zinc-950/95 border-2 border-emerald-400 flex flex-col gap-1 text-xs flex-shrink-0 shadow-lg">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-500 text-black font-black text-[10px]">🌐ONLINE</span>
+                                <span id="online-bar-role-room" class="font-black text-white text-[11px]">ROOM: ------</span>
+                                <span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-600 text-[10px] text-zinc-300 font-bold">🧱路地裏 / ♪1ロック固定</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="online-bar-peer-status" class="text-[10px] text-emerald-200 font-bold">相手: 選択中</span>
+                                <button type="button" onclick="disconnectOnlineAndExit()" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[10px] shadow cursor-pointer">🔌 切断</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1 border-t border-zinc-800">
+                            <div id="online-rule-guest-notice" class="w-full py-1 px-2 rounded-lg text-center font-black text-[10px] sm:text-xs"></div>
+                            <button type="button" id="online-bar-rule-btn" onclick="toggleOnlineUpgradeRule()" class="hidden w-full py-1 px-2 rounded-lg font-black text-[10px] sm:text-xs cursor-pointer transition-all shadow"></button>
+                        </div>
+                    </div>
+
+                    <!-- CHALLENGE 27-STAGE LADDER BAR -->
+                    <div id="challenge-ladder-bar" class="hidden w-full bg-zinc-950/90 border border-amber-500/60 rounded-xl p-1 grid grid-cols-7 sm:grid-cols-9 lg:grid-cols-13 gap-1 text-[9px] flex-shrink-0"></div>
+
+                    <!-- 1P / CPU 選択タブ -->
+                    <div id="select-side-tabs" class="grid grid-cols-2 gap-1.5 flex-shrink-0">
+                        <button type="button" id="tab-select-p1" onclick="switchSelectSideTab('p1')" class="py-1.5 px-2 rounded-xl border-2 border-sky-400 bg-sky-950/90 text-sky-200 font-black text-[11px] sm:text-xs flex items-center justify-between gap-1 cursor-pointer transition-all whitespace-nowrap min-w-0">
+                            <span>🟦 1P</span>
+                            <span id="p1-char-tag" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-600 text-white truncate max-w-[85px]">龍</span>
+                        </button>
+                        <button type="button" id="tab-select-p2" onclick="switchSelectSideTab('p2')" class="py-1.5 px-2 rounded-xl border-2 border-zinc-700 bg-zinc-950/90 text-zinc-300 font-bold text-[11px] sm:text-xs flex items-center justify-between gap-1 cursor-pointer transition-all whitespace-nowrap min-w-0">
+                            <span id="tab-select-p2-label">🟥 CPU</span>
+                            <span id="p2-char-tag" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-red-600 text-white truncate max-w-[85px]">B-PAN</span>
+                        </button>
+                    </div>
+
+                    <!-- 絞り込みタブ：すべて / 通常 / ボス / 隠し乱入 -->
+                    <div id="char-filter-tabs" class="grid grid-cols-4 gap-1 flex-shrink-0">
+                        <button type="button" id="filter-tab-all" onclick="setCharFilter('all')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-black bg-amber-500 text-black shadow cursor-pointer whitespace-nowrap truncate">
+                            すべて
+                        </button>
+                        <button type="button" id="filter-tab-normal" onclick="setCharFilter('normal')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">
+                            通常
+                        </button>
+                        <button type="button" id="filter-tab-boss" onclick="setCharFilter('boss')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">
+                            ボス
+                        </button>
+                        <button type="button" id="filter-tab-intrusion" onclick="setCharFilter('intrusion')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">
+                            隠し乱入
+                        </button>
+                    </div>
+
+                    <!-- キャラカードグリッド領域 -->
+                    <div class="cs-grid-panels flex-1 min-h-0 flex flex-col">
+                        <!-- PLAYER 1 SELECTOR -->
+                        <div id="p1-select-box" class="bg-zinc-950/90 border border-sky-500/50 rounded-xl p-1.5 flex-1 min-h-0 flex flex-col">
+                            <div class="flex items-center justify-between mb-1 px-1 flex-shrink-0">
+                                <span id="p1-select-header" class="text-[10px] sm:text-xs font-black text-sky-400">🟦 PLAYER 1（自分のキャラ）</span>
+                                <span id="p1-filter-count" class="text-[10px] font-bold text-zinc-400"></span>
+                            </div>
+                            <div id="p1-card-grid" class="char-grid-scroll grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-1 flex-1 min-h-0 overflow-y-auto pr-0.5"></div>
+                        </div>
+
+                        <!-- CPU OPPONENT SELECTOR -->
+                        <div id="p2-select-box" class="select-side-hidden bg-zinc-950/90 border border-red-500/50 rounded-xl p-1.5 flex-1 min-h-0 flex flex-col">
+                            <div class="flex items-center justify-between mb-1 px-1 flex-shrink-0">
+                                <span id="cpu-box-label" class="text-[10px] sm:text-xs font-black text-red-400">🟥 CPU（対戦相手の敵キャラ）</span>
+                                <span id="p2-filter-count" class="text-[10px] font-bold text-zinc-400"></span>
+                            </div>
+                            <div id="p2-card-grid" class="char-grid-scroll grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-1 flex-1 min-h-0 overflow-y-auto pr-0.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden Stage/Difficulty/BGM controls preserved for state compatibility (Alley + Rock BGM locked per V15) -->
+                    <div id="stage-bgm-row" class="hidden flex-wrap items-center justify-between gap-1.5 text-xs">
+                        <div class="flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
+                            <span class="text-[10px] font-bold text-zinc-400 px-1">ステージ:</span>
+                            <button onclick="selectStage('alley')" id="stage-alley" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-black shadow cursor-pointer">🧱 路地裏</button>
+                            <button onclick="selectStage('gym')" id="stage-gym" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">🏋️ 筋肉ジム</button>
+                        </div>
+                        <div id="survival-diff-container" class="hidden flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
+                            <span class="text-[10px] font-bold text-zinc-400 px-1">CPU強さ:</span>
+                            <button onclick="setDifficulty('easy')" id="diff-easy" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">入門</button>
+                            <button onclick="setDifficulty('normal')" id="diff-normal" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-black shadow cursor-pointer">標準</button>
+                            <button onclick="setDifficulty('hard')" id="diff-hard" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">激闘</button>
+                        </div>
+                        <div class="flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
+                            <span class="text-[10px] font-bold text-zinc-400 px-1">BGM:</span>
+                            <button onclick="selectBGMTrack(1)" id="bgm-sel-1" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-black cursor-pointer">♪1 ロック</button>
+                            <button onclick="selectBGMTrack(2)" id="bgm-sel-2" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">♪2 ビート</button>
+                            <button onclick="selectBGMTrack(3)" id="bgm-sel-3" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">♪3 高速</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CLEAN MATCH RESULT OVERLAY（フリー対戦／サバイバル敗北／チャレンジ決着後） -->
+    <div id="match-result-overlay" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto">
+        <div class="bg-zinc-950/95 border-2 border-amber-400/80 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl text-center space-y-3">
+            <div id="result-overlay-kicker" class="inline-block px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-[10px] font-black tracking-widest text-amber-300">
+                MATCH RESULT
+            </div>
+            <h3 id="result-overlay-title" class="text-lg sm:text-2xl font-black text-white leading-tight">
+                🏆 龍 MATCH WIN!!
+            </h3>
+            <p id="result-overlay-sub" class="text-xs sm:text-sm text-zinc-300 font-bold leading-relaxed whitespace-pre-line">
+                スコア 2 - 0
+            </p>
+            <div id="result-overlay-quote" class="hidden px-3 py-2 rounded-xl bg-zinc-900/95 border border-amber-400/50 text-xs sm:text-sm font-black text-amber-200 italic leading-snug"></div>
+            <div class="flex flex-col gap-2 pt-1">
+                <button type="button" id="btn-result-next-stage" onclick="resultOverlayNextStage()" class="hidden w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 text-white font-black text-sm border-2 border-amber-200 shadow-lg active:scale-95 cursor-pointer">
+                    ⚔️ 次のステージへ進む
+                </button>
+                <button type="button" id="btn-result-rematch" onclick="resultOverlayRematch()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-700 text-white font-black text-sm border border-sky-300 shadow-lg active:scale-95 cursor-pointer">
+                    🔁 もう1戦（即リマッチ）
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-result-dojo" onclick="resultOverlayOpenDojo()" class="hidden py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/70 text-amber-300 font-black text-xs active:scale-95 cursor-pointer">
+                        💪 道場で強化
+                    </button>
+                    <button type="button" id="btn-result-select" onclick="resultOverlayGoSelect()" class="col-span-2 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 font-bold text-xs active:scale-95 cursor-pointer">
+                        🔄 キャラ選択へ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⚙ SETTINGS MODAL（BGM・SE・操作パネルカスタマイズ・暗号・初期化集約） -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 pointer-events-auto">
+        <div class="bg-zinc-900 border-2 border-zinc-600 rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl max-h-[90dvh] flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5 flex-shrink-0">
+                <h3 class="text-base sm:text-lg font-black text-amber-400 flex items-center gap-1.5">
+                    <span>⚙</span><span>ゲーム設定 ＆ 操作カスタマイズ</span>
+                </h3>
+                <button type="button" onclick="closeSettingsModal()" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer">閉じる ✕</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-3.5 pr-1">
+                <!-- サウンド設定 -->
+                <div class="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-2.5">
+                    <div class="text-xs font-black text-sky-300">🔊 サウンド設定</div>
+                    <div>
+                        <div class="text-[11px] font-bold text-zinc-400 mb-1.5">BGM トラック</div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" id="set-bgm-0" onclick="setSettingsBGM(0)" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 cursor-pointer">🔇 OFF</button>
+                            <button type="button" id="set-bgm-1" onclick="setSettingsBGM(1)" class="py-1.5 px-1 rounded-lg text-[11px] font-black bg-amber-500 text-black cursor-pointer">♪1 ロック</button>
+                            <button type="button" id="set-bgm-2" onclick="setSettingsBGM(2)" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 cursor-pointer">♪2 ビート</button>
+                            <button type="button" id="set-bgm-3" onclick="setSettingsBGM(3)" class="py-1.5 px-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 cursor-pointer">♪3 高速</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-zinc-800/80">
+                        <span class="text-[11px] font-bold text-zinc-300">効果音（SE）</span>
+                        <div class="grid grid-cols-2 gap-1.5 w-36">
+                            <button type="button" id="set-se-on" onclick="setSettingsSE(true)" class="py-1.5 rounded-lg text-[11px] font-black bg-emerald-500 text-black cursor-pointer">🔊 ON</button>
+                            <button type="button" id="set-se-off" onclick="setSettingsSE(false)" class="py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 cursor-pointer">🔇 OFF</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作パネル設定（自動保存・即時反映） -->
+                <div class="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-emerald-300">🎮 操作パネル設定</span>
+                        <span class="text-[10px] font-bold text-zinc-400">自動保存・即時反映</span>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-bold text-zinc-400 mb-1.5">ボタンサイズ（十字キー・攻撃ボタン）</div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="set-size-sm" onclick="setControllerSize('sm')" class="py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 cursor-pointer">小</button>
+                            <button type="button" id="set-size-md" onclick="setControllerSize('md')" class="py-1.5 rounded-lg text-xs font-black bg-amber-500 text-black cursor-pointer">中 (標準)</button>
+                            <button type="button" id="set-size-lg" onclick="setControllerSize('lg')" class="py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 cursor-pointer">大</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-bold text-zinc-400 mb-1.5">横画面時のボタン透明度</div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="set-opacity-low" onclick="setControllerOpacity('low')" class="py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 cursor-pointer">薄め</button>
+                            <button type="button" id="set-opacity-mid" onclick="setControllerOpacity('mid')" class="py-1.5 rounded-lg text-xs font-black bg-amber-500 text-black cursor-pointer">標準</button>
+                            <button type="button" id="set-opacity-high" onclick="setControllerOpacity('high')" class="py-1.5 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300 cursor-pointer">濃いめ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- その他メニュー＆危険操作 -->
+                <div class="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-2">
+                    <div class="text-xs font-black text-amber-300">🔧 システム ＆ データ管理</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="openMovesFromSettings()" class="py-2 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[11px] font-bold text-zinc-100 cursor-pointer">
+                            📖 技表を見る
+                        </button>
+                        <button type="button" onclick="replayOpeningSequence()" class="py-2 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[11px] font-bold text-zinc-100 cursor-pointer">
+                            🎬 OP・タイトル再生
+                        </button>
+                        <button type="button" onclick="openSecretCodeModal('unlock')" class="py-2 px-2.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/70 text-[11px] font-black text-amber-300 cursor-pointer">
+                            🔑 解放暗号
+                        </button>
+                        <button type="button" id="btn-render-mode-title" class="py-2 px-2.5 rounded-xl bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-500/70 text-[11px] font-black text-cyan-200 cursor-pointer flex items-center justify-center gap-1">
                             <span>🧊</span><span>3D</span>
                         </button>
-                        <button onclick="openSecretCodeModal('unlock')" class="px-2 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] font-bold text-zinc-300 hover:text-amber-300 cursor-pointer flex items-center gap-0.5 whitespace-nowrap">
-                            <span>🔑</span><span>解放暗号</span>
-                        </button>
-                        <button type="button" id="btn-bp-secret-title" onclick="openSecretCodeModal('bp')" class="px-2 py-1 rounded-lg bg-amber-950/80 hover:bg-amber-900 border border-amber-600/80 text-[10px] font-bold text-amber-300 cursor-pointer flex items-center gap-0.5 whitespace-nowrap">
-                            <span>💰</span><span>BP暗号</span>
-                        </button>
-                        <button onclick="openResetConfirmModal()" class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-700/80 text-[10px] font-bold text-rose-300 cursor-pointer flex items-center gap-0.5 whitespace-nowrap">
-                            <span>🗑️</span><span>データ初期化</span>
+                    </div>
+                    <button type="button" id="btn-bp-secret-title" onclick="openSecretCodeModal('bp')" class="hidden"></button>
+                    <div class="pt-2 border-t border-zinc-800">
+                        <button type="button" onclick="openResetConfirmModal()" class="w-full py-2 px-3 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/80 text-xs font-black text-rose-300 cursor-pointer">
+                            🗑️ セーブデータ初期化
                         </button>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- DATA RESET CONFIRMATION MODAL -->
-        <div id="reset-confirm-modal" class="hidden absolute inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto">
-            <div class="bg-zinc-900 border-2 border-rose-500 rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-3">
-                <div class="text-3xl">⚠️</div>
-                <h3 class="text-base sm:text-lg font-black text-rose-400">セーブデータの初期化</h3>
-                <p class="text-xs text-zinc-300 leading-relaxed">
-                    解放したキャラクター、所持BP、ステータス強化レベル、闘気オーラ、実績トロフィーをすべて初期状態にリセットしますか？
+    <!-- 📖 FIGHTER CODEX MODAL（キャラ図鑑 ＆ 推し戦績） -->
+    <div id="encyclopedia-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 pointer-events-auto">
+        <div class="bg-zinc-900 border-2 border-sky-500/75 rounded-2xl max-w-4xl w-full h-[92dvh] max-h-[92dvh] p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-lg font-black text-sky-300 truncate">📖 路地裏ファイター図鑑（FIGHTER CODEX）</h3>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span id="encyclopedia-unlock-summary" class="text-[10px] sm:text-xs font-black text-amber-300 whitespace-nowrap">🔓 解放率 0%</span>
+                        <div class="w-28 sm:w-44 h-1.5 rounded-full bg-zinc-950 border border-zinc-700 overflow-hidden">
+                            <div id="codex-progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeEncyclopediaModal()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer flex-shrink-0">閉じる ✕</button>
+            </div>
+            <div id="title-unlock-status" class="hidden"></div>
+
+            <!-- 絞り込みタブ -->
+            <div class="grid grid-cols-4 gap-1.5 flex-shrink-0">
+                <button type="button" id="codex-tab-all" onclick="setCodexFilter('all')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-black bg-sky-500 text-black shadow cursor-pointer whitespace-nowrap truncate">すべて</button>
+                <button type="button" id="codex-tab-normal" onclick="setCodexFilter('normal')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">通常</button>
+                <button type="button" id="codex-tab-boss" onclick="setCodexFilter('boss')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">ボス</button>
+                <button type="button" id="codex-tab-intrusion" onclick="setCodexFilter('intrusion')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">隠し乱入</button>
+            </div>
+
+            <!-- 図鑑ボディ（縦画面:上グリッド＋下詳細 / 横画面:左グリッド＋右詳細） -->
+            <div class="codex-body flex-1 min-h-0 grid gap-2.5 overflow-hidden">
+                <div id="codex-char-grid" class="char-grid-scroll grid grid-cols-4 sm:grid-cols-5 gap-1.5 overflow-y-auto p-1.5 rounded-xl bg-zinc-950/90 border border-zinc-800 min-h-0"></div>
+
+                <div class="bg-zinc-950/95 border border-zinc-700/90 rounded-xl p-2.5 sm:p-3 flex flex-col gap-2 min-h-0 overflow-y-auto">
+                    <div class="flex items-start gap-2.5">
+                        <canvas id="codex-detail-canvas" width="180" height="200" class="w-[112px] h-[124px] sm:w-[148px] sm:h-[164px] rounded-xl bg-zinc-900 border border-zinc-700 flex-shrink-0"></canvas>
+                        <div class="flex-1 min-w-0 space-y-1">
+                            <div id="codex-detail-role" class="text-[10px] font-black text-amber-300">FIGHTER</div>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h4 id="codex-detail-name" class="text-base sm:text-xl font-black text-white leading-tight">龍</h4>
+                                <span id="codex-detail-arch" class="px-1.5 py-0.5 rounded bg-sky-950 border border-sky-500/70 text-[10px] font-black text-sky-300">🥊 近接</span>
+                            </div>
+                            <p id="codex-detail-desc" class="text-[10.5px] sm:text-xs text-zinc-300 leading-snug"></p>
+                            <button type="button" id="codex-btn-practice" class="mt-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 text-white font-black text-[11px] shadow active:scale-95 cursor-pointer">
+                                🥋 このキャラで練習する
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="codex-detail-stats" class="grid grid-cols-4 gap-1.5 flex-shrink-0"></div>
+
+                    <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2">
+                        <div class="text-[10px] sm:text-[11px] font-black text-amber-300 mb-1">📋 固有技 ＆ コマンドリスト</div>
+                        <div id="codex-detail-moves"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🚨 INTRUDER RUMOR BOARD MODAL（隠し乱入「噂ボード」全11体） -->
+    <div id="rumor-board-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 pointer-events-auto">
+        <div class="bg-zinc-900 border-2 border-rose-500/80 rounded-2xl max-w-3xl w-full max-h-[92dvh] p-3.5 sm:p-5 shadow-2xl flex flex-col gap-2.5 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-lg font-black text-rose-300 truncate">🚨 路地裏の噂ボード（隠し乱入リスト）</h3>
+                    <div id="rumor-unlock-summary" class="text-[11px] sm:text-xs font-black text-amber-300 mt-0.5">🚨 隠し乱入 撃破率：0 / 11</div>
+                </div>
+                <button type="button" onclick="closeRumorBoardModal()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer flex-shrink-0">閉じる ✕</button>
+            </div>
+            <div class="w-full h-2 rounded-full bg-zinc-950 border border-rose-900/80 overflow-hidden flex-shrink-0">
+                <div id="rumor-progress-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <p class="text-[10.5px] sm:text-xs text-zinc-300 bg-rose-950/35 border border-rose-500/35 rounded-xl px-3 py-1.5 leading-snug flex-shrink-0">
+                💡 チャレンジモードで噂の条件を満たして勝利すると、未確認の隠しファイターが乱入！撃破すれば即座にプレイアブル解放＆撃破スタンプが押されます。
+            </p>
+            <div id="rumor-preview-list" class="rumor-grid-scroll grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto pr-1.5 pb-2 flex-1 min-h-0"></div>
+        </div>
+    </div>
+
+    <!-- DATA RESET CONFIRMATION MODAL -->
+    <div id="reset-confirm-modal" class="hidden fixed inset-0 z-[60] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto">
+        <div class="bg-zinc-900 border-2 border-rose-500 rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-3">
+            <div class="text-3xl">⚠️</div>
+            <h3 class="text-base sm:text-lg font-black text-rose-400">セーブデータの初期化</h3>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+                解放したキャラクター、所持BP、ステータス強化レベル、闘気オーラ、実績トロフィーをすべて初期状態にリセットしますか？
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button onclick="closeResetConfirmModal()" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-xs text-zinc-200 border border-zinc-600 cursor-pointer">
+                    キャンセル
+                </button>
+                <button onclick="executeDataReset()" class="py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 hover:brightness-110 font-black text-xs text-white border border-rose-300 shadow-lg cursor-pointer">
+                    🗑️ 初期化する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROGRESSION MODAL -->
+    <div id="progression-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 pointer-events-auto">
+        <div class="bg-zinc-900 border-2 border-amber-500/70 rounded-2xl max-w-2xl w-full p-3.5 sm:p-5 shadow-2xl max-h-[92dvh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-3 flex-shrink-0 gap-2">
+                <div class="min-w-0">
+                    <h3 class="text-sm sm:text-xl font-black text-amber-400 truncate">💪 ファイター強化道場 ＆ 実績トロフィー</h3>
+                    <p id="prog-player-title" class="text-[10px] sm:text-xs text-zinc-300 font-bold truncate">現在の称号：路地裏の新人</p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <div class="px-2.5 py-1 rounded-xl bg-zinc-950 border border-amber-500/80 text-amber-300 font-black text-xs whitespace-nowrap">
+                        💰 <span id="prog-bp-amount">0</span> BP
+                    </div>
+                    <button onclick="closeProgressionModal()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer whitespace-nowrap">閉じる ✕</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-3 flex-shrink-0">
+                <button onclick="switchProgressionTab('shop')" id="tab-btn-shop" class="py-2 rounded-xl font-black text-xs sm:text-sm bg-amber-500 text-black shadow cursor-pointer">🏋️ ステータス強化</button>
+                <button onclick="switchProgressionTab('aura')" id="tab-btn-aura" class="py-2 rounded-xl font-black text-xs sm:text-sm bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer">✨ 闘気オーラ装着</button>
+                <button onclick="switchProgressionTab('trophy')" id="tab-btn-trophy" class="py-2 rounded-xl font-black text-xs sm:text-sm bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer">🎖️ 実績・戦績記録</button>
+            </div>
+
+            <div id="prog-tab-shop" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <p class="text-xs text-zinc-300 bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5 leading-relaxed">
+                    💡 獲得した <strong>BP（Brawl Points）</strong> で各キャラの<strong>攻撃力・最大体力・ゲージ効率</strong>を<strong>最大Lv.20</strong>まで強化できます！（※Lv.8以降の必要BPは最大800BPでストップするため自力でも快適に育成可能！）<br>
+                    <span class="text-amber-300 font-bold">※強化ステータスは「🏆チャレンジ」「🔥サバイバル」で有効になります（「⚔️フリー対戦」では強化なしの公平な標準ステータスになります）。</span>
                 </p>
-                <div class="grid grid-cols-2 gap-2.5 pt-2">
-                    <button onclick="closeResetConfirmModal()" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 font-bold text-xs text-zinc-200 border border-zinc-600 cursor-pointer">
-                        キャンセル
-                    </button>
-                    <button onclick="executeDataReset()" class="py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 hover:brightness-110 font-black text-xs text-white border border-rose-300 shadow-lg cursor-pointer">
-                        🗑️ 初期化する
-                    </button>
+                <div id="upgrade-char-list" class="space-y-2"></div>
+            </div>
+
+            <div id="prog-tab-aura" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <div class="text-xs text-zinc-300 bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5 leading-relaxed space-y-1">
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                        <span>✨ <strong>サバイバルモードの最高連勝記録</strong>に応じてオーラの<strong>BP購入権</strong>が解放されます！</span>
+                        <span id="aura-tab-clear-badge" class="px-2 py-0.5 rounded bg-rose-950 border border-rose-400 text-[10px] font-black text-rose-200">🔥サバイバル最高：0連勝</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-400">
+                        💠<strong class="text-sky-300">3連勝</strong>：蒼焔 ／ 🌪️<strong class="text-emerald-300">5連勝</strong>：翠風 ／ 🔮<strong class="text-purple-300">10連勝</strong>：紫電 ／ 🔥<strong class="text-rose-300">15連勝</strong>：紅蓮 ／ ⚡<strong class="text-amber-300">20連勝</strong>：黄金の覇気
+                    </div>
+                    <div class="text-[10px] text-rose-400 font-bold">
+                        ※各オーラ固有のデバフ効果は「🏆チャレンジ」「🔥サバイバル」で発動します（「⚔️フリー対戦」は見た目のみ）。
+                    </div>
                 </div>
+                <div id="aura-shop-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <div id="prog-tab-trophy" class="hidden flex-1 overflow-y-auto space-y-3 pr-1">
+                <div id="lifetime-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                <div class="space-y-2" id="trophy-list-container"></div>
             </div>
         </div>
+    </div>
 
-        <!-- PROGRESSION MODAL -->
-        <div id="progression-modal" class="hidden absolute inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 pointer-events-auto">
-            <div class="bg-zinc-900 border-2 border-amber-500/70 rounded-2xl max-w-2xl w-full p-3.5 sm:p-5 shadow-2xl max-h-[92vh] flex flex-col">
-                <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-3 flex-shrink-0 gap-2">
-                    <div class="min-w-0">
-                        <h3 class="text-sm sm:text-xl font-black text-amber-400 truncate">💪 ファイター強化道場 ＆ 実績トロフィー</h3>
-                        <p id="prog-player-title" class="text-[10px] sm:text-xs text-zinc-300 font-bold truncate">現在の称号：路地裏の新人</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 flex-shrink-0">
-                        <div class="px-2.5 py-1 rounded-xl bg-zinc-950 border border-amber-500/80 text-amber-300 font-black text-xs whitespace-nowrap">
-                            💰 <span id="prog-bp-amount">0</span> BP
-                        </div>
-                        <button onclick="openResetConfirmModal()" class="px-2 py-1.5 rounded-xl bg-rose-950/90 hover:bg-rose-900 border border-rose-700 text-[10px] font-bold text-rose-300 cursor-pointer whitespace-nowrap">🗑️初期化</button>
-                        <button onclick="closeProgressionModal()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 cursor-pointer whitespace-nowrap">閉じる ✕</button>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 mb-3 flex-shrink-0">
-                    <button onclick="switchProgressionTab('shop')" id="tab-btn-shop" class="py-2 rounded-xl font-black text-xs sm:text-sm bg-amber-500 text-black shadow cursor-pointer">🏋️ ステータス強化</button>
-                    <button onclick="switchProgressionTab('aura')" id="tab-btn-aura" class="py-2 rounded-xl font-black text-xs sm:text-sm bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer">✨ 闘気オーラ装着</button>
-                    <button onclick="switchProgressionTab('trophy')" id="tab-btn-trophy" class="py-2 rounded-xl font-black text-xs sm:text-sm bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer">🎖️ 実績・戦績記録</button>
-                </div>
-
-                <div id="prog-tab-shop" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                    <p class="text-xs text-zinc-300 bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5 leading-relaxed">
-                        💡 獲得した <strong>BP（Brawl Points）</strong> で各キャラの<strong>攻撃力・最大体力・ゲージ効率</strong>を<strong>最大Lv.20</strong>まで強化できます！（※Lv.8以降の必要BPは最大800BPでストップするため自力でも快適に育成可能！）<br>
-                        <span class="text-amber-300 font-bold">※強化ステータスは「🏆チャレンジ」「🔥サバイバル」で有効になります（「⚔️フリー対戦」では強化なしの公平な標準ステータスになります）。</span>
-                    </p>
-                    <div id="upgrade-char-list" class="space-y-2"></div>
-                </div>
-
-                <div id="prog-tab-aura" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1">
-                    <div class="text-xs text-zinc-300 bg-zinc-950/90 border border-zinc-800 rounded-xl p-2.5 leading-relaxed space-y-1">
-                        <div class="flex flex-wrap items-center justify-between gap-1">
-                            <span>✨ <strong>サバイバルモードの最高連勝記録</strong>に応じてオーラの<strong>BP購入権</strong>が解放されます！</span>
-                            <span id="aura-tab-clear-badge" class="px-2 py-0.5 rounded bg-rose-950 border border-rose-400 text-[10px] font-black text-rose-200">🔥サバイバル最高：0連勝</span>
-                        </div>
-                        <div class="text-[11px] text-zinc-400">
-                            💠<strong class="text-sky-300">3連勝</strong>：蒼焔 ／ 🌪️<strong class="text-emerald-300">5連勝</strong>：翠風 ／ 🔮<strong class="text-purple-300">10連勝</strong>：紫電 ／ 🔥<strong class="text-rose-300">15連勝</strong>：紅蓮 ／ ⚡<strong class="text-amber-300">20連勝</strong>：黄金の覇気
-                        </div>
-                        <div class="text-[10px] text-rose-400 font-bold">
-                            ※各オーラ固有のデバフ効果は「🏆チャレンジ」「🔥サバイバル」で発動します（「⚔️フリー対戦」は見た目のみ）。
-                        </div>
-                    </div>
-                    <div id="aura-shop-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-                </div>
-
-                <div id="prog-tab-trophy" class="hidden flex-1 overflow-y-auto space-y-3 pr-1">
-                    <div id="lifetime-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-                    <div class="space-y-2" id="trophy-list-container"></div>
-                </div>
+    <!-- SECRET PASSCODE MODAL -->
+    <div id="secret-code-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto">
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xs w-full p-4 shadow-2xl text-center">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2 mb-3">
+                <h3 class="text-sm font-black text-amber-400 flex items-center gap-1">🔑 SECRET CODE</h3>
+                <button onclick="closeSecretCodeModal()" class="px-2.5 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 cursor-pointer">✕</button>
             </div>
+            <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+                <button type="button" id="secret-tab-unlock" onclick="switchSecretCodeMode('unlock')" class="py-1.5 px-2 rounded-lg font-black text-[11px] bg-amber-500 text-black shadow cursor-pointer">🔓 キャラ全解放</button>
+                <button type="button" id="secret-tab-bp" onclick="switchSecretCodeMode('bp')" class="py-1.5 px-2 rounded-lg font-bold text-[11px] bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer">💰 +100万BP</button>
+            </div>
+            <p id="secret-code-desc-text" class="text-[11px] text-zinc-400 mb-2">【キャラ全解放】暗証番号を入力してください</p>
+            <div id="secret-code-display" class="w-full py-2.5 mb-3 rounded-xl bg-zinc-950 border border-zinc-700 font-impact text-2xl tracking-[0.5em] text-amber-300 h-12 flex items-center justify-center select-none">----</div>
+            <div class="grid grid-cols-3 gap-2 mb-2">
+                <button onclick="pressSecretDigit('1')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">1</button>
+                <button onclick="pressSecretDigit('2')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">2</button>
+                <button onclick="pressSecretDigit('3')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">3</button>
+                <button onclick="pressSecretDigit('4')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">4</button>
+                <button onclick="pressSecretDigit('5')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">5</button>
+                <button onclick="pressSecretDigit('6')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">6</button>
+                <button onclick="pressSecretDigit('7')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">7</button>
+                <button onclick="pressSecretDigit('8')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">8</button>
+                <button onclick="pressSecretDigit('9')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">9</button>
+                <button onclick="clearSecretDigits()" class="py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 active:scale-95 font-bold text-xs text-rose-300 border border-rose-800 cursor-pointer">CLR</button>
+                <button onclick="pressSecretDigit('0')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">0</button>
+                <button onclick="submitSecretCode()" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 font-black text-xs text-black border border-amber-300 cursor-pointer">OK</button>
+            </div>
+            <div id="secret-code-msg" class="text-[11px] font-bold h-4 text-zinc-400"></div>
         </div>
+    </div>
 
-        <!-- SECRET PASSCODE MODAL -->
-        <div id="secret-code-modal" class="hidden absolute inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto">
-            <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-xs w-full p-4 shadow-2xl text-center">
-                <div class="flex items-center justify-between border-b border-zinc-800 pb-2 mb-3">
-                    <h3 class="text-sm font-black text-amber-400 flex items-center gap-1">🔑 SECRET CODE</h3>
-                    <button onclick="closeSecretCodeModal()" class="px-2.5 py-0.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-300 cursor-pointer">✕</button>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5 mb-2.5">
-                    <button type="button" id="secret-tab-unlock" onclick="switchSecretCodeMode('unlock')" class="py-1.5 px-2 rounded-lg font-black text-[11px] bg-amber-500 text-black shadow cursor-pointer">🔓 キャラ全解放</button>
-                    <button type="button" id="secret-tab-bp" onclick="switchSecretCodeMode('bp')" class="py-1.5 px-2 rounded-lg font-bold text-[11px] bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer">💰 +100万BP</button>
-                </div>
-                <p id="secret-code-desc-text" class="text-[11px] text-zinc-400 mb-2">【キャラ全解放】暗証番号を入力してください</p>
-                <div id="secret-code-display" class="w-full py-2.5 mb-3 rounded-xl bg-zinc-950 border border-zinc-700 font-impact text-2xl tracking-[0.5em] text-amber-300 h-12 flex items-center justify-center select-none">----</div>
-                <div class="grid grid-cols-3 gap-2 mb-2">
-                    <button onclick="pressSecretDigit('1')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">1</button>
-                    <button onclick="pressSecretDigit('2')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">2</button>
-                    <button onclick="pressSecretDigit('3')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">3</button>
-                    <button onclick="pressSecretDigit('4')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">4</button>
-                    <button onclick="pressSecretDigit('5')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">5</button>
-                    <button onclick="pressSecretDigit('6')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">6</button>
-                    <button onclick="pressSecretDigit('7')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">7</button>
-                    <button onclick="pressSecretDigit('8')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">8</button>
-                    <button onclick="pressSecretDigit('9')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">9</button>
-                    <button onclick="clearSecretDigits()" class="py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 active:scale-95 font-bold text-xs text-rose-300 border border-rose-800 cursor-pointer">CLR</button>
-                    <button onclick="pressSecretDigit('0')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-black text-base text-white border border-zinc-700 cursor-pointer">0</button>
-                    <button onclick="submitSecretCode()" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 font-black text-xs text-black border border-amber-300 cursor-pointer">OK</button>
-                </div>
-                <div id="secret-code-msg" class="text-[11px] font-bold h-4 text-zinc-400"></div>
+    <!-- MOVE LIST MODAL (ALL CHARACTERS) -->
+    <div id="moves-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto">
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-3">
+                <h2 class="text-lg font-black text-amber-400">📖 3すくみ＆全34キャラ固有必殺技</h2>
+                <button id="btn-close-moves" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer">閉じる ✕</button>
             </div>
-        </div>
-
-        <!-- STEP 2: CHARACTER SELECT SCREEN -->
-        <div id="char-select-screen" class="hidden absolute inset-0 z-40 flex flex-col justify-between px-2.5 pt-11 pb-2 sm:p-4 sm:pt-12 bg-gradient-to-t from-black/95 via-black/30 to-black/80 pointer-events-auto overflow-y-auto">
-            <div class="flex items-center justify-between w-full max-w-4xl mx-auto flex-shrink-0 gap-2">
-                <button onclick="returnToTitle()" class="px-2.5 py-1 rounded-lg bg-zinc-900/90 border border-zinc-700 text-[11px] sm:text-xs font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer whitespace-nowrap flex-shrink-0">
-                    ◀ タイトルへ
-                </button>
-                <div class="text-center flex-1 min-w-0 px-1">
-                    <h2 id="select-mode-title" class="font-impact text-sm sm:text-2xl text-amber-400 tracking-wider drop-shadow truncate">SELECT FIGHTERS</h2>
-                    <p id="select-mode-subtitle" class="text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight truncate">プレイヤー（自分）と敵キャラ（CPU）を選択してください</p>
-                </div>
-                <button onclick="openProgressionModal('shop')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-black text-[11px] sm:text-xs shadow cursor-pointer whitespace-nowrap flex-shrink-0">
-                    💪 キャラ強化
-                </button>
-            </div>
-
-            <!-- ONLINE SELECT STATUS BAR -->
-            <div id="online-select-bar" class="hidden w-full max-w-4xl mx-auto mt-0.5 px-3 py-1.5 rounded-xl bg-zinc-950/95 border-2 border-emerald-400 flex flex-col gap-1 text-xs flex-shrink-0 shadow-lg">
-                <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="px-1.5 py-0.5 rounded bg-emerald-500 text-black font-black text-[10px]">🌐ONLINE</span>
-                        <span id="online-bar-role-room" class="font-black text-white text-[11px]">ROOM: ------</span>
-                        <span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-600 text-[10px] text-zinc-300 font-bold">🧱路地裏 / ♪1ロック固定</span>
+            <div class="space-y-3 text-xs sm:text-sm text-zinc-200">
+                <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-600/60 space-y-2">
+                    <div>
+                        <div class="font-black text-amber-400 text-sm mb-1">⚖️ 読み合いバトルシステム＆操作コマンド</div>
+                        <p class="text-xs leading-relaxed">打撃（弱・強）＞ 崩し（崩）＞ ガード（後ろ / ▼）＞ 打撃。道場の強化は「チャレンジ」「サバイバル」で反映され、「フリー対戦」は強化なしの公平ルールです。</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <span id="online-bar-peer-status" class="text-[10px] text-emerald-200 font-bold">相手: 選択中</span>
-                        <button type="button" onclick="disconnectOnlineAndExit()" class="px-2.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-black text-[10px] shadow cursor-pointer">🔌 切断して退出</button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] bg-black/35 p-2 rounded-lg border border-amber-700/40">
+                        <div><span class="text-sky-300 font-black">弱 ➔ 弱 ➔ 弱</span>：3連コンボ（3段目確定ダウン／上段）</div>
+                        <div><span class="text-amber-300 font-black">弱 ➔ 弱 ➔ 強</span>：中段フィニッシュ（削り大＆確定ダウン）</div>
+                        <div><span class="text-orange-300 font-black">前（相手方向）＋ 強</span>：踏み込み突進攻撃（中段・遠間急襲）</div>
+                        <div><span class="text-rose-300 font-black">▼ ＋ 弱</span>：素早い下段牽制（立ちガード崩し）</div>
+                        <div><span class="text-red-300 font-black">▼ ＋ 強</span>：下段足払いスイープ（確定ダウン／Gで隙大）</div>
+                        <div><span class="text-yellow-300 font-black">空中 ＋ 弱 / 強</span>：ジャンプ中段攻撃（しゃがみG不可）</div>
+                    </div>
+                    <div class="text-[11px] leading-relaxed text-zinc-300 space-y-0.5">
+                        <div>🛡️ <strong class="text-sky-300">二択ガード＆確定反撃：</strong><span class="text-white font-bold">後ろ入力＝立ちガード（上・中段）</span>／<span class="text-white font-bold">▼＝しゃがみガード（上・下段）</span>。強攻撃・足払い・突進をガードすると大きな後硬直＆ガードバックが発生し確定反撃の隙が生まれます。</div>
+                        <div>⚡ <strong class="text-yellow-300">JUST GUARD（弾き）：</strong>ガード開始直後6F以内に攻撃を受けるとノーダメージ＋相手を22Fよろけ！</div>
+                        <div>⬇ <strong class="text-orange-300">ダウン＆起き上がり18F無敵：</strong>連続3ヒットやダウン技でダウン。起き上がり18Fは完全無敵で重ねハメ不可。<span class="text-sky-300 font-bold">後ろ入力＝後方受け身</span>／<span class="text-amber-300 font-bold">弱・強＝起き上がり反撃（無敵なし）</span></div>
                     </div>
                 </div>
-                <div class="flex items-center justify-between gap-2 pt-1 border-t border-zinc-800">
-                    <div id="online-rule-guest-notice" class="w-full py-1 px-2.5 rounded-lg text-center font-black text-[11px] sm:text-xs"></div>
-                    <button type="button" id="online-bar-rule-btn" onclick="toggleOnlineUpgradeRule()" class="hidden w-full py-1 px-3 rounded-lg font-black text-[11px] sm:text-xs cursor-pointer transition-all shadow"></button>
-                </div>
-            </div>
-
-            <!-- CHALLENGE 27-STAGE LADDER BAR -->
-            <div id="challenge-ladder-bar" class="hidden w-full max-w-4xl mx-auto mt-1.5 bg-zinc-950/90 border border-amber-500/60 rounded-xl p-1.5 sm:p-2 grid grid-cols-7 sm:grid-cols-13 gap-1 text-[9px] sm:text-[10px] flex-shrink-0"></div>
-
-            <div class="flex-1 min-h-[75px] sm:min-h-[120px] flex flex-col items-center justify-end pointer-events-none pb-1 gap-1">
-                <div id="secret-notice-toast" class="hidden bg-rose-950/95 border border-rose-400 text-rose-200 text-[11px] font-black px-4 py-1.5 rounded-2xl max-w-2xl text-center leading-snug shadow-lg">
-                    🔒 このキャラクターはシークレットです！チャレンジモードで勝利すると解放されます！
-                </div>
-                <div class="bg-black/85 backdrop-blur-md border border-zinc-700 rounded-2xl px-3.5 py-1.5 flex flex-col items-center gap-0.5 shadow-xl max-w-[95vw]">
-                    <div class="flex items-center flex-wrap justify-center gap-1.5 sm:gap-2.5">
-                        <span id="preview-p1-name" class="text-xs sm:text-sm font-black text-sky-400">P1: 龍</span>
-                        <span id="preview-p1-archetype" class="px-1.5 py-0.5 rounded-md text-[10px] font-black border border-sky-500 text-sky-300 bg-sky-500/20">🥊 近接</span>
-                        <span class="font-impact text-xs sm:text-sm text-amber-400">VS</span>
-                        <span id="preview-p2-name" class="text-xs sm:text-sm font-black text-red-400">CPU: B-PAN</span>
-                        <span id="preview-p2-archetype" class="px-1.5 py-0.5 rounded-md text-[10px] font-black border border-sky-500 text-sky-300 bg-sky-500/20">🥊 近接</span>
+                <div id="moves-archetype-summary" class="p-3 rounded-xl bg-sky-950/40 border border-sky-500/60 space-y-2">
+                    <div class="font-black text-sky-300 text-sm">🎭 4戦闘アーキタイプ＆代表キャラ固有派生技</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                        <div class="p-2 rounded-lg bg-black/40 border border-sky-600/40"><strong class="text-sky-300">🥊 近接ストライカー(5体)</strong>：高速の弱3連＆鋭い突進（龍・B-PAN 等）</div>
+                        <div class="p-2 rounded-lg bg-black/40 border border-purple-500/40"><strong class="text-purple-300">⚔️ 武器・長リーチ(7体)</strong>：大斬撃・中距離制圧／空振り隙大（ムサシ・SAYURI 等）</div>
+                        <div class="p-2 rounded-lg bg-black/40 border border-emerald-500/40"><strong class="text-emerald-300">🎭 トリッキー・ギミック(14体)</strong>：道具・設置・変則軌道（AIKI・HANAKO・自販機 等）</div>
+                        <div class="p-2 rounded-lg bg-black/40 border border-amber-500/40"><strong class="text-amber-300">👑 巨大・特殊ボス(8体)</strong>：高威力＆前＋強/連携〆で衝撃波（ドラゴン・神父 等）</div>
                     </div>
-                    <div id="preview-stat-comparison" class="text-[10px] sm:text-[11px] font-bold text-amber-200 whitespace-nowrap">
-                        P1強化有効 (HP:1000 / 攻撃100%) vs 敵STAGE1 (HP:1000 / 攻撃100% / 推奨Lv.1)
+                    <div class="text-[11px] leading-relaxed text-zinc-200 bg-black/35 p-2 rounded-lg border border-zinc-700/60 space-y-0.5">
+                        <div><strong class="text-orange-300">龍：</strong>ジャブ➔ストレート➔裏拳 / 回転ソバット(弱弱強) / スライディング(▼強) / 飛び膝(前強)</div>
+                        <div><strong class="text-red-300">B-PAN：</strong>フリッカー3連 / アッパー吹き飛ばし(弱弱強) / ボディ崩し(▼強) / ステップストレート(前強)</div>
+                        <div><strong class="text-rose-300">AIKI：</strong>スマート連撃(弱3) / 煮込みハンバーグ鍋投げ(強・飛道具) / 悪友召喚・生き埋め2秒拘束(▼強) / 電話召喚・サウナ店長(前強・崩) / 出目金・眼球ビーム(超：腫れLv.0〜4で超強化)</div>
+                        <div><strong class="text-cyan-300">零式・ムサシ：</strong>二刀連斬➔交差斬り(弱3) / 疾風居合突進(前強) / 低空薙ぎ払い(▼強)</div>
+                        <div><strong class="text-purple-300">ヨハネ神父：</strong>背後の悪魔・叩きつけ(弱弱強) / 聖十字の衝撃波(前強)</div>
+                        <div><strong class="text-amber-300">ドラゴン：</strong>急降下爪斬り(飛行/空中弱) / 空中ブレス(飛行/空中強) / 尻尾なぎ払い(▼強)</div>
                     </div>
                 </div>
-            </div>
-
-            <div class="w-full max-w-4xl mx-auto bg-zinc-900/95 border border-zinc-700 rounded-2xl p-2.5 sm:p-3.5 shadow-2xl backdrop-blur-md flex-shrink-0 space-y-2.5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <!-- PLAYER 1 SELECTOR -->
-                    <div class="bg-zinc-950/90 border border-sky-500/50 rounded-xl p-2">
-                        <div class="flex items-center justify-between mb-1.5 px-1">
-                            <span id="p1-select-header" class="text-xs font-black text-sky-400">🟦 PLAYER 1（自分のキャラ）</span>
-                            <span id="p1-char-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-600 text-white">龍</span>
-                        </div>
-                        <div id="p1-card-grid" class="char-grid-scroll grid grid-cols-5 sm:grid-cols-6 gap-1 max-h-[155px] sm:max-h-[185px] overflow-y-auto pr-0.5"></div>
-                    </div>
-
-                    <!-- CPU OPPONENT SELECTOR -->
-                    <div id="p2-select-box" class="bg-zinc-950/90 border border-red-500/50 rounded-xl p-2">
-                        <div class="flex items-center justify-between mb-1.5 px-1">
-                            <span id="cpu-box-label" class="text-xs font-black text-red-400">🟥 CPU（対戦相手の敵キャラ）</span>
-                            <span id="p2-char-tag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-600 text-white">B-PAN</span>
-                        </div>
-                        <div id="p2-card-grid" class="char-grid-scroll grid grid-cols-5 sm:grid-cols-6 gap-1 max-h-[155px] sm:max-h-[185px] overflow-y-auto pr-0.5"></div>
-                    </div>
-                </div>
-
-                <!-- Hidden Stage/Difficulty/BGM controls preserved for state compatibility (Alley + Rock BGM locked per V15) -->
-                <div id="stage-bgm-row" class="hidden flex-wrap items-center justify-between gap-1.5 text-xs">
-                    <div class="flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
-                        <span class="text-[10px] font-bold text-zinc-400 px-1">ステージ:</span>
-                        <button onclick="selectStage('alley')" id="stage-alley" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-black shadow cursor-pointer">🧱 路地裏</button>
-                        <button onclick="selectStage('gym')" id="stage-gym" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">🏋️ 筋肉ジム</button>
-                    </div>
-                    <div id="survival-diff-container" class="hidden flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
-                        <span class="text-[10px] font-bold text-zinc-400 px-1">CPU強さ:</span>
-                        <button onclick="setDifficulty('easy')" id="diff-easy" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">入門</button>
-                        <button onclick="setDifficulty('normal')" id="diff-normal" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-black shadow cursor-pointer">標準</button>
-                        <button onclick="setDifficulty('hard')" id="diff-hard" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">激闘</button>
-                    </div>
-                    <div class="flex items-center gap-1 bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
-                        <span class="text-[10px] font-bold text-zinc-400 px-1">BGM:</span>
-                        <button onclick="selectBGMTrack(1)" id="bgm-sel-1" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-black cursor-pointer">♪1 ロック</button>
-                        <button onclick="selectBGMTrack(2)" id="bgm-sel-2" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">♪2 ビート</button>
-                        <button onclick="selectBGMTrack(3)" id="bgm-sel-3" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-400 cursor-pointer">♪3 高速</button>
-                    </div>
-                </div>
-
-                <button id="btn-start-game" onclick="startGame()" class="w-full py-3 px-6 rounded-xl font-black text-base sm:text-xl tracking-wider bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white shadow-[0_0_25px_rgba(239,68,68,0.75)] active:scale-95 transition-transform border-2 border-amber-200 flex items-center justify-center gap-2 cursor-pointer">
-                    <span>⚡ FIGHT START（このカードで試合開始！）⚡</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- MOVE LIST MODAL (ALL 33 CHARACTERS) -->
-        <div id="moves-modal" class="hidden absolute inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 pointer-events-auto">
-            <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
-                <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-3">
-                    <h2 class="text-lg font-black text-amber-400">📖 3すくみ＆全34キャラ固有必殺技</h2>
-                    <button id="btn-close-moves" class="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold">閉じる ✕</button>
-                </div>
-                <div class="space-y-3 text-xs sm:text-sm text-zinc-200">
-                    <div class="p-3 rounded-xl bg-amber-950/40 border border-amber-600/60 space-y-2">
-                        <div>
-                            <div class="font-black text-amber-400 text-sm mb-1">⚖️ 読み合いバトルシステム＆操作コマンド</div>
-                            <p class="text-xs leading-relaxed">打撃（弱・強）＞ 崩し（崩）＞ ガード（後ろ / ▼）＞ 打撃。道場の強化は「チャレンジ」「サバイバル」で反映され、「フリー対戦」は強化なしの公平ルールです。</p>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] bg-black/35 p-2 rounded-lg border border-amber-700/40">
-                            <div><span class="text-sky-300 font-black">弱 ➔ 弱 ➔ 弱</span>：3連コンボ（3段目確定ダウン／上段）</div>
-                            <div><span class="text-amber-300 font-black">弱 ➔ 弱 ➔ 強</span>：中段フィニッシュ（削り大＆確定ダウン）</div>
-                            <div><span class="text-orange-300 font-black">前（相手方向）＋ 強</span>：踏み込み突進攻撃（中段・遠間急襲）</div>
-                            <div><span class="text-rose-300 font-black">▼ ＋ 弱</span>：素早い下段牽制（立ちガード崩し）</div>
-                            <div><span class="text-red-300 font-black">▼ ＋ 強</span>：下段足払いスイープ（確定ダウン／Gで隙大）</div>
-                            <div><span class="text-yellow-300 font-black">空中 ＋ 弱 / 強</span>：ジャンプ中段攻撃（しゃがみG不可）</div>
-                        </div>
-                        <div class="text-[11px] leading-relaxed text-zinc-300 space-y-0.5">
-                            <div>🛡️ <strong class="text-sky-300">二択ガード＆確定反撃：</strong><span class="text-white font-bold">後ろ入力＝立ちガード（上・中段）</span>／<span class="text-white font-bold">▼＝しゃがみガード（上・下段）</span>。強攻撃・足払い・突進をガードすると大きな後硬直＆ガードバックが発生し確定反撃の隙が生まれます。</div>
-                            <div>⚡ <strong class="text-yellow-300">JUST GUARD（弾き）：</strong>ガード開始直後6F以内に攻撃を受けるとノーダメージ＋相手を22Fよろけ！</div>
-                            <div>⬇ <strong class="text-orange-300">ダウン＆起き上がり18F無敵：</strong>連続3ヒットやダウン技でダウン。起き上がり18Fは完全無敵で重ねハメ不可。<span class="text-sky-300 font-bold">後ろ入力＝後方受け身</span>／<span class="text-amber-300 font-bold">弱・強＝起き上がり反撃（無敵なし）</span></div>
-                        </div>
-                    </div>
-                    <div id="moves-archetype-summary" class="p-3 rounded-xl bg-sky-950/40 border border-sky-500/60 space-y-2">
-                        <div class="font-black text-sky-300 text-sm">🎭 4戦闘アーキタイプ＆代表キャラ固有派生技</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
-                            <div class="p-2 rounded-lg bg-black/40 border border-sky-600/40"><strong class="text-sky-300">🥊 近接ストライカー(5体)</strong>：高速の弱3連＆鋭い突進（龍・B-PAN 等）</div>
-                            <div class="p-2 rounded-lg bg-black/40 border border-purple-500/40"><strong class="text-purple-300">⚔️ 武器・長リーチ(7体)</strong>：大斬撃・中距離制圧／空振り隙大（ムサシ・SAYURI 等）</div>
-                            <div class="p-2 rounded-lg bg-black/40 border border-emerald-500/40"><strong class="text-emerald-300">🎭 トリッキー・ギミック(14体)</strong>：道具・設置・変則軌道（AIKI・HANAKO・自販機 等）</div>
-                            <div class="p-2 rounded-lg bg-black/40 border border-amber-500/40"><strong class="text-amber-300">👑 巨大・特殊ボス(8体)</strong>：高威力＆前＋強/連携〆で衝撃波（ドラゴン・神父 等）</div>
-                        </div>
-                        <div class="text-[11px] leading-relaxed text-zinc-200 bg-black/35 p-2 rounded-lg border border-zinc-700/60 space-y-0.5">
-                            <div><strong class="text-orange-300">龍：</strong>ジャブ➔ストレート➔裏拳 / 回転ソバット(弱弱強) / スライディング(▼強) / 飛び膝(前強)</div>
-                            <div><strong class="text-red-300">B-PAN：</strong>フリッカー3連 / アッパー吹き飛ばし(弱弱強) / ボディ崩し(▼強) / ステップストレート(前強)</div>
-                            <div><strong class="text-rose-300">AIKI：</strong>スマート連撃(弱3) / 煮込みハンバーグ鍋投げ(強・飛道具) / 悪友召喚・生き埋め2秒拘束(▼強) / 電話召喚・サウナ店長(前強・崩) / 出目金・眼球ビーム(超：腫れLv.0〜4で超強化)</div>
-                            <div><strong class="text-cyan-300">零式・ムサシ：</strong>二刀連斬➔交差斬り(弱3) / 疾風居合突進(前強) / 低空薙ぎ払い(▼強)</div>
-                            <div><strong class="text-purple-300">ヨハネ神父：</strong>背後の悪魔・叩きつけ(弱弱強) / 聖十字の衝撃波(前強)</div>
-                            <div><strong class="text-amber-300">ドラゴン：</strong>急降下爪斬り(飛行/空中弱) / 空中ブレス(飛行/空中強) / 尻尾なぎ払い(▼強)</div>
-                        </div>
-                    </div>
-                    <div id="moves-entry-aiki" class="p-3 rounded-xl border bg-rose-950/85 border-rose-400/90"><strong class="text-rose-300">📱 AIKI（🚨隠し乱入：S5〜HP30%以下逆転で解放・トリッキー逆転型／ダメージ蓄積で5段階に目が腫れ【Lv.0〜最大Lv.4『出目金』】、腫れるほど超必殺『出目金・眼球ビーム』の太さ・発生速度・弾速・威力が最大約2倍へ超強化！）：</strong>スタイリッシュ連撃(弱) / 煮込みハンバーグ鍋投げ(強：デミグラス飛道具) / 悪友召喚・穴掘り生き埋め(▼＋強：約2秒拘束※連続埋め防止あり) / 電話召喚・サウナ店の店長(崩・前＋強) / 出目金・眼球ビーム(超：画面端レーザー)</div>
-                    <div id="moves-entry-matron" class="p-3 rounded-xl border bg-pink-950/90 border-pink-300/90"><strong class="text-pink-300">👓 看護師長（🔑解放暗号専用シークレット／プレイヤー専用・CPU敵出現なし／相手のあらゆる攻撃を0ダメージで無効化してそのまま相手へ跳ね返す『絶対指導反射』を持つが、激務により体力が自動的に徐々に減っていき約26秒で自滅する！）：</strong>赤ペン査定ビシッ(弱) / 総回診カルテ強打(強) / 師長の絶対指導喝破(崩) / 臨時総回診・インシデント嵐(超)</div>
-                    <div id="moves-entry-father" class="p-3 rounded-xl border bg-purple-950/90 border-purple-300/90"><strong class="text-purple-300">✝️ ヨハネ神父（🚨隠し乱入：S18〜JG2回以上または2-0勝利で解放／通常攻撃は背後に憑いた巨大な悪魔が魔爪と獄炎で攻撃し、必殺技では天上の『神』と背後の『悪魔』が一緒に攻撃してくる！）：</strong>魔神の黒爪引き裂き(弱) / 魔王獄炎なぎ払い(強) / 神魔融合・天地双裁き(崩：神＆悪魔同時攻撃) / 創世と終焉・神魔ラグナロク(超：神＆悪魔同時攻撃)</div>
-                    <div id="moves-entry-musashi" class="p-3 rounded-xl border bg-cyan-950/90 border-cyan-300/90"><strong class="text-cyan-300">⚔️ 零式・ムサシ（🚨隠し乱入：S10〜10HIT以上または無傷勝利で解放／ガード削り75%軽減の『心眼』と時空を断つ二刀次元斬を操る究極剣豪！）：</strong>疾風・二刀連斬(弱) / 紅蓮・居合抜刀波(強) / 秘剣・空間次元斬(崩：次元停止) / 奥義・無明一閃千本桜(超)</div>
-                    <div id="moves-entry-helios" class="p-3 rounded-xl border bg-yellow-950/90 border-yellow-300/90"><strong class="text-yellow-300">☀️ ヘリオス（サバイバル50戦目ボス／6000℃の常時コロナ熱放射で接近する敵のHPを焼き続け、太陽風で吹き飛ばす恒星ボス！）：</strong>コロナフレア放射(弱) / 太陽風プラズマ衝撃波(強) / スーパーノヴァ・プロミネンス大爆発(崩・超)</div>
-                    <div id="moves-entry-abyss" class="p-3 rounded-xl border bg-fuchsia-950/85 border-fuchsia-400/90"><strong class="text-fuchsia-300">🕳️ アビス（サバイバル40戦目ボス／常時重力吸引で相手を引き寄せ続け、必殺技で相手を『無重力浮遊』にして無防備にする暗黒天体！）：</strong>事象の地平線・重力波パルス(弱) / 空間歪曲・ブラックホール圧殺(強) / ゼロ・グラビティ無重力浮遊(崩) / シンギュラリティ超新星大崩壊(超)</div>
-                    <div id="moves-entry-venus" class="p-3 rounded-xl border bg-amber-950/80 border-amber-400/90"><strong class="text-amber-300">🪐 ヴィーナス（サバイバル30戦目ボス／ラセツの体力2倍・攻撃1.5倍）：</strong>超重力・体当たり(弱) / 濃硫酸の蒸気＆衝撃波(強) / 惑星メテオぶつけ＆時間差大爆発(崩・超)</div>
-                    <div id="moves-entry-vending" class="p-3 rounded-xl border bg-rose-950/80 border-rose-400/80"><strong class="text-rose-300">🥫 暴走自販機（青い缶で敵を『氷結停止』させ、赤い缶で『火傷スリップダメージ』を与える！）：</strong>空き缶マシンガン連射(弱) / つめた〜い氷結缶＆あったか〜い灼熱缶(強) / 重量800kg自販機のしかかりプレス(崩) / 当たり777ルーレット大噴火(超)</div>
-                    <div id="moves-entry-chronos" class="p-3 rounded-xl border bg-yellow-950/80 border-amber-300/80"><strong class="text-amber-200">🕰️ クロノス（必殺技『崩・超』がヒットすると約2.5秒間、敵の時間を完全に止める『TIME STOP』発動！）：</strong>秒針レイピア高速突き(弱) / 黄金ギロチン振り子大スイング(強) / 12時の鐘・タイムフリーズ(崩：時間停止) / クロノス・ゼロ時空歯車嵐(超：時間停止)</div>
-                    <div id="moves-entry-gigapump" class="p-3 rounded-xl border bg-orange-950/80 border-orange-400/80"><strong class="text-orange-300">💪 ギガ・パンプ（ダメージを受けるほど筋肉が最大1.85倍までリアルタイム巨大化＆攻撃力上昇＆HP50%以下で弱攻撃アーマー！）：</strong>ダブルバイセップス衝撃波(弱) / プロテインシェイカー＆剛腕ラリアット(強) / ポージング覇気ボディプレス(崩) / フルパンプ1000kgダンベル大噴火(超)</div>
-                    <div id="moves-entry-doppel" class="p-3 rounded-xl border bg-purple-950/80 border-purple-400/80"><strong class="text-purple-300">🃏 ドッペル（背後の『影分身』が0.3秒遅れて同じ技を繰り出し、全攻撃が時間差2連撃になる！）：</strong>カミソリトランプ2連射(弱) / パントマイム見えない壁粉砕(強) / 瞬間移動・シャドウ奇襲斬り(崩) / ミラーハウス百人分身総攻撃(超)</div>
-                    <div id="moves-entry-phantom" class="p-3 rounded-xl border bg-slate-900/90 border-yellow-300/80"><strong class="text-yellow-200">👻 ファントム（HP50%以下で自動的に『INVISIBLE（完全透明化）』し、攻撃時の波動だけが見える！）：</strong>霊波パルス(弱) / 真空・大波動刃(強) / ファントム・ショックウェーブ(崩) / インビジブル・ディメンション(超)</div>
-                    <div id="moves-entry-pulserobo" class="p-3 rounded-xl border bg-teal-950/80 border-teal-400/80"><strong class="text-teal-300">🤖 パルス・ロボ（HPが0になると1回だけ『360Jオートショック』で電撃を放ちHP30%で自動蘇生＆強・必殺技で相手を磁力吸引！）：</strong>スタンパドル連打(弱) / 超磁力吸引＆高圧電撃アッパー(強) / 360Jフルパワー除細動ショック(崩) / ハイボルテージ大放電(超)</div>
-                    <div id="moves-entry-slotjack" class="p-3 rounded-xl border bg-yellow-950/85 border-yellow-400/80"><strong class="text-yellow-300">🎰 スロット・ジャック（攻撃ごとに胸の3連リールが回転！🍒でHP回復、🔔でゲージ+35%、💀で毒デバフ、777揃いで一定時間『FEVER（攻撃力1.6倍＆金貨大放出）』突入！）：</strong>メダルマシンガン射出(弱) / 巨大スロットレバー強打(強) / ジャックポット777大放出(崩) / カジノロワイヤル・ミリオンコイン嵐(超)</div>
-                    <div id="moves-entry-traffic" class="p-3 rounded-xl border bg-emerald-950/80 border-emerald-400/80"><strong class="text-emerald-300">🚦 トラフィック（頭部の3色信号が『🟢青：速度1.4倍』『🟡黄：ゲージ自動増加』『🔴赤：相手が前進・通常攻撃すると信号無視の罰金雷撃カウンター！』に切り替わる！）：</strong>止まれ標識スピア突き(弱) / ガードレール大盾強打(強) / 強制赤信号・違反取締り雷撃(崩) / スクランブル交差点・全信号大暴走(超)</div>
-                    <div id="moves-entry-roentgen" class="p-3 rounded-xl border bg-cyan-950/85 border-cyan-400/80"><strong class="text-cyan-300">🩻 Dr.レントゲン（強・必殺技の『X線フラッシュ』を浴びた相手は4秒間『レントゲン骨格透視状態』になり、被ダメージ+35%＆ガード削り3倍になる！）：</strong>シャウカステン盾バッシュ(弱) / 高電圧X線管球パルス砲(強) / 全身透視レントゲンフラッシュ照射(崩) / メガシーベルト・フルスキャン大照射(超)</div>
-                    <div id="moves-entry-stretcher" class="p-3 rounded-xl border bg-sky-950/80 border-sky-400/80"><strong class="text-sky-300">🛏️ 零号室（強・必殺技が当たると相手をストレッチャーに乗せて画面端の壁まで強制搬送し、激突壁バウンドの追加大ダメージを与える！）：</strong>キャスター車輪スピン(弱) / ステンレス柵ギロチン開閉(強) / 拘束ベルト射出・画面端強制搬送(崩) / コード・エマージェンシー往復暴走(超)</div>
-                    <div id="moves-entry-totonoi" class="p-3 rounded-xl border bg-amber-950/80 border-orange-400/80"><strong class="text-amber-300">🧖‍♂️ トトノイ親方（熱波タオル＆ロウリュ蒸気で相手の『HEAT（熱波カウント）』を溜め、2スタック以上で『極冷・水風呂ぶっかけ(崩)』を当てると温度差ショックで強制『ととのい気絶』させる！）：</strong>熱波アウフグース旋風(弱) / 灼熱ロウリュ蒸気波(強) / 極冷・水風呂バケツぶっかけ(崩) / サウナトランス・整い大昇天乱舞(超)</div>
-                    <div id="moves-entry-drskull" class="p-3 rounded-xl border bg-zinc-900/90 border-zinc-400/80"><strong class="text-zinc-200">🦴 Dr.スカル（しゃがみガード中に全身の骨がバラバラに崩れ落ちて当たり判定が極小化し、相手の打点の高い通常攻撃を無効化する！）：</strong>頭蓋骨ヘッドショット投げ(弱) / 大腿骨ボーン強打(強) / 肋骨ブーメラン挟み撃ち(崩) / 解剖学・ボーンストーム大竜巻(超)</div>
-                    <div id="moves-entry-kraken" class="p-3 rounded-xl border bg-pink-950/80 border-pink-400/80"><strong class="text-pink-300">🗑️ ダスト・クラーケン（しゃがみガード中は金属ドラム缶に引きこもって削りダメージ80%軽減！必殺技の『イカスミ煙幕』で相手を墨まみれにして速度＆リーチを低下させる！）：</strong>吸盤タコ触手ウィップ(弱) / ドラム缶スピン大強打(強) / イカスミ粘液ブラインド噴射(崩) / 深海クラーケン・6本触手大暴れ(超)</div>
-                    <div id="moves-entry-gensan" class="p-3 rounded-xl border bg-orange-950/80 border-amber-500/80"><strong class="text-amber-300">🍜 鉄鍋の源さん（地面に『激辛ラー油床』を設置して相手の足元をツルツル滑らせ、炎の中華鍋攻撃でラー油に引火させて大爆発を起こす！）：</strong>おたま連打＆熱々スープ浴びせ(弱) / 灼熱の大中華鍋フルスイング(強) / 激辛ラー油撒き＆大火柱フランベ(崩) / 地獄の替え玉・屋台ごと大噴火(超)</div>
-                    <div class="p-3 rounded-xl bg-red-950/75 border border-amber-500/80"><strong class="text-amber-300">👹 魔王ラセツ：</strong>魔爪・黒雷裂き(弱) / 鬼神・大金棒粉砕(強) / 奈落・獄炎黒雷衝撃波(崩) / 天地崩壊メテオ大乱舞(超)</div>
-                    <div class="p-3 rounded-xl bg-emerald-950/80 border border-emerald-400/80"><strong class="text-emerald-300">🦠 バクテリア（常時増殖で自然治癒＆攻撃ヒットで敵を『ウイルス感染』させ継続ダメージ＋技ボタン1つ封印＋移動とジャンプあべこべ！）：</strong>鞭毛触手ラッシュ(弱) / 捕食触手ドリル穿ち(強) / 寄生触手・生命吸収ドレイン(崩：HP吸収自己回復) / パンデミック・コロニー大捕食(超：大量HP吸収)</div>
-                    <div class="p-3 rounded-xl bg-orange-950/75 border border-orange-400/80"><strong class="text-orange-300">🐉 ドラゴン（▲JUMP長押しで一定時間空中飛行＆飛行中は無敵！）：</strong>竜爪引き裂き＆噛みつき(弱) / 顎門・大噛み砕き(強) / 灼熱・紅蓮ドラゴンブレス(崩) / 天翔ける古龍・焦土メガフレア大乱舞(超)</div>
-                    <div class="p-3 rounded-xl bg-lime-950/70 border border-lime-400/80"><strong class="text-lime-300">🧟 ベイビーゾンビ：</strong>トゲ鉄球ガラガラ高速連打(弱) / 錆びた大肉切り包丁ジャンピング斬(強) / 暴走チェーンソー噛みつき突撃(崩) / 怪力幼屍・凶器ミキサー大乱舞(超)</div>
-                    <div class="p-3 rounded-xl bg-yellow-950/60 border border-yellow-400/80"><strong class="text-yellow-300">💰 成金院長：</strong>小銭マシンガン投げ(弱) / 1000万円札束ビンタ(強) / 黄金の高級車ひき逃げ(崩) / 黄金リムジン大暴走＆札束嵐(超)</div>
-                    <div class="p-3 rounded-xl bg-cyan-950/50 border border-cyan-500/70"><strong class="text-cyan-300">🧬 タイラント：</strong>異形長腕・鳳凰鞭拳(弱) / 怪鳥伸縮蹴り(強) / 鮮魚ビチビチ突撃(崩) / 超鮮魚バタつき大乱舞(超)</div>
-                    <div class="p-3 rounded-xl bg-lime-950/50 border border-lime-500/70"><strong class="text-lime-300">👵 ウメ婆：</strong>湯呑みコップ殴打(弱) / 年季の木杖フルスイング(強) / 悪臭・猛毒ブレス(崩) / 暴走ウォーカー＆致死猛毒嵐(超)</div>
-                    <div class="p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/70"><strong class="text-emerald-300">🐎 ギャンブル兄やん：</strong>グローブ＆前蹄(弱) / 前脚立ちスタンプ(強) / 競走馬連続タックル(崩) / サラブレッド大群爆走タックル(超)</div>
-                    <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-600/70"><strong class="text-rose-400">👻 HANAKO：</strong>念動・血濡れ包丁(弱) / 呪いのTV激突(強) / 怪音波ポルターガイスト(崩) / 百鬼夜行ポルターガイスト嵐(超)</div>
-                    <div class="p-3 rounded-xl bg-pink-950/40 border border-pink-500/60"><strong class="text-pink-300">💉 SAYURI：</strong>聴診器ウィップ(弱) / 点滴棒フルスイング(強) / 注射器ブスリ(崩) / 極太メガ注射器ブスリ(超)</div>
-                    <div class="p-3 rounded-xl bg-amber-900/30 border border-amber-500/60"><strong class="text-amber-300">🐓 Chickenleg：</strong>クチバシ連突き(弱) / ヘビーバーベル強打(強) / 咆哮バーベルスクワット(崩) / 200kgスクワット乱舞(超)</div>
-                    <div class="p-3 rounded-xl bg-blue-950/40 border border-blue-800/60"><strong class="text-blue-400">👖 龍 / 🥊 B-PAN：</strong>ワンツー・ソバット・頭突き / フリッカー・リバーブロー・デンプシーロール</div>
-                </div>
+                <div id="moves-entry-aiki" class="p-3 rounded-xl border bg-rose-950/85 border-rose-400/90"><strong class="text-rose-300">📱 AIKI（🚨隠し乱入：S5〜HP30%以下逆転で解放・トリッキー逆転型／ダメージ蓄積で5段階に目が腫れ【Lv.0〜最大Lv.4『出目金』】、腫れるほど超必殺『出目金・眼球ビーム』の太さ・発生速度・弾速・威力が最大約2倍へ超強化！）：</strong>スタイリッシュ連撃(弱) / 煮込みハンバーグ鍋投げ(強：デミグラス飛道具) / 悪友召喚・穴掘り生き埋め(▼＋強：約2秒拘束※連続埋め防止あり) / 電話召喚・サウナ店の店長(崩・前＋強) / 出目金・眼球ビーム(超：画面端レーザー)</div>
+                <div id="moves-entry-matron" class="p-3 rounded-xl border bg-pink-950/90 border-pink-300/90"><strong class="text-pink-300">👓 看護師長（🔑解放暗号専用シークレット／プレイヤー専用・CPU敵出現なし／相手のあらゆる攻撃を0ダメージで無効化してそのまま相手へ跳ね返す『絶対指導反射』を持つが、激務により体力が自動的に徐々に減っていき約26秒で自滅する！）：</strong>赤ペン査定ビシッ(弱) / 総回診カルテ強打(強) / 師長の絶対指導喝破(崩) / 臨時総回診・インシデント嵐(超)</div>
+                <div id="moves-entry-father" class="p-3 rounded-xl border bg-purple-950/90 border-purple-300/90"><strong class="text-purple-300">✝️ ヨハネ神父（🚨隠し乱入：S18〜JG2回以上または2-0勝利で解放／通常攻撃は背後に憑いた巨大な悪魔が魔爪と獄炎で攻撃し、必殺技では天上の『神』と背後の『悪魔』が一緒に攻撃してくる！）：</strong>魔神の黒爪引き裂き(弱) / 魔王獄炎なぎ払い(強) / 神魔融合・天地双裁き(崩：神＆悪魔同時攻撃) / 創世と終焉・神魔ラグナロク(超：神＆悪魔同時攻撃)</div>
+                <div id="moves-entry-musashi" class="p-3 rounded-xl border bg-cyan-950/90 border-cyan-300/90"><strong class="text-cyan-300">⚔️ 零式・ムサシ（🚨隠し乱入：S10〜10HIT以上または無傷勝利で解放／ガード削り75%軽減の『心眼』と時空を断つ二刀次元斬を操る究極剣豪！）：</strong>疾風・二刀連斬(弱) / 紅蓮・居合抜刀波(強) / 秘剣・空間次元斬(崩：次元停止) / 奥義・無明一閃千本桜(超)</div>
+                <div id="moves-entry-helios" class="p-3 rounded-xl border bg-yellow-950/90 border-yellow-300/90"><strong class="text-yellow-300">☀️ ヘリオス（サバイバル50戦目ボス／6000℃の常時コロナ熱放射で接近する敵のHPを焼き続け、太陽風で吹き飛ばす恒星ボス！）：</strong>コロナフレア放射(弱) / 太陽風プラズマ衝撃波(強) / スーパーノヴァ・プロミネンス大爆発(崩・超)</div>
+                <div id="moves-entry-abyss" class="p-3 rounded-xl border bg-fuchsia-950/85 border-fuchsia-400/90"><strong class="text-fuchsia-300">🕳️ アビス（サバイバル40戦目ボス／常時重力吸引で相手を引き寄せ続け、必殺技で相手を『無重力浮遊』にして無防備にする暗黒天体！）：</strong>事象の地平線・重力波パルス(弱) / 空間歪曲・ブラックホール圧殺(強) / ゼロ・グラビティ無重力浮遊(崩) / シンギュラリティ超新星大崩壊(超)</div>
+                <div id="moves-entry-venus" class="p-3 rounded-xl border bg-amber-950/80 border-amber-400/90"><strong class="text-amber-300">🪐 ヴィーナス（サバイバル30戦目ボス／ラセツの体力2倍・攻撃1.5倍）：</strong>超重力・体当たり(弱) / 濃硫酸の蒸気＆衝撃波(強) / 惑星メテオぶつけ＆時間差大爆発(崩・超)</div>
+                <div id="moves-entry-vending" class="p-3 rounded-xl border bg-rose-950/80 border-rose-400/80"><strong class="text-rose-300">🥫 暴走自販機（青い缶で敵を『氷結停止』させ、赤い缶で『火傷スリップダメージ』を与える！）：</strong>空き缶マシンガン連射(弱) / つめた〜い氷結缶＆あったか〜い灼熱缶(強) / 重量800kg自販機のしかかりプレス(崩) / 当たり777ルーレット大噴火(超)</div>
+                <div id="moves-entry-chronos" class="p-3 rounded-xl border bg-yellow-950/80 border-amber-300/80"><strong class="text-amber-200">🕰️ クロノス（必殺技『崩・超』がヒットすると約2.5秒間、敵の時間を完全に止める『TIME STOP』発動！）：</strong>秒針レイピア高速突き(弱) / 黄金ギロチン振り子大スイング(強) / 12時の鐘・タイムフリーズ(崩：時間停止) / クロノス・ゼロ時空歯車嵐(超：時間停止)</div>
+                <div id="moves-entry-gigapump" class="p-3 rounded-xl border bg-orange-950/80 border-orange-400/80"><strong class="text-orange-300">💪 ギガ・パンプ（ダメージを受けるほど筋肉が最大1.85倍までリアルタイム巨大化＆攻撃力上昇＆HP50%以下で弱攻撃アーマー！）：</strong>ダブルバイセップス衝撃波(弱) / プロテインシェイカー＆剛腕ラリアット(強) / ポージング覇気ボディプレス(崩) / フルパンプ1000kgダンベル大噴火(超)</div>
+                <div id="moves-entry-doppel" class="p-3 rounded-xl border bg-purple-950/80 border-purple-400/80"><strong class="text-purple-300">🃏 ドッペル（背後の『影分身』が0.3秒遅れて同じ技を繰り出し、全攻撃が時間差2連撃になる！）：</strong>カミソリトランプ2連射(弱) / パントマイム見えない壁粉砕(強) / 瞬間移動・シャドウ奇襲斬り(崩) / ミラーハウス百人分身総攻撃(超)</div>
+                <div id="moves-entry-phantom" class="p-3 rounded-xl border bg-slate-900/90 border-yellow-300/80"><strong class="text-yellow-200">👻 ファントム（HP50%以下で自動的に『INVISIBLE（完全透明化）』し、攻撃時の波動だけが見える！）：</strong>霊波パルス(弱) / 真空・大波動刃(強) / ファントム・ショックウェーブ(崩) / インビジブル・ディメンション(超)</div>
+                <div id="moves-entry-pulserobo" class="p-3 rounded-xl border bg-teal-950/80 border-teal-400/80"><strong class="text-teal-300">🤖 パルス・ロボ（HPが0になると1回だけ『360Jオートショック』で電撃を放ちHP30%で自動蘇生＆強・必殺技で相手を磁力吸引！）：</strong>スタンパドル連打(弱) / 超磁力吸引＆高圧電撃アッパー(強) / 360Jフルパワー除細動ショック(崩) / ハイボルテージ大放電(超)</div>
+                <div id="moves-entry-slotjack" class="p-3 rounded-xl border bg-yellow-950/85 border-yellow-400/80"><strong class="text-yellow-300">🎰 スロット・ジャック（攻撃ごとに胸の3連リールが回転！🍒でHP回復、🔔でゲージ+35%、💀で毒デバフ、777揃いで一定時間『FEVER（攻撃力1.6倍＆金貨大放出）』突入！）：</strong>メダルマシンガン射出(弱) / 巨大スロットレバー強打(強) / ジャックポット777大放出(崩) / カジノロワイヤル・ミリオンコイン嵐(超)</div>
+                <div id="moves-entry-traffic" class="p-3 rounded-xl border bg-emerald-950/80 border-emerald-400/80"><strong class="text-emerald-300">🚦 トラフィック（頭部の3色信号が『🟢青：速度1.4倍』『🟡黄：ゲージ自動増加』『🔴赤：相手が前進・通常攻撃すると信号無視の罰金雷撃カウンター！』に切り替わる！）：</strong>止まれ標識スピア突き(弱) / ガードレール大盾強打(強) / 強制赤信号・違反取締り雷撃(崩) / スクランブル交差点・全信号大暴走(超)</div>
+                <div id="moves-entry-roentgen" class="p-3 rounded-xl border bg-cyan-950/85 border-cyan-400/80"><strong class="text-cyan-300">🩻 Dr.レントゲン（強・必殺技の『X線フラッシュ』を浴びた相手は4秒間『レントゲン骨格透視状態』になり、被ダメージ+35%＆ガード削り3倍になる！）：</strong>シャウカステン盾バッシュ(弱) / 高電圧X線管球パルス砲(強) / 全身透視レントゲンフラッシュ照射(崩) / メガシーベルト・フルスキャン大照射(超)</div>
+                <div id="moves-entry-stretcher" class="p-3 rounded-xl border bg-sky-950/80 border-sky-400/80"><strong class="text-sky-300">🛏️ 零号室（強・必殺技が当たると相手をストレッチャーに乗せて画面端の壁まで強制搬送し、激突壁バウンドの追加大ダメージを与える！）：</strong>キャスター車輪スピン(弱) / ステンレス柵ギロチン開閉(強) / 拘束ベルト射出・画面端強制搬送(崩) / コード・エマージェンシー往復暴走(超)</div>
+                <div id="moves-entry-totonoi" class="p-3 rounded-xl border bg-amber-950/80 border-orange-400/80"><strong class="text-amber-300">🧖‍♂️ トトノイ親方（熱波タオル＆ロウリュ蒸気で相手の『HEAT（熱波カウント）』を溜め、2スタック以上で『極冷・水風呂ぶっかけ(崩)』を当てると温度差ショックで強制『ととのい気絶』させる！）：</strong>熱波アウフグース旋風(弱) / 灼熱ロウリュ蒸気波(強) / 極冷・水風呂バケツぶっかけ(崩) / サウナトランス・整い大昇天乱舞(超)</div>
+                <div id="moves-entry-drskull" class="p-3 rounded-xl border bg-zinc-900/90 border-zinc-400/80"><strong class="text-zinc-200">🦴 Dr.スカル（しゃがみガード中に全身の骨がバラバラに崩れ落ちて当たり判定が極小化し、相手の打点の高い通常攻撃を無効化する！）：</strong>頭蓋骨ヘッドショット投げ(弱) / 大腿骨ボーン強打(強) / 肋骨ブーメラン挟み撃ち(崩) / 解剖学・ボーンストーム大竜巻(超)</div>
+                <div id="moves-entry-kraken" class="p-3 rounded-xl border bg-pink-950/80 border-pink-400/80"><strong class="text-pink-300">🗑️ ダスト・クラーケン（しゃがみガード中は金属ドラム缶に引きこもって削りダメージ80%軽減！必殺技の『イカスミ煙幕』で相手を墨まみれにして速度＆リーチを低下させる！）：</strong>吸盤タコ触手ウィップ(弱) / ドラム缶スピン大強打(強) / イカスミ粘液ブラインド噴射(崩) / 深海クラーケン・6本触手大暴れ(超)</div>
+                <div id="moves-entry-gensan" class="p-3 rounded-xl border bg-orange-950/80 border-amber-500/80"><strong class="text-amber-300">🍜 鉄鍋の源さん（地面に『激辛ラー油床』を設置して相手の足元をツルツル滑らせ、炎の中華鍋攻撃でラー油に引火させて大爆発を起こす！）：</strong>おたま連打＆熱々スープ浴びせ(弱) / 灼熱の大中華鍋フルスイング(強) / 激辛ラー油撒き＆大火柱フランベ(崩) / 地獄の替え玉・屋台ごと大噴火(超)</div>
+                <div class="p-3 rounded-xl bg-red-950/75 border border-amber-500/80"><strong class="text-amber-300">👹 魔王ラセツ：</strong>魔爪・黒雷裂き(弱) / 鬼神・大金棒粉砕(強) / 奈落・獄炎黒雷衝撃波(崩) / 天地崩壊メテオ大乱舞(超)</div>
+                <div class="p-3 rounded-xl bg-emerald-950/80 border border-emerald-400/80"><strong class="text-emerald-300">🦠 バクテリア（常時増殖で自然治癒＆攻撃ヒットで敵を『ウイルス感染』させ継続ダメージ＋技ボタン1つ封印＋移動とジャンプあべこべ！）：</strong>鞭毛触手ラッシュ(弱) / 捕食触手ドリル穿ち(強) / 寄生触手・生命吸収ドレイン(崩：HP吸収自己回復) / パンデミック・コロニー大捕食(超：大量HP吸収)</div>
+                <div class="p-3 rounded-xl bg-orange-950/75 border border-orange-400/80"><strong class="text-orange-300">🐉 ドラゴン（▲JUMP長押しで一定時間空中飛行＆飛行中は無敵！）：</strong>竜爪引き裂き＆噛みつき(弱) / 顎門・大噛み砕き(強) / 灼熱・紅蓮ドラゴンブレス(崩) / 天翔ける古龍・焦土メガフレア大乱舞(超)</div>
+                <div class="p-3 rounded-xl bg-lime-950/70 border border-lime-400/80"><strong class="text-lime-300">🧟 ベイビーゾンビ：</strong>トゲ鉄球ガラガラ高速連打(弱) / 錆びた大肉切り包丁ジャンピング斬(強) / 暴走チェーンソー噛みつき突撃(崩) / 怪力幼屍・凶器ミキサー大乱舞(超)</div>
+                <div class="p-3 rounded-xl bg-yellow-950/60 border border-yellow-400/80"><strong class="text-yellow-300">💰 成金院長：</strong>小銭マシンガン投げ(弱) / 1000万円札束ビンタ(強) / 黄金の高級車ひき逃げ(崩) / 黄金リムジン大暴走＆札束嵐(超)</div>
+                <div class="p-3 rounded-xl bg-cyan-950/50 border border-cyan-500/70"><strong class="text-cyan-300">🧬 タイラント：</strong>異形長腕・鳳凰鞭拳(弱) / 怪鳥伸縮蹴り(強) / 鮮魚ビチビチ突撃(崩) / 超鮮魚バタつき大乱舞(超)</div>
+                <div class="p-3 rounded-xl bg-lime-950/50 border border-lime-500/70"><strong class="text-lime-300">👵 ウメ婆：</strong>湯呑みコップ殴打(弱) / 年季の木杖フルスイング(強) / 悪臭・猛毒ブレス(崩) / 暴走ウォーカー＆致死猛毒嵐(超)</div>
+                <div class="p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/70"><strong class="text-emerald-300">🐎 ギャンブル兄やん：</strong>グローブ＆前蹄(弱) / 前脚立ちスタンプ(強) / 競走馬連続タックル(崩) / サラブレッド大群爆走タックル(超)</div>
+                <div class="p-3 rounded-xl bg-rose-950/50 border border-rose-600/70"><strong class="text-rose-400">👻 HANAKO：</strong>念動・血濡れ包丁(弱) / 呪いのTV激突(強) / 怪音波ポルターガイスト(崩) / 百鬼夜行ポルターガイスト嵐(超)</div>
+                <div class="p-3 rounded-xl bg-pink-950/40 border border-pink-500/60"><strong class="text-pink-300">💉 SAYURI：</strong>聴診器ウィップ(弱) / 点滴棒フルスイング(強) / 注射器ブスリ(崩) / 極太メガ注射器ブスリ(超)</div>
+                <div class="p-3 rounded-xl bg-amber-900/30 border border-amber-500/60"><strong class="text-amber-300">🐓 Chickenleg：</strong>クチバシ連突き(弱) / ヘビーバーベル強打(強) / 咆哮バーベルスクワット(崩) / 200kgスクワット乱舞(超)</div>
+                <div class="p-3 rounded-xl bg-blue-950/40 border border-blue-800/60"><strong class="text-blue-400">👖 龍 / 🥊 B-PAN：</strong>ワンツー・ソバット・頭突き / フリッカー・リバーブロー・デンプシーロール</div>
             </div>
         </div>
     </div>
@@ -461,7 +788,7 @@
 
     <!-- ONLINE LOBBY MODAL -->
     <div id="online-lobby-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
-        <div class="bg-zinc-900 border-2 border-emerald-400 rounded-2xl max-w-md w-full p-4 shadow-2xl text-white flex flex-col gap-3 max-h-[92vh] overflow-y-auto">
+        <div class="bg-zinc-900 border-2 border-emerald-400 rounded-2xl max-w-md w-full p-4 shadow-2xl text-white flex flex-col gap-3 max-h-[92dvh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-zinc-700 pb-2">
                 <div class="flex items-center gap-1.5">
                     <span class="text-xl">🌐</span>
@@ -513,7 +840,7 @@
 
     <button type="button" id="btn-online-battle-disconnect" onclick="disconnectOnlineAndExit()" class="hidden fixed top-11 right-2 z-40 px-2.5 py-1 rounded-lg bg-rose-600/95 hover:bg-rose-500 border border-rose-300 text-[10px] sm:text-xs text-white font-black shadow-lg cursor-pointer">🔌 通信切断して退出</button>
 
-    <!-- BOTTOM VIRTUAL ARCADE CONTROLLER DECK -->
+    <!-- BOTTOM VIRTUAL ARCADE CONTROLLER DECK（縦画面:独立下部 / 横画面:半透明フローティング） -->
     <div id="controller-deck" class="hidden w-full flex items-center justify-between z-30 flex-shrink-0">
         <div id="dpad-zone" class="relative flex items-center justify-center">
             <div id="dpad-plate" class="absolute inset-1.5 rounded-full pointer-events-none"></div>
@@ -550,38 +877,47 @@
 
         <div id="action-pad" class="grid grid-cols-2">
             <button id="btn-light" class="arcade-btn bg-gradient-to-b from-sky-400 via-sky-500 to-blue-700 border-2 border-sky-200 flex flex-col items-center justify-center text-white">
-                <span class="text-lg sm:text-xl font-black leading-none tracking-tight">弱 <span class="text-[11px] sm:text-xs font-extrabold text-sky-100">FAST</span></span>
-                <span id="label-light" class="text-[10px] sm:text-[11px] text-sky-100 font-bold mt-1 leading-none truncate max-w-[92%]">牽制・カウンター</span>
+                <span class="atk-btn-main text-lg sm:text-xl font-black leading-none tracking-tight">弱 <span class="atk-btn-tag text-[11px] sm:text-xs font-extrabold text-sky-100">FAST</span></span>
+                <span id="label-light" class="atk-btn-sub text-[10px] sm:text-[11px] text-sky-100 font-bold mt-1 leading-none truncate max-w-[92%]">牽制・カウンター</span>
             </button>
             <button id="btn-heavy" class="arcade-btn bg-gradient-to-b from-amber-400 via-amber-500 to-orange-700 border-2 border-amber-200 flex flex-col items-center justify-center text-white">
-                <span class="text-lg sm:text-xl font-black leading-none tracking-tight">強 <span class="text-[11px] sm:text-xs font-extrabold text-amber-100">BLOW</span></span>
-                <span id="label-heavy" class="text-[10px] sm:text-[11px] text-amber-100 font-bold mt-1 leading-none truncate max-w-[92%]">強打撃</span>
+                <span class="atk-btn-main text-lg sm:text-xl font-black leading-none tracking-tight">強 <span class="atk-btn-tag text-[11px] sm:text-xs font-extrabold text-amber-100">BLOW</span></span>
+                <span id="label-heavy" class="atk-btn-sub text-[10px] sm:text-[11px] text-amber-100 font-bold mt-1 leading-none truncate max-w-[92%]">強打撃</span>
             </button>
             <button id="btn-special" class="arcade-btn overflow-hidden bg-gradient-to-b from-purple-500 via-fuchsia-700 to-rose-800 border-2 border-purple-200 flex flex-col items-center justify-center text-white">
                 <div id="special-cd-fill" class="absolute bottom-0 left-0 right-0 bg-black/75 pointer-events-none transition-all duration-75" style="height: 0%;"></div>
-                <span class="relative z-10 text-lg sm:text-xl font-black leading-none tracking-tight">崩 <span class="text-[11px] sm:text-xs font-extrabold text-purple-100">BREAK</span></span>
-                <span id="special-cd-label" class="relative z-10 text-[10px] sm:text-[11px] text-purple-100 font-bold mt-1 leading-none truncate max-w-[92%]">ガード粉砕</span>
+                <span class="atk-btn-main relative z-10 text-lg sm:text-xl font-black leading-none tracking-tight">崩 <span class="atk-btn-tag text-[11px] sm:text-xs font-extrabold text-purple-100">BREAK</span></span>
+                <span id="special-cd-label" class="atk-btn-sub relative z-10 text-[10px] sm:text-[11px] text-purple-100 font-bold mt-1 leading-none truncate max-w-[92%]">ガード粉砕</span>
             </button>
             <button id="btn-super" class="arcade-btn bg-gradient-to-b from-red-500 via-rose-700 to-zinc-900 border-2 border-amber-300 flex flex-col items-center justify-center text-white opacity-75">
-                <span class="text-base sm:text-lg font-black leading-none text-amber-200">🔥超必殺</span>
-                <span id="super-status-text" class="text-[10px] sm:text-[11px] text-amber-300 font-extrabold mt-1 leading-none">0%</span>
+                <span class="atk-btn-main text-base sm:text-lg font-black leading-none text-amber-200">🔥超必殺</span>
+                <span id="super-status-text" class="atk-btn-sub text-[10px] sm:text-[11px] text-amber-300 font-extrabold mt-1 leading-none">0%</span>
             </button>
         </div>
     </div>
 
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-    <script src="js/audio.js?v=2d20"></script>
-    <script src="js/characters.js?v=2d20"></script>
-    <script src="js/char-registry.js?v=2d20"></script>
-    <script src="js/progression.js?v=2d20"></script>
-    <script src="js/renderer.js?v=2d20"></script>
-    <script src="js/renderer3d.js?v=2d20"></script>
-    <script src="js/combat.js?v=2d20"></script>
-    <script src="js/online.js?v=2d20"></script>
+    <script src="js/audio.js?v=2d30"></script>
+    <script src="js/characters.js?v=2d30"></script>
+    <script src="js/char-registry.js?v=2d30"></script>
+    <script src="js/progression.js?v=2d30"></script>
+    <script src="js/renderer.js?v=2d30"></script>
+    <script src="js/renderer3d.js?v=2d30"></script>
+    <script src="js/combat.js?v=2d30"></script>
+    <script src="js/online.js?v=2d30"></script>
     <!-- ▼ 新プレイアブルキャラ追加（1キャラ＝1行追加 / _template.js は読み込まない） ▼ -->
-    <script src="js/chars/locker404.js?v=2d21"></script>
-    <script src="js/chars/azazel.js?v=2d21"></script>
-    <script src="js/main.js?v=2d21"></script>
+    <script src="js/chars/locker404.js?v=2d30"></script>
+    <script src="js/chars/azazel.js?v=2d30"></script>
+    <script src="js/chars/kurogane.js?v=2d30"></script>
+    <script src="js/chars/bitbraver.js?v=2d30"></script>
+    <script src="js/chars/hellshred.js?v=2d30"></script>
+    <script src="js/chars/error98.js?v=2d30"></script>
+    <script src="js/chars/cinemanoir.js?v=2d30"></script>
+    <script src="js/chars/mofumofu.js?v=2d30"></script>
+    <script src="js/chars/kouramaru.js?v=2d30"></script>
+    <script src="js/banter.js?v=2d30"></script>
+    <script src="js/codex.js?v=2d30"></script>
+    <script src="js/main.js?v=2d30"></script>
 </body>
 </html>
