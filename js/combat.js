@@ -62,6 +62,10 @@ class Fighter {
         this.timeStopAttacker = null;
         this.timeStopStoredSuper = false;
         this.freezeTimer = 0;
+        this.freezeMashable = false;
+        this.freezeSource = null;
+        this.freezeMashShake = 0;
+        this.vendingIceHitCount = 0;
         this.burnTimer = 0;
         this.zeroGravityTimer = 0;
         this.trafficColor = 'green';
@@ -216,6 +220,10 @@ class Fighter {
 
     // forced = オンラインで相手端末が確定させた技をそのまま再現する（連携判定のズレ防止）
     _executeAttackCore(type, variantHint = null, forced = false) {
+        if (type === 'light' && this.freezeTimer > 0 && this.freezeMashable && this.freezeSource === 'vending') {
+            tryMashBreakFreeze(this);
+            return false;
+        }
         if (this.timeStopTimer > 0 || this.freezeTimer > 0 || this.zeroGravityTimer > 0 || this.buriedTimer > 0) return false;
         if (this.state === 'hit' || this.state === 'dizzy' || this.state === 'ko') return false;
         if (!forced && this.guardStunTimer > 0) return false;
@@ -647,6 +655,7 @@ class Fighter {
             }
         }
 
+        if ((this.freezeMashShake || 0) > 0) this.freezeMashShake--;
         if (this.timeStopTimer > 0 || this.freezeTimer > 0) {
             const wasTimeStopped = this.timeStopTimer > 0;
             if (this.timeStopTimer > 0) {
@@ -658,7 +667,15 @@ class Fighter {
                 }
                 this.invincibleTimer = 0;
             }
-            if (this.freezeTimer > 0) this.freezeTimer--;
+            if (this.freezeTimer > 0) {
+                this.freezeTimer--;
+                if (this.freezeTimer <= 0) {
+                    this.freezeTimer = 0;
+                    this.freezeMashable = false;
+                    this.freezeSource = null;
+                    this.freezeMashShake = 0;
+                }
+            }
             this.vx = 0;
             this.vy = 0;
             if (wasTimeStopped && this.timeStopTimer === 0 && (this.timeStopStoredDamage || 0) > 0) {
@@ -1340,6 +1357,34 @@ class Fighter {
 }
 
 
+function tryMashBreakFreeze(fighter) {
+    if (!fighter || (fighter.freezeTimer || 0) <= 0) return false;
+    if (!fighter.freezeMashable || fighter.freezeSource !== 'vending') return false;
+    fighter.freezeTimer = Math.max(0, fighter.freezeTimer - 20);
+    fighter.freezeMashShake = 6;
+    spawnHitSparks(fighter.x, fighter.y - 95, '#bae6fd', 6);
+    if (fighter.freezeTimer <= 0) {
+        fighter.freezeTimer = 0;
+        fighter.freezeMashable = false;
+        fighter.freezeSource = null;
+        fighter.freezeMashShake = 0;
+        if (fighter.state === 'hit' || fighter.state === 'dizzy') {
+            fighter.state = fighter.isGrounded ? 'idle' : 'jump';
+            fighter.stateTimer = 0;
+            fighter.dizzyTimer = 0;
+        }
+        if (typeof sfx !== 'undefined' && sfx) sfx.hitLight();
+        if (typeof spawnImpactRing === 'function') {
+            spawnImpactRing(fighter.x, fighter.y - 95, '#bae6fd', '#ffffff', 105, 5, 13);
+        }
+        spawnHitSparks(fighter.x, fighter.y - 95, '#e0f2fe', 16);
+        spawnCallout('❄️💥 弱連打で氷を砕いた!!', fighter.x, fighter.y - 180, '#7dd3fc');
+    } else {
+        if (typeof sfx !== 'undefined' && sfx) sfx.block();
+    }
+    return true;
+}
+
 let attackClashCooldown = 0;
 
 function playClashMetalSound() {
@@ -1768,9 +1813,17 @@ function applyOnHitCharacterGimmicks(attacker, defender, move, isAnySuperHit) {
     }
 
     if (attacker.id === 'vending' && move.isThermalCan && defender.hp > 0) {
-        defender.freezeTimer = 90;
+        attacker.vendingIceHitCount = (attacker.vendingIceHitCount || 0) + 1;
         defender.burnTimer = 210;
-        spawnCallout('❄️つめた〜い氷結 ＆ 🔥あったか〜い火傷!!', defender.x, defender.y - 195, '#38bdf8');
+        if (attacker.vendingIceHitCount % 2 === 0) {
+            defender.freezeTimer = 90;
+            defender.freezeMashable = true;
+            defender.freezeSource = 'vending';
+            defender.freezeMashShake = 0;
+            spawnCallout('❄️つめた〜い氷結(弱連打で脱出!) ＆ 🔥火傷!!', defender.x, defender.y - 195, '#38bdf8');
+        } else {
+            spawnCallout('🔥あったか〜い火傷!! (次ヒットで氷結!)', defender.x, defender.y - 195, '#fb923c');
+        }
     }
 
     if (attacker.id === 'gensan' && move.isFlameWok && defender.hp > 0) {
@@ -2311,19 +2364,22 @@ function resolveHit(attacker, defender, move) {
     defender.vx = attacker.facing * modifiedMove.pushback;
     if (modifiedMove.isSuper || modifiedMove.isGuardBreak) defender.vy = -10.5;
 
-    // Giga-Pump (HP<=50%) & Matryona Stage 0 (HP>80%) Super Armor against Light hits (non-knockdown)
+    // Giga-Pump (HP<=50%), Matryona Stage 0 (HP>80%) & Senju Kannon (常時軽打撃アーマー) Super Armor against Light hits
     let armored = false;
     if ((defender.id === 'gigapump' && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) ||
-        (defender.id === 'matryona' && defender.hp > defender.maxHp * 0.8)) {
+        (defender.id === 'matryona' && defender.hp > defender.maxHp * 0.8) ||
+        (defender.id === 'senju' && defender.hp > 0)) {
         if (!modifiedMove.isGuardBreak && !isAnySuperHit && !modifiedMove.causesKnockdown && modifiedMove.damage < 80) {
             armored = true;
             defender.state = prevDefState === 'ko' ? 'idle' : prevDefState;
             defender.stateTimer = 0;
-            defender.vx *= 0.2;
+            defender.vx *= 0.15;
             spawnCallout(
-                defender.id === 'matryona' ? '🪆 SUPER ARMOR!! (特大外殻ガード)' : '💪 SUPER ARMOR!! (パンプアップ耐性)',
-                defender.x, defender.y - 180,
-                defender.id === 'matryona' ? '#fde047' : '#fb923c'
+                defender.id === 'senju'
+                    ? '🙏 不動の慈悲!! (巨像アーマー)'
+                    : (defender.id === 'matryona' ? '🪆 SUPER ARMOR!! (特大外殻ガード)' : '💪 SUPER ARMOR!! (パンプアップ耐性)'),
+                defender.x, defender.y - (defender.id === 'senju' ? 235 : 180),
+                defender.id === 'senju' ? '#fef08a' : (defender.id === 'matryona' ? '#fde047' : '#fb923c')
             );
         }
     }
@@ -2491,6 +2547,12 @@ function updateCPU() {
 
     if (cpu.timeStopTimer > 0 || cpu.freezeTimer > 0 || cpu.zeroGravityTimer > 0 || (cpu.buriedTimer || 0) > 0) {
         cpu.guardHold = false;
+        if (cpu.freezeTimer > 0 && cpu.freezeMashable && cpu.freezeSource === 'vending') {
+            const mashDiff = cpuDifficulty === 'easy' ? 0.35 : (cpuDifficulty === 'hard' ? 0.90 : 0.65);
+            if (Math.random() < 0.048 * mashDiff) {
+                tryMashBreakFreeze(cpu);
+            }
+        }
         return;
     }
 
@@ -2641,6 +2703,52 @@ function updateCPU() {
             cpu.state = 'crouch';
             cpu.guardHold = false;
             cpu.vx = 0;
+            return;
+        }
+    }
+
+    if (cpu.id === 'senju' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 440 && Math.random() < 0.14 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 165 && dist <= 375 && Math.random() < 0.068 * diffRate) {
+            cpu.guardHold = false;
+            const rS = Math.random();
+            if (rS < 0.34) cpu.startAttack('heavy', 'fwdHeavy');       // 天罰・巨大霊体掌プレス
+            else if (rS < 0.64) cpu.startAttack('heavy', 'lowHeavy');  // 地中蓮華・千手拘束
+            else cpu.startAttack('heavy', 'heavy');                    // 六道法具3WAY弾幕
+            return;
+        }
+        if (dist <= 290 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.15 * diffRate : Math.random() < 0.045 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special'); // 大慈悲の万手握殺
+            return;
+        }
+    }
+
+    if (cpu.id === 'zeta00' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        const ufoX = (cpu.customState && typeof cpu.customState.ufoX === 'number') ? cpu.customState.ufoX : (cpu.x + cpu.facing * 110);
+        const underUfo = Math.abs(p1.x - ufoX) <= 95;
+        if (cpu.meter >= 100 && !p1.isDown && dist < 390 && Math.random() < 0.11 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (underUfo && !p1.isDown && Math.random() < 0.14 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('heavy', 'lowHeavy');
+            return;
+        }
+        if (!underUfo && dist <= 250 && cpu.breakCooldown <= 0 && Math.random() < 0.065 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+        if (dist >= 170 && dist <= 320 && Math.random() < 0.055 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('heavy', Math.random() < 0.45 ? 'lowHeavy' : 'heavy');
             return;
         }
     }

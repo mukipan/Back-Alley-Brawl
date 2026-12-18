@@ -31,7 +31,10 @@
         { id: 'drgenom',    stage: '裏S12〜',     badge: '🩺 裏S12〜' },
         { id: 'mokugyo',    stage: '裏S16〜',     badge: '🔔 裏S16〜' },
         { id: 'manhole',    stage: '裏S20〜',     badge: '🕳️ 裏S20〜' },
-        { id: 'kokuryu',    stage: '裏STAGE 28',  badge: '🐉 裏S28ボス' }
+        { id: 'kanibbean',  stage: '裏S23〜',     badge: '🦀 裏S23〜' },
+        { id: 'zeta00',     stage: '裏S25〜',     badge: '👽 裏S25〜' },
+        { id: 'kokuryu',    stage: '裏STAGE 28',  badge: '🐉 裏S28ボス' },
+        { id: 'senju',      stage: '裏S28黒龍(無傷)', badge: '🙏 裏S28無傷' }
     ];
 
     let rumorBoardTab = 'loop1'; // 'loop1' | 'loop2'
@@ -63,6 +66,9 @@
             matryona: '🪆 第5形態・極小＆外殻4体',
             mokugyo: '🔥👹 背後・不動明王顕現',
             manhole: '🐊 蒸気暴発＆下水道ワニ',
+            kanibbean: '🔥🦀 沸騰キャプテン覚醒',
+            zeta00: '🛸🚨 臨界観測・マザーシップ襲来',
+            senju: '🔥🙏 阿修羅開眼・紅蓮千手',
             tanaka: '🔥 24:00 有給覚醒',
             kouramaru: '🐢 甲羅大破（露出）'
         };
@@ -112,6 +118,13 @@
             cs.bonnou = 108;
         } else if (id === 'manhole') {
             cs.steamOverdrive = true;
+        } else if (id === 'kanibbean') {
+            cs.boiledAwakened = true;
+            cs.gold = 1000;
+        } else if (id === 'zeta00') {
+            cs.mothershipAwakened = true;
+        } else if (id === 'senju') {
+            cs.asuraAwakened = true;
         }
     }
 

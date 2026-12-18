@@ -635,6 +635,14 @@ function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
 
     // 2周目（裏チャレンジ）プレイ中は2周目専用の隠し乱入テーブルのみ判定！
     if (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) {
+        if (defeatedCharId === 'kokuryu' && !vsUnlocked.senju && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('senju')) && !challengeMatchMetrics.p1TookDamage && player1 && player1.hp >= player1.maxHp) {
+            return {
+                charId: 'senju',
+                bannerText: '🙏 究極神罰降臨!!：巨像・千手観音 顕現!!',
+                subText: 'NO-DAMAGE KOKURYU — ULTIMATE SECRET BOSS',
+                stageIdx: CHALLENGE_LADDER.length
+            };
+        }
         if (clearedStageNum >= 6 && !vsUnlocked.masaki && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('masaki')) && ((player1 && (player1.hp / Math.max(1, player1.maxHp)) >= 0.60) || challengeMatchMetrics.counterHits >= 1)) {
             return {
                 charId: 'masaki',
@@ -664,6 +672,22 @@ function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
                 charId: 'mokugyo',
                 bannerText: '🔔 煩悩粉砕LIVE!!：DJ和尚・モクギョ 降臨!!',
                 subText: '108 BONNOU BEAT INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 25 && !vsUnlocked.zeta00 && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('zeta00')) && (challengeContinuesUsed === 0 || challengeMatchMetrics.lastFinishSuper)) {
+            return {
+                charId: 'zeta00',
+                bannerText: '👽 ── 第三種接近遭遇 ──：観測者グレイ (CODE: ZETA-00)',
+                subText: 'SIGNAL LOST... UNKNOWN AERIAL PHENOMENON DETECTED',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 23 && !vsUnlocked.kanibbean && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('kanibbean')) && ((challengeMatchMetrics.usedLight && challengeMatchMetrics.usedHeavy && challengeMatchMetrics.usedSpecial) || (p1RoundWins >= 2 && p2RoundWins === 0))) {
+            return {
+                charId: 'kanibbean',
+                bannerText: '🏴‍☠️🦀 紅海賊団襲来!!：パイレーツ・オブ・カニビアン 乱入!!',
+                subText: 'PIRATES OF KANIBBEAN — BROADSIDES READY',
                 stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
             };
         }
@@ -1085,7 +1109,8 @@ function getLockedCardLabels(id) {
             azazel: '🪽 ???', kurogane: '🎖️ ???', bitbraver: '👾 ???', hellshred: '🎸 ???',
             error98: '💻 ???', cinemanoir: '🎞️ ???', mofumofu: '🎀 ???', kouramaru: '🐢 ???',
             karin: '🍜 ???', sachiko: '🛍️ ???', tanaka: '💼 ???', melo: '🎤 ???', mira: '📸 ???',
-            masaki: '⚾ ???', matryona: '🪆 ???', drgenom: '🩺 ???', mokugyo: '🔔 ???', manhole: '🕳️ ???'
+            masaki: '⚾ ???', matryona: '🪆 ???', drgenom: '🩺 ???', mokugyo: '🔔 ???', manhole: '🕳️ ???',
+            kanibbean: '🦀 ???', zeta00: '👽 ???', senju: '🙏 ???'
         };
         const iconRole = iconMap[id] || '🚨 ???';
         return {
@@ -1093,7 +1118,10 @@ function getLockedCardLabels(id) {
             desc: '🚨隠し乱入で解放'
         };
     }
-    if (id === 'locker404') return { role: '🚪 ???', desc: 'S26撃破で解放' };
+    if (id === 'locker404') {
+        const lIdx = (typeof CHALLENGE_LADDER !== 'undefined' && Array.isArray(CHALLENGE_LADDER)) ? CHALLENGE_LADDER.indexOf('locker404') : -1;
+        return { role: '🚪 ???', desc: `S${lIdx !== -1 ? lIdx + 1 : 25}撃破で解放` };
+    }
     if (id === 'kokuryu') return { role: '🐉 ???', desc: '裏S28撃破で解放' };
     if (id === 'maou') return { role: '🔒 SECRET', desc: 'サバイバル20連勝' };
     if (id === 'venus') return { role: '🔒 SECRET', desc: 'サバイバル30戦目' };
@@ -1908,7 +1936,7 @@ function trainingPositionReset(announce = true) {
         f.knockdownTimer = 0; f.knockdownElapsed = 0; f.knockdownLanded = false; f.wakeupTimer = 0;
         f.guardHold = false; f.guardStunTimer = 0; f.dizzyTimer = 0; f.invincibleTimer = 0;
         f.consecutiveHits = 0; f.comboCount = 0; f.comboDamage = 0; f.comboTimer = 0;
-        f.recoveryPenalty = 0; f.freezeTimer = 0; f.timeStopTimer = 0; f.zeroGravityTimer = 0;
+        f.recoveryPenalty = 0; f.freezeTimer = 0; f.freezeMashable = false; f.freezeSource = null; f.freezeMashShake = 0; f.vendingIceHitCount = 0; f.timeStopTimer = 0; f.zeroGravityTimer = 0;
         f.isFlying = false; f.moveToast = null; f._swallowedTimer = 0;
         if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(f.id)) {
             BABCharRegistry.runOnReset(f);
@@ -2449,11 +2477,14 @@ function handleRoundEnd(roundWinner) {
                     }
                     clearIntrusionState();
                     sfx.superFlash();
-                    awardBP(650, 'HIDDEN INTRUDER CLEAR');
+                    const intrBp = unlockedIntrId === 'senju' ? 1500 : 650;
+                    awardBP(intrBp, unlockedIntrId === 'senju' ? 'ULTIMATE BOSS SENJU CLEAR' : 'HIDDEN INTRUDER CLEAR');
                     if (typeof spawnCallout === 'function') {
                         spawnCallout(`🔓 隠しキャラ解放：${intrName}!!`, V_WIDTH / 2, 145, '#fde047');
                     }
-                    bannerMessage = `🚨 乱入者撃破!! (+650BP)\n🔓『${intrName}』プレイアブル解放!!`;
+                    bannerMessage = unlockedIntrId === 'senju'
+                        ? `🙏 究極隠しボス『千手観音』撃破!! (+${intrBp}BP)\n🔓『千手観音』プレイアブル解放!!`
+                        : `🚨 乱入者撃破!! (+${intrBp}BP)\n🔓『${intrName}』プレイアブル解放!!`;
                     bannerTimer = 220;
                     if (typeof checkTrophies === 'function') checkTrophies();
                     updateTitleUnlockStatus();
@@ -2462,7 +2493,7 @@ function handleRoundEnd(roundWinner) {
                         kicker: 'INTRUDER DEFEATED',
                         kickerTone: 'amber',
                         title: `🚨 乱入者『${intrName}』撃破!!`,
-                        sub: `🔓『${intrName}』がプレイアブル解放されました！ (+650 BP)`,
+                        sub: `🔓『${intrName}』がプレイアブル解放されました！ (+${intrBp} BP)`,
                         victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(player1.id, unlockedIntrId) : '',
                         hideRematch: true
                     }, 2200);

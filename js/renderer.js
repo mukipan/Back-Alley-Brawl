@@ -13583,12 +13583,45 @@ function renderFighter(fighter, ctx) {
         ctx.save();
         ctx.translate(fighter.x, renderY);
         if (fighter.freezeTimer > 0) {
+            const isMashIce = !!(fighter.freezeMashable && fighter.freezeSource === 'vending');
+            const iceJx = (isMashIce && (fighter.freezeMashShake || 0) > 0) ? Math.sin(frameCounter * 3.1) * 5.5 : 0;
+            ctx.save();
+            ctx.translate(iceJx, 0);
             ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
             ctx.strokeStyle = '#bae6fd';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.moveTo(-42, 0); ctx.lineTo(-28, -155); ctx.lineTo(0, -185); ctx.lineTo(32, -150); ctx.lineTo(42, 0);
             ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            if (isMashIce) {
+                // 残り時間が減るほど氷にヒビが入る！
+                const cracked = 1 - Math.min(1, fighter.freezeTimer / 90);
+                if (cracked > 0.18) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2.0;
+                    ctx.beginPath();
+                    ctx.moveTo(-14, -148); ctx.lineTo(4, -112); ctx.lineTo(-8, -76);
+                    if (cracked > 0.45) {
+                        ctx.moveTo(22, -135); ctx.lineTo(2, -96); ctx.lineTo(18, -52);
+                    }
+                    if (cracked > 0.72) {
+                        ctx.moveTo(-26, -72); ctx.lineTo(14, -64); ctx.lineTo(-10, -24);
+                    }
+                    ctx.stroke();
+                }
+                // 弱連打ガイド表示（プレイヤー側にも分かりやすく点滅！）
+                const blink = (frameCounter % 16) < 10;
+                ctx.fillStyle = blink ? 'rgba(14, 116, 144, 0.92)' : 'rgba(15, 23, 42, 0.88)';
+                ctx.strokeStyle = blink ? '#fde047' : '#7dd3fc';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.roundRect(-56, -214, 112, 20, 6); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = blink ? '#fde047' : '#e0f2fe';
+                ctx.font = '900 10px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('❄️ 弱連打で脱出!!', 0, -200);
+            }
+            ctx.restore();
         }
         if (fighter.timeStopTimer > 0) {
             ctx.strokeStyle = '#fde047';
@@ -15097,13 +15130,81 @@ function drawIntrusionWarningOverlay(ctx) {
             ctx.stroke();
             ctx.restore();
         }
+    } else if (cid === 'zeta00') {
+        // 画面ジャック演出：完全暗転＋砂嵐ノイズ＋緑の機密端末文字＋上空UFOトラクタービーム降下！
+        ctx.fillStyle = 'rgba(2, 10, 8, 0.94)';
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        for (let y = 0; y < V_HEIGHT; y += 5) {
+            ctx.fillStyle = y % 10 === 0 ? 'rgba(74, 222, 128, 0.10)' : 'rgba(15, 23, 42, 0.35)';
+            ctx.fillRect(0, y, V_WIDTH, 2);
+        }
+        for (let i = 0; i < 28; i++) {
+            const nx = ((fc * 97 + i * 173) % V_WIDTH);
+            const ny = ((fc * 53 + i * 89) % V_HEIGHT);
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(74, 222, 128, 0.32)' : 'rgba(226, 232, 240, 0.24)';
+            ctx.fillRect(nx - 40, ny, 70 + (i % 4) * 24, 2.5);
+        }
+        const ufoX = V_WIDTH * 0.5;
+        const ufoY = 88 + Math.sin(fc * 0.14) * 4;
+        const beamAlpha = Math.min(1, p * 2.2);
+        const bg = ctx.createLinearGradient(ufoX, ufoY, ufoX, V_HEIGHT);
+        bg.addColorStop(0, `rgba(187, 247, 208, ${(0.72 * beamAlpha).toFixed(2)})`);
+        bg.addColorStop(0.5, `rgba(74, 222, 128, ${(0.34 * beamAlpha).toFixed(2)})`);
+        bg.addColorStop(1, 'rgba(6, 78, 59, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.moveTo(ufoX - 24, ufoY + 8);
+        ctx.lineTo(ufoX + 24, ufoY + 8);
+        ctx.lineTo(ufoX + 165, V_HEIGHT);
+        ctx.lineTo(ufoX - 165, V_HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(ufoX, ufoY, 58, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '900 14px monospace';
+        ctx.fillStyle = '#86efac';
+        ctx.textAlign = 'center';
+        if (p > 0.08) ctx.fillText('SIGNAL LOST...', ufoX, 145);
+        if (p > 0.26) ctx.fillText('UNKNOWN AERIAL PHENOMENON DETECTED', ufoX, 170);
+        if (p > 0.48) {
+            ctx.font = '900 17px "Noto Sans JP", monospace';
+            ctx.fillStyle = '#bbf7d0';
+            ctx.fillText('── 第三種接近遭遇 ──', ufoX, 202);
+        }
+    } else if (cid === 'senju') {
+        // 黄金の曼荼羅光背＋舞い落ちる蓮の花びら＋大鐘衝撃波！
+        const sg = ctx.createRadialGradient(V_WIDTH / 2, V_HEIGHT / 2, 18, V_WIDTH / 2, V_HEIGHT / 2, 460);
+        sg.addColorStop(0, 'rgba(254, 240, 138, 0.45)');
+        sg.addColorStop(0.45, 'rgba(180, 83, 9, 0.72)');
+        sg.addColorStop(1, 'rgba(14, 8, 2, 0.94)');
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        for (let r = 0; r < 5; r++) {
+            const rad = ((p * 480 + r * 95) % 480);
+            ctx.strokeStyle = `rgba(254, 240, 138, ${(0.65 * (1 - rad / 480)).toFixed(2)})`;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(V_WIDTH / 2, V_HEIGHT / 2, rad, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        for (let i = 0; i < 24; i++) {
+            const px = ((i * 79 + fc * 1.8) % V_WIDTH + V_WIDTH) % V_WIDTH;
+            const py = ((i * 57 + fc * 2.6) % V_HEIGHT);
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(fc * 0.05 + i);
+            ctx.fillStyle = i % 2 === 0 ? '#fbcfe8' : '#fef08a';
+            ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
     } else {
         ctx.fillStyle = 'rgba(10, 5, 10, 0.84)';
         ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
     }
 
     // 上下WARNING帯
-    const barCol = cid === 'azazel' ? '#dc2626' : (cid === 'musashi' ? '#0891b2' : (cid === 'father' ? '#d97706' : '#be123c'));
+    const barCol = cid === 'zeta00' ? '#047857' : (cid === 'senju' ? '#b45309' : (cid === 'azazel' ? '#dc2626' : (cid === 'musashi' ? '#0891b2' : (cid === 'father' ? '#d97706' : '#be123c'))));
     ctx.fillStyle = barCol;
     ctx.globalAlpha = 0.86;
     ctx.fillRect(0, 18, V_WIDTH, 34);

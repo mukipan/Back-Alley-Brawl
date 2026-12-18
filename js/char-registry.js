@@ -671,6 +671,9 @@
                 const t = target || opponent;
                 if (!t || t.hp <= 0 || t.id === 'matron' || t.isDown) return false;
                 t.freezeTimer = Math.max(t.freezeTimer || 0, Math.max(1, Math.round(frames || 60)));
+                t.freezeMashable = false;
+                t.freezeSource = (fighter && fighter.id) || 'restrain';
+                t.freezeMashShake = 0;
                 t.vx = 0;
                 t.guardHold = false;
                 if (label && typeof spawnCallout === 'function') {
@@ -700,7 +703,27 @@
     // ------------------------------------------------------------------------
     // Sync into Engine Tables & UI
     // ------------------------------------------------------------------------
+    function ensureDragonBeforeMaouInLadders() {
+        if (typeof CHALLENGE_LADDER !== 'undefined' && Array.isArray(CHALLENGE_LADDER)) {
+            const dIdx = CHALLENGE_LADDER.indexOf('dragon');
+            const mIdx = CHALLENGE_LADDER.indexOf('maou');
+            if (dIdx !== -1 && mIdx !== -1 && dIdx !== mIdx - 1) {
+                CHALLENGE_LADDER.splice(dIdx, 1);
+                const newMIdx = CHALLENGE_LADDER.indexOf('maou');
+                CHALLENGE_LADDER.splice(newMIdx, 0, 'dragon');
+            }
+        }
+        if (typeof SURVIVAL_NORMAL_ORDER !== 'undefined' && Array.isArray(SURVIVAL_NORMAL_ORDER)) {
+            const sdIdx = SURVIVAL_NORMAL_ORDER.indexOf('dragon');
+            if (sdIdx !== -1 && sdIdx !== SURVIVAL_NORMAL_ORDER.length - 1) {
+                SURVIVAL_NORMAL_ORDER.splice(sdIdx, 1);
+                SURVIVAL_NORMAL_ORDER.push('dragon');
+            }
+        }
+    }
+
     function sortAllCharIdsForDisplay() {
+        ensureDragonBeforeMaouInLadders();
         if (typeof ALL_CHAR_IDS === 'undefined' || !Array.isArray(ALL_CHAR_IDS)) return;
         const currentIds = [];
         for (let i = 0; i < ALL_CHAR_IDS.length; i++) {
@@ -718,7 +741,7 @@
             if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(cid)) return true;
             const reg = _registered[cid];
             if (reg && reg.unlockTag && reg.unlockTag.includes('乱入')) return true;
-            return ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'].includes(cid);
+            return ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'].includes(cid);
         };
         const isPassOnly = (cid) => {
             if (typeof isPasscodeOnlyChar === 'function' && isPasscodeOnlyChar(cid)) return true;
@@ -730,25 +753,26 @@
         // 1. 初期主人公（龍）
         addIfPresent('ryuji');
 
-        // 2. チャレンジモード順（魔王ラセツより前の通常ステージ敵＋コインロッカー404）
+        // 2. チャレンジモード順（魔王ラセツより前の通常ステージ敵＋コインロッカー404 → ドラゴン）
         if (typeof CHALLENGE_LADDER !== 'undefined' && Array.isArray(CHALLENGE_LADDER)) {
             for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
                 const cid = CHALLENGE_LADDER[i];
                 if (cid === 'maou') break;
+                if (cid === 'dragon') continue;
                 if (!isIntrusion(cid) && !isPassOnly(cid) && !survivalBosses.includes(cid)) {
                     addIfPresent(cid);
                 }
             }
         }
-        // コインロッカー404は必ず魔王ラセツの直前に配置
+        // コインロッカー404 → その他の通常キャラ → ドラゴン（魔王ラセツの直前）
         addIfPresent('locker404');
 
-        // その他の通常キャラ（チャレンジ未登録の初期解放追加キャラ等）も魔王の前へ
         for (let i = 0; i < currentIds.length; i++) {
             const cid = currentIds[i];
-            if (cid === 'maou' || cid === 'kokuryu' || survivalBosses.includes(cid) || isIntrusion(cid) || isPassOnly(cid)) continue;
+            if (cid === 'dragon' || cid === 'maou' || cid === 'kokuryu' || survivalBosses.includes(cid) || isIntrusion(cid) || isPassOnly(cid)) continue;
             addIfPresent(cid);
         }
+        addIfPresent('dragon');
 
         // 3. チャレンジ最終ボス（魔王・2周目裏ボス黒龍）→ サバイバル限定天体ボス
         addIfPresent('maou');
@@ -756,7 +780,7 @@
         for (let i = 0; i < survivalBosses.length; i++) addIfPresent(survivalBosses[i]);
 
         // 4. 隠し乱入キャラ（1周目発生ステージ順 → 2周目発生ステージ順）
-        const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'];
+        const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'];
         for (let i = 0; i < intrusionPriority.length; i++) addIfPresent(intrusionPriority[i]);
         for (let i = 0; i < currentIds.length; i++) {
             if (isIntrusion(currentIds[i])) addIfPresent(currentIds[i]);
@@ -1012,6 +1036,9 @@
 
             if (mode === 'challenge' && typeof CHALLENGE_STAGE_SCALING !== 'undefined') {
                 const isLoop2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
+                if (id === 'senju' && typeof intrusionState !== 'undefined' && intrusionState.active) {
+                    return { maxHp: 4200, atkMult: 2.15, mtrMult: 2.25, recLv: 20 };
+                }
                 if (id === 'kokuryu' && isLoop2) {
                     return { maxHp: 3600, atkMult: 2.05, mtrMult: 2.00, recLv: 20 };
                 }
@@ -1539,6 +1566,9 @@
             }
         }
     };
+
+    ensureDragonBeforeMaouInLadders();
+    sortAllCharIdsForDisplay();
 
     root.BABCharRegistry = BABCharRegistry;
     if (typeof window !== 'undefined') {

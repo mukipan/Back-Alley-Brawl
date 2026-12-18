@@ -1,8 +1,8 @@
 'use strict';
 
 const LOCAL_SAVE_KEY = 'back_alley_brawl_save_v2';
-const EXTRA_HIDDEN_INTRUSION_IDS = ['kurogane', 'bitbraver', 'hellshred', 'error98', 'cinemanoir', 'mofumofu', 'kouramaru', 'karin', 'sachiko', 'tanaka', 'melo', 'mira', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'];
-const LOOP2_INTRUSION_IDS = ['masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'];
+const EXTRA_HIDDEN_INTRUSION_IDS = ['kurogane', 'bitbraver', 'hellshred', 'error98', 'cinemanoir', 'mofumofu', 'kouramaru', 'karin', 'sachiko', 'tanaka', 'melo', 'mira', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'];
+const LOOP2_INTRUSION_IDS = ['masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'];
 function isLoop2IntrusionCharId(id) {
     return LOOP2_INTRUSION_IDS.includes(id);
 }
@@ -228,6 +228,7 @@ const TROPHY_LIST = [
     { id: 'max_stat',    icon: '💪', name: '極限の肉体改造',     titleReward: '地上最強の生物',     bp: 600,  desc: 'いずれかの強化項目をLv.20にする',       check: () => ALL_CHAR_IDS.some(id => { const u = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 }; return u.atk >= MAX_UPG_LV || u.hp >= MAX_UPG_LV || u.mtr >= MAX_UPG_LV; }) },
     { id: 'chal_all_26', icon: '🏆', name: '路地裏の完全覇者',   titleReward: `全${CHALLENGE_LADDER.length}ステージ制覇王`, bp: 1000, desc: `チャレンジモード全${CHALLENGE_LADDER.length}ステージを制覇する`, check: () => !!challengeBossCleared },
     { id: 'chal_loop2_clear', icon: '🐉', name: '裏・路地裏の覇王', titleReward: '裏・路地裏の覇王', bp: 2000, desc: 'チャレンジ2周目（裏）全28ステージ＆裏ボス黒龍を制覇する', check: () => !!challengeLoop2BossCleared },
+    { id: 'chal_senju_clear', icon: '🙏', name: '仏をも超えし修羅', titleReward: '仏をも超えし修羅', bp: 3000, desc: '裏STAGE 28黒龍ノーダメージ勝利後に降臨する究極隠しボス『千手観音』を撃破する', check: () => !!(vsUnlocked && vsUnlocked.senju) },
     { id: 'surv_20',     icon: '👹', name: 'サバイバル20連勝',   titleReward: '魔王を統べる者',     bp: 600,  desc: 'サバイバルで20連勝を達成する',          check: () => bestSurvivalStreak >= 20 },
     { id: 'surv_30',     icon: '🪐', name: 'サバイバル30連勝',   titleReward: '金星を砕く拳',       bp: 900,  desc: 'サバイバルで30連勝を達成する',          check: () => bestSurvivalStreak >= 30 },
     { id: 'surv_40',     icon: '🕳️', name: 'サバイバル40連勝',   titleReward: '事象の地平線の覇者', bp: 1400, desc: 'サバイバルで40連勝を達成する',          check: () => bestSurvivalStreak >= 40 },
@@ -825,8 +826,11 @@ const CHAR_RUMOR_HINTS = {
     drgenom: '裏チャレンジ12戦目以降、ガード崩しを決めるか累計10HIT以上の猛攻で勝利すると、異形の合成獣『キメラ0号』を鎖に繋いだ無免許の闇医者が乱入するらしい…（2周目限定）',
     mokugyo: '裏チャレンジ16戦目以降、鉄壁のガード（3回以上）か見切りのジャストガードを決めて勝利すると、爆音で木魚を叩くファンキー僧侶が降臨するらしい…（2周目限定）',
     manhole: '裏チャレンジ20戦目以降、超必殺技でトドメを刺すか残り70秒以上の電撃勝利を収めると、マンホールの蓋を盾にする地下迷宮の配管工が飛び出してくるらしい…（2周目限定）',
+    kanibbean: '裏チャレンジ終盤（23戦目以降）、弱・強・崩しすべてを駆使して勝利するか、2-0の完全ストレート勝利を収めると、4本腕に剣と二丁拳銃を構えた紅のカニ海賊船長が甲板ごと乱入するらしい…（2周目限定）',
+    zeta00: '裏チャレンジ終盤（25戦目以降）、ノーコンティニューまたは超必殺フィニッシュで勝利すると画面に砂嵐が走り、空から緑の光が降ってきたあと地面になぜか「牛」だけが残されていたという…（2周目限定）',
+    senju: 'チャレンジ2周目（裏）最終STAGE 28の黒龍を、一撃も受けず『ノーダメージ』で撃破した者の前にのみ、路地裏を覆い尽くす黄金の巨像・千手観音が降臨するらしい…（究極隠し乱入）',
     kokuryu: '龍の師匠にして先代の路地裏の帝王。チャレンジ2周目（裏）の最終STAGE 28を制覇することで解放されるらしい…',
-    locker404: 'チャレンジ終盤（26戦目）のホラー区域にある開かずのコインロッカーを撃破すると解放されるらしい…',
+    locker404: 'チャレンジ終盤（25戦目）のホラー区域にある開かずのコインロッカーを撃破すると解放されるらしい…',
     matron: 'タイトル画面の「🔑解放暗号」を知る者だけが呼び出せる謎のシークレットファイターらしい…'
 };
 
@@ -862,6 +866,9 @@ function getCharUnlockRequirementText(charId) {
         if (charId === 'drgenom') return '🚨2周目隠し乱入（裏S12〜・崩し/累計10HIT勝利）で解放';
         if (charId === 'mokugyo') return '🚨2周目隠し乱入（裏S16〜・JG1回/ガード3回以上勝利）で解放';
         if (charId === 'manhole') return '🚨2周目隠し乱入（裏S20〜・超必殺KO/残70秒以上勝利）で解放';
+        if (charId === 'kanibbean') return '🚨2周目隠し乱入（裏S23〜・弱強崩し全使用/2-0ストレート勝利）で解放';
+        if (charId === 'zeta00') return '🚨2周目隠し乱入（裏S25〜・ノーコンティニュー/超必殺KO勝利）で解放';
+        if (charId === 'senju') return '🙏究極隠し乱入（裏S28黒龍にノーダメージ勝利）で解放';
     }
     if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(charId)) {
         return BABCharRegistry.getUnlockHint(charId) || BABCharRegistry.getRumorHint(charId) || '🔑解放暗号（全キャラ解放）で出現';

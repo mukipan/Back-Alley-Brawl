@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="css/style.css?v=2d37">
+    <link rel="stylesheet" href="css/style.css?v=2d42">
 </head>
 <body class="flex flex-col h-screen w-screen bg-zinc-950 select-none overflow-hidden" data-ctrl-size="md" data-ctrl-opacity="mid">
     <canvas id="gameCanvas3D" class="hidden fixed inset-0 w-full h-full block z-0 pointer-events-none"></canvas>
@@ -755,7 +755,7 @@
                 <div id="moves-entry-helios" class="p-3 rounded-xl border bg-yellow-950/90 border-yellow-300/90"><strong class="text-yellow-300">☀️ ヘリオス（サバイバル50戦目ボス／6000℃の常時コロナ熱放射で接近する敵のHPを焼き続け、太陽風で吹き飛ばす恒星ボス！）：</strong>コロナフレア放射(弱) / 太陽風プラズマ衝撃波(強) / スーパーノヴァ・プロミネンス大爆発(崩・超)</div>
                 <div id="moves-entry-abyss" class="p-3 rounded-xl border bg-fuchsia-950/85 border-fuchsia-400/90"><strong class="text-fuchsia-300">🕳️ アビス（サバイバル40戦目ボス／常時重力吸引で相手を引き寄せ続け、必殺技で相手を『無重力浮遊』にして無防備にする暗黒天体！）：</strong>事象の地平線・重力波パルス(弱) / 空間歪曲・ブラックホール圧殺(強) / ゼロ・グラビティ無重力浮遊(崩) / シンギュラリティ超新星大崩壊(超)</div>
                 <div id="moves-entry-venus" class="p-3 rounded-xl border bg-amber-950/80 border-amber-400/90"><strong class="text-amber-300">🪐 ヴィーナス（サバイバル30戦目ボス／ラセツの体力2倍・攻撃1.5倍）：</strong>超重力・体当たり(弱) / 濃硫酸の蒸気＆衝撃波(強) / 惑星メテオぶつけ＆時間差大爆発(崩・超)</div>
-                <div id="moves-entry-vending" class="p-3 rounded-xl border bg-rose-950/80 border-rose-400/80"><strong class="text-rose-300">🥫 暴走自販機（青い缶で敵を『氷結停止』させ、赤い缶で『火傷スリップダメージ』を与える！）：</strong>空き缶マシンガン連射(弱) / つめた〜い氷結缶＆あったか〜い灼熱缶(強) / 重量800kg自販機のしかかりプレス(崩) / 当たり777ルーレット大噴火(超)</div>
+                <div id="moves-entry-vending" class="p-3 rounded-xl border bg-rose-950/80 border-rose-400/80"><strong class="text-rose-300">🥫 暴走自販機（2回に1回『氷結停止（弱ボタン連打で早期解除可）』＆毎回『火傷スリップダメージ』を与える！）：</strong>空き缶マシンガン連射(弱) / つめた〜い氷結缶＆あったか〜い灼熱缶(強) / 重量800kg自販機のしかかりプレス(崩) / 当たり777ルーレット大噴火(超)</div>
                 <div id="moves-entry-chronos" class="p-3 rounded-xl border bg-yellow-950/80 border-amber-300/80"><strong class="text-amber-200">🕰️ クロノス（必殺技『崩・超』がヒットすると約2.5秒間、敵の時間を完全に止める『TIME STOP』発動！）：</strong>秒針レイピア高速突き(弱) / 黄金ギロチン振り子大スイング(強) / 12時の鐘・タイムフリーズ(崩：時間停止) / クロノス・ゼロ時空歯車嵐(超：時間停止)</div>
                 <div id="moves-entry-gigapump" class="p-3 rounded-xl border bg-orange-950/80 border-orange-400/80"><strong class="text-orange-300">💪 ギガ・パンプ（ダメージを受けるほど筋肉が最大1.85倍までリアルタイム巨大化＆攻撃力上昇＆HP50%以下で弱攻撃アーマー！）：</strong>ダブルバイセップス衝撃波(弱) / プロテインシェイカー＆剛腕ラリアット(強) / ポージング覇気ボディプレス(崩) / フルパンプ1000kgダンベル大噴火(超)</div>
                 <div id="moves-entry-doppel" class="p-3 rounded-xl border bg-purple-950/80 border-purple-400/80"><strong class="text-purple-300">🃏 ドッペル（背後の『影分身』が0.3秒遅れて同じ技を繰り出し、全攻撃が時間差2連撃になる！）：</strong>カミソリトランプ2連射(弱) / パントマイム見えない壁粉砕(強) / 瞬間移動・シャドウ奇襲斬り(崩) / ミラーハウス百人分身総攻撃(超)</div>
@@ -914,37 +914,40 @@
 
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-    <script src="js/audio.js?v=2d37"></script>
-    <script src="js/characters.js?v=2d37"></script>
-    <script src="js/char-registry.js?v=2d37"></script>
-    <script src="js/progression.js?v=2d37"></script>
-    <script src="js/renderer.js?v=2d37"></script>
-    <script src="js/renderer3d.js?v=2d37"></script>
-    <script src="js/combat.js?v=2d37"></script>
-    <script src="js/online.js?v=2d37"></script>
+    <script src="js/audio.js?v=2d42"></script>
+    <script src="js/characters.js?v=2d42"></script>
+    <script src="js/char-registry.js?v=2d42"></script>
+    <script src="js/progression.js?v=2d42"></script>
+    <script src="js/renderer.js?v=2d42"></script>
+    <script src="js/renderer3d.js?v=2d42"></script>
+    <script src="js/combat.js?v=2d42"></script>
+    <script src="js/online.js?v=2d42"></script>
     <!-- ▼ 新プレイアブルキャラ追加（1キャラ＝1行追加 / _template.js は読み込まない） ▼ -->
-    <script src="js/chars/locker404.js?v=2d37"></script>
-    <script src="js/chars/azazel.js?v=2d37"></script>
-    <script src="js/chars/kurogane.js?v=2d37"></script>
-    <script src="js/chars/bitbraver.js?v=2d37"></script>
-    <script src="js/chars/hellshred.js?v=2d37"></script>
-    <script src="js/chars/error98.js?v=2d37"></script>
-    <script src="js/chars/cinemanoir.js?v=2d37"></script>
-    <script src="js/chars/mofumofu.js?v=2d37"></script>
-    <script src="js/chars/kouramaru.js?v=2d37"></script>
-    <script src="js/chars/karin.js?v=2d37"></script>
-    <script src="js/chars/sachiko.js?v=2d37"></script>
-    <script src="js/chars/tanaka.js?v=2d37"></script>
-    <script src="js/chars/melo.js?v=2d37"></script>
-    <script src="js/chars/mira.js?v=2d37"></script>
-    <script src="js/chars/kokuryu.js?v=2d37"></script>
-    <script src="js/chars/masaki.js?v=2d37"></script>
-    <script src="js/chars/drgenom.js?v=2d37"></script>
-    <script src="js/chars/matryona.js?v=2d37"></script>
-    <script src="js/chars/mokugyo.js?v=2d37"></script>
-    <script src="js/chars/manhole.js?v=2d37"></script>
-    <script src="js/banter.js?v=2d37"></script>
-    <script src="js/codex.js?v=2d37"></script>
-    <script src="js/main.js?v=2d37"></script>
+    <script src="js/chars/locker404.js?v=2d42"></script>
+    <script src="js/chars/azazel.js?v=2d42"></script>
+    <script src="js/chars/kurogane.js?v=2d42"></script>
+    <script src="js/chars/bitbraver.js?v=2d42"></script>
+    <script src="js/chars/hellshred.js?v=2d42"></script>
+    <script src="js/chars/error98.js?v=2d42"></script>
+    <script src="js/chars/cinemanoir.js?v=2d42"></script>
+    <script src="js/chars/mofumofu.js?v=2d42"></script>
+    <script src="js/chars/kouramaru.js?v=2d42"></script>
+    <script src="js/chars/karin.js?v=2d42"></script>
+    <script src="js/chars/sachiko.js?v=2d42"></script>
+    <script src="js/chars/tanaka.js?v=2d42"></script>
+    <script src="js/chars/melo.js?v=2d42"></script>
+    <script src="js/chars/mira.js?v=2d42"></script>
+    <script src="js/chars/kokuryu.js?v=2d42"></script>
+    <script src="js/chars/masaki.js?v=2d42"></script>
+    <script src="js/chars/drgenom.js?v=2d42"></script>
+    <script src="js/chars/matryona.js?v=2d42"></script>
+    <script src="js/chars/mokugyo.js?v=2d42"></script>
+    <script src="js/chars/manhole.js?v=2d42"></script>
+    <script src="js/chars/kanibbean.js?v=2d42"></script>
+    <script src="js/chars/zeta00.js?v=2d42"></script>
+    <script src="js/chars/senju.js?v=2d42"></script>
+    <script src="js/banter.js?v=2d42"></script>
+    <script src="js/codex.js?v=2d42"></script>
+    <script src="js/main.js?v=2d42"></script>
 </body>
 </html>
