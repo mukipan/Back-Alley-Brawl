@@ -1,7 +1,11 @@
 'use strict';
 
 const LOCAL_SAVE_KEY = 'back_alley_brawl_save_v2';
-const EXTRA_HIDDEN_INTRUSION_IDS = ['kurogane', 'bitbraver', 'hellshred', 'error98', 'cinemanoir', 'mofumofu', 'kouramaru'];
+const EXTRA_HIDDEN_INTRUSION_IDS = ['kurogane', 'bitbraver', 'hellshred', 'error98', 'cinemanoir', 'mofumofu', 'kouramaru', 'karin', 'sachiko', 'tanaka', 'melo', 'mira', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'];
+const LOOP2_INTRUSION_IDS = ['masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'];
+function isLoop2IntrusionCharId(id) {
+    return LOOP2_INTRUSION_IDS.includes(id);
+}
 function isIntrusionCharId(id) {
     return EXTRA_HIDDEN_INTRUSION_IDS.includes(id) ||
         (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(id));
@@ -17,8 +21,11 @@ try {
     );
 } catch (e) {}
 
+let challengeLoop = 1; // 1 = 表（全27戦）, 2 = 裏（全28戦・裏ボス黒龍）
 let challengeStageIndex = 0;
 let challengeBossCleared = false;
+let challengeLoop2StageIndex = 0;
+let challengeLoop2BossCleared = false;
 const DIFF_RANK_MAP = { easy: 1, normal: 2, hard: 3 };
 const DIFF_META_BY_RANK = {
     0: { label: '未達成', short: '',       badge: '🏆制覇:未達成', cls: 'bg-zinc-800 border-zinc-600 text-zinc-400' },
@@ -28,7 +35,91 @@ const DIFF_META_BY_RANK = {
 };
 let challengeFullClearBestDiff = 0;
 let challengeStageBestDiff = {};
-CHALLENGE_LADDER.forEach((_, idx) => { challengeStageBestDiff[idx] = 0; });
+let challengeLoop2StageBestDiff = {};
+CHALLENGE_LADDER.forEach((_, idx) => {
+    challengeStageBestDiff[idx] = 0;
+    challengeLoop2StageBestDiff[idx] = 0;
+});
+challengeLoop2StageBestDiff[CHALLENGE_LADDER.length] = 0;
+
+function isChallengeLoop2Unlocked() {
+    return !!(challengeBossCleared || isSecretPassUnlocked);
+}
+
+function isChallengeLoop2Active() {
+    return challengeLoop === 2 && isChallengeLoop2Unlocked();
+}
+
+function getActiveChallengeLadder() {
+    if (isChallengeLoop2Active()) {
+        return CHALLENGE_LADDER.concat(['kokuryu']);
+    }
+    return CHALLENGE_LADDER;
+}
+
+function getActiveChallengeStageIndex() {
+    return isChallengeLoop2Active() ? challengeLoop2StageIndex : challengeStageIndex;
+}
+
+function setActiveChallengeStageIndex(idx) {
+    const ladder = getActiveChallengeLadder();
+    const clamped = Math.max(0, Math.min(ladder.length - 1, Number(idx) || 0));
+    if (isChallengeLoop2Active()) challengeLoop2StageIndex = clamped;
+    else challengeStageIndex = clamped;
+}
+
+function getActiveChallengeStageBestDiff() {
+    return isChallengeLoop2Active() ? challengeLoop2StageBestDiff : challengeStageBestDiff;
+}
+
+function getActiveChallengeScaling(stageIdx) {
+    const idx = Math.max(0, Number(stageIdx) || 0);
+    if (!isChallengeLoop2Active()) {
+        const clamped = Math.min(idx, CHALLENGE_STAGE_SCALING.length - 1);
+        const s = CHALLENGE_STAGE_SCALING[clamped];
+        return { hp: s.hp, atkMult: s.atkMult, mtrMult: 1.0 + clamped * 0.04, aiRate: s.aiRate, recLv: s.recLv };
+    }
+    if (idx >= CHALLENGE_LADDER.length) {
+        return { hp: 3600, atkMult: 2.05, mtrMult: 2.00, aiRate: 0.96, recLv: 20 };
+    }
+    const clamped = Math.min(idx, CHALLENGE_STAGE_SCALING.length - 1);
+    const b = CHALLENGE_STAGE_SCALING[clamped];
+    return {
+        hp: Math.round(b.hp * 1.50),
+        atkMult: Number((b.atkMult * 1.30).toFixed(2)),
+        mtrMult: Number((1.35 + clamped * 0.04).toFixed(2)),
+        aiRate: Math.min(0.98, Number((b.aiRate + 0.14).toFixed(2))),
+        recLv: Math.min(20, b.recLv + 5)
+    };
+}
+
+// 2周目（裏チャレンジ）用に組み込みキャラの敵ステータスも自動強化
+if (typeof computeFighterCombatStats === 'function' && !computeFighterCombatStats._loop2Wrapped) {
+    const _origComputeCombatStats = computeFighterCombatStats;
+    const _wrappedComputeCombatStats = function (id, isP1) {
+        const res = _origComputeCombatStats(id, isP1);
+        const onlineActive = (typeof isOnlineActive === 'function' && isOnlineActive());
+        if (!onlineActive && typeof gameMode !== 'undefined' && gameMode === 'challenge' && isChallengeLoop2Active() && !isP1) {
+            if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id)) {
+                return res;
+            }
+            const effIdx = (typeof intrusionState !== 'undefined' && intrusionState.active && typeof intrusionState.stageIdx === 'number')
+                ? intrusionState.stageIdx
+                : getActiveChallengeStageIndex();
+            const st = getActiveChallengeScaling(effIdx);
+            return {
+                maxHp: st.hp,
+                atkMult: st.atkMult,
+                mtrMult: st.mtrMult,
+                recLv: st.recLv
+            };
+        }
+        return res;
+    };
+    _wrappedComputeCombatStats._loop2Wrapped = true;
+    computeFighterCombatStats = _wrappedComputeCombatStats;
+    if (typeof window !== 'undefined') window.computeFighterCombatStats = _wrappedComputeCombatStats;
+}
 
 let challengeUnlocked = {};
 let vsUnlocked = {};
@@ -136,6 +227,7 @@ const TROPHY_LIST = [
     { id: 'all_unlock',  icon: '🔓', name: '全ファイター集結',   titleReward: '伝説の統率者',       bp: 1000, desc: '通常全31キャラクターを解放する',        check: () => ALL_CHAR_IDS.filter(id => !isPasscodeOnlyChar(id) && !(isIntrusionCharId(id))).every(id => !!vsUnlocked[id]) },
     { id: 'max_stat',    icon: '💪', name: '極限の肉体改造',     titleReward: '地上最強の生物',     bp: 600,  desc: 'いずれかの強化項目をLv.20にする',       check: () => ALL_CHAR_IDS.some(id => { const u = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 }; return u.atk >= MAX_UPG_LV || u.hp >= MAX_UPG_LV || u.mtr >= MAX_UPG_LV; }) },
     { id: 'chal_all_26', icon: '🏆', name: '路地裏の完全覇者',   titleReward: `全${CHALLENGE_LADDER.length}ステージ制覇王`, bp: 1000, desc: `チャレンジモード全${CHALLENGE_LADDER.length}ステージを制覇する`, check: () => !!challengeBossCleared },
+    { id: 'chal_loop2_clear', icon: '🐉', name: '裏・路地裏の覇王', titleReward: '裏・路地裏の覇王', bp: 2000, desc: 'チャレンジ2周目（裏）全28ステージ＆裏ボス黒龍を制覇する', check: () => !!challengeLoop2BossCleared },
     { id: 'surv_20',     icon: '👹', name: 'サバイバル20連勝',   titleReward: '魔王を統べる者',     bp: 600,  desc: 'サバイバルで20連勝を達成する',          check: () => bestSurvivalStreak >= 20 },
     { id: 'surv_30',     icon: '🪐', name: 'サバイバル30連勝',   titleReward: '金星を砕く拳',       bp: 900,  desc: 'サバイバルで30連勝を達成する',          check: () => bestSurvivalStreak >= 30 },
     { id: 'surv_40',     icon: '🕳️', name: 'サバイバル40連勝',   titleReward: '事象の地平線の覇者', bp: 1400, desc: 'サバイバルで40連勝を達成する',          check: () => bestSurvivalStreak >= 40 },
@@ -162,10 +254,14 @@ function saveGameProgress() {
             currentPlayerTitle,
             equippedAuraId,
             unlockedAuras,
+            challengeLoop,
             challengeStageIndex,
             challengeBossCleared,
+            challengeLoop2StageIndex,
+            challengeLoop2BossCleared,
             challengeFullClearBestDiff,
             challengeStageBestDiff,
+            challengeLoop2StageBestDiff,
             challengeUnlocked,
             vsUnlocked,
             charUpgrades,
@@ -187,10 +283,17 @@ function loadGameProgress() {
     } catch (e) {
         isSecretPassUnlocked = false;
     }
+    challengeLoop = 1;
     challengeStageIndex = 0;
     challengeBossCleared = false;
+    challengeLoop2StageIndex = 0;
+    challengeLoop2BossCleared = false;
     challengeFullClearBestDiff = 0;
-    CHALLENGE_LADDER.forEach((_, idx) => { challengeStageBestDiff[idx] = 0; });
+    CHALLENGE_LADDER.forEach((_, idx) => {
+        challengeStageBestDiff[idx] = 0;
+        challengeLoop2StageBestDiff[idx] = 0;
+    });
+    challengeLoop2StageBestDiff[CHALLENGE_LADDER.length] = 0;
     resetUnlockAndUpgradeMaps();
 
     try {
@@ -202,10 +305,17 @@ function loadGameProgress() {
             if (typeof data.currentPlayerTitle === 'string') currentPlayerTitle = data.currentPlayerTitle;
             if (typeof data.equippedAuraId === 'string') equippedAuraId = data.equippedAuraId;
             if (data.unlockedAuras) unlockedAuras = { ...unlockedAuras, ...data.unlockedAuras };
+            if (typeof data.challengeLoop === 'number') {
+                challengeLoop = data.challengeLoop === 2 ? 2 : 1;
+            }
             if (typeof data.challengeStageIndex === 'number') {
                 challengeStageIndex = Math.min(CHALLENGE_LADDER.length - 1, Math.max(0, data.challengeStageIndex));
             }
             if (typeof data.challengeBossCleared === 'boolean') challengeBossCleared = data.challengeBossCleared;
+            if (typeof data.challengeLoop2StageIndex === 'number') {
+                challengeLoop2StageIndex = Math.min(CHALLENGE_LADDER.length, Math.max(0, data.challengeLoop2StageIndex));
+            }
+            if (typeof data.challengeLoop2BossCleared === 'boolean') challengeLoop2BossCleared = data.challengeLoop2BossCleared;
             if (typeof data.challengeFullClearBestDiff === 'number') {
                 challengeFullClearBestDiff = Math.max(0, Math.min(3, data.challengeFullClearBestDiff));
             }
@@ -215,6 +325,13 @@ function loadGameProgress() {
                         challengeStageBestDiff[idx] = Math.max(0, Math.min(3, data.challengeStageBestDiff[idx]));
                     }
                 });
+            }
+            if (data.challengeLoop2StageBestDiff) {
+                for (let idx = 0; idx <= CHALLENGE_LADDER.length; idx++) {
+                    if (typeof data.challengeLoop2StageBestDiff[idx] === 'number') {
+                        challengeLoop2StageBestDiff[idx] = Math.max(0, Math.min(3, data.challengeLoop2StageBestDiff[idx]));
+                    }
+                }
             }
             if (challengeBossCleared && challengeFullClearBestDiff === 0) {
                 challengeFullClearBestDiff = 1;
@@ -267,7 +384,12 @@ function loadGameProgress() {
 
     CHALLENGE_LADDER.forEach((_, idx) => {
         if (typeof challengeStageBestDiff[idx] !== 'number') challengeStageBestDiff[idx] = 0;
+        if (typeof challengeLoop2StageBestDiff[idx] !== 'number') challengeLoop2StageBestDiff[idx] = 0;
     });
+    if (typeof challengeLoop2StageBestDiff[CHALLENGE_LADDER.length] !== 'number') {
+        challengeLoop2StageBestDiff[CHALLENGE_LADDER.length] = 0;
+    }
+    if (!isChallengeLoop2Unlocked()) challengeLoop = 1;
 
     if (bestSurvivalStreak >= 20) { challengeUnlocked.maou   = true; vsUnlocked.maou   = true; }
     if (bestSurvivalStreak >= 30) { challengeUnlocked.venus  = true; vsUnlocked.venus  = true; }
@@ -311,10 +433,17 @@ function executeDataReset() {
     currentPlayerTitle = '路地裏の新人';
     equippedAuraId = 'none';
     unlockedAuras = { none: true, gold: false, blue: false, crimson: false, purple: false, emerald: false };
+    challengeLoop = 1;
     challengeStageIndex = 0;
     challengeBossCleared = false;
+    challengeLoop2StageIndex = 0;
+    challengeLoop2BossCleared = false;
     challengeFullClearBestDiff = 0;
-    CHALLENGE_LADDER.forEach((_, idx) => { challengeStageBestDiff[idx] = 0; });
+    CHALLENGE_LADDER.forEach((_, idx) => {
+        challengeStageBestDiff[idx] = 0;
+        challengeLoop2StageBestDiff[idx] = 0;
+    });
+    challengeLoop2StageBestDiff[CHALLENGE_LADDER.length] = 0;
     if (typeof challengeContinuesUsed !== 'undefined') challengeContinuesUsed = 0;
     if (typeof clearIntrusionState === 'function') clearIntrusionState();
     resetUnlockAndUpgradeMaps();
@@ -359,9 +488,12 @@ function updateBPDisplays() {
     const auraBadge = document.getElementById('aura-tab-clear-badge');
     const diffMeta = DIFF_META_BY_RANK[challengeFullClearBestDiff] || DIFF_META_BY_RANK[0];
 
+    const activeLadder = getActiveChallengeLadder();
+    const activeBestMap = getActiveChallengeStageBestDiff();
+    const loop2On = isChallengeLoop2Active();
     let clearedCount = 0;
-    for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
-        if ((challengeStageBestDiff[i] || 0) > 0) clearedCount++;
+    for (let i = 0; i < activeLadder.length; i++) {
+        if ((activeBestMap[i] || 0) > 0) clearedCount++;
     }
 
     if (topBadge) topBadge.textContent = `${brawlPoints}BP`;
@@ -380,27 +512,37 @@ function updateBPDisplays() {
         }
     }
     if (homeChalProg) {
-        homeChalProg.textContent = challengeBossCleared
-            ? `全${CHALLENGE_LADDER.length}ステージ制覇！`
-            : `進行度 ${clearedCount}/${CHALLENGE_LADDER.length}`;
+        if (loop2On) {
+            homeChalProg.textContent = challengeLoop2BossCleared
+                ? `🐉2周目(裏)全${activeLadder.length}戦制覇!`
+                : `🔥裏・進行度 ${clearedCount}/${activeLadder.length}`;
+        } else {
+            homeChalProg.textContent = challengeBossCleared
+                ? `👑1周目制覇／🔥2周目(裏)解禁!`
+                : `進行度 ${clearedCount}/${activeLadder.length}`;
+        }
     }
     if (homeChalBar) {
-        const pct = Math.min(100, Math.round((clearedCount / Math.max(1, CHALLENGE_LADDER.length)) * 100));
+        const pct = Math.min(100, Math.round((clearedCount / Math.max(1, activeLadder.length)) * 100));
         homeChalBar.style.width = `${pct}%`;
     }
     if (homeChalNext) {
-        if (challengeBossCleared) {
-            homeChalNext.textContent = '👑 FINAL BOSS 魔王ラセツ 撃破済（全ステージ自由選択可）';
+        if (loop2On && challengeLoop2BossCleared) {
+            homeChalNext.textContent = '🐉 裏ボス『黒龍』撃破済（表・裏全ステージ自由選択可／BP1.5倍）';
+        } else if (!loop2On && challengeBossCleared) {
+            homeChalNext.textContent = '🔥 2周目（裏・全28戦／裏ボス黒龍／報酬BP1.5倍）解禁中！';
         } else {
-            let nextIdx = challengeStageIndex;
-            if ((challengeStageBestDiff[nextIdx] || 0) > 0) {
-                const firstUnclear = CHALLENGE_LADDER.findIndex((_, idx) => (challengeStageBestDiff[idx] || 0) === 0);
+            let nextIdx = getActiveChallengeStageIndex();
+            if ((activeBestMap[nextIdx] || 0) > 0) {
+                const firstUnclear = activeLadder.findIndex((_, idx) => (activeBestMap[idx] || 0) === 0);
                 if (firstUnclear !== -1) nextIdx = firstUnclear;
             }
-            nextIdx = Math.max(0, Math.min(CHALLENGE_LADDER.length - 1, nextIdx));
-            const nextCid = CHALLENGE_LADDER[nextIdx];
+            nextIdx = Math.max(0, Math.min(activeLadder.length - 1, nextIdx));
+            const nextCid = activeLadder[nextIdx];
             const nextName = CHAR_DISPLAY_NAMES[nextCid] || nextCid;
-            const stageTag = nextIdx === CHALLENGE_LADDER.length - 1 ? `BOSS (STAGE ${nextIdx + 1})` : `STAGE ${nextIdx + 1}`;
+            const stageTag = nextIdx === activeLadder.length - 1
+                ? (loop2On ? `裏BOSS (STAGE ${nextIdx + 1})` : `BOSS (STAGE ${nextIdx + 1})`)
+                : (loop2On ? `裏S${nextIdx + 1}` : `STAGE ${nextIdx + 1}`);
             homeChalNext.textContent = `NEXT ▸ ${stageTag}：${nextName}`;
         }
     }
@@ -643,14 +785,21 @@ function isCharUnlockedForCurrentMode(charId, forCpuSide = false) {
 }
 
 function isChallengeStageSelectable(stageIdx) {
+    const ladder = getActiveChallengeLadder();
     if (stageIdx <= 0) return true;
-    if (stageIdx >= CHALLENGE_LADDER.length) return false;
+    if (stageIdx >= ladder.length) return false;
     const allUnlocked = ALL_CHAR_IDS.every(id => !!vsUnlocked[id]);
     if (allUnlocked) return true;
 
-    const prevCid = CHALLENGE_LADDER[stageIdx - 1];
-    const prevCleared = (challengeStageBestDiff[stageIdx - 1] || 0) > 0 || !!challengeUnlocked[prevCid];
-    const thisCleared = (challengeStageBestDiff[stageIdx] || 0) > 0;
+    const bestMap = getActiveChallengeStageBestDiff();
+    if (isChallengeLoop2Active()) {
+        const prevCleared = (bestMap[stageIdx - 1] || 0) > 0;
+        const thisCleared = (bestMap[stageIdx] || 0) > 0;
+        return !!(prevCleared || thisCleared);
+    }
+    const prevCid = ladder[stageIdx - 1];
+    const prevCleared = (bestMap[stageIdx - 1] || 0) > 0 || !!challengeUnlocked[prevCid];
+    const thisCleared = (bestMap[stageIdx] || 0) > 0;
     return !!(prevCleared || thisCleared);
 }
 
@@ -666,6 +815,17 @@ const CHAR_RUMOR_HINTS = {
     cinemanoir: 'ファイナルラウンド（1対1）の激闘を制するか、無傷のパーフェクトラウンドを達成して勝利すると、無声映画の怪人が開演するらしい…（チャレンジ20戦目以降）',
     mofumofu: '序盤〜中盤の試合で5HIT以上の連撃を決めるか、超必殺を一度も使わずに勝利すると、愛らしいご当地キャラがやってくるらしい…（チャレンジ8戦目以降・背中注意）',
     kouramaru: '中盤の試合で相手の攻撃を3回以上ガードして勝利するか、残りタイム80秒以下まで粘って勝利すると、鉄壁の甲羅を誇る亀戦士が現れるらしい…（チャレンジ11戦目以降）',
+    karin: '残り80秒以上の電撃スピード決着か、2-0のストレート勝利で商店街最速の出前少女がママチャリで駆けつけるらしい…（チャレンジ15戦目以降）',
+    sachiko: '残HP50%以下（半額ライン！）で勝利するか、ガード崩しを決めて勝利すると特売チラシを握った最強主婦が乱入するらしい…（チャレンジ17戦目以降）',
+    tanaka: 'ファイナルラウンド（2-1）の激闘を制するか、残り75秒以下まで残業並みに粘って勝利すると限界サラリーマンが終電前に乱入するらしい…（チャレンジ19戦目以降）',
+    melo: '1試合で累計12HIT以上の連撃か、6HIT以上のコンボを決めて会場を沸かせると、極太サイリウムの地下アイドルがゲリラLIVE乱入するらしい…（チャレンジ21戦目以降）',
+    mira: '終盤の試合を超必殺技でド派手に決めるか、カウンターとガード崩しを両方決めて映える勝利を収めると、フォロワー100万のバズ姫が緊急生配信で乱入するらしい…（チャレンジ23戦目以降）',
+    masaki: '裏チャレンジ6戦目以降、残HP60%以上の余裕勝利かカウンターヒットを決めて勝利すると、165km/hの魔球を投げる熱血高校球児が乱入するらしい…（2周目限定）',
+    matryona: '裏チャレンジ9戦目以降、残HP50%以下で逆転勝利するか5HIT以上の連撃を叩き込むと、戦うほど小さくなり超高速化する入れ子人形怪人が現れるらしい…（2周目限定）',
+    drgenom: '裏チャレンジ12戦目以降、ガード崩しを決めるか累計10HIT以上の猛攻で勝利すると、異形の合成獣『キメラ0号』を鎖に繋いだ無免許の闇医者が乱入するらしい…（2周目限定）',
+    mokugyo: '裏チャレンジ16戦目以降、鉄壁のガード（3回以上）か見切りのジャストガードを決めて勝利すると、爆音で木魚を叩くファンキー僧侶が降臨するらしい…（2周目限定）',
+    manhole: '裏チャレンジ20戦目以降、超必殺技でトドメを刺すか残り70秒以上の電撃勝利を収めると、マンホールの蓋を盾にする地下迷宮の配管工が飛び出してくるらしい…（2周目限定）',
+    kokuryu: '龍の師匠にして先代の路地裏の帝王。チャレンジ2周目（裏）の最終STAGE 28を制覇することで解放されるらしい…',
     locker404: 'チャレンジ終盤（26戦目）のホラー区域にある開かずのコインロッカーを撃破すると解放されるらしい…',
     matron: 'タイトル画面の「🔑解放暗号」を知る者だけが呼び出せる謎のシークレットファイターらしい…'
 };
@@ -692,6 +852,16 @@ function getCharUnlockRequirementText(charId) {
         if (charId === 'cinemanoir') return '🚨隠し乱入（S20〜・FinalR勝利/無傷R達成）で解放';
         if (charId === 'mofumofu') return '🚨隠し乱入（S8〜・5HIT/超必殺なし勝利）で解放';
         if (charId === 'kouramaru') return '🚨隠し乱入（S11〜・ガード3回/粘り勝利）で解放';
+        if (charId === 'karin') return '🚨隠し乱入（S15〜・残80秒以上/2-0勝利）で解放';
+        if (charId === 'sachiko') return '🚨隠し乱入（S17〜・残HP50%以下/崩し勝利）で解放';
+        if (charId === 'tanaka') return '🚨隠し乱入（S19〜・2-1泥試合/残75秒以下勝利）で解放';
+        if (charId === 'melo') return '🚨隠し乱入（S21〜・累計12HIT/6HITコンボ勝利）で解放';
+        if (charId === 'mira') return '🚨隠し乱入（S23〜・超必殺KO/カウンター＆崩し勝利）で解放';
+        if (charId === 'masaki') return '🚨2周目隠し乱入（裏S6〜・残HP60%↑/カウンター勝利）で解放';
+        if (charId === 'matryona') return '🚨2周目隠し乱入（裏S9〜・残HP50%以下/5HITコンボ勝利）で解放';
+        if (charId === 'drgenom') return '🚨2周目隠し乱入（裏S12〜・崩し/累計10HIT勝利）で解放';
+        if (charId === 'mokugyo') return '🚨2周目隠し乱入（裏S16〜・JG1回/ガード3回以上勝利）で解放';
+        if (charId === 'manhole') return '🚨2周目隠し乱入（裏S20〜・超必殺KO/残70秒以上勝利）で解放';
     }
     if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(charId)) {
         return BABCharRegistry.getUnlockHint(charId) || BABCharRegistry.getRumorHint(charId) || '🔑解放暗号（全キャラ解放）で出現';

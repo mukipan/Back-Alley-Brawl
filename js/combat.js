@@ -604,6 +604,10 @@ class Fighter {
         if (this.buryImmuneTimer > 0) this.buryImmuneTimer--;
         if (this.buryCooldownTimer > 0) this.buryCooldownTimer--;
         if (this._swallowedTimer > 0) this._swallowedTimer--;
+        if (this.customState) {
+            if ((this.customState.halfPriceTimer || 0) > 0) this.customState.halfPriceTimer--;
+            if ((this.customState.unfilteredTimer || 0) > 0) this.customState.unfilteredTimer--;
+        }
 
         if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(this.id)) {
             BABCharRegistry.runOnUpdate(this, opponent, 1 / 60);
@@ -1577,6 +1581,43 @@ function updateFieldHazards() {
                 (t.id === 'matron' || (t.state !== 'knockdown' && !t.isDown && (t.invincibleTimer || 0) <= 0)) &&
                 Math.abs(pot.x - t.x) <= 46 && (t.y - pot.y) >= -18 && (t.y - pot.y) <= 198);
             if (targetHittable) {
+                if (t.id === 'kokuryu' && t.customState && t.customState.stanceActive) {
+                    aikiStewPots.splice(i, 1);
+                    if (typeof window.endKokuryuStance === 'function') window.endKokuryuStance(t, 45);
+                    t.customState.counterAnimTimer = 18;
+                    if (typeof window.kokuryuAudio !== 'undefined') window.kokuryuAudio.playCounterFlash();
+                    spawnHitSparks(pot.x, pot.y, '#fde047', 18);
+                    const atkOwner = pot.attacker;
+                    if (atkOwner && Math.abs(atkOwner.x - t.x) <= 225 && atkOwner.hp > 0) {
+                        const cDmg = Math.round(135 * (t.atkMult || 1.18));
+                        atkOwner.hp = Math.max(0, atkOwner.hp - cDmg);
+                        atkOwner.vx = (t.facing || 1) * 16; atkOwner.vy = -9;
+                        if (atkOwner.hp > 0) atkOwner.enterKnockdown(t, true);
+                        sfx.counterHit(); sfx.hitHeavy();
+                        spawnCallout(`🐉👁️ 帝王の見切りカウンター!! (-${cDmg} HP)`, t.x, t.y - 205, '#fde047');
+                        checkKO(t, atkOwner, { isSuper: false });
+                    } else {
+                        sfx.justGuard();
+                        spawnCallout('🐉👁️ 見切り無効化!!（距離が遠く反撃空振り）', t.x, t.y - 205, '#38bdf8');
+                    }
+                    continue;
+                }
+                if (t.id === 'masaki' && t.state === 'attack' && t.attackType === 'special' && t.attackFrame >= 1 && t.attackFrame <= 16 && !pot._reflected) {
+                    const oldAtk = pot.attacker;
+                    pot.attacker = t;
+                    pot.target = oldAtk;
+                    pot.vx = (t.facing || 1) * Math.max(17, Math.abs(pot.vx) * 1.4);
+                    pot.vy = -1.5;
+                    pot.life = Math.max(pot.life, 44);
+                    pot._reflected = true;
+                    if (pot.move) pot.move = Object.assign({}, pot.move, { damage: Math.round((pot.move.damage || 100) * 1.35), isGuardBreak: true, causesKnockdown: true });
+                    if (typeof window !== 'undefined' && typeof window.playMasakiBatCrack === 'function') window.playMasakiBatCrack(true);
+                    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#fde047', 6);
+                    if (typeof spawnImpactRing === 'function') spawnImpactRing(pot.x, pot.y, '#fde047', '#ef4444', 110, 6, 14);
+                    spawnHitSparks(pot.x, pot.y, '#fde047', 18);
+                    spawnCallout('⚾💥 鍋ごとホームラン打ち返し!!', t.x, t.y - 195, '#fde047');
+                    continue;
+                }
                 aikiStewPots.splice(i, 1);
                 if (pot.attacker) pot.attacker.hasHit = true;
                 if (typeof sfx !== 'undefined' && typeof sfx.aikiPotSplashSound === 'function') sfx.aikiPotSplashSound();
@@ -1893,6 +1934,47 @@ function resolveHit(attacker, defender, move) {
     }
 
     const isAnySuperHit = !!(move.isSuper || move.isSuperIntermediate || (attacker.state === 'attack' && attacker.attackType === 'super'));
+
+    // 2.5. 黒龍『帝王の見切り構え（▼＋崩し長押し）』：構え中に攻撃を受けるとノーダメ無効化＆225px以内なら反撃掌底（遠距離は空振り！）
+    if (defender.id === 'kokuryu' && !isAnySuperHit && attacker !== defender &&
+        defender.customState && defender.customState.stanceActive) {
+        if (typeof window.endKokuryuStance === 'function') window.endKokuryuStance(defender, 50);
+        else defender.customState.stanceActive = false;
+        defender.customState.counterAnimTimer = 18;
+        defender.meter = Math.min(100, (defender.meter || 0) + 16);
+        const counterDist = Math.abs(attacker.x - defender.x);
+        if (counterDist <= 225) {
+            const cDmg = Math.round(145 * (defender.atkMult || 1.18));
+            attacker.hp = Math.max(0, attacker.hp - cDmg);
+            attacker.attackType = null;
+            attacker.attackVariant = null;
+            attacker.recoveryPenalty = 0;
+            attacker.vx = (defender.facing || 1) * 16;
+            attacker.vy = -9.5;
+            if (attacker.hp > 0) attacker.enterKnockdown(defender, true);
+            sfx.counterHit();
+            sfx.hitHeavy();
+            hitStopFrames = 10;
+            shakeTime = 16;
+            shakeMag = 14;
+            if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#fde047', 8);
+            if (typeof spawnImpactRing === 'function') spawnImpactRing(defender.x + (defender.facing || 1) * 35, defender.y - 105, '#fde047', '#ffffff', 155, 7, 16);
+            spawnHitSparks(attacker.x, attacker.y - 95, '#fde047', 24);
+            spawnCallout(`🐉👁️ 甘いぞ！帝王の見切り!! (-${cDmg} HP)`, defender.x, defender.y - 205, '#fde047');
+            if (onlineActive) sendOnlineHitSync(defender, attacker, 24, attacker.hp > 0 ? 'knockdown' : 'hit');
+            checkKO(defender, attacker, { isSuper: false });
+        } else {
+            // 遠距離攻撃はノーダメージで弾くが、反撃掌底は相手まで届かず空振り！
+            sfx.justGuard();
+            hitStopFrames = 5;
+            shakeTime = 7;
+            shakeMag = 6;
+            if (typeof spawnImpactRing === 'function') spawnImpactRing(defender.x + (defender.facing || 1) * 28, defender.y - 105, '#38bdf8', '#fde047', 110, 5, 13);
+            spawnHitSparks(defender.x + (defender.facing || 1) * 28, defender.y - 105, '#38bdf8', 14);
+            spawnCallout('🐉👁️ 見切り無効化!!（距離が遠く反撃空振り）', defender.x, defender.y - 205, '#38bdf8');
+        }
+        return;
+    }
     const hitX = (attacker.x + defender.x) / 2;
     const hitY = defender.y - 95;
 
@@ -1960,7 +2042,9 @@ function resolveHit(attacker, defender, move) {
     const emeraldDizzyBonus = (auraDebuffEnabled && attacker.isP1 && equippedAuraId === 'emerald') ? 32 : 0;
 
     const kouramaruNakedVuln = (defender.id === 'kouramaru' && defender.customState && defender.customState.shellBroken) ? 1.15 : 1.0;
-    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * goldAtkPenalty * crimsonVulnBonus * kouramaruNakedVuln);
+    const sachikoHalfPriceVuln = (defender.customState && (defender.customState.halfPriceTimer || 0) > 0) ? 1.25 : 1.0;
+    const miraShameVuln = (defender.customState && (defender.customState.unfilteredTimer || 0) > 0) ? 1.20 : 1.0;
+    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * goldAtkPenalty * crimsonVulnBonus * kouramaruNakedVuln * sachikoHalfPriceVuln * miraShameVuln);
     const scaledMeterGain = Math.round(modifiedMove.meterGain * (attacker.mtrMult || 1));
 
     const applyAuraDebuffToDefender = () => {
@@ -2227,15 +2311,20 @@ function resolveHit(attacker, defender, move) {
     defender.vx = attacker.facing * modifiedMove.pushback;
     if (modifiedMove.isSuper || modifiedMove.isGuardBreak) defender.vy = -10.5;
 
-    // Giga-Pump Super Armor at <=50% HP against Light hits (non-knockdown)
+    // Giga-Pump (HP<=50%) & Matryona Stage 0 (HP>80%) Super Armor against Light hits (non-knockdown)
     let armored = false;
-    if (defender.id === 'gigapump' && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) {
+    if ((defender.id === 'gigapump' && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) ||
+        (defender.id === 'matryona' && defender.hp > defender.maxHp * 0.8)) {
         if (!modifiedMove.isGuardBreak && !isAnySuperHit && !modifiedMove.causesKnockdown && modifiedMove.damage < 80) {
             armored = true;
             defender.state = prevDefState === 'ko' ? 'idle' : prevDefState;
             defender.stateTimer = 0;
             defender.vx *= 0.2;
-            spawnCallout('💪 SUPER ARMOR!! (パンプアップ耐性)', defender.x, defender.y - 180, '#fb923c');
+            spawnCallout(
+                defender.id === 'matryona' ? '🪆 SUPER ARMOR!! (特大外殻ガード)' : '💪 SUPER ARMOR!! (パンプアップ耐性)',
+                defender.x, defender.y - 180,
+                defender.id === 'matryona' ? '#fde047' : '#fb923c'
+            );
         }
     }
 
@@ -2414,8 +2503,10 @@ function updateCPU() {
     if (gameMode === 'challenge') {
         const effIdx = (typeof intrusionState !== 'undefined' && intrusionState.active && typeof intrusionState.stageIdx === 'number')
             ? intrusionState.stageIdx
-            : challengeStageIndex;
-        const st = CHALLENGE_STAGE_SCALING[Math.min(effIdx, CHALLENGE_STAGE_SCALING.length - 1)];
+            : (typeof getActiveChallengeStageIndex === 'function' ? getActiveChallengeStageIndex() : challengeStageIndex);
+        const st = (typeof getActiveChallengeScaling === 'function')
+            ? getActiveChallengeScaling(effIdx)
+            : CHALLENGE_STAGE_SCALING[Math.min(effIdx, CHALLENGE_STAGE_SCALING.length - 1)];
         const diffMod = cpuDifficulty === 'easy' ? -0.14 : (cpuDifficulty === 'hard' ? 0.10 : 0);
         diffRate = Math.max(0.28, Math.min(0.98, st.aiRate + diffMod));
     } else if (gameMode === 'survival') {

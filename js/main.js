@@ -368,10 +368,12 @@ function showMatchResultOverlay(opts) {
     }
 
     if (nextBtn) {
-        if (typeof o.nextStageIdx === 'number' && o.nextStageIdx >= 0 && o.nextStageIdx < CHALLENGE_LADDER.length) {
-            const nextCid = CHALLENGE_LADDER[o.nextStageIdx];
+        const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+        if (typeof o.nextStageIdx === 'number' && o.nextStageIdx >= 0 && o.nextStageIdx < curLadder.length) {
+            const nextCid = curLadder[o.nextStageIdx];
             const nextName = CHAR_DISPLAY_NAMES[nextCid] || nextCid;
-            nextBtn.textContent = `⚔️ 次のステージへ（STAGE ${o.nextStageIdx + 1}: ${nextName}）`;
+            const prefix = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) ? '裏STAGE' : 'STAGE';
+            nextBtn.textContent = `⚔️ 次のステージへ（${prefix} ${o.nextStageIdx + 1}: ${nextName}）`;
             nextBtn.classList.remove('hidden');
         } else {
             nextBtn.classList.add('hidden');
@@ -396,9 +398,11 @@ function showMatchResultOverlay(opts) {
 function resultOverlayNextStage() {
     const ctxData = resultOverlayContext || {};
     hideMatchResultOverlay();
-    if (typeof ctxData.nextStageIdx === 'number' && ctxData.nextStageIdx < CHALLENGE_LADDER.length) {
-        challengeStageIndex = ctxData.nextStageIdx;
-        selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
+    const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+    if (typeof ctxData.nextStageIdx === 'number' && ctxData.nextStageIdx < curLadder.length) {
+        if (typeof setActiveChallengeStageIndex === 'function') setActiveChallengeStageIndex(ctxData.nextStageIdx);
+        else challengeStageIndex = ctxData.nextStageIdx;
+        selectedP2Id = curLadder[ctxData.nextStageIdx];
     }
     launchMatchCore();
 }
@@ -406,12 +410,14 @@ function resultOverlayNextStage() {
 function resultOverlayRematch() {
     const ctxData = resultOverlayContext || {};
     hideMatchResultOverlay();
+    const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
     if (ctxData.rematchType === 'survival') {
         const pool = getSurvivalAllowedPool();
         selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
     } else if (ctxData.rematchType === 'challenge' && typeof ctxData.rematchStageIdx === 'number') {
-        challengeStageIndex = ctxData.rematchStageIdx;
-        selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
+        if (typeof setActiveChallengeStageIndex === 'function') setActiveChallengeStageIndex(ctxData.rematchStageIdx);
+        else challengeStageIndex = ctxData.rematchStageIdx;
+        selectedP2Id = curLadder[Math.min(ctxData.rematchStageIdx, curLadder.length - 1)];
     }
     launchMatchCore();
 }
@@ -443,9 +449,9 @@ const STAGE_LABELS = {
 };
 
 function pickThematicStageForChar(charId) {
-    if (['incho', 'matron', 'sayuri', 'stretcher', 'roentgen', 'drskull', 'bacteria', 'pulserobo'].includes(charId)) return 'hospital';
-    if (['hellshred', 'slotjack'].includes(charId)) return 'livehouse';
-    if (['error98', 'bitbraver'].includes(charId)) return 'desktop';
+    if (['incho', 'matron', 'sayuri', 'stretcher', 'roentgen', 'drskull', 'bacteria', 'pulserobo', 'drgenom'].includes(charId)) return 'hospital';
+    if (['hellshred', 'slotjack', 'melo', 'mokugyo'].includes(charId)) return 'livehouse';
+    if (['error98', 'bitbraver', 'tanaka'].includes(charId)) return 'desktop';
     if (['gallo', 'gigapump', 'takeshi', 'totonoi'].includes(charId)) return 'gym';
     return 'alley';
 }
@@ -626,6 +632,51 @@ function clearIntrusionState() {
 
 function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
     if (gameMode !== 'challenge' || intrusionState.active) return null;
+
+    // 2周目（裏チャレンジ）プレイ中は2周目専用の隠し乱入テーブルのみ判定！
+    if (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) {
+        if (clearedStageNum >= 6 && !vsUnlocked.masaki && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('masaki')) && ((player1 && (player1.hp / Math.max(1, player1.maxHp)) >= 0.60) || challengeMatchMetrics.counterHits >= 1)) {
+            return {
+                charId: 'masaki',
+                bannerText: '⚾ 裏・熱血乱入!!：剛速球・マサキ 登板!!',
+                subText: '165KM/H GYRO FASTBALL INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 9 && !vsUnlocked.matryona && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('matryona')) && ((player1 && (player1.hp / Math.max(1, player1.maxHp)) <= 0.50) || challengeMatchMetrics.maxCombo >= 5)) {
+            return {
+                charId: 'matryona',
+                bannerText: '🪆 パカッと裏乱入!!：入れ子怪人 マトリョーナ 出現!!',
+                subText: '5-STAGE NESTING DOLL INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 12 && !vsUnlocked.drgenom && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('drgenom')) && (challengeMatchMetrics.guardBreaks >= 1 || challengeMatchMetrics.totalHits >= 10)) {
+            return {
+                charId: 'drgenom',
+                bannerText: '🩺 倫理規定違反!!：闇医者 Dr.ゲノム ＆ キメラ0号 乱入!!',
+                subText: 'FORBIDDEN CHIMERA OPERATION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 16 && !vsUnlocked.mokugyo && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('mokugyo')) && (challengeMatchMetrics.justGuards >= 1 || challengeMatchMetrics.guards >= 3)) {
+            return {
+                charId: 'mokugyo',
+                bannerText: '🔔 煩悩粉砕LIVE!!：DJ和尚・モクギョ 降臨!!',
+                subText: '108 BONNOU BEAT INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 20 && !vsUnlocked.manhole && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('manhole')) && (challengeMatchMetrics.lastFinishSuper || roundTimer >= 70)) {
+            return {
+                charId: 'manhole',
+                bannerText: '🕳️ 地下迷宮より急襲!!：マンホール・ジャック 出現!!',
+                subText: 'UNDERGROUND SEWER GATOR INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        return null;
+    }
     if (defeatedCharId === 'maou' && !vsUnlocked.azazel && (challengeMatchMetrics.lastFinishSuper || challengeContinuesUsed === 0)) {
         return {
             charId: 'azazel',
@@ -686,11 +737,27 @@ function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
             stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
         };
     }
+    if (clearedStageNum >= 15 && !vsUnlocked.karin && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('karin')) && (roundTimer >= 80 || (p1RoundWins >= 2 && p2RoundWins === 0))) {
+        return {
+            charId: 'karin',
+            bannerText: '🍜 熱々出前乱入！：爆走バイト・カリン 到着!!',
+            subText: '3 MINUTES DELIVERY RUSH',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
     if (clearedStageNum >= 16 && !vsUnlocked.error98 && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('error98')) && (challengeMatchMetrics.counterHits >= 2 || (player1 && (player1.hp / Math.max(1, player1.maxHp)) >= 0.70))) {
         return {
             charId: 'error98',
             bannerText: 'FATAL ERROR 0x98：システム異常『エラー98』強制起動!!',
             subText: 'DO NOT LOOK AT THE HIDDEN FILE',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 17 && !vsUnlocked.sachiko && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('sachiko')) && ((player1 && (player1.hp / Math.max(1, player1.maxHp)) <= 0.50) || challengeMatchMetrics.guardBreaks >= 1)) {
+        return {
+            charId: 'sachiko',
+            bannerText: '🛍️ タイムセール乱入！：特売ハンター・サチコ 参戦!!',
+            subText: 'HALF-PRICE BARGAIN BATTLE',
             stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
         };
     }
@@ -701,11 +768,35 @@ function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
             stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
         };
     }
+    if (clearedStageNum >= 19 && !vsUnlocked.tanaka && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('tanaka')) && ((p1RoundWins >= 2 && p2RoundWins >= 1) || roundTimer <= 75)) {
+        return {
+            charId: 'tanaka',
+            bannerText: '💼 深夜24時超過！：残業戦士・タナカ 乱入!!',
+            subText: 'OVERTIME LIMIT EXCEEDED',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
     if (clearedStageNum >= 20 && !vsUnlocked.cinemanoir && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('cinemanoir')) && ((p1RoundWins >= 2 && p2RoundWins >= 1) || challengeMatchMetrics.hadPerfectRound)) {
         return {
             charId: 'cinemanoir',
             bannerText: 'SPECIAL SCENE：無声映画の怪人『シネマ・ノワール』開演!!',
             subText: 'ACTION — SILENT FILM REEL',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 21 && !vsUnlocked.melo && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('melo')) && (challengeMatchMetrics.totalHits >= 12 || challengeMatchMetrics.maxCombo >= 6)) {
+        return {
+            charId: 'melo',
+            bannerText: '🎤 ゲリラLIVE開演！：爆レス天使・メロ 降臨!!',
+            subText: 'ENCORE STAGE INTRUSION',
+            stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
+        };
+    }
+    if (clearedStageNum >= 23 && !vsUnlocked.mira && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('mira')) && (challengeMatchMetrics.lastFinishSuper || (challengeMatchMetrics.counterHits >= 1 && challengeMatchMetrics.guardBreaks >= 1))) {
+        return {
+            charId: 'mira',
+            bannerText: '📸 緊急生配信！：バズ姫・ミラ 乱入!!',
+            subText: '1M FOLLOWERS VIRAL STREAM',
             stageIdx: Math.min(CHALLENGE_STAGE_SCALING.length - 1, clearedStageNum)
         };
     }
@@ -780,7 +871,7 @@ function giveUpIntrusionBattle() {
     openCharacterSelect();
 }
 
-const keys = { left: false, right: false, up: false, down: false };
+const keys = { left: false, right: false, up: false, down: false, special: false };
 let lastFrameTime = performance.now();
 
 function getCharFilterCategory(id) {
@@ -788,7 +879,7 @@ function getCharFilterCategory(id) {
     if ((typeof isIntrusionCharId === 'function' && isIntrusionCharId(id)) || (regDef && String(regDef.unlockTag || '').includes('乱入'))) {
         return 'intrusion';
     }
-    if (['maou', 'venus', 'abyss', 'helios'].includes(id) || (typeof isPasscodeOnlyChar === 'function' && isPasscodeOnlyChar(id)) || (regDef && regDef.type === 'boss')) {
+    if (['maou', 'kokuryu', 'venus', 'abyss', 'helios'].includes(id) || (typeof isPasscodeOnlyChar === 'function' && isPasscodeOnlyChar(id)) || (regDef && regDef.type === 'boss')) {
         return 'boss';
     }
     return 'normal';
@@ -852,9 +943,11 @@ function syncSelectSideTabUI() {
     const randP2Btn = document.getElementById('btn-random-p2');
 
     if (tabP2Label) {
+        const curStIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
+        const loopTag = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) ? '裏S' : 'S';
         tabP2Label.textContent = gameMode === 'training'
             ? '🧸 人形'
-            : (gameMode === 'challenge' ? `🟥 S${challengeStageIndex + 1}` : '🟥 CPU');
+            : (gameMode === 'challenge' ? `🟥 ${loopTag}${curStIdx + 1}` : '🟥 CPU');
     }
     if (tabP1) {
         tabP1.className = (activeSelectSide === 'p1')
@@ -889,9 +982,11 @@ function selectRandomCharacter(side) {
     if (side === 'p2') {
         if (onlineActive || gameMode === 'training') return;
         if (gameMode === 'challenge') {
-            const stagePool = CHALLENGE_LADDER.map((_, i) => i).filter(i => isChallengeStageSelectable(i));
+            const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+            const curStIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
+            const stagePool = curLadder.map((_, i) => i).filter(i => isChallengeStageSelectable(i));
             if (stagePool.length === 0) return;
-            const filtered = stagePool.length > 1 ? stagePool.filter(i => i !== challengeStageIndex) : stagePool;
+            const filtered = stagePool.length > 1 ? stagePool.filter(i => i !== curStIdx) : stagePool;
             const pickedIdx = filtered[Math.floor(Math.random() * filtered.length)];
             selectChallengeStage(pickedIdx);
             return;
@@ -914,15 +1009,56 @@ function selectRandomCharacter(side) {
     selectP1(picked);
 }
 
-function buildCharacterSelectDOM() {
+function rebuildChallengeLadderDOM() {
     const ladderBar = document.getElementById('challenge-ladder-bar');
-    if (ladderBar) {
-        ladderBar.className = 'hidden w-full bg-zinc-950/90 border border-amber-500/60 rounded-xl p-1 grid grid-cols-7 sm:grid-cols-9 lg:grid-cols-13 gap-1 text-[9px] flex-shrink-0';
-        ladderBar.innerHTML = CHALLENGE_LADDER.map((cid, idx) => {
-            const isBoss = idx === CHALLENGE_LADDER.length - 1;
-            return `<button type="button" onclick="selectChallengeStage(${idx})" id="ladder-step-${idx}" class="text-center py-1 px-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-400 ${isBoss ? 'font-black' : 'font-bold'} whitespace-nowrap truncate cursor-pointer active:scale-95 transition-transform">${isBoss ? 'BOSS' : 'S' + (idx + 1)}</button>`;
-        }).join('');
+    if (!ladderBar) return;
+    const ladder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+    const isL2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
+    const wasHidden = ladderBar.classList.contains('hidden');
+    ladderBar.className = `${wasHidden ? 'hidden ' : ''}w-full bg-zinc-950/90 border ${isL2 ? 'border-rose-500/75' : 'border-amber-500/60'} rounded-xl p-1 grid grid-cols-7 sm:grid-cols-9 lg:grid-cols-14 gap-1 text-[9px] flex-shrink-0`;
+    ladderBar.innerHTML = ladder.map((cid, idx) => {
+        const isBoss = idx === ladder.length - 1;
+        const lbl = isBoss ? (isL2 ? '裏BOSS' : 'BOSS') : ((isL2 ? '裏S' : 'S') + (idx + 1));
+        return `<button type="button" onclick="selectChallengeStage(${idx})" id="ladder-step-${idx}" class="text-center py-1 px-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-400 ${isBoss ? 'font-black' : 'font-bold'} whitespace-nowrap truncate cursor-pointer active:scale-95 transition-transform">${lbl}</button>`;
+    }).join('');
+}
+
+function switchChallengeLoop(loopNum) {
+    sfx.init();
+    if (loopNum === 2 && !(typeof isChallengeLoop2Unlocked === 'function' && isChallengeLoop2Unlocked())) {
+        sfx.block();
+        const toast = document.getElementById('secret-notice-toast');
+        if (toast) {
+            toast.textContent = '🔒 チャレンジ2周目（裏・全28戦）は、1周目のSTAGE 27（魔王ラセツ）を撃破すると解禁されます！';
+            toast.classList.remove('hidden');
+            if (typeof secretToastTimer !== 'undefined' && secretToastTimer) clearTimeout(secretToastTimer);
+            secretToastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
+        }
+        return;
     }
+    sfx.superFlash();
+    challengeLoop = (loopNum === 2) ? 2 : 1;
+    const ladder = getActiveChallengeLadder();
+    let latestReach = 0;
+    for (let i = 0; i < ladder.length; i++) {
+        if (isChallengeStageSelectable(i)) latestReach = i;
+    }
+    if (!isChallengeStageSelectable(getActiveChallengeStageIndex())) {
+        setActiveChallengeStageIndex(latestReach);
+    }
+    selectedP2Id = ladder[getActiveChallengeStageIndex()];
+    if (selectedStageChoice === 'random') {
+        selectedStage = pickThematicStageForChar(selectedP2Id);
+    }
+    rebuildChallengeLadderDOM();
+    refreshCharacterCardsUI();
+    syncSelectPreviewFighters();
+    updateBPDisplays();
+    saveGameProgress();
+}
+
+function buildCharacterSelectDOM() {
+    rebuildChallengeLadderDOM();
 
     ['p1', 'p2'].forEach(side => {
         const grid = document.getElementById(side + '-card-grid');
@@ -945,13 +1081,20 @@ function getLockedCardLabels(id) {
         return { role: '🔑 SECRET', desc: '🔑解放暗号で出現' };
     }
     if ((typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(id)) {
-        const iconRole = id === 'azazel' ? '🪽 ???' : (id === 'kurogane' ? '🎖️ ???' : (id === 'bitbraver' ? '👾 ???' : (id === 'hellshred' ? '🎸 ???' : (id === 'error98' ? '💻 ???' : (id === 'cinemanoir' ? '🎞️ ???' : (id === 'mofumofu' ? '🎀 ???' : (id === 'kouramaru' ? '🐢 ???' : '🚨 ???')))))));
+        const iconMap = {
+            azazel: '🪽 ???', kurogane: '🎖️ ???', bitbraver: '👾 ???', hellshred: '🎸 ???',
+            error98: '💻 ???', cinemanoir: '🎞️ ???', mofumofu: '🎀 ???', kouramaru: '🐢 ???',
+            karin: '🍜 ???', sachiko: '🛍️ ???', tanaka: '💼 ???', melo: '🎤 ???', mira: '📸 ???',
+            masaki: '⚾ ???', matryona: '🪆 ???', drgenom: '🩺 ???', mokugyo: '🔔 ???', manhole: '🕳️ ???'
+        };
+        const iconRole = iconMap[id] || '🚨 ???';
         return {
             role: iconRole,
             desc: '🚨隠し乱入で解放'
         };
     }
     if (id === 'locker404') return { role: '🚪 ???', desc: 'S26撃破で解放' };
+    if (id === 'kokuryu') return { role: '🐉 ???', desc: '裏S28撃破で解放' };
     if (id === 'maou') return { role: '🔒 SECRET', desc: 'サバイバル20連勝' };
     if (id === 'venus') return { role: '🔒 SECRET', desc: 'サバイバル30戦目' };
     if (id === 'abyss') return { role: '🔒 SECRET', desc: 'サバイバル40戦目' };
@@ -998,30 +1141,75 @@ function hoverCharCard() {
 function refreshCharacterCardsUI() {
     const titleEl = document.getElementById('select-mode-title');
     const subEl = document.getElementById('select-mode-subtitle');
+    const loopBar = document.getElementById('challenge-loop-bar');
     const ladderBar = document.getElementById('challenge-ladder-bar');
     const cpuLabel = document.getElementById('cpu-box-label');
     const onlineActive = isOnlineActive();
+    const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+    const curStIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
+    const curBestMap = (typeof getActiveChallengeStageBestDiff === 'function') ? getActiveChallengeStageBestDiff() : challengeStageBestDiff;
+    const isL2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
+
+    if (loopBar) loopBar.classList.toggle('hidden', gameMode !== 'challenge' || onlineActive);
 
     if (gameMode === 'challenge') {
-        const st = CHALLENGE_STAGE_SCALING[Math.min(challengeStageIndex, CHALLENGE_STAGE_SCALING.length - 1)];
-        const stageNum = challengeStageIndex + 1;
-        if (titleEl) titleEl.textContent = `🏆 CHALLENGE - STAGE ${stageNum}/${CHALLENGE_LADDER.length}`;
+        const l1Btn = document.getElementById('btn-challenge-loop-1');
+        const l2Btn = document.getElementById('btn-challenge-loop-2');
+        const l2Unlocked = (typeof isChallengeLoop2Unlocked === 'function' && isChallengeLoop2Unlocked());
+        if (l1Btn) {
+            l1Btn.className = !isL2
+                ? 'py-1 px-2 rounded-lg text-[10px] sm:text-[11px] font-black bg-amber-500 text-black shadow cursor-pointer whitespace-nowrap'
+                : 'py-1 px-2 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap';
+        }
+        if (l2Btn) {
+            l2Btn.textContent = l2Unlocked
+                ? '🐉 2周目（裏・全28戦／BP1.5倍）'
+                : '🔒 2周目（裏・魔王撃破で解禁）';
+            l2Btn.className = isL2
+                ? 'py-1 px-2 rounded-lg text-[10px] sm:text-[11px] font-black bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow cursor-pointer whitespace-nowrap'
+                : (l2Unlocked
+                    ? 'py-1 px-2 rounded-lg text-[10px] sm:text-[11px] font-black bg-rose-950/90 border border-rose-500/70 text-rose-200 hover:bg-rose-900 cursor-pointer whitespace-nowrap'
+                    : 'py-1 px-2 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-900 border border-zinc-700 text-zinc-500 opacity-75 cursor-not-allowed whitespace-nowrap');
+        }
+
+        if (ladderBar && ladderBar.children.length !== curLadder.length) {
+            rebuildChallengeLadderDOM();
+        }
+        const st = (typeof getActiveChallengeScaling === 'function')
+            ? getActiveChallengeScaling(curStIdx)
+            : CHALLENGE_STAGE_SCALING[Math.min(curStIdx, CHALLENGE_STAGE_SCALING.length - 1)];
+        const stageNum = curStIdx + 1;
+        if (titleEl) {
+            titleEl.textContent = isL2
+                ? `🐉 裏CHALLENGE - STAGE ${stageNum}/${curLadder.length} (BP1.5倍)`
+                : `🏆 CHALLENGE - STAGE ${stageNum}/${curLadder.length}`;
+        }
         if (subEl) {
-            subEl.textContent = '勝利で対戦相手を解放＆次ステージが開きます';
-            subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight';
+            subEl.textContent = isL2
+                ? '敵強化＆報酬BP1.5倍・2周目限定乱入＆STAGE28裏ボス黒龍！'
+                : '勝利で対戦相手を解放＆次ステージが開きます';
+            subEl.className = isL2
+                ? 'text-[10px] sm:text-xs text-rose-300 font-black leading-tight'
+                : 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight';
         }
         if (ladderBar) ladderBar.classList.remove('hidden');
-        if (cpuLabel) cpuLabel.textContent = `🟥 STAGE ${stageNum} 対戦相手（推奨強化Lv.${st.recLv}・切替可）`;
+        if (cpuLabel) {
+            cpuLabel.textContent = `🟥 ${isL2 ? '裏' : ''}STAGE ${stageNum} 対戦相手（推奨強化Lv.${st.recLv}・切替可）`;
+        }
 
-        CHALLENGE_LADDER.forEach((cid, idx) => {
+        curLadder.forEach((cid, idx) => {
             const stepEl = document.getElementById('ladder-step-' + idx);
             if (!stepEl) return;
-            const stageTitle = idx === CHALLENGE_LADDER.length - 1 ? 'BOSS' : `S${idx + 1}`;
-            const bestStageRank = challengeStageBestDiff[idx] || 0;
-            const cleared = (cid === 'maou' ? challengeBossCleared : challengeUnlocked[cid]) || bestStageRank > 0;
-            const isCurrent = idx === challengeStageIndex;
+            const stageTitle = idx === curLadder.length - 1 ? (isL2 ? '裏BOSS' : 'BOSS') : `${isL2 ? '裏S' : 'S'}${idx + 1}`;
+            const bestStageRank = curBestMap[idx] || 0;
+            const cleared = isL2
+                ? ((cid === 'kokuryu' ? challengeLoop2BossCleared : false) || bestStageRank > 0)
+                : ((cid === 'maou' ? challengeBossCleared : challengeUnlocked[cid]) || bestStageRank > 0);
+            const isCurrent = idx === curStIdx;
             const selectable = isChallengeStageSelectable(idx);
-            const shownName = selectable ? (CHALLENGE_STAGE_SHORT_NAMES[cid] || cid) : '？？？';
+            const shortName = (typeof CHALLENGE_STAGE_SHORT_NAMES !== 'undefined' && CHALLENGE_STAGE_SHORT_NAMES[cid])
+                || (cid === 'kokuryu' ? '黒龍' : (CHAR_DISPLAY_NAMES[cid] || cid));
+            const shownName = selectable ? shortName : '？？？';
             stepEl.textContent = `${stageTitle}:${cleared ? '✅' : (isCurrent ? '🔥' : (selectable ? '⚔️' : '🔒'))}${shownName}`;
             stepEl.className = isCurrent
                 ? 'text-center py-1 px-1 rounded-lg bg-amber-500/30 border-2 border-amber-400 text-amber-200 font-black shadow whitespace-nowrap truncate cursor-pointer active:scale-95 transition-transform'
@@ -1238,7 +1426,7 @@ function refreshCharacterCardsUI() {
                     }
                     p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-50 cursor-not-allowed';
                 } else {
-                    const ladderIdx = CHALLENGE_LADDER.indexOf(id);
+                    const ladderIdx = curLadder.indexOf(id);
                     const isTargetBoss = (id === selectedP2Id);
                     const isStageSelectable = (ladderIdx !== -1 && isChallengeStageSelectable(ladderIdx)) || id === 'ryuji';
                     const revealed = isTargetBoss || isStageSelectable || !!vsUnlocked[id];
@@ -1354,11 +1542,17 @@ function syncSelectPreviewFighters() {
             statComp.textContent = `⚖️ 公平戦(強化無)：P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs CPU(HP:${p2Stats.maxHp}/攻${Math.round(p2Stats.atkMult * 100)}%)`;
             statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         } else if (gameMode === 'challenge') {
-            const unlockNote = (selectedP2Id === 'maou')
-                ? '※魔王ラセツはサバイバル20連勝で解放'
-                : (vsUnlocked[selectedP2Id] ? '🔓解放済' : '🔓勝利で解放＆次開放');
-            statComp.textContent = `💪 P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs S${challengeStageIndex + 1}(HP:${p2Stats.maxHp}/推奨Lv.${p2Stats.recLv}) ｜ ${unlockNote}`;
-            statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
+            const isL2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
+            const curStIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
+            const unlockNote = (selectedP2Id === 'kokuryu')
+                ? (vsUnlocked.kokuryu ? '🔓裏ボス解放済' : '👑撃破で黒龍即解放＋2000BP!')
+                : (selectedP2Id === 'maou'
+                    ? '※魔王ラセツはサバイバル20連勝で解放'
+                    : (isL2 ? '🔥報酬BP1.5倍・2周目限定乱入あり' : (vsUnlocked[selectedP2Id] ? '🔓解放済' : '🔓勝利で解放＆次開放')));
+            statComp.textContent = `💪 P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs ${isL2 ? '裏' : ''}S${curStIdx + 1}(HP:${p2Stats.maxHp}/推奨Lv.${p2Stats.recLv}) ｜ ${unlockNote}`;
+            statComp.className = isL2
+                ? 'text-[9px] sm:text-[11px] font-black text-rose-200 text-center leading-snug max-w-full'
+                : 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         } else {
             statComp.textContent = `🔥 P1強化有効 (HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) — 連勝ごとに敵が強化！`;
             statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
@@ -1384,15 +1578,18 @@ function openMode(mode) {
     }
 
     if (mode === 'challenge') {
+        const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
         let latestReach = 0;
-        for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
+        for (let i = 0; i < curLadder.length; i++) {
             if (isChallengeStageSelectable(i)) latestReach = i;
         }
-        if (!isChallengeStageSelectable(challengeStageIndex)) {
-            challengeStageIndex = latestReach;
+        const curStIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
+        if (!isChallengeStageSelectable(curStIdx)) {
+            if (typeof setActiveChallengeStageIndex === 'function') setActiveChallengeStageIndex(latestReach);
+            else challengeStageIndex = latestReach;
         }
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
-        selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
+        selectedP2Id = curLadder[(typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex];
     } else if (mode === 'survival') {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
@@ -1424,8 +1621,11 @@ function openCharacterSelect() {
     clearLockedPreviews();
 
     if (gameMode === 'challenge') {
+        const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+        const curStIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
-        selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
+        selectedP2Id = curLadder[Math.min(curStIdx, curLadder.length - 1)];
+        rebuildChallengeLadderDOM();
     } else if (gameMode === 'survival') {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
@@ -1553,7 +1753,8 @@ function selectP2(charId) {
             showSecretToast(charId);
             return;
         }
-        const ladderIdx = CHALLENGE_LADDER.indexOf(charId);
+        const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+        const ladderIdx = curLadder.indexOf(charId);
         if (ladderIdx !== -1) {
             selectChallengeStage(ladderIdx);
         } else {
@@ -1576,15 +1777,17 @@ function selectP2(charId) {
 function selectChallengeStage(stageIdx) {
     sfx.init();
     if (gameMode !== 'challenge') return;
+    const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
     if (!isChallengeStageSelectable(stageIdx)) {
         sfx.block();
-        const targetId = CHALLENGE_LADDER[stageIdx];
+        const targetId = curLadder[stageIdx];
         showSecretToast(targetId || null);
         return;
     }
     lockedPreviewP2 = null;
-    challengeStageIndex = stageIdx;
-    selectedP2Id = CHALLENGE_LADDER[challengeStageIndex];
+    if (typeof setActiveChallengeStageIndex === 'function') setActiveChallengeStageIndex(stageIdx);
+    else challengeStageIndex = stageIdx;
+    selectedP2Id = curLadder[stageIdx];
     playCharSelectVoice(selectedP2Id);
     if (selectedStageChoice === 'random') {
         selectedStage = pickThematicStageForChar(selectedP2Id);
@@ -1978,7 +2181,7 @@ function launchMatchCore(keepIntrusion = false) {
         : (gameMode === 'challenge'
             ? (intrusionState.active
                 ? `🚨 WARNING!! 乱入戦：${CHAR_DISPLAY_NAMES[selectedP2Id] || selectedP2Id} — FIGHT!!`
-                : `STAGE ${challengeStageIndex + 1} — FIGHT!!`)
+                : `${(typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) ? '🐉 裏STAGE' : 'STAGE'} ${((typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex) + 1} — FIGHT!!`)
             : (gameMode === 'survival' ? '🔥 SURVIVAL 第1戦 — FIGHT!!' : 'FREE VS — FIGHT!!'));
     bannerTimer = 85;
     if (gameMode === 'training') {
@@ -2066,6 +2269,13 @@ function triggerAttack(type) {
         return;
     }
     syncFighterDirectionalInputs(player1, keys, false);
+    // 黒龍：▼＋崩しボタン長押しで『帝王の見切り構え』へ移行（単発崩しは通常の『龍気爆破』）
+    if (type === 'special' && player1 && player1.id === 'kokuryu' && player1.inputDown && player1.isGrounded) {
+        if (typeof window.startKokuryuStance === 'function' && window.startKokuryuStance(player1, false)) {
+            return;
+        }
+        return;
+    }
     player1.startAttack(type);
 }
 
@@ -2205,7 +2415,10 @@ function handleRoundEnd(roundWinner) {
 
     if (roundWinner.isP1) {
         p1RoundWins++;
-        if (!onlineActive) awardBP(40, 'ROUND WIN');
+        if (!onlineActive) {
+            const rBp = (gameMode === 'challenge' && typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) ? 60 : 40;
+            awardBP(rBp, rBp > 40 ? '裏ROUND WIN' : 'ROUND WIN');
+        }
     } else {
         p2RoundWins++;
     }
@@ -2262,36 +2475,57 @@ function handleRoundEnd(roundWinner) {
                     }, 1500);
                 }
             } else if (matchWinner.isP1) {
-                const defeatedCharId = CHALLENGE_LADDER[challengeStageIndex];
-                const clearedStageIdx = challengeStageIndex;
+                const isL2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
+                const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
+                const curBestMap = (typeof getActiveChallengeStageBestDiff === 'function') ? getActiveChallengeStageBestDiff() : challengeStageBestDiff;
+                const clearedStageIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
+                const defeatedCharId = curLadder[clearedStageIdx];
                 const unlockedName = CHAR_DISPLAY_NAMES[defeatedCharId] || defeatedCharId.toUpperCase();
                 const curDiffRank = DIFF_RANK_MAP[cpuDifficulty] || 2;
                 const curDiffMeta = DIFF_META_BY_RANK[curDiffRank];
 
-                const prevStageRank = challengeStageBestDiff[clearedStageIdx] || 0;
+                const prevStageRank = curBestMap[clearedStageIdx] || 0;
                 if (curDiffRank > prevStageRank) {
-                    challengeStageBestDiff[clearedStageIdx] = curDiffRank;
+                    curBestMap[clearedStageIdx] = curDiffRank;
                 }
 
-                if (defeatedCharId === 'maou') {
+                const isFinalStageOfLoop = (clearedStageIdx === curLadder.length - 1);
+                if (isL2 && defeatedCharId === 'kokuryu') {
+                    const newlyUnlockedBoss = !vsUnlocked.kokuryu;
+                    challengeLoop2BossCleared = true;
+                    challengeUnlocked.kokuryu = true;
+                    vsUnlocked.kokuryu = true;
+                    const bossBp = 1200;
+                    awardBP(bossBp, '裏FINAL BOSS 黒龍 CLEAR');
+                    bannerMessage = newlyUnlockedBoss
+                        ? `🐉 2周目（裏）全28戦 完全制覇!! (+${bossBp}BP)\n🔓 裏ボス『黒龍』プレイアブル解放!!`
+                        : `🐉 裏ボス『黒龍』撃破!! (+${bossBp}BP)\n裏・路地裏の頂点に君臨!!`;
+                } else if (!isL2 && defeatedCharId === 'maou') {
+                    const firstTimeUnlockLoop2 = !challengeBossCleared;
                     challengeBossCleared = true;
                     const prevFullRank = challengeFullClearBestDiff;
                     if (curDiffRank > prevFullRank) challengeFullClearBestDiff = curDiffRank;
                     const diffBonusBp = curDiffRank === 3 ? 800 : (curDiffRank === 2 ? 600 : 450);
                     awardBP(diffBonusBp, `FINAL BOSS (${curDiffMeta.label}) CLEAR`);
                     const bestMeta = DIFF_META_BY_RANK[challengeFullClearBestDiff];
-                    bannerMessage = `👑 チャレンジ【${curDiffMeta.short}】全ステージ制覇!! (+${diffBonusBp}BP)\n(現在最高制覇記録：${bestMeta.short})`;
+                    bannerMessage = firstTimeUnlockLoop2
+                        ? `👑 チャレンジ1周目 全27戦制覇!! (+${diffBonusBp}BP)\n🔥【2周目（裏・全28戦／報酬BP1.5倍）】解禁!!`
+                        : `👑 チャレンジ【${curDiffMeta.short}】全ステージ制覇!! (+${diffBonusBp}BP)\n(現在最高制覇記録：${bestMeta.short})`;
                 } else {
                     const reqDiffRank = CHAR_UNLOCK_REQ_DIFF[defeatedCharId] || 1;
-                    const stageBp = 180 + clearedStageIdx * 40 + (curDiffRank - 1) * 35;
-                    awardBP(stageBp, `STAGE CLEAR (${curDiffMeta.label})`);
+                    const baseStageBp = 180 + clearedStageIdx * 40 + (curDiffRank - 1) * 35;
+                    const stageBp = isL2 ? Math.round(baseStageBp * 1.5) : baseStageBp;
+                    awardBP(stageBp, isL2 ? `裏STAGE CLEAR (1.5倍)` : `STAGE CLEAR (${curDiffMeta.label})`);
 
-                    if (challengeStageIndex < CHALLENGE_LADDER.length - 1) {
-                        challengeStageIndex++;
+                    if (clearedStageIdx < curLadder.length - 1) {
+                        if (typeof setActiveChallengeStageIndex === 'function') setActiveChallengeStageIndex(clearedStageIdx + 1);
+                        else challengeStageIndex = clearedStageIdx + 1;
                     }
-                    const bestStageMeta = DIFF_META_BY_RANK[challengeStageBestDiff[clearedStageIdx] || curDiffRank];
+                    const bestStageMeta = DIFF_META_BY_RANK[curBestMap[clearedStageIdx] || curDiffRank];
 
-                    if (curDiffRank >= reqDiffRank) {
+                    if (isL2) {
+                        bannerMessage = `🐉 裏STAGE ${clearedStageIdx + 1} 突破!! (+${stageBp}BP / 1.5倍)\n『${unlockedName}』撃破!!`;
+                    } else if (curDiffRank >= reqDiffRank) {
                         const wasAlreadyUnlocked = challengeUnlocked[defeatedCharId] && vsUnlocked[defeatedCharId];
                         challengeUnlocked[defeatedCharId] = true;
                         vsUnlocked[defeatedCharId] = true;
@@ -2310,6 +2544,7 @@ function handleRoundEnd(roundWinner) {
                 updateTitleUnlockStatus();
                 saveGameProgress();
 
+                const nextIdxNow = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
                 const intrTrigger = evaluateChallengeIntrusionTrigger(clearedStageIdx + 1, defeatedCharId);
                 if (intrTrigger) {
                     intrusionState.pending = true;
@@ -2323,29 +2558,33 @@ function handleRoundEnd(roundWinner) {
                     }, 1450);
                 } else {
                     scheduleMatchResultOverlay({
-                        kicker: defeatedCharId === 'maou' ? 'ALL STAGES CLEAR!!' : `STAGE ${clearedStageIdx + 1} CLEAR`,
+                        kicker: isFinalStageOfLoop ? (isL2 ? 'LOOP 2 ALL CLEAR!!' : 'ALL STAGES CLEAR!!') : `${isL2 ? '裏' : ''}STAGE ${clearedStageIdx + 1} CLEAR`,
                         kickerTone: 'amber',
-                        title: defeatedCharId === 'maou' ? '👑 魔王ラセツ撃破！全制覇!!' : `🏆 ${unlockedName} 撃破!!`,
+                        title: defeatedCharId === 'kokuryu'
+                            ? '🐉 裏ボス黒龍撃破！2周目完全制覇!!'
+                            : (defeatedCharId === 'maou' && !isL2 ? '👑 魔王ラセツ撃破！2周目解禁!!' : `🏆 ${unlockedName} 撃破!!`),
                         sub: bannerMessage,
-                        nextStageIdx: defeatedCharId === 'maou' ? null : challengeStageIndex,
+                        nextStageIdx: isFinalStageOfLoop ? null : nextIdxNow,
                         rematchStageIdx: clearedStageIdx,
                         rematchType: 'challenge',
-                        rematchLabel: `🔁 STAGE ${clearedStageIdx + 1} をもう1戦`,
+                        rematchLabel: `🔁 ${isL2 ? '裏' : ''}STAGE ${clearedStageIdx + 1} をもう1戦`,
                         victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(player1.id, defeatedCharId) : ''
                     }, 1800);
                 }
             } else {
+                const isL2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
+                const curStIdx = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
                 challengeContinuesUsed++;
-                awardBP(35, 'FIGHT BONUS');
+                awardBP(isL2 ? 55 : 35, 'FIGHT BONUS');
                 bannerMessage = `💀 敗北... (${p1RoundWins}-${p2RoundWins})\n💪道場でキャラを強化して再挑戦しよう！`;
                 bannerTimer = 190;
                 scheduleMatchResultOverlay({
                     kicker: 'DEFEAT',
                     kickerTone: 'rose',
-                    title: `💀 STAGE ${challengeStageIndex + 1} 敗北… (${p1RoundWins} - ${p2RoundWins})`,
+                    title: `💀 ${isL2 ? '裏' : ''}STAGE ${curStIdx + 1} 敗北… (${p1RoundWins} - ${p2RoundWins})`,
                     sub: '💪 道場でステータスを強化して再挑戦するか、即リマッチできます！',
                     showDojo: true,
-                    rematchStageIdx: challengeStageIndex,
+                    rematchStageIdx: curStIdx,
                     rematchType: 'challenge',
                     victoryQuote: (typeof getVictoryQuote === 'function') ? getVictoryQuote(player2.id, player1.id) : ''
                 }, 1650);
@@ -2523,6 +2762,16 @@ function handlePlayerInput() {
             if (player1.state !== 'attack') player1.state = 'jump';
         } else {
             player1.isFlying = false;
+        }
+    }
+
+    if (player1.id === 'kokuryu' && player1.customState && player1.customState.stanceActive) {
+        if (!keys.special) {
+            if (typeof window.endKokuryuStance === 'function') window.endKokuryuStance(player1, 55);
+        } else {
+            player1.vx = 0;
+            player1.guardHold = false;
+            return;
         }
     }
 
@@ -2722,9 +2971,18 @@ function setupControls() {
         if (!btn) return;
         const fire = () => {
             hideComboGuide();
+            if (act === 'special') keys.special = true;
             if (gameState === 'playing') triggerAttack(act);
             btn.classList.add('pressed');
-            setTimeout(() => btn.classList.remove('pressed'), 105);
+            if (act !== 'special') {
+                setTimeout(() => btn.classList.remove('pressed'), 105);
+            }
+        };
+        const releaseSpecial = () => {
+            if (act === 'special') {
+                keys.special = false;
+                btn.classList.remove('pressed');
+            }
         };
         btn.addEventListener('touchstart', (e) => {
             if (e.cancelable) e.preventDefault();
@@ -2734,16 +2992,27 @@ function setupControls() {
             atkTouchCooldown[act] = now;
             fire();
         }, { passive: false });
+        btn.addEventListener('touchend', releaseSpecial, { passive: true });
+        btn.addEventListener('touchcancel', releaseSpecial, { passive: true });
         btn.addEventListener('mousedown', (e) => {
             if (performance.now() - lastTouchTime < 450) return;
             e.preventDefault();
             fire();
         });
+        btn.addEventListener('mouseup', releaseSpecial);
+        btn.addEventListener('mouseleave', releaseSpecial);
+    });
+
+    window.addEventListener('mouseup', () => {
+        keys.special = false;
+        const spBtn = document.getElementById('btn-special');
+        if (spBtn) spBtn.classList.remove('pressed');
     });
 
     window.addEventListener('blur', () => {
         dpadTouchId = null;
         dpadPointerId = null;
+        keys.special = false;
         applyDpadState({ up: false, down: false, left: false, right: false });
     });
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -2751,6 +3020,7 @@ function setupControls() {
             if (document.hidden) {
                 dpadTouchId = null;
                 dpadPointerId = null;
+                keys.special = false;
                 applyDpadState({ up: false, down: false, left: false, right: false });
             }
         });
@@ -2780,7 +3050,7 @@ function setupControls() {
             const k = e.key.toLowerCase();
             if (k === 'j' || k === 'z') triggerAttack('light');
             if (k === 'k' || k === 'x') triggerAttack('heavy');
-            if (k === 'l' || k === 'c') triggerAttack('special');
+            if (k === 'l' || k === 'c') { keys.special = true; triggerAttack('special'); }
             if (k === 'u' || k === 'v' || e.key === ' ') triggerAttack('super');
         }
     });
@@ -2790,6 +3060,8 @@ function setupControls() {
         if (e.key === 'd' || e.key === 'ArrowRight') keys.right = false;
         if (e.key === 'w' || e.key === 'ArrowUp') keys.up = false;
         if (e.key === 's' || e.key === 'ArrowDown') keys.down = false;
+        const k = e.key.toLowerCase();
+        if (k === 'l' || k === 'c') keys.special = false;
     });
 
     const titleScreenEl = document.getElementById('title-screen');

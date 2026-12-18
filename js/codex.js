@@ -6,7 +6,7 @@
  * - ES Modules不使用（file:// / GitHub Pages両対応）
  */
 (function (root) {
-    const INTRUSION_BOARD_SPEC = [
+    const INTRUSION_BOARD_LOOP1 = [
         { id: 'aiki',       stage: 'S5〜',       badge: '📱 S5〜' },
         { id: 'bitbraver',  stage: 'S7〜',       badge: '👾 S7〜' },
         { id: 'mofumofu',   stage: 'S8〜',       badge: '🎀 S8〜' },
@@ -14,11 +14,27 @@
         { id: 'kouramaru',  stage: 'S11〜',      badge: '🐢 S11〜' },
         { id: 'hellshred',  stage: 'S12〜',      badge: '🎸 S12〜' },
         { id: 'kurogane',   stage: 'S14〜',      badge: '🎖️ S14〜' },
+        { id: 'karin',      stage: 'S15〜',      badge: '🍜 S15〜' },
         { id: 'error98',    stage: 'S16〜',      badge: '💻 S16〜' },
+        { id: 'sachiko',    stage: 'S17〜',      badge: '🛍️ S17〜' },
         { id: 'father',     stage: 'S18〜',      badge: '✝️ S18〜' },
+        { id: 'tanaka',     stage: 'S19〜',      badge: '💼 S19〜' },
         { id: 'cinemanoir', stage: 'S20〜',      badge: '🎞️ S20〜' },
+        { id: 'melo',       stage: 'S21〜',      badge: '🎤 S21〜' },
+        { id: 'mira',       stage: 'S23〜',      badge: '📸 S23〜' },
         { id: 'azazel',     stage: '魔王撃破直後', badge: '🪽 魔王後' }
     ];
+
+    const INTRUSION_BOARD_LOOP2 = [
+        { id: 'masaki',     stage: '裏S6〜',      badge: '⚾ 裏S6〜' },
+        { id: 'matryona',   stage: '裏S9〜',      badge: '🪆 裏S9〜' },
+        { id: 'drgenom',    stage: '裏S12〜',     badge: '🩺 裏S12〜' },
+        { id: 'mokugyo',    stage: '裏S16〜',     badge: '🔔 裏S16〜' },
+        { id: 'manhole',    stage: '裏S20〜',     badge: '🕳️ 裏S20〜' },
+        { id: 'kokuryu',    stage: '裏STAGE 28',  badge: '🐉 裏S28ボス' }
+    ];
+
+    let rumorBoardTab = 'loop1'; // 'loop1' | 'loop2'
 
     const BADGE_STYLE_MAP = {
         HIGH:  'bg-sky-400 text-black',
@@ -30,11 +46,110 @@
 
     let codexFilter = 'all'; // 'all' | 'normal' | 'boss' | 'intrusion'
     let codexSelectedId = 'ryuji';
+    let codexPinchMode = false;
     let codexAnimId = null;
     let codexAnimFrame = 0;
     let codexPreviewFighter = null;
     let codexFitCache = {};
     let codexMeasureCanvas = null;
+
+    function getCodexPinchBadgeLabel(id) {
+        const map = {
+            aiki: '🐟 出目金MAX',
+            gigapump: '💪 パンプ巨大化',
+            drgenom: '🩺 狂気＆キメラMAX',
+            kokuryu: '🐉 龍神覚醒',
+            masaki: '⚾ 九回裏ツーアウト',
+            matryona: '🪆 第5形態・極小＆外殻4体',
+            mokugyo: '🔥👹 背後・不動明王顕現',
+            manhole: '🐊 蒸気暴発＆下水道ワニ',
+            tanaka: '🔥 24:00 有給覚醒',
+            kouramaru: '🐢 甲羅大破（露出）'
+        };
+        return map[id] || '💢 ピンチ姿 (HP10%)';
+    }
+
+    function applyCodexPinchState(fighter, id, pinch) {
+        if (!fighter) return;
+        const maxHp = Math.max(100, Number(fighter.maxHp) || 1000);
+        if (!pinch) {
+            fighter.hp = maxHp;
+            fighter.displayHp = maxHp;
+            fighter.isLowHpPinch = false;
+            fighter.isInvisible = false;
+            if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id)) {
+                BABCharRegistry.runOnReset(fighter);
+            }
+            return;
+        }
+        const pinchHp = Math.max(1, Math.round(maxHp * 0.10));
+        fighter.hp = pinchHp;
+        fighter.displayHp = pinchHp;
+        fighter.isLowHpPinch = true;
+        fighter.isInvisible = false; // 図鑑では透明で消えずにピンチ姿を見られるように維持
+
+        const cs = fighter.customState || (fighter.customState = {});
+        if (id === 'kokuryu') {
+            cs.awakened = true;
+            cs.stanceActive = false;
+        } else if (id === 'masaki') {
+            cs.clutchNinth = true;
+            cs.strikes = 2;
+        } else if (id === 'drgenom') {
+            cs.rage = 100;
+            cs.injectFlash = 0;
+        } else if (id === 'tanaka') {
+            cs.overtimeMins = 360;
+            cs.overtimeMax = true;
+        } else if (id === 'kouramaru') {
+            cs.shellHp = 0;
+            cs.shellBroken = true;
+        } else if (id === 'matryona') {
+            cs.forcedStage = 4;
+            cs.lastStage = 4;
+        } else if (id === 'mokugyo') {
+            cs.myooAwakened = true;
+            cs.bonnou = 108;
+        } else if (id === 'manhole') {
+            cs.steamOverdrive = true;
+        }
+    }
+
+    function syncCodexPinchToggleUI(unlocked) {
+        const wrap = document.getElementById('codex-pose-toggle-wrap');
+        const btnNorm = document.getElementById('codex-btn-normal');
+        const btnPinch = document.getElementById('codex-btn-pinch');
+        const cv = document.getElementById('codex-detail-canvas');
+        const activePinch = !!(unlocked && codexPinchMode);
+
+        if (wrap) wrap.classList.toggle('hidden', !unlocked);
+        if (btnNorm) {
+            btnNorm.className = !activePinch
+                ? 'py-1 px-1 rounded-lg text-[9.5px] sm:text-[10px] font-black bg-sky-500 text-black shadow cursor-pointer whitespace-nowrap'
+                : 'py-1 px-1 rounded-lg text-[9.5px] sm:text-[10px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap';
+        }
+        if (btnPinch) {
+            btnPinch.className = activePinch
+                ? 'py-1 px-1 rounded-lg text-[9.5px] sm:text-[10px] font-black bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow cursor-pointer whitespace-nowrap'
+                : 'py-1 px-1 rounded-lg text-[9.5px] sm:text-[10px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap';
+        }
+        if (cv) {
+            cv.classList.toggle('border-rose-500', activePinch);
+            cv.classList.toggle('border-zinc-700', !activePinch);
+        }
+    }
+
+    function setCodexPinchMode(isPinch) {
+        const next = !!isPinch;
+        if (typeof sfx !== 'undefined' && sfx) { sfx.init(); sfx.block(); }
+        codexPinchMode = next;
+        syncCodexPinchToggleUI(isCodexCharUnlocked(codexSelectedId));
+        startCodexPreviewAnim();
+    }
+
+    function toggleCodexPinchMode() {
+        setCodexPinchMode(!codexPinchMode);
+    }
 
     function computeFallbackCodexFit(id, w, h) {
         const gY = typeof GROUND_Y !== 'undefined' ? GROUND_Y : 456;
@@ -49,8 +164,8 @@
         };
     }
 
-    function measureCodexFighterFit(fighter, id, unlocked, w, h) {
-        const key = `${id}_${unlocked ? 1 : 0}_${w}x${h}`;
+    function measureCodexFighterFit(fighter, id, unlocked, pinch, w, h) {
+        const key = `${id}_${unlocked ? 1 : 0}_${pinch ? 1 : 0}_${w}x${h}`;
         if (codexFitCache[key]) return codexFitCache[key];
 
         const fallback = computeFallbackCodexFit(id, w, h);
@@ -244,12 +359,14 @@
 
         const id = codexSelectedId;
         const unlocked = isCodexCharUnlocked(id);
+        const activePinch = !!(unlocked && codexPinchMode);
         codexPreviewFighter = makeDummyFighter(id);
         codexPreviewFighter.x = 0;
         codexPreviewFighter.y = typeof GROUND_Y !== 'undefined' ? GROUND_Y : 456;
         codexPreviewFighter.facing = 1;
+        applyCodexPinchState(codexPreviewFighter, id, activePinch);
         codexAnimFrame = 0;
-        const fit = measureCodexFighterFit(codexPreviewFighter, id, unlocked, previewCanvas.width, previewCanvas.height);
+        const fit = measureCodexFighterFit(codexPreviewFighter, id, unlocked, activePinch, previewCanvas.width, previewCanvas.height);
 
         const loop = () => {
             const modal = document.getElementById('encyclopedia-modal');
@@ -262,17 +379,17 @@
             const h = previewCanvas.height;
             c.clearRect(0, 0, w, h);
 
-            // Stylized arena backdrop
+            // Stylized arena backdrop (pinch mode adds tense crimson vignette)
             const bg = c.createLinearGradient(0, 0, 0, h);
-            bg.addColorStop(0, unlocked ? '#0f172a' : '#14060d');
-            bg.addColorStop(0.75, '#090d16');
+            bg.addColorStop(0, !unlocked ? '#14060d' : (activePinch ? '#2a0913' : '#0f172a'));
+            bg.addColorStop(0.75, activePinch ? '#16070d' : '#090d16');
             bg.addColorStop(1, '#020617');
             c.fillStyle = bg;
             c.fillRect(0, 0, w, h);
 
             // Floor spotlight
             const spot = c.createRadialGradient(w * 0.5, h * 0.86, 6, w * 0.5, h * 0.86, w * 0.45);
-            spot.addColorStop(0, unlocked ? 'rgba(56, 189, 248, 0.28)' : 'rgba(244, 63, 94, 0.22)');
+            spot.addColorStop(0, !unlocked ? 'rgba(244, 63, 94, 0.22)' : (activePinch ? 'rgba(244, 63, 94, 0.36)' : 'rgba(56, 189, 248, 0.28)'));
             spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
             c.fillStyle = spot;
             c.beginPath();
@@ -292,6 +409,25 @@
                         renderFighter(codexPreviewFighter, c);
                     }
                 } catch (e) {}
+                c.restore();
+            }
+
+            // ピンチモード中はキャンバス上部に形態バッジを表示
+            if (activePinch) {
+                const badgeTxt = getCodexPinchBadgeLabel(id);
+                c.save();
+                c.fillStyle = 'rgba(136, 19, 55, 0.90)';
+                c.strokeStyle = '#fb7185';
+                c.lineWidth = 1.4;
+                c.beginPath();
+                c.roundRect(8, 6, w - 16, 19, 6);
+                c.fill();
+                c.stroke();
+                c.fillStyle = '#fef08a';
+                c.font = '900 10px "Noto Sans JP", sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillText(badgeTxt, w * 0.5, 16, w - 24);
                 c.restore();
             }
 
@@ -399,6 +535,7 @@
         const statsEl = document.getElementById('codex-detail-stats');
         const movesEl = document.getElementById('codex-detail-moves');
         const trainBtn = document.getElementById('codex-btn-practice');
+        syncCodexPinchToggleUI(unlocked);
 
         if (!unlocked) {
             const rumor = (typeof getCharRumorHint === 'function') ? getCharRumorHint(id) : '解放条件を満たすと出現します';
@@ -481,6 +618,7 @@
 
     function openEncyclopediaModal(focusCharId) {
         if (typeof sfx !== 'undefined' && sfx) { sfx.init(); sfx.block(); }
+        codexPinchMode = false;
         if (focusCharId && typeof ALL_CHAR_IDS !== 'undefined' && ALL_CHAR_IDS.includes(focusCharId)) {
             codexFilter = 'all';
             codexSelectedId = focusCharId;
@@ -503,22 +641,58 @@
     // =========================================================================
     // 🚨 隠し乱入「噂ボード」(INTRUDER BOARD)
     // =========================================================================
-    function openRumorBoardModal() {
+    function setRumorBoardTab(tabKey) {
+        if (tabKey !== 'loop1' && tabKey !== 'loop2') return;
         if (typeof sfx !== 'undefined' && sfx) { sfx.init(); sfx.block(); }
-        const list = INTRUSION_BOARD_SPEC.filter(item =>
-            typeof ALL_CHAR_IDS === 'undefined' || ALL_CHAR_IDS.includes(item.id)
-        );
-        const clearedCount = list.filter(item => isCodexCharUnlocked(item.id)).length;
+        rumorBoardTab = tabKey;
+        renderRumorBoardContent();
+    }
+
+    function renderRumorBoardContent() {
+        const list1 = INTRUSION_BOARD_LOOP1.filter(item => typeof ALL_CHAR_IDS === 'undefined' || ALL_CHAR_IDS.includes(item.id));
+        const list2 = INTRUSION_BOARD_LOOP2.filter(item => typeof ALL_CHAR_IDS === 'undefined' || ALL_CHAR_IDS.includes(item.id));
+        const c1 = list1.filter(item => isCodexCharUnlocked(item.id)).length;
+        const c2 = list2.filter(item => isCodexCharUnlocked(item.id)).length;
+
+        const t1 = document.getElementById('rumor-tab-loop1');
+        const t2 = document.getElementById('rumor-tab-loop2');
+        const loop2Open = (typeof isChallengeLoop2Unlocked === 'function' && isChallengeLoop2Unlocked());
+        if (t1) {
+            t1.textContent = `🚨 1周目（表）の噂 (${c1}/${list1.length})`;
+            t1.className = rumorBoardTab === 'loop1'
+                ? 'py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-black bg-rose-500 text-white shadow cursor-pointer'
+                : 'py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+        }
+        if (t2) {
+            t2.textContent = `🐉 2周目（裏）の噂 (${c2}/${list2.length})${loop2Open ? '' : ' 🔒'}`;
+            t2.className = rumorBoardTab === 'loop2'
+                ? 'py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-black bg-amber-500 text-black shadow cursor-pointer'
+                : 'py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+        }
+
+        const list = rumorBoardTab === 'loop2' ? list2 : list1;
+        const clearedCount = rumorBoardTab === 'loop2' ? c2 : c1;
         const pct = Math.round((clearedCount / Math.max(1, list.length)) * 100);
+        const totalCleared = c1 + c2;
+        const totalAll = list1.length + list2.length;
 
         const sumEl = document.getElementById('rumor-unlock-summary');
         const barEl = document.getElementById('rumor-progress-bar');
+        const noteEl = document.getElementById('rumor-board-note');
         if (sumEl) {
+            const label = rumorBoardTab === 'loop2' ? '2周目（裏）制覇率' : '1周目（表）撃破率';
             sumEl.textContent = clearedCount >= list.length
-                ? `👑 隠し乱入 全${list.length}体 完全制覇!! (100%)`
-                : `🚨 隠し乱入 撃破率：${clearedCount} / ${list.length} 体 (${pct}%)`;
+                ? `👑 ${label} 100% 完全制覇!! (総合 ${totalCleared}/${totalAll}体)`
+                : `🚨 ${label}：${clearedCount} / ${list.length} 体 (${pct}%) ｜ 総合 ${totalCleared}/${totalAll}体`;
         }
         if (barEl) barEl.style.width = `${pct}%`;
+        if (noteEl) {
+            noteEl.textContent = rumorBoardTab === 'loop2'
+                ? (loop2Open
+                    ? '🔥 チャレンジ2周目（裏）限定の隠し乱入＆裏ボス黒龍の噂リスト！敵強化＆報酬BP1.5倍の激闘を制して全員解放しよう！'
+                    : '🔒 チャレンジ1周目のSTAGE 27（魔王ラセツ）を撃破すると「2周目（裏）」が解禁され、こちらの乱入＆裏ボスへ挑戦できます！')
+                : '💡 チャレンジ1周目（表）で噂の条件を満たして勝利すると、未確認の隠しファイターが乱入！撃破すれば即座にプレイアブル解放＆撃破スタンプが押されます。';
+        }
 
         const listEl = document.getElementById('rumor-preview-list');
         if (listEl) {
@@ -551,6 +725,16 @@
             });
         }
 
+    }
+
+    function openRumorBoardModal(defaultTab) {
+        if (typeof sfx !== 'undefined' && sfx) { sfx.init(); sfx.block(); }
+        if (defaultTab === 'loop1' || defaultTab === 'loop2') {
+            rumorBoardTab = defaultTab;
+        } else if (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) {
+            rumorBoardTab = 'loop2';
+        }
+        renderRumorBoardContent();
         const modal = document.getElementById('rumor-board-modal');
         if (modal) modal.classList.remove('hidden');
     }
@@ -572,7 +756,10 @@
         closeRumorBoardModal,
         setCodexFilter,
         selectCodexCharacter,
-        jumpFromRumorToCodex
+        jumpFromRumorToCodex,
+        setRumorBoardTab,
+        setCodexPinchMode,
+        toggleCodexPinchMode
     };
     root.openEncyclopediaModal = openEncyclopediaModal;
     root.closeEncyclopediaModal = closeEncyclopediaModal;
@@ -581,4 +768,7 @@
     root.setCodexFilter = setCodexFilter;
     root.selectCodexCharacter = selectCodexCharacter;
     root.jumpFromRumorToCodex = jumpFromRumorToCodex;
+    root.setRumorBoardTab = setRumorBoardTab;
+    root.setCodexPinchMode = setCodexPinchMode;
+    root.toggleCodexPinchMode = toggleCodexPinchMode;
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this));

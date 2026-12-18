@@ -718,7 +718,7 @@
             if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(cid)) return true;
             const reg = _registered[cid];
             if (reg && reg.unlockTag && reg.unlockTag.includes('乱入')) return true;
-            return ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'error98', 'father', 'cinemanoir', 'azazel'].includes(cid);
+            return ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'].includes(cid);
         };
         const isPassOnly = (cid) => {
             if (typeof isPasscodeOnlyChar === 'function' && isPasscodeOnlyChar(cid)) return true;
@@ -746,16 +746,17 @@
         // その他の通常キャラ（チャレンジ未登録の初期解放追加キャラ等）も魔王の前へ
         for (let i = 0; i < currentIds.length; i++) {
             const cid = currentIds[i];
-            if (cid === 'maou' || survivalBosses.includes(cid) || isIntrusion(cid) || isPassOnly(cid)) continue;
+            if (cid === 'maou' || cid === 'kokuryu' || survivalBosses.includes(cid) || isIntrusion(cid) || isPassOnly(cid)) continue;
             addIfPresent(cid);
         }
 
-        // 3. チャレンジ最終ボス（魔王）→ サバイバル限定天体ボス
+        // 3. チャレンジ最終ボス（魔王・2周目裏ボス黒龍）→ サバイバル限定天体ボス
         addIfPresent('maou');
+        addIfPresent('kokuryu');
         for (let i = 0; i < survivalBosses.length; i++) addIfPresent(survivalBosses[i]);
 
-        // 4. 隠し乱入キャラ（発生ステージ順：AIKI → 勇者 → 零式 → ヘルシュレッド → クロガネ → ヨハネ → アザゼル）
-        const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'error98', 'father', 'cinemanoir', 'azazel'];
+        // 4. 隠し乱入キャラ（1周目発生ステージ順 → 2周目発生ステージ順）
+        const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole'];
         for (let i = 0; i < intrusionPriority.length; i++) addIfPresent(intrusionPriority[i]);
         for (let i = 0; i < currentIds.length; i++) {
             if (isIntrusion(currentIds[i])) addIfPresent(currentIds[i]);
@@ -1010,17 +1011,23 @@
             }
 
             if (mode === 'challenge' && typeof CHALLENGE_STAGE_SCALING !== 'undefined') {
+                const isLoop2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
+                if (id === 'kokuryu' && isLoop2) {
+                    return { maxHp: 3600, atkMult: 2.05, mtrMult: 2.00, recLv: 20 };
+                }
                 if (id === 'azazel' && typeof intrusionState !== 'undefined' && intrusionState.active) {
                     return { maxHp: 2800, atkMult: 1.90, mtrMult: 2.10, recLv: 20 };
                 }
                 const stIdx = (typeof intrusionState !== 'undefined' && intrusionState.active && typeof intrusionState.stageIdx === 'number')
                     ? intrusionState.stageIdx
-                    : (typeof challengeStageIndex !== 'undefined' ? challengeStageIndex : 0);
-                const st = CHALLENGE_STAGE_SCALING[Math.min(stIdx, CHALLENGE_STAGE_SCALING.length - 1)];
+                    : (typeof getActiveChallengeStageIndex === 'function' ? getActiveChallengeStageIndex() : (typeof challengeStageIndex !== 'undefined' ? challengeStageIndex : 0));
+                const st = (typeof getActiveChallengeScaling === 'function')
+                    ? getActiveChallengeScaling(stIdx)
+                    : CHALLENGE_STAGE_SCALING[Math.min(stIdx, CHALLENGE_STAGE_SCALING.length - 1)];
                 return {
                     maxHp: st.hp,
                     atkMult: st.atkMult,
-                    mtrMult: 1.0 + stIdx * 0.04,
+                    mtrMult: st.mtrMult || (1.0 + stIdx * 0.04),
                     recLv: st.recLv
                 };
             }
@@ -1310,6 +1317,56 @@
                     const hittable = t.hp > 0 && t.state !== 'ko' &&
                         (t.id === 'matron' || (!t.isDown && (t.invincibleTimer || 0) <= 0));
                     if (hittable && Math.abs(fx.x - t.x) <= rx && Math.abs(fx.y - targetCenterY) <= ry) {
+                        // 黒龍『帝王の見切り構え』：飛び道具をノーダメで弾く（225px以内なら反撃掌底、遠ければ空振り！）
+                        if (t.id === 'kokuryu' && t.customState && t.customState.stanceActive) {
+                            const origAtk = fx.owner;
+                            if (typeof window.endKokuryuStance === 'function') window.endKokuryuStance(t, 45);
+                            else t.customState.stanceActive = false;
+                            t.customState.counterAnimTimer = 18;
+                            if (typeof spawnHitSparks === 'function') spawnHitSparks(fx.x, fx.y, '#fde047', 18);
+                            if (origAtk && origAtk !== t && origAtk.hp > 0 && Math.abs(origAtk.x - t.x) <= 225) {
+                                const cDmg = Math.round(145 * (t.atkMult || 1.18));
+                                origAtk.hp = Math.max(0, origAtk.hp - cDmg);
+                                origAtk.vx = (t.facing || 1) * 16; origAtk.vy = -9.5;
+                                if (origAtk.hp > 0 && typeof origAtk.enterKnockdown === 'function') origAtk.enterKnockdown(t, true);
+                                if (typeof sfx !== 'undefined' && sfx) { sfx.counterHit(); sfx.hitHeavy(); }
+                                if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#fde047', 8);
+                                if (typeof spawnCallout === 'function') spawnCallout(`🐉👁️ 甘いぞ！帝王の見切り!! (-${cDmg} HP)`, t.x, t.y - 205, '#fde047');
+                                if (typeof checkKO === 'function') checkKO(t, origAtk, { isSuper: false });
+                            } else {
+                                if (typeof sfx !== 'undefined' && sfx) sfx.justGuard();
+                                if (typeof spawnImpactRing === 'function') spawnImpactRing(fx.x, fx.y, '#38bdf8', '#fde047', 100, 5, 13);
+                                if (typeof spawnCallout === 'function') spawnCallout('🐉👁️ 弾き無効化!!（距離が遠く反撃空振り）', t.x, t.y - 205, '#38bdf8');
+                            }
+                            _addonEffects.splice(i, 1);
+                            continue;
+                        }
+                        // 剛速球・マサキ『フルスイング打ち返し（ホームラン反射）』
+                        if (t.id === 'masaki' && t.state === 'attack' && t.attackType === 'special' && t.attackFrame >= 1 && t.attackFrame <= 16 && !(fx.data && fx.data._reflectedByMasaki)) {
+                            const origOwner = fx.owner;
+                            const newDir = t.facing || (origOwner && origOwner.x >= t.x ? 1 : -1);
+                            fx.owner = t;
+                            fx.target = origOwner;
+                            fx.facing = newDir;
+                            fx.vx = newDir * Math.max(18, Math.abs(fx.vx || 12) * 1.45);
+                            fx.vy = 0;
+                            fx.life = Math.max(fx.life, 44);
+                            fx.data = Object.assign({}, fx.data || {}, { _reflectedByMasaki: true });
+                            if (fx.move) {
+                                fx.move = Object.assign({}, fx.move, {
+                                    name: 'ホームラン打ち返し',
+                                    damage: Math.round((fx.move.damage || 100) * 1.35),
+                                    isGuardBreak: true,
+                                    causesKnockdown: true
+                                });
+                            }
+                            if (typeof window !== 'undefined' && typeof window.playMasakiBatCrack === 'function') window.playMasakiBatCrack(true);
+                            if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#fde047', 6);
+                            if (typeof spawnImpactRing === 'function') spawnImpactRing(fx.x, fx.y, '#fde047', '#ef4444', 110, 6, 14);
+                            if (typeof spawnHitSparks === 'function') spawnHitSparks(fx.x, fx.y, '#fde047', 18);
+                            if (typeof spawnCallout === 'function') spawnCallout('⚾💥 ホームラン打ち返し!! (威力1.35倍反射!)', t.x, t.y - 195, '#fde047');
+                            continue;
+                        }
                         fx.hasHit = true;
                         fx.owner.hasHit = true;
                         const bCtx = createBattleContext(fx.owner, t, { effect: fx, move: fx.move });
