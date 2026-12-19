@@ -122,6 +122,7 @@ class Fighter {
         this._superLaserHitsDealt = 0;
         this._superLaserNextTickFrame = 0;
         this._lastAnnouncedSwell = 0;
+        this._shurabaAnnounced = false;
         this._swallowedTimer = 0;
         this.customState = {};
         if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.runOnReset(this);
@@ -615,6 +616,7 @@ class Fighter {
         if (this.customState) {
             if ((this.customState.halfPriceTimer || 0) > 0) this.customState.halfPriceTimer--;
             if ((this.customState.unfilteredTimer || 0) > 0) this.customState.unfilteredTimer--;
+            if ((this.customState.overpricedTimer || 0) > 0) this.customState.overpricedTimer--;
         }
 
         if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(this.id)) {
@@ -622,6 +624,26 @@ class Fighter {
         }
 
         if (this.id === 'aiki' && gameState === 'playing' && this.hp > 0) {
+            const shurabaOn = (typeof isAikiShurabaMentalActive === 'function' && isAikiShurabaMentalActive(this));
+            if (shurabaOn) {
+                if (!this._shurabaAnnounced) {
+                    this._shurabaAnnounced = true;
+                    this._lastAnnouncedSwell = Math.max(1, this._lastAnnouncedSwell || 0);
+                    spawnCallout('🔥 修羅場メンタル発動!! (Lv+20 / 5倍特盛鍋 / 腫れLv.1開始)', this.x, this.y - 220, '#fb7185');
+                }
+                if (this.animTime % 14 === 0 && typeof pushParticle === 'function') {
+                    pushParticle({
+                        x: this.x + (Math.random() - 0.5) * 44,
+                        y: this.y - 35 - Math.random() * 115,
+                        vx: (Math.random() - 0.5) * 1.1,
+                        vy: -1.6 - Math.random() * 1.1,
+                        color: (this.animTime % 28 === 0) ? '#fb7185' : '#fde047',
+                        size: 3.4 + Math.random() * 2.2,
+                        life: 18,
+                        maxLife: 18
+                    });
+                }
+            }
             const curSwell = this.eyeSwellLevel;
             if (curSwell > (this._lastAnnouncedSwell || 0)) {
                 this._lastAnnouncedSwell = curSwell;
@@ -690,7 +712,7 @@ class Fighter {
                 if (gameState === 'playing' && this.hp > 0 && this.state !== 'ko') {
                     const prevHp = this.hp;
                     this.hp = Math.max(0, this.hp - storedDmg);
-                    if (this.isP1 && storedDmg > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
+                    if (this.isP1 && storedDmg > 0) { if (typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged(); if (typeof recordSurvivalP1Damaged === 'function') recordSurvivalP1Damaged(); }
                     sfx.hitHeavy();
                     if (typeof sfx.chronosBellSound === 'function') sfx.chronosBellSound();
                     shakeTime = Math.max(shakeTime, 20);
@@ -1180,16 +1202,25 @@ class Fighter {
                 if (this.attackFrame === move.startup && typeof aikiStewPots !== 'undefined') {
                     if (aikiStewPots.length >= 4) aikiStewPots.shift();
                     const isAir = (move.variant === 'airHeavy');
+                    const isTokumori = (typeof isAikiShurabaMentalActive === 'function' && isAikiShurabaMentalActive(this));
+                    const potMove = Object.assign({}, move, {
+                        isStewPotThrow: false,
+                        isTokumoriPot: isTokumori,
+                        name: isTokumori ? '特盛デミグラス煮込みハンバーグ鍋' : move.name,
+                        damage: isTokumori ? Math.round((move.damage || 116) * 1.15) : move.damage
+                    });
                     aikiStewPots.push({
                         attacker: this,
                         target: opponent,
-                        x: this.x + this.facing * 46,
-                        y: this.y - (isAir ? 124 : 140),
+                        x: this.x + this.facing * (isTokumori ? 68 : 46),
+                        y: this.y - (isAir ? (isTokumori ? 148 : 124) : (isTokumori ? 172 : 140)),
                         vx: this.facing * (isAir ? 11.4 : 13.0),
-                        vy: isAir ? 3.8 : -1.8,
+                        vy: isAir ? 3.2 : (isTokumori ? -2.2 : -1.8),
                         rot: 0,
-                        life: 52,
-                        move: Object.assign({}, move, { isStewPotThrow: false })
+                        life: 58,
+                        scale: isTokumori ? 5.0 : 1.0,
+                        isTokumori: isTokumori,
+                        move: potMove
                     });
                 }
             } else if (!move.suppressMeleeHit && !this.hasHit && targetVulnerable && this.attackFrame >= move.startup && this.attackFrame <= move.activeEnd) {
@@ -1607,24 +1638,27 @@ function updateFieldHazards() {
             pot.x += pot.vx;
             pot.y += pot.vy;
             pot.vy += 0.14;
-            pot.rot += pot.vx * 0.02;
+            pot.rot += pot.vx * (pot.isTokumori ? 0.011 : 0.02);
             pot.life--;
-            if (pot.life % 3 === 0 && typeof pushParticle === 'function') {
+            if ((pot.isTokumori ? (pot.life % 2 === 0) : (pot.life % 3 === 0)) && typeof pushParticle === 'function') {
                 pushParticle({
-                    x: pot.x,
-                    y: pot.y - 10,
-                    vx: (Math.random() - 0.5) * 1.4,
-                    vy: -1.6 - Math.random() * 1.2,
-                    color: 'rgba(255, 255, 255, 0.72)',
-                    size: 4 + Math.random() * 3,
-                    life: 14,
-                    maxLife: 14
+                    x: pot.x + (pot.isTokumori ? (Math.random() - 0.5) * 90 : 0),
+                    y: pot.y - (pot.isTokumori ? 46 : 10),
+                    vx: (Math.random() - 0.5) * (pot.isTokumori ? 3.2 : 1.4),
+                    vy: -2.2 - Math.random() * 1.8,
+                    color: pot.isTokumori && (pot.life % 4 === 0) ? '#b45309' : 'rgba(255, 255, 255, 0.85)',
+                    size: (pot.isTokumori ? 9.5 : 4.0) + Math.random() * 4.2,
+                    life: 18,
+                    maxLife: 18
                 });
             }
             const t = pot.target;
+            const potHitX = pot.isTokumori ? 112 : 46;
+            const potHitMinY = pot.isTokumori ? -75 : -18;
+            const potHitY = pot.isTokumori ? 245 : 198;
             const targetHittable = (gameState === 'playing' && t && t.hp > 0 && t.state !== 'ko' &&
                 (t.id === 'matron' || (t.state !== 'knockdown' && !t.isDown && (t.invincibleTimer || 0) <= 0)) &&
-                Math.abs(pot.x - t.x) <= 46 && (t.y - pot.y) >= -18 && (t.y - pot.y) <= 198);
+                Math.abs(pot.x - t.x) <= potHitX && (t.y - pot.y) >= potHitMinY && (t.y - pot.y) <= potHitY);
             if (targetHittable) {
                 if (t.id === 'kokuryu' && t.customState && t.customState.stanceActive) {
                     aikiStewPots.splice(i, 1);
@@ -1666,13 +1700,13 @@ function updateFieldHazards() {
                 aikiStewPots.splice(i, 1);
                 if (pot.attacker) pot.attacker.hasHit = true;
                 if (typeof sfx !== 'undefined' && typeof sfx.aikiPotSplashSound === 'function') sfx.aikiPotSplashSound();
-                if (typeof spawnAikiStewBurst === 'function') spawnAikiStewBurst(pot.x, pot.y);
+                if (typeof spawnAikiStewBurst === 'function') spawnAikiStewBurst(pot.x, pot.y, !!pot.isTokumori);
                 resolveHit(pot.attacker, t, Object.assign({}, pot.move, { isStewPotSplash: true }));
-            } else if (pot.y >= GROUND_Y - 8 || pot.life <= 0 || pot.x < STAGE_LEFT - 70 || pot.x > STAGE_RIGHT + 70) {
+            } else if (pot.y >= GROUND_Y - (pot.isTokumori ? 68 : 8) || pot.life <= 0 || pot.x < STAGE_LEFT - (pot.isTokumori ? 140 : 70) || pot.x > STAGE_RIGHT + (pot.isTokumori ? 140 : 70)) {
                 aikiStewPots.splice(i, 1);
-                if (pot.y >= GROUND_Y - 8) {
+                if (pot.y >= GROUND_Y - (pot.isTokumori ? 68 : 8)) {
                     if (typeof sfx !== 'undefined' && typeof sfx.aikiPotSplashSound === 'function') sfx.aikiPotSplashSound();
-                    if (typeof spawnAikiStewBurst === 'function') spawnAikiStewBurst(pot.x, GROUND_Y - 12);
+                    if (typeof spawnAikiStewBurst === 'function') spawnAikiStewBurst(pot.x, pot.isTokumori ? GROUND_Y - 52 : GROUND_Y - 12, !!pot.isTokumori);
                 }
             }
         }
@@ -1907,9 +1941,13 @@ function applyOnHitCharacterGimmicks(attacker, defender, move, isAnySuperHit) {
             spawnCallout('🧖‍♂️ 熱波店長の一撃!!', defender.x, defender.y - 185, '#fb923c');
         }
         if (move.isStewPotSplash) {
-            spawnHitSparks(defender.x, defender.y - 90, '#b45309', 16);
-            spawnHitSparks(defender.x, defender.y - 105, '#fef08a', 10);
-            spawnCallout('🍲 熱々煮込みハンバーグ着弾!!', defender.x, defender.y - 180, '#f59e0b');
+            const tokumori = !!move.isTokumoriPot;
+            spawnHitSparks(defender.x, defender.y - 90, '#b45309', tokumori ? 24 : 16);
+            spawnHitSparks(defender.x, defender.y - 105, '#fef08a', tokumori ? 16 : 10);
+            if (tokumori && typeof spawnImpactRing === 'function') {
+                spawnImpactRing(defender.x, defender.y - 92, '#f59e0b', '#fb7185', 115, 5.5, 14);
+            }
+            spawnCallout(tokumori ? '🍲🔥 5倍特盛!! 巨大煮込みハンバーグ鍋着弾!!' : '🍲 熱々煮込みハンバーグ着弾!!', defender.x, defender.y - 180, tokumori ? '#fb7185' : '#f59e0b');
         }
         if (move.isPitfallBury && defender.id !== 'matron') {
             if ((defender.buryImmuneTimer || 0) <= 0 && (attacker.buryCooldownTimer || 0) <= 0 && (defender.buriedTimer || 0) <= 0) {
@@ -2066,6 +2104,9 @@ function resolveHit(attacker, defender, move) {
         if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#e0f2fe', 5);
         if (typeof renderer3D !== 'undefined' && renderer3D.spawnEvent) renderer3D.spawnEvent('just_guard', hitX, hitY, attacker.facing);
         spawnCallout(`⚡ JUST GUARD!! (弾き+${JUST_GUARD_STAGGER}F)`, defender.x, defender.y - 170, '#fde047');
+        if (defender.id === 'hakuryu' && typeof window.triggerHakuryuSilverFollowup === 'function') {
+            window.triggerHakuryuSilverFollowup(defender, attacker, 'just_guard');
+        }
 
         if (onlineActive) {
             sendOnlineHitSync(attacker, defender, JUST_GUARD_STAGGER, 'just_guard');
@@ -2097,7 +2138,8 @@ function resolveHit(attacker, defender, move) {
     const kouramaruNakedVuln = (defender.id === 'kouramaru' && defender.customState && defender.customState.shellBroken) ? 1.15 : 1.0;
     const sachikoHalfPriceVuln = (defender.customState && (defender.customState.halfPriceTimer || 0) > 0) ? 1.25 : 1.0;
     const miraShameVuln = (defender.customState && (defender.customState.unfilteredTimer || 0) > 0) ? 1.20 : 1.0;
-    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * goldAtkPenalty * crimsonVulnBonus * kouramaruNakedVuln * sachikoHalfPriceVuln * miraShameVuln);
+    const megaOverpricedVuln = (defender.customState && (defender.customState.overpricedTimer || 0) > 0) ? 1.20 : 1.0;
+    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * goldAtkPenalty * crimsonVulnBonus * kouramaruNakedVuln * sachikoHalfPriceVuln * miraShameVuln * megaOverpricedVuln);
     const scaledMeterGain = Math.round(modifiedMove.meterGain * (attacker.mtrMult || 1));
 
     const applyAuraDebuffToDefender = () => {
@@ -2225,7 +2267,7 @@ function resolveHit(attacker, defender, move) {
             }
             defender.hp = Math.max(1, defender.hp - chip);
             if (defender.isP1 && !onlineActive && typeof recordChallengeGuard === 'function') recordChallengeGuard();
-            if (defender.isP1 && chip > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
+            if (defender.isP1 && chip > 0) { if (typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged(); if (typeof recordSurvivalP1Damaged === 'function') recordSurvivalP1Damaged(); }
             defender.guardStunTimer = modifiedMove.blockstun || 11;
 
             // ガードバック（密着連打の防止）
@@ -2282,6 +2324,9 @@ function resolveHit(attacker, defender, move) {
             if (typeof recordChallengeCounterHit === 'function') recordChallengeCounterHit();
         }
         spawnCallout('⚡ COUNTER HIT!!', defender.x, defender.y - 170, '#fde047');
+        if (attacker.id === 'hakuryu' && typeof window.triggerHakuryuSilverFollowup === 'function') {
+            window.triggerHakuryuSilverFollowup(attacker, defender, 'counter');
+        }
         hitStopFrames = 8; shakeTime = 11; shakeMag = 11;
         if (typeof spawnCounterCross === 'function') spawnCounterCross(hitX, hitY, '#fde047', 94, 16);
         if (typeof spawnImpactRing === 'function') spawnImpactRing(hitX, hitY, '#facc15', '#ffffff', 108, 5, 14);
@@ -2366,20 +2411,74 @@ function resolveHit(attacker, defender, move) {
 
     // Giga-Pump (HP<=50%), Matryona Stage 0 (HP>80%) & Senju Kannon (常時軽打撃アーマー) Super Armor against Light hits
     let armored = false;
+    const isAmaArmorReady = (defender.id === 'amaterasu' && defender.hp > 0 && ((defender.customState && defender.customState.sunArmorCd) || 0) <= 0);
+    const isPestArmorReady = (defender.id === 'drpest' && defender.hp > 0 && ((defender.customState && defender.customState.pestArmorCd) || 0) <= 0);
+    const isMegaArmorReady = (defender.id === 'megamart' && defender.hp > 0 && ((defender.customState && defender.customState.megamartArmorCd) || 0) <= 0);
+    const isBsodArmorReady = (defender.id === 'bsodzero' && defender.hp > 0 && ((defender.customState && defender.customState.bsodArmorCd) || 0) <= 0);
+    const isVulcanArmorReady = (defender.id === 'vulcan' && defender.hp > 0 && ((defender.customState && defender.customState.vulcanArmorCd) || 0) <= 0);
+    const isHakuryuArmorReady = (defender.id === 'hakuryu' && defender.hp > 0 && ((defender.customState && defender.customState.hakuryuArmorCd) || 0) <= 0);
+    const isLeakArmorReady = (defender.id === 'brokerleak' && defender.hp > 0 && ((defender.customState && defender.customState.leakArmorCd) || 0) <= 0);
+    const isHyakkiArmor = (defender.id === 'hyakki' && defender.hp > 0);
     if ((defender.id === 'gigapump' && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) ||
         (defender.id === 'matryona' && defender.hp > defender.maxHp * 0.8) ||
-        (defender.id === 'senju' && defender.hp > 0)) {
-        if (!modifiedMove.isGuardBreak && !isAnySuperHit && !modifiedMove.causesKnockdown && modifiedMove.damage < 80) {
+        (defender.id === 'senju' && defender.hp > 0) ||
+        isHyakkiArmor ||
+        isAmaArmorReady ||
+        isPestArmorReady ||
+        isMegaArmorReady ||
+        isBsodArmorReady ||
+        isVulcanArmorReady ||
+        isHakuryuArmorReady ||
+        isLeakArmorReady) {
+        const armorThreshold = isHyakkiArmor ? 85 : 80;
+        if (!modifiedMove.isGuardBreak && !isAnySuperHit && !modifiedMove.causesKnockdown && modifiedMove.damage < armorThreshold) {
             armored = true;
             defender.state = prevDefState === 'ko' ? 'idle' : prevDefState;
             defender.stateTimer = 0;
             defender.vx *= 0.15;
+            if (isAmaArmorReady && defender.customState) {
+                defender.customState.sunArmorCd = 150;
+            }
+            if (isPestArmorReady && defender.customState) {
+                defender.customState.pestArmorCd = 160;
+            }
+            if (isMegaArmorReady && defender.customState) {
+                defender.customState.megamartArmorCd = 150;
+            }
+            if (isBsodArmorReady && defender.customState) {
+                defender.customState.bsodArmorCd = 150;
+            }
+            if (isVulcanArmorReady && defender.customState) {
+                defender.customState.vulcanArmorCd = 135;
+            }
+            if (isHakuryuArmorReady && defender.customState) {
+                defender.customState.hakuryuArmorCd = 145;
+            }
+            if (isLeakArmorReady && defender.customState) {
+                defender.customState.leakArmorCd = 150;
+            }
             spawnCallout(
-                defender.id === 'senju'
-                    ? '🙏 不動の慈悲!! (巨像アーマー)'
-                    : (defender.id === 'matryona' ? '🪆 SUPER ARMOR!! (特大外殻ガード)' : '💪 SUPER ARMOR!! (パンプアップ耐性)'),
-                defender.x, defender.y - (defender.id === 'senju' ? 235 : 180),
-                defender.id === 'senju' ? '#fef08a' : (defender.id === 'matryona' ? '#fde047' : '#fb923c')
+                defender.id === 'hyakki'
+                    ? '👹 百鬼外殻!! (怪異アーマー)'
+                    : (defender.id === 'brokerleak'
+                        ? '🕵️ 情報保護アーマー!! (闇の防壁)'
+                        : (defender.id === 'hakuryu'
+                        ? '🐉 白龍の不屈!! (初代覇気アーマー)'
+                        : (defender.id === 'vulcan'
+                            ? '🌋 黒曜石マッスル!! (溶岩パンプアーマー)'
+                            : (defender.id === 'bsodzero'
+                                ? '💻 カーネル保護!! (アクセス拒否アーマー)'
+                                : (defender.id === 'megamart'
+                                    ? '🛒 鉄カート装甲!! (定価死守アーマー)'
+                                    : (defender.id === 'drpest'
+                                        ? '🐦‍⬛ 外科医の冷徹!! (手術継続アーマー)'
+                                        : (defender.id === 'senju'
+                                            ? '🙏 不動の慈悲!! (巨像アーマー)'
+                                            : (defender.id === 'amaterasu'
+                                                ? '☀️ 太陽神の威厳!! (ライブ継続アーマー)'
+                                                : (defender.id === 'matryona' ? '🪆 SUPER ARMOR!! (特大外殻ガード)' : '💪 SUPER ARMOR!! (パンプアップ耐性)'))))))))),
+                defender.x, defender.y - (defender.id === 'senju' || defender.id === 'hyakki' || defender.id === 'megamart' || defender.id === 'bsodzero' || defender.id === 'vulcan' || defender.id === 'brokerleak' ? 240 : (defender.id === 'amaterasu' || defender.id === 'drpest' || defender.id === 'hakuryu' ? 215 : 180)),
+                defender.id === 'brokerleak' ? '#f472b6' : (defender.id === 'hakuryu' ? '#e0f2fe' : (defender.id === 'vulcan' ? '#fb923c' : (defender.id === 'megamart' || defender.id === 'bsodzero' ? '#7dd3fc' : (defender.id === 'drpest' ? '#6ee7b7' : (defender.id === 'hyakki' ? '#fca5a5' : (defender.id === 'senju' || defender.id === 'amaterasu' ? '#fef08a' : (defender.id === 'matryona' ? '#fde047' : '#fb923c')))))))
             );
         }
     }
@@ -2393,7 +2492,7 @@ function resolveHit(attacker, defender, move) {
     attacker.comboTimer = 55;
     if (attacker.isP1 && typeof recordChallengeCombo === 'function') recordChallengeCombo(attacker.comboCount);
     if (attacker.isP1 && typeof recordChallengeHit === 'function') recordChallengeHit();
-    if (defender.isP1 && finalDamage > 0 && typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged();
+    if (defender.isP1 && finalDamage > 0) { if (typeof recordChallengeP1Damaged === 'function') recordChallengeP1Damaged(); if (typeof recordSurvivalP1Damaged === 'function') recordSurvivalP1Damaged(); }
     if (typeof trainingOnHit === 'function') trainingOnHit(attacker, defender, finalDamage);
     if (attacker.isP1 && gameMode !== 'training' && attacker.comboCount > lifetimeStats.maxCombo) {
         lifetimeStats.maxCombo = attacker.comboCount;
@@ -2573,6 +2672,11 @@ function updateCPU() {
         diffRate = Math.max(0.28, Math.min(0.98, st.aiRate + diffMod));
     } else if (gameMode === 'survival') {
         diffRate = Math.min(0.95, 0.45 + survivalStreak * 0.05);
+    } else if (gameMode === 'scenario' && typeof BABScenario !== 'undefined') {
+        const scEp = BABScenario.getActiveEpisode();
+        const baseAi = (scEp && typeof scEp.aiRate === 'number') ? scEp.aiRate : 0.72;
+        const diffMod = cpuDifficulty === 'easy' ? -0.14 : (cpuDifficulty === 'hard' ? 0.10 : 0);
+        diffRate = Math.max(0.32, Math.min(0.96, baseAi + diffMod));
     }
 
     // 1. 空中ジャンプ中の飛び込み攻撃
@@ -2727,6 +2831,265 @@ function updateCPU() {
             return;
         }
     }
+
+    if (cpu.id === 'amaterasu' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 480 && Math.random() < 0.14 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 155 && dist <= 385 && Math.random() < 0.065 * diffRate) {
+            cpu.guardHold = false;
+            const rA = Math.random();
+            if (rA < 0.36) cpu.startAttack('heavy', 'lowHeavy');
+            else if (rA < 0.70) cpu.startAttack('heavy', 'heavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 265 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.14 * diffRate : Math.random() < 0.042 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'hyakki' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 490 && Math.random() < 0.16 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 390 && Math.random() < 0.075 * diffRate) {
+            cpu.guardHold = false;
+            const rH = Math.random();
+            if (rH < 0.35) cpu.startAttack('heavy', 'fwdHeavy');       // がしゃどくろ・大頭蓋圧殺
+            else if (rH < 0.67) cpu.startAttack('heavy', 'lowHeavy');  // 黄泉の鬼火・怨念這い手
+            else cpu.startAttack('heavy', 'heavy');                    // 百鬼大行進・三妖弾幕
+            return;
+        }
+        if (dist <= 295 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.17 * diffRate : Math.random() < 0.052 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special'); // 大百鬼・丸呑み怨嗟
+            return;
+        }
+    }
+
+    if (cpu.id === 'drpest' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 480 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 375 && Math.random() < 0.068 * diffRate) {
+            cpu.guardHold = false;
+            const rP = Math.random();
+            if (rP < 0.36) cpu.startAttack('heavy', 'heavy');          // 疫病カラス群3WAY
+            else if (rP < 0.68) cpu.startAttack('heavy', 'lowHeavy');  // 禁忌アンプル毒霧
+            else cpu.startAttack('heavy', 'fwdHeavy');                 // 骨鋸ジェット突貫
+            return;
+        }
+        if (dist <= 275 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.15 * diffRate : Math.random() < 0.045 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special'); // 外科用クランプ・強制摘出
+            return;
+        }
+    }
+
+    if (cpu.id === 'megamart' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 500 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 385 && Math.random() < 0.068 * diffRate) {
+            cpu.guardHold = false;
+            const rM = Math.random();
+            if (rM < 0.38) cpu.startAttack('heavy', 'heavy');          // 定価3倍バーコード砲
+            else if (rM < 0.70) cpu.startAttack('heavy', 'lowHeavy');  // 特売缶詰アバランチ
+            else cpu.startAttack('heavy', 'fwdHeavy');                 // 暴走カート戦車プレス
+            return;
+        }
+        if (dist <= 282 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.15 * diffRate : Math.random() < 0.045 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special'); // 自動ドア挟みプレス
+            return;
+        }
+    }
+
+    if (cpu.id === 'bsodzero' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 500 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 385 && Math.random() < 0.070 * diffRate) {
+            cpu.guardHold = false;
+            const rB = Math.random();
+            if (rB < 0.38) cpu.startAttack('heavy', 'heavy');          // エラーウィンドウ嵐
+            else if (rB < 0.70) cpu.startAttack('heavy', 'lowHeavy');  // 砂時計フリーズ
+            else cpu.startAttack('heavy', 'fwdHeavy');                 // フレームスキップ突進
+            return;
+        }
+        if (dist <= 280 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.15 * diffRate : Math.random() < 0.045 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special'); // ドラッグ＆ドロップ強制移動
+            return;
+        }
+    }
+
+    if (cpu.id === 'vulcan' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 500 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 385 && Math.random() < 0.070 * diffRate) {
+            cpu.guardHold = false;
+            const rV = Math.random();
+            if (rV < 0.36) cpu.startAttack('heavy', 'heavy');          // 大地割り溶岩波
+            else if (rV < 0.68) cpu.startAttack('heavy', 'lowHeavy');  // 極熱ロウリュ噴泉柱
+            else cpu.startAttack('heavy', 'fwdHeavy');                 // 火砕流ショルダータックル
+            return;
+        }
+        if (dist <= 280 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.16 * diffRate : Math.random() < 0.048 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special'); // 1000トン・マグマベアハッグ
+            return;
+        }
+    }
+
+    if (cpu.id === 'unko' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 480 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 145 && dist <= 345 && Math.random() < 0.068 * diffRate) {
+            cpu.guardHold = false;
+            const rUn = Math.random();
+            if (rUn < 0.42) cpu.startAttack('heavy', 'heavy');
+            else if (rUn < 0.74) cpu.startAttack('heavy', 'fwdHeavy');
+            else cpu.startAttack('heavy', 'lowHeavy');
+            return;
+        }
+        if (dist <= 245 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.16 * diffRate : Math.random() < 0.048 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'drkirameki' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 460 && Math.random() < 0.14 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 145 && dist <= 355 && Math.random() < 0.068 * diffRate) {
+            cpu.guardHold = false;
+            const rDk = Math.random();
+            if (rDk < 0.42) cpu.startAttack('heavy', 'heavy');
+            else if (rDk < 0.74) cpu.startAttack('heavy', 'lowHeavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 245 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.15 * diffRate : Math.random() < 0.044 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'brokerleak' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 500 && Math.random() < 0.16 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 385 && Math.random() < 0.072 * diffRate) {
+            cpu.guardHold = false;
+            const rBl = Math.random();
+            if (rBl < 0.40) cpu.startAttack('heavy', 'heavy');
+            else if (rBl < 0.72) cpu.startAttack('heavy', 'lowHeavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 268 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.17 * diffRate : Math.random() < 0.050 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'sanpachi' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 440 && Math.random() < 0.14 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 145 && dist <= 320 && Math.random() < 0.068 * diffRate) {
+            cpu.guardHold = false;
+            const rSp = Math.random();
+            if (rSp < 0.40) cpu.startAttack('heavy', 'heavy');
+            else if (rSp < 0.72) cpu.startAttack('heavy', 'fwdHeavy');
+            else cpu.startAttack('heavy', 'lowHeavy');
+            return;
+        }
+        if (dist <= 255 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.15 * diffRate : Math.random() < 0.042 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'yamakage' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 440 && Math.random() < 0.14 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 140 && dist <= 345 && Math.random() < 0.068 * diffRate) {
+            cpu.guardHold = false;
+            const rYk = Math.random();
+            if (rYk < 0.38) cpu.startAttack('heavy', 'heavy');
+            else if (rYk < 0.72) cpu.startAttack('heavy', 'lowHeavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 245 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.15 * diffRate : Math.random() < 0.044 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'hakuryu' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 500 && Math.random() < 0.16 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 145 && dist <= 375 && Math.random() < 0.072 * diffRate) {
+            cpu.guardHold = false;
+            const rHk = Math.random();
+            if (rHk < 0.36) cpu.startAttack('heavy', 'heavy');          // 白銀真空波・龍牙掌
+            else if (rHk < 0.72) cpu.startAttack('heavy', 'fwdHeavy');  // 白龍・瞬歩剛拳
+            else cpu.startAttack('heavy', 'lowHeavy');                  // 路地裏流・白銀足払い
+            return;
+        }
+        if (dist <= 276 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.17 * diffRate : Math.random() < 0.050 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special'); // 初代極意・白龍崩拳
+            return;
+        }
+    }
+
+
+
+
+
+
+
 
     if (cpu.id === 'zeta00' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
         const ufoX = (cpu.customState && typeof cpu.customState.ufoX === 'number') ? cpu.customState.ufoX : (cpu.x + cpu.facing * 110);

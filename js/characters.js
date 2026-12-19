@@ -311,6 +311,48 @@ function getCharUpgradeSteps(id) {
 const SMILE_DUMMY_ID = 'smiledummy';
 const SMILE_DUMMY_NAME = 'にこにこ人形';
 
+function isAikiShurabaMentalUnlocked() {
+    return !!(typeof BABScenario !== 'undefined' &&
+        typeof BABScenario.isScenarioCompleted === 'function' &&
+        BABScenario.isScenarioCompleted('aiki_gaiden'));
+}
+
+function isAikiShurabaMentalActive(fighterOrIsP1) {
+    if (!isAikiShurabaMentalUnlocked()) return false;
+    if (typeof aikiShurabaMentalEnabled !== 'undefined' && !aikiShurabaMentalEnabled) return false;
+    const isP1 = (typeof fighterOrIsP1 === 'object' && fighterOrIsP1 !== null)
+        ? (fighterOrIsP1.id === 'aiki' && !!fighterOrIsP1.isP1)
+        : !!fighterOrIsP1;
+    if (!isP1) return false;
+    const onlineActive = typeof isOnlineActive === 'function' && isOnlineActive();
+    if (onlineActive) {
+        return !!(typeof onlineUseUpgrades !== 'undefined' && onlineUseUpgrades);
+    }
+    const mode = typeof gameMode !== 'undefined' ? gameMode : 'vs';
+    // フリー対戦は公平ルール（強化なし）を維持、チャレンジ・サバイバル・シナリオ・練習で有効
+    if (mode === 'vs') return false;
+    return true;
+}
+
+function getCharDisplayLevel(charId, includeSpecialBonus = true) {
+    const up = (typeof charUpgrades !== 'undefined' && charUpgrades && charUpgrades[charId])
+        ? charUpgrades[charId]
+        : { atk: 1, hp: 1, mtr: 1 };
+    const maxStat = Math.max(2, Number(typeof MAX_UPG_LV !== 'undefined' ? MAX_UPG_LV : 20));
+    const atk = Math.max(1, Math.min(maxStat, Number(up.atk) || 1));
+    const hp  = Math.max(1, Math.min(maxStat, Number(up.hp)  || 1));
+    const mtr = Math.max(1, Math.min(maxStat, Number(up.mtr) || 1));
+    const gained = (atk - 1) + (hp - 1) + (mtr - 1);
+    const maxGained = 3 * (maxStat - 1);
+    const baseLv = gained >= maxGained ? 100 : (1 + Math.floor((gained / maxGained) * 99));
+    let bonus = 0;
+    if (includeSpecialBonus && charId === 'aiki' && isAikiShurabaMentalUnlocked() &&
+        (typeof aikiShurabaMentalEnabled === 'undefined' || !!aikiShurabaMentalEnabled)) {
+        bonus = 20;
+    }
+    return baseLv + bonus;
+}
+
 function computeFighterCombatStats(id, isP1) {
     if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(id)) {
         return BABCharRegistry.computeCombatStats(id, isP1);
@@ -327,7 +369,10 @@ function computeFighterCombatStats(id, isP1) {
         if (id === 'helios') return { maxHp: 3600, atkMult: 2.10, mtrMult: 1.0, recLv: 10 };
         if (id === 'abyss')  return { maxHp: 3300, atkMult: 1.98, mtrMult: 1.0, recLv: 10 };
         if (id === 'venus')  return { maxHp: 3000, atkMult: 1.88, mtrMult: 1.0, recLv: 10 };
-        if (id === 'aiki')   return { maxHp: 1080, atkMult: 1.05, mtrMult: 1.08, recLv: 1 };
+        if (id === 'aiki') {
+            const shurabaMtr = isAikiShurabaMentalActive(isP1) ? Number((1.08 * 1.15).toFixed(2)) : 1.08;
+            return { maxHp: 1080, atkMult: 1.05, mtrMult: shurabaMtr, recLv: 1 };
+        }
         if (CUSTOM_FOURTEEN_IDS.includes(id)) {
             return { maxHp: VS_CUSTOM_14_HP[id], atkMult: VS_CUSTOM_14_ATK[id], mtrMult: 1.0, recLv: 1 };
         }
@@ -383,10 +428,12 @@ function computeFighterCombatStats(id, isP1) {
             };
         }
         if (id === 'aiki') {
+            const baseMtr = 1.08 + (upg.mtr - 1) * 0.08;
+            const shurabaMult = isAikiShurabaMentalActive(isP1) ? 1.15 : 1.0;
             return {
                 maxHp: 1080 + (upg.hp - 1) * 70,
                 atkMult: Number((1.05 + (upg.atk - 1) * 0.07).toFixed(2)),
-                mtrMult: Number((1.08 + (upg.mtr - 1) * 0.08).toFixed(2)),
+                mtrMult: Number((baseMtr * shurabaMult).toFixed(2)),
                 recLv: Math.round((upg.atk + upg.hp + upg.mtr) / 3)
             };
         }
@@ -472,6 +519,12 @@ function getAikiEyeSwellLevel(fighter) {
     const maxHp = Math.max(1, Number(fighter.maxHp) || 1000);
     const hp = Math.max(0, Math.min(maxHp, Number(fighter.hp !== undefined ? fighter.hp : maxHp)));
     const pct = (hp / maxHp) * 100;
+    if (fighter.id === 'aiki' && isAikiShurabaMentalActive(fighter)) {
+        if (pct >= 70) return 1; // 修羅場メンタル: 開始時からLv.1スタート！
+        if (pct >= 50) return 2; // Lv.2: HP 50~69%
+        if (pct >= 30) return 3; // Lv.3: HP 30~49%
+        return 4;                // Lv.4: HP 0~29% (出目金MAX早期到達!)
+    }
     if (pct >= 80) return 0; // Lv.0: HP 80~100%
     if (pct >= 60) return 1; // Lv.1: HP 60~79%
     if (pct >= 40) return 2; // Lv.2: HP 40~59%

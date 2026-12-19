@@ -748,45 +748,62 @@
             if (typeof SECRET_ONLY_IDS !== 'undefined' && Array.isArray(SECRET_ONLY_IDS) && SECRET_ONLY_IDS.includes(cid)) return true;
             return cid === 'matron';
         };
-        const survivalBosses = ['venus', 'abyss', 'helios'];
+        const aikiStoryOrder = ['sanpachi', 'yamakage', 'unko', 'drkirameki', 'brokerleak'];
+        const isAikiStoryChar = (cid) => aikiStoryOrder.includes(cid);
+        const bossOrder = [
+            'maou', 'kokuryu',
+            'venus', 'abyss', 'helios', 'hyakki',
+            'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak'
+        ];
+        const isBoss = (cid) => {
+            if (bossOrder.includes(cid)) return true;
+            const reg = _registered[cid];
+            if (reg && reg.type === 'boss' && !isIntrusion(cid)) return true;
+            return false;
+        };
 
         // 1. 初期主人公（龍）
         addIfPresent('ryuji');
 
-        // 2. チャレンジモード順（魔王ラセツより前の通常ステージ敵＋コインロッカー404 → ドラゴン）
+        // 2. チャレンジモード順（通常ステージキャラ＋コインロッカー404 → ドラゴン）
         if (typeof CHALLENGE_LADDER !== 'undefined' && Array.isArray(CHALLENGE_LADDER)) {
             for (let i = 0; i < CHALLENGE_LADDER.length; i++) {
                 const cid = CHALLENGE_LADDER[i];
                 if (cid === 'maou') break;
                 if (cid === 'dragon') continue;
-                if (!isIntrusion(cid) && !isPassOnly(cid) && !survivalBosses.includes(cid)) {
+                if (!isIntrusion(cid) && !isPassOnly(cid) && !isBoss(cid) && !isAikiStoryChar(cid)) {
                     addIfPresent(cid);
                 }
             }
         }
-        // コインロッカー404 → その他の通常キャラ → ドラゴン（魔王ラセツの直前）
         addIfPresent('locker404');
 
         for (let i = 0; i < currentIds.length; i++) {
             const cid = currentIds[i];
-            if (cid === 'dragon' || cid === 'maou' || cid === 'kokuryu' || survivalBosses.includes(cid) || isIntrusion(cid) || isPassOnly(cid)) continue;
+            if (cid === 'dragon' || isBoss(cid) || isIntrusion(cid) || isPassOnly(cid) || isAikiStoryChar(cid)) continue;
             addIfPresent(cid);
         }
         addIfPresent('dragon');
 
-        // 3. チャレンジ最終ボス（魔王・2周目裏ボス黒龍）→ サバイバル限定天体ボス
-        addIfPresent('maou');
-        addIfPresent('kokuryu');
-        for (let i = 0; i < survivalBosses.length; i++) addIfPresent(survivalBosses[i]);
-
-        // 4. 隠し乱入キャラ（1周目発生ステージ順 → 2周目発生ステージ順）
+        // 3. 隠し乱入キャラ（1周目発生ステージ順 → 2周目発生ステージ順／観測者グレイ直後にAIKI外伝5体を配置）
         const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'];
-        for (let i = 0; i < intrusionPriority.length; i++) addIfPresent(intrusionPriority[i]);
+        for (let i = 0; i < intrusionPriority.length; i++) {
+            const cid = intrusionPriority[i];
+            addIfPresent(cid);
+            if (cid === 'zeta00') {
+                for (let j = 0; j < aikiStoryOrder.length; j++) addIfPresent(aikiStoryOrder[j]);
+            }
+        }
+        for (let j = 0; j < aikiStoryOrder.length; j++) addIfPresent(aikiStoryOrder[j]);
         for (let i = 0; i < currentIds.length; i++) {
             if (isIntrusion(currentIds[i])) addIfPresent(currentIds[i]);
         }
 
-        // 5. 暗号限定シークレット（看護師長など）
+        // 4. ボス軍団を最後尾に集結！（チャレンジ最終ボス → サバイバル天体＆大ボス → シナリオボス第1〜6弾 → その他ボス → 看護師長）
+        for (let i = 0; i < bossOrder.length; i++) addIfPresent(bossOrder[i]);
+        for (let i = 0; i < currentIds.length; i++) {
+            if (isBoss(currentIds[i]) && !isPassOnly(currentIds[i])) addIfPresent(currentIds[i]);
+        }
         addIfPresent('matron');
         for (let i = 0; i < currentIds.length; i++) addIfPresent(currentIds[i]);
 
@@ -1059,6 +1076,9 @@
                 };
             }
 
+            if (id === 'hyakki' && typeof intrusionState !== 'undefined' && intrusionState.active) {
+                return { maxHp: 5200, atkMult: 2.28, mtrMult: 2.35, recLv: 20 };
+            }
             const streak = typeof survivalStreak !== 'undefined' ? survivalStreak : 0;
             const maxLv = typeof MAX_UPG_LV !== 'undefined' ? MAX_UPG_LV : 20;
             return {

@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="css/style.css?v=2d42">
+    <link rel="stylesheet" href="css/style.css?v=2d58">
 </head>
 <body class="flex flex-col h-screen w-screen bg-zinc-950 select-none overflow-hidden" data-ctrl-size="md" data-ctrl-opacity="mid">
     <canvas id="gameCanvas3D" class="hidden fixed inset-0 w-full h-full block z-0 pointer-events-none"></canvas>
@@ -160,6 +160,23 @@
                                 <span id="home-challenge-next" class="font-black text-amber-200 truncate">NEXT ▸ STAGE 1：B-PAN</span>
                                 <span class="font-black text-amber-300 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">出撃する ▶</span>
                             </div>
+                        </div>
+                    </button>
+
+                    <!-- シナリオモード（必須キャラ解放制・テーマ別ストーリー全5話） -->
+                    <button type="button" id="btn-home-scenario" onclick="if(window.BABScenario) BABScenario.openScenarioModal()" class="w-full rounded-2xl bg-gradient-to-r from-amber-950/95 via-rose-950/90 to-zinc-950 border-2 border-amber-400/80 hover:border-amber-300 px-3.5 py-2.5 sm:px-4 sm:py-3 text-left shadow-lg active:scale-[0.99] transition-all cursor-pointer relative overflow-hidden">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-xl sm:text-2xl leading-none flex-shrink-0">📜</span>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-sm sm:text-base font-black text-amber-200 tracking-wide">シナリオモード</span>
+                                        <span id="home-scenario-new" class="hidden px-1.5 py-0.5 rounded bg-rose-500 text-white text-[9px] font-black tracking-wider animate-pulse">NEW!</span>
+                                    </div>
+                                    <div id="home-scenario-sub" class="text-[10px] sm:text-[11px] text-amber-100/85 font-bold truncate mt-0.5">第1弾『神々の襲来』全5話・ボス『アマテラス』解放</div>
+                                </div>
+                            </div>
+                            <span id="home-scenario-badge" class="px-2 py-0.5 rounded-full bg-zinc-800/90 border border-zinc-600 text-zinc-300 font-black text-[10px] whitespace-nowrap flex-shrink-0">🔒 必須キャラ 0/4</span>
                         </div>
                     </button>
 
@@ -337,7 +354,7 @@
                         </button>
                     </div>
 
-                    <!-- 絞り込みタブ：すべて / 通常 / ボス / 隠し乱入 -->
+                    <!-- 絞り込みタブ：すべて / 通常 / 隠し乱入 / ボス -->
                     <div id="char-filter-tabs" class="grid grid-cols-4 gap-1 flex-shrink-0">
                         <button type="button" id="filter-tab-all" onclick="setCharFilter('all')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-black bg-amber-500 text-black shadow cursor-pointer whitespace-nowrap truncate">
                             すべて
@@ -345,11 +362,11 @@
                         <button type="button" id="filter-tab-normal" onclick="setCharFilter('normal')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">
                             通常
                         </button>
-                        <button type="button" id="filter-tab-boss" onclick="setCharFilter('boss')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">
-                            ボス
-                        </button>
                         <button type="button" id="filter-tab-intrusion" onclick="setCharFilter('intrusion')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">
                             隠し乱入
+                        </button>
+                        <button type="button" id="filter-tab-boss" onclick="setCharFilter('boss')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">
+                            ボス
                         </button>
                     </div>
 
@@ -536,8 +553,8 @@
             <div class="grid grid-cols-4 gap-1.5 flex-shrink-0">
                 <button type="button" id="codex-tab-all" onclick="setCodexFilter('all')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-black bg-sky-500 text-black shadow cursor-pointer whitespace-nowrap truncate">すべて</button>
                 <button type="button" id="codex-tab-normal" onclick="setCodexFilter('normal')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">通常</button>
-                <button type="button" id="codex-tab-boss" onclick="setCodexFilter('boss')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">ボス</button>
                 <button type="button" id="codex-tab-intrusion" onclick="setCodexFilter('intrusion')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">隠し乱入</button>
+                <button type="button" id="codex-tab-boss" onclick="setCodexFilter('boss')" class="py-1 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer whitespace-nowrap truncate">ボス</button>
             </div>
 
             <!-- 図鑑ボディ（縦画面:上グリッド＋下詳細 / 横画面:左グリッド＋右詳細） -->
@@ -560,6 +577,7 @@
                                 <span id="codex-detail-arch" class="px-1.5 py-0.5 rounded bg-sky-950 border border-sky-500/70 text-[10px] font-black text-sky-300">🥊 近接</span>
                             </div>
                             <p id="codex-detail-desc" class="text-[10.5px] sm:text-xs text-zinc-300 leading-snug"></p>
+                            <div id="codex-aiki-passive-box" class="hidden mt-1.5"></div>
                             <button type="button" id="codex-btn-practice" class="mt-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 text-white font-black text-[11px] shadow active:scale-95 cursor-pointer">
                                 🥋 このキャラで練習する
                             </button>
@@ -749,7 +767,7 @@
                     </div>
                 </div>
                 <div id="moves-entry-aiki" class="p-3 rounded-xl border bg-rose-950/85 border-rose-400/90"><strong class="text-rose-300">📱 AIKI（🚨隠し乱入：S5〜HP30%以下逆転で解放・トリッキー逆転型／ダメージ蓄積で5段階に目が腫れ【Lv.0〜最大Lv.4『出目金』】、腫れるほど超必殺『出目金・眼球ビーム』の太さ・発生速度・弾速・威力が最大約2倍へ超強化！）：</strong>スタイリッシュ連撃(弱) / 煮込みハンバーグ鍋投げ(強：デミグラス飛道具) / 悪友召喚・穴掘り生き埋め(▼＋強：約2秒拘束※連続埋め防止あり) / 電話召喚・サウナ店の店長(崩・前＋強) / 出目金・眼球ビーム(超：画面端レーザー)</div>
-                <div id="moves-entry-matron" class="p-3 rounded-xl border bg-pink-950/90 border-pink-300/90"><strong class="text-pink-300">👓 看護師長（🔑解放暗号専用シークレット／プレイヤー専用・CPU敵出現なし／相手のあらゆる攻撃を0ダメージで無効化してそのまま相手へ跳ね返す『絶対指導反射』を持つが、激務により体力が自動的に徐々に減っていき約26秒で自滅する！）：</strong>赤ペン査定ビシッ(弱) / 総回診カルテ強打(強) / 師長の絶対指導喝破(崩) / 臨時総回診・インシデント嵐(超)</div>
+                <div id="moves-entry-matron" class="p-3 rounded-xl border bg-pink-950/90 border-pink-300/90"><strong class="text-pink-300">👓 看護師長（👹サバイバル50戦目ヘリオス無傷➔隠し大ボス『百鬼夜行』撃破で解放・暗号可／プレイヤー専用・CPU敵出現なし／相手のあらゆる攻撃を0ダメージで無効化してそのまま相手へ跳ね返す『絶対指導反射』を持つが、激務により体力が自動的に徐々に減っていき約26秒で自滅する！）：</strong>赤ペン査定ビシッ(弱) / 総回診カルテ強打(強) / 師長の絶対指導喝破(崩) / 臨時総回診・インシデント嵐(超)</div>
                 <div id="moves-entry-father" class="p-3 rounded-xl border bg-purple-950/90 border-purple-300/90"><strong class="text-purple-300">✝️ ヨハネ神父（🚨隠し乱入：S18〜JG2回以上または2-0勝利で解放／通常攻撃は背後に憑いた巨大な悪魔が魔爪と獄炎で攻撃し、必殺技では天上の『神』と背後の『悪魔』が一緒に攻撃してくる！）：</strong>魔神の黒爪引き裂き(弱) / 魔王獄炎なぎ払い(強) / 神魔融合・天地双裁き(崩：神＆悪魔同時攻撃) / 創世と終焉・神魔ラグナロク(超：神＆悪魔同時攻撃)</div>
                 <div id="moves-entry-musashi" class="p-3 rounded-xl border bg-cyan-950/90 border-cyan-300/90"><strong class="text-cyan-300">⚔️ 零式・ムサシ（🚨隠し乱入：S10〜10HIT以上または無傷勝利で解放／ガード削り75%軽減の『心眼』と時空を断つ二刀次元斬を操る究極剣豪！）：</strong>疾風・二刀連斬(弱) / 紅蓮・居合抜刀波(強) / 秘剣・空間次元斬(崩：次元停止) / 奥義・無明一閃千本桜(超)</div>
                 <div id="moves-entry-helios" class="p-3 rounded-xl border bg-yellow-950/90 border-yellow-300/90"><strong class="text-yellow-300">☀️ ヘリオス（サバイバル50戦目ボス／6000℃の常時コロナ熱放射で接近する敵のHPを焼き続け、太陽風で吹き飛ばす恒星ボス！）：</strong>コロナフレア放射(弱) / 太陽風プラズマ衝撃波(強) / スーパーノヴァ・プロミネンス大爆発(崩・超)</div>
@@ -912,42 +930,127 @@
         </div>
     </div>
 
+    <!-- SCENARIO MODE MODAL（シナリオ選択・必須キャラ進捗・各話出撃） -->
+    <div id="scenario-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 pointer-events-auto">
+        <div class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-3xl bg-zinc-950 border-2 border-amber-400/80 shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between gap-2 px-4 py-3 bg-gradient-to-r from-amber-950/90 via-rose-950/80 to-zinc-950 border-b border-amber-500/40 flex-shrink-0">
+                <div class="min-w-0">
+                    <div class="text-[10px] font-black tracking-widest text-amber-300">SCENARIO MODE</div>
+                    <h2 class="text-base sm:text-xl font-black text-white truncate">📜 シナリオモード（テーマ別ストーリー）</h2>
+                </div>
+                <button type="button" onclick="if(window.BABScenario) BABScenario.closeScenarioModal()" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-600 text-xs font-black text-zinc-200 cursor-pointer flex-shrink-0">✕ 閉じる</button>
+            </div>
+            <div id="scenario-modal-body" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- SCENARIO UNLOCK CELEBRATION MODAL（必須キャラ集結時の自動解禁通知） -->
+    <div id="scenario-unlock-modal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 pointer-events-auto">
+        <div class="w-full max-w-md rounded-3xl bg-gradient-to-b from-amber-950 via-zinc-950 to-rose-950 border-2 border-amber-300 shadow-2xl p-5 text-center space-y-3">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300 text-[10px] font-black tracking-widest text-amber-200 animate-pulse">✨ NEW SCENARIO UNLOCKED!!</div>
+            <h3 id="scenario-unlock-title" class="text-xl font-black text-amber-200 leading-snug">☀️ 神々の襲来 ― 高天原フェス大戦 ―</h3>
+            <p id="scenario-unlock-desc" class="text-xs sm:text-sm font-bold text-zinc-200 leading-relaxed">必須キャラクターが全て揃いました！シナリオが解放されました！</p>
+            <div class="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
+                <button type="button" onclick="if(window.BABScenario) BABScenario.jumpToUnlockedScenario()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-black font-black text-sm shadow-lg hover:brightness-110 active:scale-95 cursor-pointer">📜 シナリオへ挑戦する ▶</button>
+                <button type="button" onclick="if(window.BABScenario) BABScenario.closeScenarioUnlockModal()" class="py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-600 text-zinc-200 font-black text-xs cursor-pointer">あとで遊ぶ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCENARIO REWARD CELEBRATION MODAL（全シナリオ各話・全話クリア報酬ポップアップ） -->
+    <div id="scenario-reward-modal" class="hidden fixed inset-0 z-[62] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 pointer-events-auto">
+        <div class="w-full max-w-md max-h-[90vh] flex flex-col rounded-3xl bg-gradient-to-b from-amber-950 via-zinc-950 to-rose-950 border-2 border-amber-300 shadow-[0_0_40px_rgba(251,191,36,0.35)] overflow-hidden">
+            <div class="px-5 pt-4 pb-3 text-center border-b border-amber-400/30 flex-shrink-0">
+                <div id="scenario-reward-kicker" class="inline-block px-3 py-0.5 rounded-full bg-amber-400/20 border border-amber-300 text-[10px] font-black tracking-widest text-amber-200 animate-pulse">🎉 CLEAR REWARDS!!</div>
+                <h3 id="scenario-reward-title" class="text-lg sm:text-xl font-black text-white mt-1.5 leading-snug">シナリオクリア報酬</h3>
+                <p id="scenario-reward-subtitle" class="text-[11px] font-bold text-amber-200/90 mt-0.5">以下の報酬を獲得しました！</p>
+            </div>
+            <div id="scenario-reward-list" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+            <div class="px-5 py-3.5 bg-black/40 border-t border-amber-400/25 flex-shrink-0">
+                <button type="button" id="btn-scenario-reward-ok" onclick="if(window.BABScenario) BABScenario.closeRewardModal()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-black font-black text-sm shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer">✨ 報酬を受け取って次へ ▶</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCENARIO NOVEL DIALOGUE OVERLAY（開戦前／決着後の掛け合い会話） -->
+    <div id="scenario-dialogue-overlay" class="hidden fixed inset-0 z-[55] bg-gradient-to-t from-black/95 via-black/75 to-black/60 backdrop-blur-[2px] flex flex-col justify-end p-3 sm:p-6 pointer-events-auto">
+        <div class="w-full max-w-3xl mx-auto space-y-3">
+            <div class="flex items-end justify-between gap-4 px-2">
+                <div id="scen-dlg-left-wrap" class="flex flex-col items-center transition-all duration-200">
+                    <canvas id="scen-dlg-left-cv" width="84" height="84" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-sky-400 bg-zinc-950 shadow-xl"></canvas>
+                    <span id="scen-dlg-left-name" class="mt-1 px-2 py-0.5 rounded-md bg-sky-950/90 border border-sky-400/70 text-[10px] sm:text-xs font-black text-sky-200">P1</span>
+                </div>
+                <div id="scen-dlg-right-wrap" class="flex flex-col items-center transition-all duration-200">
+                    <canvas id="scen-dlg-right-cv" width="84" height="84" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-rose-400 bg-zinc-950 shadow-xl"></canvas>
+                    <span id="scen-dlg-right-name" class="mt-1 px-2 py-0.5 rounded-md bg-rose-950/90 border border-rose-400/70 text-[10px] sm:text-xs font-black text-rose-200">CPU</span>
+                </div>
+            </div>
+            <div onclick="if(window.BABScenario) BABScenario.advanceDialogue()" class="rounded-2xl bg-zinc-950/95 border-2 border-amber-400/85 shadow-2xl p-3.5 sm:p-5 cursor-pointer select-none">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="scen-dlg-ep-tag" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-[10px] font-black text-amber-200 truncate">📜 第1話</span>
+                        <span id="scen-dlg-progress" class="text-[10px] font-black text-zinc-400 whitespace-nowrap">1 / 5</span>
+                    </div>
+                    <button type="button" onclick="event.stopPropagation(); if(window.BABScenario) BABScenario.skipDialogue()" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-[10px] font-black text-zinc-200 cursor-pointer whitespace-nowrap">⏭ スキップ</button>
+                </div>
+                <div id="scen-dlg-speaker" class="text-xs sm:text-sm font-black text-amber-300 mb-1">スピーカー</div>
+                <p id="scen-dlg-text" class="text-sm sm:text-base font-bold text-white leading-relaxed min-h-[3.2em]">...</p>
+                <div class="mt-3 flex justify-end">
+                    <button id="scen-dlg-next-btn" type="button" onclick="event.stopPropagation(); if(window.BABScenario) BABScenario.advanceDialogue()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-black font-black text-xs sm:text-sm shadow-lg hover:brightness-110 active:scale-95 cursor-pointer">次へ ▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-    <script src="js/audio.js?v=2d42"></script>
-    <script src="js/characters.js?v=2d42"></script>
-    <script src="js/char-registry.js?v=2d42"></script>
-    <script src="js/progression.js?v=2d42"></script>
-    <script src="js/renderer.js?v=2d42"></script>
-    <script src="js/renderer3d.js?v=2d42"></script>
-    <script src="js/combat.js?v=2d42"></script>
-    <script src="js/online.js?v=2d42"></script>
+    <script src="js/audio.js?v=2d58"></script>
+    <script src="js/characters.js?v=2d58"></script>
+    <script src="js/char-registry.js?v=2d58"></script>
+    <script src="js/progression.js?v=2d58"></script>
+    <script src="js/renderer.js?v=2d58"></script>
+    <script src="js/renderer3d.js?v=2d58"></script>
+    <script src="js/combat.js?v=2d58"></script>
+    <script src="js/online.js?v=2d58"></script>
     <!-- ▼ 新プレイアブルキャラ追加（1キャラ＝1行追加 / _template.js は読み込まない） ▼ -->
-    <script src="js/chars/locker404.js?v=2d42"></script>
-    <script src="js/chars/azazel.js?v=2d42"></script>
-    <script src="js/chars/kurogane.js?v=2d42"></script>
-    <script src="js/chars/bitbraver.js?v=2d42"></script>
-    <script src="js/chars/hellshred.js?v=2d42"></script>
-    <script src="js/chars/error98.js?v=2d42"></script>
-    <script src="js/chars/cinemanoir.js?v=2d42"></script>
-    <script src="js/chars/mofumofu.js?v=2d42"></script>
-    <script src="js/chars/kouramaru.js?v=2d42"></script>
-    <script src="js/chars/karin.js?v=2d42"></script>
-    <script src="js/chars/sachiko.js?v=2d42"></script>
-    <script src="js/chars/tanaka.js?v=2d42"></script>
-    <script src="js/chars/melo.js?v=2d42"></script>
-    <script src="js/chars/mira.js?v=2d42"></script>
-    <script src="js/chars/kokuryu.js?v=2d42"></script>
-    <script src="js/chars/masaki.js?v=2d42"></script>
-    <script src="js/chars/drgenom.js?v=2d42"></script>
-    <script src="js/chars/matryona.js?v=2d42"></script>
-    <script src="js/chars/mokugyo.js?v=2d42"></script>
-    <script src="js/chars/manhole.js?v=2d42"></script>
-    <script src="js/chars/kanibbean.js?v=2d42"></script>
-    <script src="js/chars/zeta00.js?v=2d42"></script>
-    <script src="js/chars/senju.js?v=2d42"></script>
-    <script src="js/banter.js?v=2d42"></script>
-    <script src="js/codex.js?v=2d42"></script>
-    <script src="js/main.js?v=2d42"></script>
+    <script src="js/chars/locker404.js?v=2d58"></script>
+    <script src="js/chars/azazel.js?v=2d58"></script>
+    <script src="js/chars/kurogane.js?v=2d58"></script>
+    <script src="js/chars/bitbraver.js?v=2d58"></script>
+    <script src="js/chars/hellshred.js?v=2d58"></script>
+    <script src="js/chars/error98.js?v=2d58"></script>
+    <script src="js/chars/cinemanoir.js?v=2d58"></script>
+    <script src="js/chars/mofumofu.js?v=2d58"></script>
+    <script src="js/chars/kouramaru.js?v=2d58"></script>
+    <script src="js/chars/karin.js?v=2d58"></script>
+    <script src="js/chars/sachiko.js?v=2d58"></script>
+    <script src="js/chars/tanaka.js?v=2d58"></script>
+    <script src="js/chars/melo.js?v=2d58"></script>
+    <script src="js/chars/mira.js?v=2d58"></script>
+    <script src="js/chars/kokuryu.js?v=2d58"></script>
+    <script src="js/chars/masaki.js?v=2d58"></script>
+    <script src="js/chars/drgenom.js?v=2d58"></script>
+    <script src="js/chars/matryona.js?v=2d58"></script>
+    <script src="js/chars/mokugyo.js?v=2d58"></script>
+    <script src="js/chars/manhole.js?v=2d58"></script>
+    <script src="js/chars/kanibbean.js?v=2d58"></script>
+    <script src="js/chars/zeta00.js?v=2d58"></script>
+    <script src="js/chars/senju.js?v=2d58"></script>
+    <script src="js/chars/amaterasu.js?v=2d58"></script>
+    <script src="js/chars/hyakki.js?v=2d58"></script>
+    <script src="js/chars/drpest.js?v=2d58"></script>
+    <script src="js/chars/megamart.js?v=2d58"></script>
+    <script src="js/chars/bsodzero.js?v=2d58"></script>
+    <script src="js/chars/vulcan.js?v=2d58"></script>
+    <script src="js/chars/hakuryu.js?v=2d58"></script>
+    <script src="js/chars/sanpachi.js?v=2d58"></script>
+    <script src="js/chars/yamakage.js?v=2d58"></script>
+    <script src="js/chars/unko.js?v=2d58"></script>
+    <script src="js/chars/drkirameki.js?v=2d58"></script>
+    <script src="js/chars/brokerleak.js?v=2d58"></script>
+    <script src="js/banter.js?v=2d58"></script>
+    <script src="js/codex.js?v=2d58"></script>
+    <script src="js/scenario.js?v=2d58"></script>
+    <script src="js/main.js?v=2d58"></script>
 </body>
 </html>

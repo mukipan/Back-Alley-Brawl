@@ -147,6 +147,7 @@ let survivalStreak = 0;
 let bestSurvivalStreak = 0;
 let currentPlayerTitle = '路地裏の新人';
 let equippedAuraId = 'none';
+let aikiShurabaMentalEnabled = true;
 let unlockedAuras = { none: true, gold: false, blue: false, crimson: false, purple: false, emerald: false };
 
 const AURA_CATALOG = [
@@ -229,10 +230,19 @@ const TROPHY_LIST = [
     { id: 'chal_all_26', icon: '🏆', name: '路地裏の完全覇者',   titleReward: `全${CHALLENGE_LADDER.length}ステージ制覇王`, bp: 1000, desc: `チャレンジモード全${CHALLENGE_LADDER.length}ステージを制覇する`, check: () => !!challengeBossCleared },
     { id: 'chal_loop2_clear', icon: '🐉', name: '裏・路地裏の覇王', titleReward: '裏・路地裏の覇王', bp: 2000, desc: 'チャレンジ2周目（裏）全28ステージ＆裏ボス黒龍を制覇する', check: () => !!challengeLoop2BossCleared },
     { id: 'chal_senju_clear', icon: '🙏', name: '仏をも超えし修羅', titleReward: '仏をも超えし修羅', bp: 3000, desc: '裏STAGE 28黒龍ノーダメージ勝利後に降臨する究極隠しボス『千手観音』を撃破する', check: () => !!(vsUnlocked && vsUnlocked.senju) },
+    { id: 'scen_gods_clear', icon: '☀️', name: '神域のライブクラッシャー', titleReward: '神域のライブクラッシャー', bp: 1500, desc: 'シナリオモード第1弾『神々の襲来』全5話を制覇し、降臨神アマテラスを撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('gods_invasion')) || !!(vsUnlocked && vsUnlocked.amaterasu) },
+    { id: 'scen_ward_clear', icon: '🏥', name: 'コード・ブラック制圧者', titleReward: 'コード・ブラック制圧者', bp: 1800, desc: 'シナリオモード第2弾『深夜病棟・インシデント24時』全7話を制覇し、終末執刀医ドクター・ペストを撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('midnight_ward')) || !!(vsUnlocked && vsUnlocked.drpest) },
+    { id: 'scen_shop_clear', icon: '🛒', name: '商店街の守護者', titleReward: '商店街の守護者', bp: 1800, desc: 'シナリオモード第3弾『商店街・大特売ウォーズ』全6話を制覇し、超巨大レジロボ『メガマート・オメガ』を撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('shopping_wars')) || !!(vsUnlocked && vsUnlocked.megamart) },
+    { id: 'scen_cyber_clear', icon: '💻', name: 'システム完全修復者', titleReward: 'システム完全修復者', bp: 1900, desc: 'シナリオモード第4弾『電脳バグ大戦 ― 1998年の亡霊 ―』全6話を制覇し、終末の電脳神『ブルースクリーン・ゼロ』を撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('cyber_bug_war')) || !!(vsUnlocked && vsUnlocked.bsodzero) },
+    { id: 'scen_volcano_clear', icon: '🌋', name: '筋肉火山制覇王', titleReward: '筋肉火山制覇王', bp: 2000, desc: 'シナリオモード第5弾『地下迷宮と灼熱の筋肉源泉』全7話を制覇し、灼熱の筋肉火山神『バルカン・マッスル』を撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('muscle_volcano')) || !!(vsUnlocked && vsUnlocked.vulcan) },
+    { id: 'scen_legend_clear', icon: '🐉', name: '真・路地裏の伝説', titleReward: '真・路地裏の伝説', bp: 2500, desc: 'シナリオモード最終章『路地裏の伝説 ― 龍と始まりの番長 ―』全8話を制覇し、始まりの伝説『白龍』を撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('alley_legend_final')) || !!(vsUnlocked && vsUnlocked.hakuryu) },
+    { id: 'scen_aiki_clear', icon: '📱', name: '黒歴史を超えし者', titleReward: '黒歴史を超えし者', bp: 2000, desc: 'シナリオ第7弾『AIKI外伝 ― 路地裏の黒歴史回避録 ―』全5話を制覇し、ブローカー・リークを撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('aiki_gaiden')) || !!(vsUnlocked && vsUnlocked.brokerleak) },
+    { id: 'scen_all_complete', icon: '👑', name: '全シナリオ完全制覇者', titleReward: '路地裏神話の体現者', bp: 3000, desc: 'シナリオモード全7編をすべて完全制覇する', check: () => !!(typeof BABScenario !== 'undefined' && Array.isArray(BABScenario.list) && BABScenario.list.length >= 7 && BABScenario.list.every(s => BABScenario.isScenarioCompleted(s.id))) },
     { id: 'surv_20',     icon: '👹', name: 'サバイバル20連勝',   titleReward: '魔王を統べる者',     bp: 600,  desc: 'サバイバルで20連勝を達成する',          check: () => bestSurvivalStreak >= 20 },
     { id: 'surv_30',     icon: '🪐', name: 'サバイバル30連勝',   titleReward: '金星を砕く拳',       bp: 900,  desc: 'サバイバルで30連勝を達成する',          check: () => bestSurvivalStreak >= 30 },
     { id: 'surv_40',     icon: '🕳️', name: 'サバイバル40連勝',   titleReward: '事象の地平線の覇者', bp: 1400, desc: 'サバイバルで40連勝を達成する',          check: () => bestSurvivalStreak >= 40 },
-    { id: 'surv_50',     icon: '☀️', name: 'サバイバル50連勝',   titleReward: '太陽神ヘリオス超越者', bp: 2000, desc: 'サバイバルで50連勝を達成する',        check: () => bestSurvivalStreak >= 50 }
+    { id: 'surv_50',     icon: '☀️', name: 'サバイバル50連勝',   titleReward: '太陽神ヘリオス超越者', bp: 2000, desc: 'サバイバルで50連勝を達成する',        check: () => bestSurvivalStreak >= 50 },
+    { id: 'surv_hyakki_clear', icon: '👹', name: '百鬼を祓いし白衣の覇者', titleReward: '百鬼夜行討伐者', bp: 3000, desc: 'サバイバル50戦目ヘリオス無傷勝利後に顕現する隠し大ボス『百鬼夜行・大妖魔』を撃破し看護師長を解放する', check: () => !!(vsUnlocked && vsUnlocked.hyakki) }
 ];
 let unlockedTrophies = {};
 let secretToastTimer = null;
@@ -268,7 +278,9 @@ function saveGameProgress() {
             charUpgrades,
             lifetimeStats,
             charStats,
-            unlockedTrophies
+            unlockedTrophies,
+            aikiShurabaMentalEnabled,
+            scenarioProgress: (typeof BABScenario !== 'undefined' ? BABScenario.getProgress() : (typeof scenarioProgress !== 'undefined' ? scenarioProgress : {}))
         };
         localStorage.setItem(LOCAL_SAVE_KEY, JSON.stringify(payload));
         flashSaveBadge('AUTO SAVED ✓');
@@ -362,6 +374,14 @@ function loadGameProgress() {
                 });
             }
             if (data.unlockedTrophies) unlockedTrophies = { ...unlockedTrophies, ...data.unlockedTrophies };
+            if (typeof data.aikiShurabaMentalEnabled === 'boolean') aikiShurabaMentalEnabled = data.aikiShurabaMentalEnabled;
+            if (data.scenarioProgress && typeof data.scenarioProgress === 'object') {
+                window.scenarioProgress = {
+                    notifiedUnlocks: Object.assign({}, data.scenarioProgress.notifiedUnlocks || {}),
+                    clearedStages: Object.assign({}, data.scenarioProgress.clearedStages || {}),
+                    completed: Object.assign({}, data.scenarioProgress.completed || {})
+                };
+            }
         }
     } catch (e) {}
 
@@ -434,6 +454,7 @@ function executeDataReset() {
     currentPlayerTitle = '路地裏の新人';
     equippedAuraId = 'none';
     unlockedAuras = { none: true, gold: false, blue: false, crimson: false, purple: false, emerald: false };
+    aikiShurabaMentalEnabled = true;
     challengeLoop = 1;
     challengeStageIndex = 0;
     challengeBossCleared = false;
@@ -451,6 +472,7 @@ function executeDataReset() {
     lifetimeStats = { totalWins: 0, totalMatches: 0, counterHits: 0, guardCrushes: 0, superFinishes: 0, perfectRounds: 0, maxCombo: 0 };
     charStats = {};
     unlockedTrophies = {};
+    if (typeof BABScenario !== 'undefined' && typeof BABScenario.resetScenarioProgress === 'function') BABScenario.resetScenarioProgress();
     try {
         localStorage.removeItem(LOCAL_SAVE_KEY);
         localStorage.removeItem(SECRET_STORAGE_KEY);
@@ -602,7 +624,7 @@ function renderUpgradeShopList() {
     const container = document.getElementById('upgrade-char-list');
     if (!container) return;
     container.innerHTML = ALL_CHAR_IDS.map(id => {
-        const unlocked = isPasscodeOnlyChar(id) ? !!isSecretPassUnlocked : !!(vsUnlocked[id] || challengeUnlocked[id]);
+        const unlocked = isPasscodeOnlyChar(id) ? !!(isSecretPassUnlocked || vsUnlocked[id] || challengeUnlocked[id]) : !!(vsUnlocked[id] || challengeUnlocked[id]);
         const up = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 };
         const meta = CHAR_CARD_META[id];
         if (!unlocked) {
@@ -616,28 +638,83 @@ function renderUpgradeShopList() {
         const atkCost = getUpgradeCost(up.atk);
         const hpCost = getUpgradeCost(up.hp);
         const mtrCost = getUpgradeCost(up.mtr);
-        return `<div class="p-3 rounded-xl bg-zinc-950/95 border border-zinc-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div>
-                <div class="text-[10px] font-bold ${meta.color}">${meta.role}</div>
-                <div class="text-sm font-black text-white">${meta.name}</div>
-                <div class="text-[10px] text-zinc-400">攻撃:+${(up.atk - 1) * atkStep}% / HP:+${(up.hp - 1) * hpStep} / ゲージ:+${(up.mtr - 1) * mtrStep}% (最大Lv.${MAX_UPG_LV})</div>
+        let extraPassiveHtml = '';
+        if (id === 'aiki') {
+            const shUnlocked = (typeof isAikiShurabaMentalUnlocked === 'function' && isAikiShurabaMentalUnlocked());
+            const shOn = shUnlocked && !!aikiShurabaMentalEnabled;
+            extraPassiveHtml = shUnlocked
+                ? `<div class="mt-2 pt-2 border-t border-rose-500/35 flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[10.5px] font-black ${shOn ? 'text-rose-300' : 'text-zinc-400'}">🔥 専用強化『修羅場メンタル』 ${shOn ? '【ON：発動中】' : '【OFF：停止中】'}</div>
+                        <div class="text-[9.5px] text-zinc-300 leading-snug">総合Lv+20(最大Lv.120) ／ ゲージ効率+15% ／ 特盛5倍デミグラス鍋(威力1.15倍＆超巨大化) ／ 目の腫れLv.1開始（※フリー対戦は公平ルール維持）</div>
+                    </div>
+                    <button type="button" onclick="toggleAikiShurabaMental()" class="px-3 py-1.5 rounded-lg font-black text-[11px] cursor-pointer active:scale-95 transition-all whitespace-nowrap flex-shrink-0 ${shOn ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-black shadow' : 'bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-300'}">${shOn ? '🔥 ON（クリックでOFF）' : '⚪ OFF（クリックでON）'}</button>
+                </div>`
+                : `<div class="mt-2 pt-2 border-t border-zinc-800 flex items-center justify-between gap-2">
+                    <div class="text-[10px] font-bold text-zinc-400">🔒 専用強化『修羅場メンタル』：シナリオ第7弾『AIKI外伝』全5話クリアで解禁（ON/OFF切替可）</div>
+                </div>`;
+        }
+        const dispLv = (typeof getCharDisplayLevel === 'function') ? getCharDisplayLevel(id, true) : 1;
+        const lvBadgeCls = dispLv > 100
+            ? 'bg-gradient-to-r from-rose-600/80 to-amber-500/80 border-amber-300 text-white'
+            : (dispLv >= 100 ? 'bg-amber-500/25 border-amber-300 text-amber-200' : 'bg-zinc-800 border-zinc-600 text-zinc-300');
+        return `<div class="p-3 rounded-xl bg-zinc-950/95 border ${id === 'aiki' ? 'border-rose-500/60' : 'border-zinc-700/80'}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div>
+                    <div class="text-[10px] font-bold ${meta.color}">${meta.role}</div>
+                    <div class="flex items-center gap-1.5 flex-wrap"><span class="text-sm font-black text-white">${meta.name}</span><span class="px-1.5 py-0.5 rounded border text-[10px] font-black ${lvBadgeCls}">${dispLv > 100 ? '🔥' : '★'}Lv.${dispLv}</span></div>
+                    <div class="text-[10px] text-zinc-400">攻撃:+${(up.atk - 1) * atkStep}% / HP:+${(up.hp - 1) * hpStep} / ゲージ:+${(up.mtr - 1) * mtrStep}% (最大Lv.${MAX_UPG_LV})</div>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="buyStatUpgrade('${id}', 'atk')" class="px-2 py-1.5 rounded-lg border ${up.atk >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-sky-500/70 bg-sky-950/60 hover:bg-sky-900 text-white'} text-center cursor-pointer">
+                        <div class="text-[10px] font-black text-sky-300">⚔️攻撃 Lv.${up.atk}/${MAX_UPG_LV}</div>
+                        <div class="text-[9px] text-amber-300 font-bold">${up.atk >= MAX_UPG_LV ? 'MAX' : atkCost + ' BP'}</div>
+                    </button>
+                    <button onclick="buyStatUpgrade('${id}', 'hp')" class="px-2 py-1.5 rounded-lg border ${up.hp >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-emerald-500/70 bg-emerald-950/60 hover:bg-emerald-900 text-white'} text-center cursor-pointer">
+                        <div class="text-[10px] font-black text-emerald-300">❤️体力 Lv.${up.hp}/${MAX_UPG_LV}</div>
+                        <div class="text-[9px] text-amber-300 font-bold">${up.hp >= MAX_UPG_LV ? 'MAX' : hpCost + ' BP'}</div>
+                    </button>
+                    <button onclick="buyStatUpgrade('${id}', 'mtr')" class="px-2 py-1.5 rounded-lg border ${up.mtr >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-purple-500/70 bg-purple-950/60 hover:bg-purple-900 text-white'} text-center cursor-pointer">
+                        <div class="text-[10px] font-black text-purple-300">⚡ゲージ Lv.${up.mtr}/${MAX_UPG_LV}</div>
+                        <div class="text-[9px] text-amber-300 font-bold">${up.mtr >= MAX_UPG_LV ? 'MAX' : mtrCost + ' BP'}</div>
+                    </button>
+                </div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5">
-                <button onclick="buyStatUpgrade('${id}', 'atk')" class="px-2 py-1.5 rounded-lg border ${up.atk >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-sky-500/70 bg-sky-950/60 hover:bg-sky-900 text-white'} text-center cursor-pointer">
-                    <div class="text-[10px] font-black text-sky-300">⚔️攻撃 Lv.${up.atk}/${MAX_UPG_LV}</div>
-                    <div class="text-[9px] text-amber-300 font-bold">${up.atk >= MAX_UPG_LV ? 'MAX' : atkCost + ' BP'}</div>
-                </button>
-                <button onclick="buyStatUpgrade('${id}', 'hp')" class="px-2 py-1.5 rounded-lg border ${up.hp >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-emerald-500/70 bg-emerald-950/60 hover:bg-emerald-900 text-white'} text-center cursor-pointer">
-                    <div class="text-[10px] font-black text-emerald-300">❤️体力 Lv.${up.hp}/${MAX_UPG_LV}</div>
-                    <div class="text-[9px] text-amber-300 font-bold">${up.hp >= MAX_UPG_LV ? 'MAX' : hpCost + ' BP'}</div>
-                </button>
-                <button onclick="buyStatUpgrade('${id}', 'mtr')" class="px-2 py-1.5 rounded-lg border ${up.mtr >= MAX_UPG_LV ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300' : 'border-purple-500/70 bg-purple-950/60 hover:bg-purple-900 text-white'} text-center cursor-pointer">
-                    <div class="text-[10px] font-black text-purple-300">⚡ゲージ Lv.${up.mtr}/${MAX_UPG_LV}</div>
-                    <div class="text-[9px] text-amber-300 font-bold">${up.mtr >= MAX_UPG_LV ? 'MAX' : mtrCost + ' BP'}</div>
-                </button>
-            </div>
+            ${extraPassiveHtml}
         </div>`;
     }).join('');
+}
+
+
+function setAikiShurabaMentalEnabled(enabled) {
+    if (typeof isAikiShurabaMentalUnlocked === 'function' && !isAikiShurabaMentalUnlocked()) {
+        if (typeof sfx !== 'undefined' && sfx) { sfx.init(); sfx.block(); }
+        return false;
+    }
+    aikiShurabaMentalEnabled = !!enabled;
+    if (typeof sfx !== 'undefined' && sfx) {
+        sfx.init();
+        if (aikiShurabaMentalEnabled) sfx.superFlash();
+        else sfx.block();
+    }
+    saveGameProgress();
+    if (typeof renderUpgradeShopList === 'function') renderUpgradeShopList();
+    if (typeof BABCodex !== 'undefined' && typeof BABCodex.refreshDetail === 'function') BABCodex.refreshDetail();
+    if (typeof BABScenario !== 'undefined' && typeof BABScenario.refreshScenarioModal === 'function') BABScenario.refreshScenarioModal();
+    if (typeof refreshCharacterCardsUI === 'function') refreshCharacterCardsUI();
+    if (typeof gameState !== 'undefined' && gameState === 'select' && typeof syncSelectPreviewFighters === 'function') {
+        syncSelectPreviewFighters();
+    }
+    if (typeof player1 !== 'undefined' && player1 && player1.id === 'aiki' && typeof computeFighterCombatStats === 'function') {
+        const st = computeFighterCombatStats('aiki', true);
+        player1.mtrMult = st.mtrMult;
+        player1._shurabaAnnounced = false;
+    }
+    return aikiShurabaMentalEnabled;
+}
+
+function toggleAikiShurabaMental() {
+    return setAikiShurabaMentalEnabled(!aikiShurabaMentalEnabled);
 }
 
 function buyStatUpgrade(charId, statKey) {
@@ -831,7 +908,13 @@ const CHAR_RUMOR_HINTS = {
     senju: 'チャレンジ2周目（裏）最終STAGE 28の黒龍を、一撃も受けず『ノーダメージ』で撃破した者の前にのみ、路地裏を覆い尽くす黄金の巨像・千手観音が降臨するらしい…（究極隠し乱入）',
     kokuryu: '龍の師匠にして先代の路地裏の帝王。チャレンジ2周目（裏）の最終STAGE 28を制覇することで解放されるらしい…',
     locker404: 'チャレンジ終盤（25戦目）のホラー区域にある開かずのコインロッカーを撃破すると解放されるらしい…',
-    matron: 'タイトル画面の「🔑解放暗号」を知る者だけが呼び出せる謎のシークレットファイターらしい…'
+    sanpachi: 'AIKIが芸人を目指していた頃に立ち塞がった漫才劇場の鬼審査員。シナリオ第7弾『AIKI外伝』第1話で登場するらしい…',
+    yamakage: '数日前に再会したばかりの高校の同級生が、ニュース速報で報じられた山の影となって現れるらしい…（シナリオ第7弾『AIKI外伝』第2話）',
+    unko: '目と鼻が大きく素敵な顔立ちのサウナ社員の元カノ。ダメージを受けるほど目と鼻が5段階で巨大化するらしい…（シナリオ第7弾『AIKI外伝』第3話）',
+    drkirameki: '眼瞼下垂の手術でAIKIの目をパンパンにしたカリスマ美容外科医。シナリオ第7弾『AIKI外伝』第4話で登場するらしい…',
+    brokerleak: '怪しげな店の奥に潜む闇の情報ブローカー。シナリオ第7弾『AIKI外伝』最終話（第5話）撃破で解放されるらしい…',
+    hyakki: 'サバイバル50戦目の恒星『ヘリオス』をノーダメージで撃破した者の前に、百の妖怪が合体した究極大ボス『百鬼夜行・大妖魔』が顕現するらしい…撃破すれば『看護師長』が解放されるという噂！',
+    matron: 'サバイバル50戦目『ヘリオス』をノーダメージ撃破後に出現する究極隠し大ボス『百鬼夜行・大妖魔』を撃破すると解放されるらしい…（※解放暗号でも解禁可）'
 };
 
 function getCharRumorHint(charId) {
@@ -873,11 +956,24 @@ function getCharUnlockRequirementText(charId) {
     if (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered(charId)) {
         return BABCharRegistry.getUnlockHint(charId) || BABCharRegistry.getRumorHint(charId) || '🔑解放暗号（全キャラ解放）で出現';
     }
+    if (charId === 'matron') return '👹サバイバル50戦目ヘリオス無傷 ➔ 隠し大ボス撃破で解放（暗号可）';
+    if (charId === 'hyakki') return '👹サバイバル50戦目『ヘリオス』ノーダメージ撃破で顕現＆撃破で解放';
     if (isPasscodeOnlyChar(charId)) return '🔑解放暗号（全キャラ解放）で出現';
     if (charId === 'maou')   return '🔥サバイバル20連勝で解放';
     if (charId === 'venus')  return '🔥サバイバル30戦目撃破で解放';
     if (charId === 'abyss')  return '🔥サバイバル40戦目撃破で解放';
     if (charId === 'helios') return '🔥サバイバル50戦目撃破で解放';
+    if (charId === 'amaterasu') return '📜シナリオ第1弾『神々の襲来』全5話クリアで解放';
+    if (charId === 'drpest') return '📜シナリオ第2弾『深夜病棟・インシデント24時』全7話クリアで解放';
+    if (charId === 'megamart') return '📜シナリオ第3弾『商店街・大特売ウォーズ』全6話クリアで解放';
+    if (charId === 'bsodzero') return '📜シナリオ第4弾『電脳バグ大戦 ― 1998年の亡霊 ―』全6話クリアで解放';
+    if (charId === 'vulcan') return '📜シナリオ第5弾『地下迷宮と灼熱の筋肉源泉』全7話クリアで解放';
+    if (charId === 'hakuryu') return '📜シナリオ最終章『路地裏の伝説 ― 龍と始まりの番長 ―』全8話クリアで解放';
+    if (charId === 'sanpachi') return '📜シナリオ第7弾『AIKI外伝』第1話クリアで解放';
+    if (charId === 'yamakage') return '📜シナリオ第7弾『AIKI外伝』第2話クリアで解放';
+    if (charId === 'unko') return '📜シナリオ第7弾『AIKI外伝』第3話クリアで解放';
+    if (charId === 'drkirameki') return '📜シナリオ第7弾『AIKI外伝』第4話クリアで解放';
+    if (charId === 'brokerleak') return '📜シナリオ第7弾『AIKI外伝』全5話クリアで解放';
     return '🏆チャレンジモード勝利で解放';
 }
 
@@ -940,6 +1036,9 @@ function updateTitleUnlockStatus() {
         encSummary.textContent = `🔓 解放済ファイター：${unlockedIds.length} / ${ALL_CHAR_IDS.length} 体`;
     }
     updateBPDisplays();
+    if (typeof BABScenario !== 'undefined' && typeof BABScenario.refreshHomeScenarioButton === 'function') {
+        BABScenario.refreshHomeScenarioButton();
+    }
 }
 
 // =========================================================================
@@ -1043,6 +1142,9 @@ function unlockAllCharactersBySecret() {
     if (typeof clearLockedPreviews === 'function') clearLockedPreviews();
     if (typeof refreshCharacterCardsUI === 'function') refreshCharacterCardsUI();
     saveGameProgress();
+    if (typeof BABScenario !== 'undefined' && typeof BABScenario.checkScenarioUnlocks === 'function') {
+        BABScenario.checkScenarioUnlocks({ deferModal: false });
+    }
 }
 
 function submitSecretCode() {

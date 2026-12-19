@@ -34,7 +34,8 @@
         { id: 'kanibbean',  stage: '裏S23〜',     badge: '🦀 裏S23〜' },
         { id: 'zeta00',     stage: '裏S25〜',     badge: '👽 裏S25〜' },
         { id: 'kokuryu',    stage: '裏STAGE 28',  badge: '🐉 裏S28ボス' },
-        { id: 'senju',      stage: '裏S28黒龍(無傷)', badge: '🙏 裏S28無傷' }
+        { id: 'senju',      stage: '裏S28黒龍(無傷)', badge: '🙏 裏S28無傷' },
+        { id: 'hyakki',     stage: 'サバ50無傷',     badge: '👹 サバ50無傷' }
     ];
 
     let rumorBoardTab = 'loop1'; // 'loop1' | 'loop2'
@@ -69,6 +70,18 @@
             kanibbean: '🔥🦀 沸騰キャプテン覚醒',
             zeta00: '🛸🚨 臨界観測・マザーシップ襲来',
             senju: '🔥🙏 阿修羅開眼・紅蓮千手',
+            amaterasu: '☀️🔥 天岩戸・アンコール覚醒',
+            hyakki: '👹🌕 逢魔が時・大百鬼覚醒',
+            drpest: '🐦‍⬛🩸 トリアージ・オペ (6腕吸収)',
+            megamart: '🛒🔥 棚卸し・閉店大暴走',
+            bsodzero: '💻⚠ FATAL EXCEPTION覚醒',
+            vulcan: '🌋🔥 極熱ロウリュ大噴火覚醒',
+            hakuryu: '🐉✨ 真・白龍覇王覚醒',
+            sanpachi: '🚨 赤ランプ強制終了・黄金ハリセン',
+            yamakage: '🚨 モザイク崩壊・山霧モード',
+            unko: '🔥👁️👃 デカ目＆巨大鼻MAX (Lv.4)',
+            drkirameki: '✨🌈 黄金比オーバードーズ覚醒',
+            brokerleak: '🕵️🚨 ダークウェブ完全公開覚醒',
             tanaka: '🔥 24:00 有給覚醒',
             kouramaru: '🐢 甲羅大破（露出）'
         };
@@ -125,6 +138,35 @@
             cs.mothershipAwakened = true;
         } else if (id === 'senju') {
             cs.asuraAwakened = true;
+        } else if (id === 'amaterasu') {
+            cs.encoreAwakened = true;
+            cs.faith = 100;
+        } else if (id === 'hyakki') {
+            cs.oumaAwakened = true;
+        } else if (id === 'drpest') {
+            cs.triageAwakened = true;
+        } else if (id === 'megamart') {
+            cs.closingAwakened = true;
+        } else if (id === 'bsodzero') {
+            cs.fatalAwakened = true;
+        } else if (id === 'vulcan') {
+            cs.eruptionAwakened = true;
+            cs.magmaHeat = 100;
+        } else if (id === 'hakuryu') {
+            cs.hakuryuAwakened = true;
+        } else if (id === 'sanpachi') {
+            cs.redLampAwakened = true;
+            cs.heat = 100;
+        } else if (id === 'yamakage') {
+            cs.fogAwakened = true;
+        } else if (id === 'unko') {
+            cs.forcedSwellLv = 4;
+        } else if (id === 'drkirameki') {
+            cs.goldenAwakened = true;
+        } else if (id === 'brokerleak') {
+            cs.leakAwakened = true;
+            cs.scanStage = 3;
+            cs.spreadTimer = 480;
         }
     }
 
@@ -276,7 +318,7 @@
     function getCodexCategory(id) {
         if (typeof getCharFilterCategory === 'function') return getCharFilterCategory(id);
         if (typeof isIntrusionCharId === 'function' && isIntrusionCharId(id)) return 'intrusion';
-        if (['maou', 'venus', 'abyss', 'helios', 'matron'].includes(id)) return 'boss';
+        if (['maou', 'venus', 'abyss', 'helios', 'matron', 'amaterasu', 'hyakki', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak'].includes(id)) return 'boss';
         return 'normal';
     }
 
@@ -545,6 +587,7 @@
         const nameEl = document.getElementById('codex-detail-name');
         const archEl = document.getElementById('codex-detail-arch');
         const descEl = document.getElementById('codex-detail-desc');
+        const aikiPassiveEl = document.getElementById('codex-aiki-passive-box');
         const statsEl = document.getElementById('codex-detail-stats');
         const movesEl = document.getElementById('codex-detail-moves');
         const trainBtn = document.getElementById('codex-btn-practice');
@@ -565,6 +608,7 @@
             if (movesEl) {
                 movesEl.innerHTML = `<div class="text-center py-4 text-xs font-bold text-zinc-500">🔒 技データは解放後に閲覧できます</div>`;
             }
+            if (aikiPassiveEl) { aikiPassiveEl.innerHTML = ''; aikiPassiveEl.classList.add('hidden'); }
             if (trainBtn) trainBtn.classList.add('hidden');
             return;
         }
@@ -578,6 +622,25 @@
 
         const fullDesc = (regDef && regDef.summary) ? regDef.summary : (meta.desc || '');
         if (descEl) descEl.textContent = fullDesc;
+        if (aikiPassiveEl) {
+            if (id === 'aiki') {
+                const shUnlocked = (typeof isAikiShurabaMentalUnlocked === 'function' && isAikiShurabaMentalUnlocked());
+                const shOn = shUnlocked && (typeof aikiShurabaMentalEnabled === 'undefined' || !!aikiShurabaMentalEnabled);
+                aikiPassiveEl.classList.remove('hidden');
+                aikiPassiveEl.innerHTML = shUnlocked
+                    ? `<div class="p-2 rounded-xl bg-rose-950/55 border ${shOn ? 'border-rose-400/80' : 'border-zinc-700'} flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[10.5px] font-black ${shOn ? 'text-rose-200' : 'text-zinc-400'}">🔥 専用強化『修羅場メンタル』 ${shOn ? '【ON】' : '【OFF】'}</div>
+                            <div class="text-[9.5px] text-zinc-300 leading-snug">総合Lv+20(最大120)・ゲージ+15%・特盛5倍デミグラス鍋・腫れLv.1開始（※フリー対戦除く）</div>
+                        </div>
+                        <button type="button" onclick="toggleAikiShurabaMental()" class="px-2.5 py-1 rounded-lg font-black text-[10.5px] cursor-pointer active:scale-95 whitespace-nowrap ${shOn ? 'bg-gradient-to-r from-rose-500 to-amber-400 text-black shadow' : 'bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-300'}">${shOn ? '🔥 ON → OFFにする' : '⚪ OFF → ONにする'}</button>
+                    </div>`
+                    : `<div class="p-2 rounded-xl bg-zinc-900/90 border border-zinc-700 text-[10px] font-bold text-zinc-400">🔒 専用強化『修羅場メンタル』：シナリオ第7弾『AIKI外伝』全5話クリアで解禁（解放後ここでON/OFF切替可能）</div>`;
+            } else {
+                aikiPassiveEl.innerHTML = '';
+                aikiPassiveEl.classList.add('hidden');
+            }
+        }
 
         const winRate = stat.uses > 0 ? Math.round((stat.wins / stat.uses) * 100) : 0;
         if (statsEl) {
@@ -772,7 +835,11 @@
         jumpFromRumorToCodex,
         setRumorBoardTab,
         setCodexPinchMode,
-        toggleCodexPinchMode
+        toggleCodexPinchMode,
+        refreshDetail() {
+            const modal = document.getElementById('encyclopedia-modal');
+            if (modal && !modal.classList.contains('hidden')) renderCodexDetail();
+        }
     };
     root.openEncyclopediaModal = openEncyclopediaModal;
     root.closeEncyclopediaModal = closeEncyclopediaModal;

@@ -34,21 +34,23 @@ function clearBattleFieldHazards() {
     if (typeof BABCharRegistry !== 'undefined') BABCharRegistry.clearEffects();
 }
 
-function spawnAikiStewBurst(x, y) {
+function spawnAikiStewBurst(x, y, isTokumori = false) {
     if (aikiVisualEffects.length >= 12) aikiVisualEffects.shift();
-    aikiVisualEffects.push({ kind: 'stewBurst', x, y, life: 22, maxLife: 22 });
-    for (let i = 0; i < 16; i++) {
-        const ang = (i / 16) * Math.PI * 2 + (i % 3) * 0.2;
-        const spd = 2.4 + (i % 5) * 1.45;
+    const sc = isTokumori ? 2.8 : 1.0;
+    aikiVisualEffects.push({ kind: 'stewBurst', x, y, scale: sc, life: isTokumori ? 28 : 22, maxLife: isTokumori ? 28 : 22 });
+    const count = isTokumori ? 24 : 16;
+    for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (i % 3) * 0.2;
+        const spd = (2.4 + (i % 5) * 1.45) * (isTokumori ? 1.85 : 1.0);
         pushParticle({
-            x,
-            y,
+            x: x + (isTokumori ? (Math.random() - 0.5) * 60 : 0),
+            y: y + (isTokumori ? (Math.random() - 0.5) * 40 : 0),
             vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd - 2.6,
+            vy: Math.sin(ang) * spd - (isTokumori ? 4.4 : 2.6),
             color: i % 3 === 0 ? '#f8fafc' : (i % 2 === 0 ? '#7c2d12' : '#d97706'),
-            size: i % 3 === 0 ? 5.2 : 4.2,
-            life: 18 + (i % 4) * 3,
-            maxLife: 28
+            size: (i % 3 === 0 ? 5.2 : 4.2) * (isTokumori ? 2.0 : 1.0),
+            life: 20 + (i % 4) * 3,
+            maxLife: 32
         });
     }
 }
@@ -12012,7 +12014,8 @@ function drawAikiStewPots(ctx) {
     if (typeof aikiStewPots === 'undefined') return;
     for (let i = 0; i < aikiStewPots.length; i++) {
         const pot = aikiStewPots[i];
-        drawAikiStewPotSprite(ctx, pot.x, pot.y, pot.rot || 0, 1.0);
+        const potScale = pot.scale || (pot.isTokumori ? 5.0 : 1.0);
+        drawAikiStewPotSprite(ctx, pot.x, pot.y, pot.rot || 0, potScale);
     }
 }
 
@@ -12021,8 +12024,10 @@ function drawAikiVisualEffects(ctx) {
     for (let i = 0; i < aikiVisualEffects.length; i++) {
         const fx = aikiVisualEffects[i];
         const prog = 1 - Math.max(0, fx.life) / Math.max(1, fx.maxLife || 22);
+        const fScale = fx.scale || 1.0;
         ctx.save();
         ctx.translate(fx.x, fx.y);
+        ctx.scale(fScale, fScale);
         ctx.globalAlpha = Math.max(0, 1 - prog * 0.9);
 
         // デミグラス爆散リング
@@ -12584,7 +12589,8 @@ function drawAiki_body(ctx) {
         ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(rHandX + 5, rHandY - 8, ringR, -0.8, 0.8); ctx.stroke();
     } else if (isHoldingPot) {
-        drawAikiStewPotSprite(ctx, rHandX + 12, rHandY - 6, -0.14, 1.0);
+        const isTokumoriHold = (typeof isAikiShurabaMentalActive === 'function' && isAikiShurabaMentalActive(this));
+        drawAikiStewPotSprite(ctx, rHandX + (isTokumoriHold ? 22 : 12), rHandY - (isTokumoriHold ? 42 : 6), -0.14, isTokumoriHold ? 5.0 : 1.0);
     }
 }
 
@@ -14880,21 +14886,28 @@ function drawCenterBanner(ctx) {
     if (bannerTimer > 0) {
         ctx.save();
         const lines = String(bannerMessage).split('\n');
+        const banterOn = (typeof BABBanter !== 'undefined' && typeof BABBanter.isActive === 'function' && BABBanter.isActive() && typeof gameState !== 'undefined' && gameState === 'playing');
         const centerX = V_WIDTH / 2;
-        const centerY = V_HEIGHT / 2 - 15;
+        // 試合開始掛け合い表示中はFIGHTポップを少し下にずらし、携帯画面でもつぶやきと被らないように配置！
+        const centerY = banterOn ? (V_HEIGHT / 2 + 30) : (V_HEIGHT / 2 - 15);
+        const boxW = banterOn ? 560 : 620;
+        const boxH = banterOn ? (lines.length >= 2 ? 96 : 74) : 116;
         ctx.fillStyle = 'rgba(9, 10, 15, 0.88)';
         ctx.strokeStyle = '#fbbf24';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.roundRect(centerX - 310, centerY - 58, 620, 116, 16);
+        ctx.roundRect(centerX - boxW * 0.5, centerY - boxH * 0.5, boxW, boxH, 16);
         ctx.fill(); ctx.stroke();
 
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        const f0 = banterOn ? 25 : 30;
+        const f1 = banterOn ? 18 : 22;
+        const lineGap = banterOn ? 34 : 42;
         lines.forEach((line, idx) => {
-            ctx.font = `900 ${idx === 0 ? 30 : 22}px "Black Ops One", "Noto Sans JP", sans-serif`;
+            ctx.font = `900 ${idx === 0 ? f0 : f1}px "Black Ops One", "Noto Sans JP", sans-serif`;
             ctx.fillStyle = idx === 0 ? '#fbbf24' : '#ffffff';
-            ctx.fillText(line, centerX, centerY - (lines.length === 2 ? 20 : 0) + idx * 42);
+            ctx.fillText(line, centerX, centerY - (lines.length === 2 ? (lineGap * 0.48) : 0) + idx * lineGap, boxW - 36);
         });
         ctx.restore();
     }
@@ -15198,13 +15211,43 @@ function drawIntrusionWarningOverlay(ctx) {
             ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.5, 0, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
         }
+    } else if (cid === 'hyakki') {
+        // 百鬼夜行・紅月の闇夜＋無数の開く赤い妖眼＋鬼火の渦！
+        const hg = ctx.createRadialGradient(V_WIDTH / 2, V_HEIGHT / 2 - 40, 24, V_WIDTH / 2, V_HEIGHT / 2, 470);
+        hg.addColorStop(0, 'rgba(220, 38, 38, 0.52)');
+        hg.addColorStop(0.45, 'rgba(69, 10, 24, 0.82)');
+        hg.addColorStop(1, 'rgba(4, 2, 10, 0.96)');
+        ctx.fillStyle = hg;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+        // 巨大な血紅満月
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.55)';
+        ctx.beginPath(); ctx.arc(V_WIDTH / 2, 145, 92 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+        // 闇夜に開く24個の赤い妖眼
+        for (let i = 0; i < 24; i++) {
+            const ex = ((i * 117 + 42) % (V_WIDTH - 80)) + 40;
+            const ey = 66 + ((i * 83) % (V_HEIGHT - 132));
+            const openAmt = Math.max(0, Math.min(1, p * 2.4 - (i % 6) * 0.14));
+            if (openAmt > 0.05) {
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.ellipse(ex, ey, 11 * openAmt, 5.2 * openAmt, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath(); ctx.arc(ex, ey, 2.4 * openAmt, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        // 立ち昇る鬼火
+        for (let j = 0; j < 18; j++) {
+            const fx = ((j * 91 + Math.sin(fc * 0.08 + j) * 28) % V_WIDTH + V_WIDTH) % V_WIDTH;
+            const fy = V_HEIGHT - ((fc * 3.4 + j * 43) % V_HEIGHT);
+            ctx.fillStyle = j % 2 === 0 ? 'rgba(192, 132, 252, 0.72)' : 'rgba(248, 113, 113, 0.72)';
+            ctx.beginPath(); ctx.arc(fx, fy, 5.5, 0, Math.PI * 2); ctx.fill();
+        }
     } else {
         ctx.fillStyle = 'rgba(10, 5, 10, 0.84)';
         ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
     }
 
     // 上下WARNING帯
-    const barCol = cid === 'zeta00' ? '#047857' : (cid === 'senju' ? '#b45309' : (cid === 'azazel' ? '#dc2626' : (cid === 'musashi' ? '#0891b2' : (cid === 'father' ? '#d97706' : '#be123c'))));
+    const barCol = cid === 'hyakki' ? '#991b1b' : (cid === 'zeta00' ? '#047857' : (cid === 'senju' ? '#b45309' : (cid === 'azazel' ? '#dc2626' : (cid === 'musashi' ? '#0891b2' : (cid === 'father' ? '#d97706' : '#be123c')))));
     ctx.fillStyle = barCol;
     ctx.globalAlpha = 0.86;
     ctx.fillRect(0, 18, V_WIDTH, 34);
@@ -15215,14 +15258,14 @@ function drawIntrusionWarningOverlay(ctx) {
     ctx.fillStyle = '#fef08a';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const warnLine = '⚠️ WARNING!!  HIDDEN CHALLENGER APPROACHING  ⚠️ WARNING!!';
+    const warnLine = cid === 'hyakki' ? '👹 WARNING!!  ULTIMATE HYAKKI YAGYO BOSS APPROACHING  👹' : '⚠️ WARNING!!  HIDDEN CHALLENGER APPROACHING  ⚠️ WARNING!!';
     ctx.fillText(warnLine, V_WIDTH / 2, 35);
     ctx.fillText(warnLine, V_WIDTH / 2, V_HEIGHT - 35);
 
     // メインカットイン帯
     const bannerY = V_HEIGHT / 2;
     ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-    ctx.strokeStyle = cid === 'azazel' ? '#ef4444' : (cid === 'musashi' ? '#22d3ee' : (cid === 'father' ? '#facc15' : '#34d399'));
+    ctx.strokeStyle = (cid === 'azazel' || cid === 'hyakki') ? '#ef4444' : (cid === 'musashi' ? '#22d3ee' : (cid === 'father' ? '#facc15' : '#34d399'));
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(60, bannerY - 62, V_WIDTH - 120, 124, 14);

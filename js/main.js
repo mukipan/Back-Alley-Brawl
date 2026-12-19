@@ -287,6 +287,9 @@ function setTitlePhase(nextPhase) {
         if (splashUI) splashUI.classList.add('hidden');
         if (skipHint) skipHint.classList.add('hidden');
         if (homeScreen) homeScreen.classList.remove('hidden');
+        if (typeof BABScenario !== 'undefined' && typeof BABScenario.checkScenarioUnlocks === 'function') {
+            BABScenario.checkScenarioUnlocks({ deferModal: false });
+        }
     }
 }
 
@@ -369,7 +372,10 @@ function showMatchResultOverlay(opts) {
 
     if (nextBtn) {
         const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
-        if (typeof o.nextStageIdx === 'number' && o.nextStageIdx >= 0 && o.nextStageIdx < curLadder.length) {
+        if (typeof o.scenarioNextEpIdx === 'number') {
+            nextBtn.textContent = `📜 次の話へ進む（${o.scenarioNextTitle || 'NEXT'}） ▶`;
+            nextBtn.classList.remove('hidden');
+        } else if (typeof o.nextStageIdx === 'number' && o.nextStageIdx >= 0 && o.nextStageIdx < curLadder.length) {
             const nextCid = curLadder[o.nextStageIdx];
             const nextName = CHAR_DISPLAY_NAMES[nextCid] || nextCid;
             const prefix = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) ? '裏STAGE' : 'STAGE';
@@ -384,6 +390,7 @@ function showMatchResultOverlay(opts) {
         rematchBtn.classList.toggle('hidden', !!o.hideRematch);
     }
     if (dojoBtn && selectBtn) {
+        selectBtn.textContent = o.hideSelectToScenario ? '📜 シナリオ一覧へ' : '👥 キャラ選択へ';
         if (o.showDojo) {
             dojoBtn.classList.remove('hidden');
             selectBtn.classList.remove('col-span-2');
@@ -398,6 +405,10 @@ function showMatchResultOverlay(opts) {
 function resultOverlayNextStage() {
     const ctxData = resultOverlayContext || {};
     hideMatchResultOverlay();
+    if (typeof ctxData.scenarioNextEpIdx === 'number' && typeof BABScenario !== 'undefined') {
+        BABScenario.nextEpisodeFromOverlay();
+        return;
+    }
     const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
     if (typeof ctxData.nextStageIdx === 'number' && ctxData.nextStageIdx < curLadder.length) {
         if (typeof setActiveChallengeStageIndex === 'function') setActiveChallengeStageIndex(ctxData.nextStageIdx);
@@ -410,6 +421,10 @@ function resultOverlayNextStage() {
 function resultOverlayRematch() {
     const ctxData = resultOverlayContext || {};
     hideMatchResultOverlay();
+    if (ctxData.rematchType === 'scenario' && typeof BABScenario !== 'undefined') {
+        BABScenario.rematchCurrentEpisode();
+        return;
+    }
     const curLadder = (typeof getActiveChallengeLadder === 'function') ? getActiveChallengeLadder() : CHALLENGE_LADDER;
     if (ctxData.rematchType === 'survival') {
         const pool = getSurvivalAllowedPool();
@@ -429,7 +444,12 @@ function resultOverlayOpenDojo() {
 }
 
 function resultOverlayGoSelect() {
+    const ctxData = resultOverlayContext || {};
     hideMatchResultOverlay();
+    if (ctxData.hideSelectToScenario && typeof BABScenario !== 'undefined') {
+        BABScenario.returnToScenarioList();
+        return;
+    }
     openCharacterSelect();
 }
 
@@ -449,14 +469,19 @@ const STAGE_LABELS = {
 };
 
 function pickThematicStageForChar(charId) {
-    if (['incho', 'matron', 'sayuri', 'stretcher', 'roentgen', 'drskull', 'bacteria', 'pulserobo', 'drgenom'].includes(charId)) return 'hospital';
-    if (['hellshred', 'slotjack', 'melo', 'mokugyo'].includes(charId)) return 'livehouse';
-    if (['error98', 'bitbraver', 'tanaka'].includes(charId)) return 'desktop';
-    if (['gallo', 'gigapump', 'takeshi', 'totonoi'].includes(charId)) return 'gym';
+    if (['incho', 'matron', 'sayuri', 'stretcher', 'roentgen', 'drskull', 'bacteria', 'pulserobo', 'drgenom', 'drpest', 'drkirameki'].includes(charId)) return 'hospital';
+    if (['hellshred', 'slotjack', 'melo', 'mokugyo', 'amaterasu', 'sanpachi'].includes(charId)) return 'livehouse';
+    if (['error98', 'bitbraver', 'tanaka', 'bsodzero', 'brokerleak'].includes(charId)) return 'desktop';
+    if (['gallo', 'gigapump', 'takeshi', 'totonoi', 'vulcan', 'unko'].includes(charId)) return 'gym';
     return 'alley';
 }
 
 function resolveStageForMatch() {
+    if (gameMode === 'scenario' && typeof BABScenario !== 'undefined') {
+        const scEp = BABScenario.getActiveEpisode();
+        if (scEp && scEp.stage && PLAYABLE_STAGE_IDS.includes(scEp.stage)) return scEp.stage;
+        return 'alley';
+    }
     if (gameMode === 'challenge' && selectedStageChoice === 'random') {
         return pickThematicStageForChar(selectedP2Id);
     }
@@ -483,6 +508,12 @@ let currentRound = 1;
 let p1RoundWins = 0;
 let p2RoundWins = 0;
 let challengeContinuesUsed = 0;
+let survivalWaveTookDamage = false;
+function recordSurvivalP1Damaged() {
+    if (gameMode === 'survival' && gameState === 'playing') {
+        survivalWaveTookDamage = true;
+    }
+}
 let lockedPreviewP1 = null;
 let lockedPreviewP2 = null;
 let challengeMatchMetrics = {
@@ -503,6 +534,7 @@ let challengeMatchMetrics = {
 let intrusionState = {
     active: false,
     pending: false,
+    isSurvivalExBoss: false,
     charId: null,
     bannerText: '',
     subText: '',
@@ -621,6 +653,7 @@ function clearIntrusionState() {
     }
     intrusionState.active = false;
     intrusionState.pending = false;
+    intrusionState.isSurvivalExBoss = false;
     intrusionState.charId = null;
     intrusionState.bannerText = '';
     intrusionState.subText = '';
@@ -840,6 +873,7 @@ function startIntrusionWarningCutin(trigger) {
     intrusionState.bannerText = trigger.bannerText || '';
     intrusionState.subText = trigger.subText || '';
     intrusionState.stageIdx = typeof trigger.stageIdx === 'number' ? trigger.stageIdx : challengeStageIndex;
+    intrusionState.isSurvivalExBoss = !!trigger.isSurvivalExBoss;
     intrusionState.maxTimer = 140;
     intrusionState.timer = 140;
     gameState = 'intrusion_warning';
@@ -875,7 +909,9 @@ function openIntrusionContinueModal() {
     const tEl = document.getElementById('intrusion-continue-title');
     const dEl = document.getElementById('intrusion-continue-desc');
     if (tEl) tEl.textContent = `『${intrName}』に敗北...`;
-    if (dEl) dEl.textContent = `コンティニューして乱入戦へ再挑戦できます！撃破すれば『${intrName}』が即座にプレイアブル解放されます。`;
+    if (dEl) dEl.textContent = (intrusionState.isSurvivalExBoss && intrusionState.charId === 'hyakki')
+        ? `コンティニューして究極隠し大ボス『${intrName}』へ再挑戦できます！撃破すれば『看護師長』がプレイアブル解放されます！`
+        : `コンティニューして乱入戦へ再挑戦できます！撃破すれば『${intrName}』が即座にプレイアブル解放されます。`;
     modal.classList.remove('hidden');
 }
 
@@ -891,7 +927,20 @@ function continueIntrusionBattle() {
 function giveUpIntrusionBattle() {
     sfx.init();
     sfx.block();
+    const wasSurvEx = !!intrusionState.isSurvivalExBoss;
     clearIntrusionState();
+    if (wasSurvEx && gameMode === 'survival') {
+        saveGameProgress();
+        showMatchResultOverlay({
+            kicker: 'SURVIVAL EX BOSS DEFEAT',
+            kickerTone: 'rose',
+            title: `💀 究極大ボス『百鬼夜行』に敗北… (記録 ${survivalStreak}連勝)`,
+            sub: `最高記録：${bestSurvivalStreak}連勝（50戦目ヘリオスをノーダメージ撃破で再び顕現！）`,
+            showDojo: true,
+            rematchType: 'survival'
+        });
+        return;
+    }
     openCharacterSelect();
 }
 
@@ -1016,7 +1065,7 @@ function selectRandomCharacter(side) {
             return;
         }
         let pool = gameMode === 'survival'
-            ? getSurvivalAllowedPool().filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(id))
+            ? getSurvivalAllowedPool().filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(id))
             : ALL_CHAR_IDS.filter(id => isCharUnlockedForCurrentMode(id, false));
         if (pool.length === 0) pool = ['takeshi'];
         const choices = pool.length > 1 ? pool.filter(id => id !== selectedP2Id) : pool;
@@ -1101,6 +1150,12 @@ function buildCharacterSelectDOM() {
 }
 
 function getLockedCardLabels(id) {
+    if (id === 'matron') {
+        return { role: '👓 ???', desc: '👹サバ50大ボス撃破/暗号' };
+    }
+    if (id === 'hyakki') {
+        return { role: '👹 ???', desc: 'サバ50ヘリオス無傷で顕現' };
+    }
     if (isPasscodeOnlyChar(id)) {
         return { role: '🔑 SECRET', desc: '🔑解放暗号で出現' };
     }
@@ -1123,6 +1178,17 @@ function getLockedCardLabels(id) {
         return { role: '🚪 ???', desc: `S${lIdx !== -1 ? lIdx + 1 : 25}撃破で解放` };
     }
     if (id === 'kokuryu') return { role: '🐉 ???', desc: '裏S28撃破で解放' };
+    if (id === 'amaterasu') return { role: '☀️ ???', desc: '📜シナリオ『神々の襲来』で解放' };
+    if (id === 'drpest') return { role: '🐦‍⬛ ???', desc: '📜シナリオ『深夜病棟』で解放' };
+    if (id === 'megamart') return { role: '🛒 ???', desc: '📜シナリオ『商店街大特売』で解放' };
+    if (id === 'bsodzero') return { role: '💻 ???', desc: '📜シナリオ『電脳バグ大戦』で解放' };
+    if (id === 'vulcan') return { role: '🌋 ???', desc: '📜シナリオ『筋肉源泉』で解放' };
+    if (id === 'hakuryu') return { role: '🐉 ???', desc: '📜シナリオ最終章『路地裏の伝説』で解放' };
+    if (id === 'sanpachi') return { role: '🎙️ ???', desc: '📜シナリオ『AIKI外伝』第1話で解放' };
+    if (id === 'yamakage') return { role: '📰 ???', desc: '📜シナリオ『AIKI外伝』第2話で解放' };
+    if (id === 'unko') return { role: '♨️ ???', desc: '📜シナリオ『AIKI外伝』第3話で解放' };
+    if (id === 'drkirameki') return { role: '✨ ???', desc: '📜シナリオ『AIKI外伝』第4話で解放' };
+    if (id === 'brokerleak') return { role: '🕵️ ???', desc: '📜シナリオ『AIKI外伝』最終話で解放' };
     if (id === 'maou') return { role: '🔒 SECRET', desc: 'サバイバル20連勝' };
     if (id === 'venus') return { role: '🔒 SECRET', desc: 'サバイバル30戦目' };
     if (id === 'abyss') return { role: '🔒 SECRET', desc: 'サバイバル40戦目' };
@@ -1320,9 +1386,8 @@ function refreshCharacterCardsUI() {
             if (!p1Card || !p1Role || !p1Name || !p1Desc || !meta) return;
 
             if (unlockedOnMine) {
-                const up = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 };
-                const totalLv = up.atk + up.hp + up.mtr - 2;
-                p1Role.textContent = meta.role + (onlineUseUpgrades && totalLv > 1 ? ' ★Lv.' + totalLv : '');
+                const totalLv = (typeof getCharDisplayLevel === 'function') ? getCharDisplayLevel(id, true) : 1;
+                p1Role.textContent = meta.role + (onlineUseUpgrades && totalLv > 1 ? (totalLv > 100 ? ' 🔥Lv.' + totalLv : ' ★Lv.' + totalLv) : '');
                 p1Role.className = 'text-[9px] font-bold ' + meta.color;
                 p1Name.textContent = meta.name;
                 p1Desc.textContent = meta.desc;
@@ -1384,9 +1449,8 @@ function refreshCharacterCardsUI() {
         const p1Desc = document.getElementById('p1-desc-' + id);
         if (p1Card && p1Role && p1Name && p1Desc) {
             if (p1Unlocked) {
-                const up = charUpgrades[id] || { atk: 1, hp: 1, mtr: 1 };
-                const totalLv = up.atk + up.hp + up.mtr - 2;
-                p1Role.textContent = meta.role + (gameMode !== 'vs' && totalLv > 1 ? ' ★Lv.' + totalLv : '');
+                const totalLv = (typeof getCharDisplayLevel === 'function') ? getCharDisplayLevel(id, true) : 1;
+                p1Role.textContent = meta.role + (gameMode !== 'vs' && totalLv > 1 ? (totalLv > 100 ? ' 🔥Lv.' + totalLv : ' ★Lv.' + totalLv) : '');
                 p1Role.className = 'text-[9px] font-bold ' + meta.color;
                 p1Name.textContent = meta.name;
                 p1Desc.textContent = meta.desc;
@@ -1414,17 +1478,18 @@ function refreshCharacterCardsUI() {
         const p2Desc = document.getElementById('p2-desc-' + id);
         if (p2Card && p2Role && p2Name && p2Desc) {
             if (isPasscodeOnlyChar(id) && (gameMode === 'challenge' || gameMode === 'survival')) {
-                p2Role.textContent = isSecretPassUnlocked ? '⚔️ 自機専用' : '🔑 SECRET';
+                const matronOwned = !!(isSecretPassUnlocked || vsUnlocked[id] || challengeUnlocked[id]);
+                p2Role.textContent = matronOwned ? '⚔️ 自機専用' : '👓 SECRET';
                 p2Role.className = 'text-[9px] font-bold text-zinc-500';
-                p2Name.textContent = isSecretPassUnlocked ? meta.name : '？？？';
+                p2Name.textContent = matronOwned ? meta.name : '？？？';
                 p2Desc.textContent = '敵出現なし(自機専用)';
                 p2Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : '敵出現なし(自機専用)';
                 p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
             } else if (gameMode === 'challenge') {
-                if (id === 'venus' || id === 'abyss' || id === 'helios') {
+                if (id === 'venus' || id === 'abyss' || id === 'helios' || id === 'hyakki') {
                     const isBosUnlocked = !!vsUnlocked[id];
                     if (isBosUnlocked) {
-                        p2Role.textContent = id === 'helios' ? '☀️ 恒星(サバ限定)' : (id === 'abyss' ? '🕳️ 暗黒天体(サバ)' : '🪐 金星(サバ限定)');
+                        p2Role.textContent = id === 'hyakki' ? '👹 隠し大ボス(サバ50)' : (id === 'helios' ? '☀️ 恒星(サバ限定)' : (id === 'abyss' ? '🕳️ 暗黒天体(サバ)' : '🪐 金星(サバ限定)'));
                         p2Role.className = 'text-[9px] font-bold ' + meta.color;
                         p2Name.textContent = meta.name;
                         p2Desc.textContent = 'サバイバル限定';
@@ -1433,7 +1498,7 @@ function refreshCharacterCardsUI() {
                         p2Role.textContent = '🔒 SECRET';
                         p2Role.className = 'text-[9px] font-bold text-zinc-500';
                         p2Name.textContent = '？？？';
-                        p2Desc.textContent = id === 'helios' ? 'サバイバル50戦目' : (id === 'abyss' ? 'サバイバル40戦目' : 'サバイバル30戦目');
+                        p2Desc.textContent = id === 'hyakki' ? 'サバ50無傷で顕現' : (id === 'helios' ? 'サバイバル50戦目' : (id === 'abyss' ? 'サバイバル40戦目' : 'サバイバル30戦目'));
                         p2Card.title = p2Desc.textContent;
                     }
                     p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
@@ -1560,6 +1625,11 @@ function syncSelectPreviewFighters() {
     if (statComp && !(gameMode === 'training' && !onlineActive)) {
         const p1Stats = computeFighterCombatStats(selectedP1Id, true);
         const p2Stats = computeFighterCombatStats(selectedP2Id, false);
+        const aikiShNote = (selectedP1Id === 'aiki' && typeof isAikiShurabaMentalUnlocked === 'function' && isAikiShurabaMentalUnlocked())
+            ? (gameMode === 'vs' && !onlineActive
+                ? ' ｜ ※修羅場メンタル(フリー戦は無効)'
+                : (typeof aikiShurabaMentalEnabled === 'undefined' || aikiShurabaMentalEnabled ? ' ｜ 🔥修羅場メンタル:ON' : ' ｜ ⚪修羅場メンタル:OFF'))
+            : '';
         if (onlineActive) {
             const ruleLabel = onlineUseUpgrades ? '🔥強化反映あり' : '⚖️強化反映なし(公平)';
             statComp.textContent = `${ruleLabel} ｜ 1P(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs 2P(HP:${p2Stats.maxHp}/攻${Math.round(p2Stats.atkMult * 100)}%)`;
@@ -1567,7 +1637,7 @@ function syncSelectPreviewFighters() {
                 ? 'text-[9px] sm:text-xs font-black text-amber-300 text-center leading-snug max-w-full'
                 : 'text-[9px] sm:text-xs font-bold text-sky-300 text-center leading-snug max-w-full';
         } else if (gameMode === 'vs') {
-            statComp.textContent = `⚖️ 公平戦(強化無)：P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs CPU(HP:${p2Stats.maxHp}/攻${Math.round(p2Stats.atkMult * 100)}%)`;
+            statComp.textContent = `⚖️ 公平戦(強化無)：P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs CPU(HP:${p2Stats.maxHp}/攻${Math.round(p2Stats.atkMult * 100)}%)${aikiShNote}`;
             statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         } else if (gameMode === 'challenge') {
             const isL2 = (typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active());
@@ -1577,12 +1647,12 @@ function syncSelectPreviewFighters() {
                 : (selectedP2Id === 'maou'
                     ? '※魔王ラセツはサバイバル20連勝で解放'
                     : (isL2 ? '🔥報酬BP1.5倍・2周目限定乱入あり' : (vsUnlocked[selectedP2Id] ? '🔓解放済' : '🔓勝利で解放＆次開放')));
-            statComp.textContent = `💪 P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs ${isL2 ? '裏' : ''}S${curStIdx + 1}(HP:${p2Stats.maxHp}/推奨Lv.${p2Stats.recLv}) ｜ ${unlockNote}`;
+            statComp.textContent = `💪 P1(HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) vs ${isL2 ? '裏' : ''}S${curStIdx + 1}(HP:${p2Stats.maxHp}/推奨Lv.${p2Stats.recLv}) ｜ ${unlockNote}${aikiShNote}`;
             statComp.className = isL2
                 ? 'text-[9px] sm:text-[11px] font-black text-rose-200 text-center leading-snug max-w-full'
                 : 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         } else {
-            statComp.textContent = `🔥 P1強化有効 (HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) — 連勝ごとに敵が強化！`;
+            statComp.textContent = `🔥 P1強化有効 (HP:${p1Stats.maxHp}/攻${Math.round(p1Stats.atkMult * 100)}%) — 連勝ごとに敵が強化！${aikiShNote}`;
             statComp.className = 'text-[9px] sm:text-[11px] font-bold text-amber-200 text-center leading-snug max-w-full';
         }
     }
@@ -1622,7 +1692,7 @@ function openMode(mode) {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (mode === 'training') {
@@ -1658,7 +1728,7 @@ function openCharacterSelect() {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (gameMode === 'training') {
@@ -1685,6 +1755,10 @@ function openCharacterSelect() {
 }
 
 function backToSelect() {
+    if (gameMode === 'scenario' && typeof BABScenario !== 'undefined') {
+        BABScenario.returnToScenarioList();
+        return;
+    }
     clearBattleFieldHazards();
     const discBtn = document.getElementById('btn-online-battle-disconnect');
     if (discBtn) discBtn.classList.add('hidden');
@@ -1702,7 +1776,7 @@ function backToSelect() {
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -1717,7 +1791,7 @@ function backToSelect() {
 
 function selectP1(charId) {
     sfx.init();
-    if (isPasscodeOnlyChar(charId) && !isSecretPassUnlocked) {
+    if (isPasscodeOnlyChar(charId) && !isSecretPassUnlocked && !vsUnlocked[charId] && !challengeUnlocked[charId]) {
         sfx.block();
         showSecretToast(charId);
         return;
@@ -1765,13 +1839,13 @@ function selectP2(charId) {
         selectP1(charId);
         return;
     }
-    if (isPasscodeOnlyChar(charId) && (gameMode === 'challenge' || gameMode === 'survival' || !isSecretPassUnlocked)) {
+    if (isPasscodeOnlyChar(charId) && (gameMode === 'challenge' || gameMode === 'survival' || (!isSecretPassUnlocked && !vsUnlocked[charId] && !challengeUnlocked[charId]))) {
         sfx.block();
         showSecretToast(charId);
         return;
     }
     if (gameMode === 'challenge') {
-        if (charId === 'venus' || charId === 'abyss' || charId === 'helios') {
+        if (charId === 'venus' || charId === 'abyss' || charId === 'helios' || charId === 'hyakki') {
             sfx.block();
             showSecretToast(charId);
             return;
@@ -2180,10 +2254,11 @@ function launchMatchCore(keepIntrusion = false) {
     currentRound = 1;
     p1RoundWins = 0;
     p2RoundWins = 0;
-    if (gameMode === 'survival') survivalStreak = 0;
+    if (gameMode === 'survival' && !keepIntrusion) survivalStreak = 0;
+    survivalWaveTookDamage = false;
 
     if (!isOnlineActive()) {
-        selectedStage = resolveStageForMatch();
+        selectedStage = (intrusionState.active && intrusionState.charId === 'hyakki') ? 'alley' : resolveStageForMatch();
     } else {
         selectedStage = 'alley';
     }
@@ -2191,6 +2266,14 @@ function launchMatchCore(keepIntrusion = false) {
 
     player1 = new Fighter(selectedP1Id, true);
     player2 = new Fighter(gameMode === 'training' ? SMILE_DUMMY_ID : selectedP2Id, false);
+    if (gameMode === 'scenario' && typeof BABScenario !== 'undefined') {
+        const scEp = BABScenario.getActiveEpisode();
+        if (scEp && scEp.bossHpMult && scEp.bossHpMult > 1) {
+            player2.maxHp = Math.round(player2.maxHp * scEp.bossHpMult);
+            player2.hp = player2.maxHp;
+            player2.displayHp = player2.maxHp;
+        }
+    }
     updateControllerMoveLabels(isOnlineActive() && onlineRole === 'guest' ? selectedP2Id : selectedP1Id);
     if (!isOnlineActive() && typeof recordCharMatchStart === 'function') {
         recordCharMatchStart(selectedP1Id);
@@ -2210,7 +2293,13 @@ function launchMatchCore(keepIntrusion = false) {
             ? (intrusionState.active
                 ? `🚨 WARNING!! 乱入戦：${CHAR_DISPLAY_NAMES[selectedP2Id] || selectedP2Id} — FIGHT!!`
                 : `${(typeof isChallengeLoop2Active === 'function' && isChallengeLoop2Active()) ? '🐉 裏STAGE' : 'STAGE'} ${((typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex) + 1} — FIGHT!!`)
-            : (gameMode === 'survival' ? '🔥 SURVIVAL 第1戦 — FIGHT!!' : 'FREE VS — FIGHT!!'));
+            : (gameMode === 'scenario' && typeof BABScenario !== 'undefined' && BABScenario.getActiveEpisode()
+                ? `📜 第${BABScenario.getActiveEpisode().num}話『${BABScenario.getActiveEpisode().title}』— FIGHT!!`
+                : (gameMode === 'survival'
+                    ? (intrusionState.active && intrusionState.charId === 'hyakki'
+                        ? '👹 EX BOSS 降臨!!『百鬼夜行・大妖魔』— FIGHT!!'
+                        : '🔥 SURVIVAL 第1戦 — FIGHT!!')
+                    : 'FREE VS — FIGHT!!')));
     bannerTimer = 85;
     if (gameMode === 'training') {
         bannerMessage = '🥋 TRAINING — にこにこ人形で技を試そう！';
@@ -2259,7 +2348,7 @@ function startGame() {
 
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool();
-        if (!vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -2272,6 +2361,11 @@ function returnToTitle() {
     closeSettingsModal();
     closeEncyclopediaModal();
     closeRumorBoardModal();
+    if (typeof BABScenario !== 'undefined') {
+        BABScenario.closeScenarioModal();
+        BABScenario.hideDialogueOverlay();
+        if (typeof BABScenario.closeRewardModal === 'function') BABScenario.closeRewardModal(true);
+    }
     clearBattleFieldHazards();
     clearLockedPreviews();
     clearIntrusionState();
@@ -2345,10 +2439,53 @@ function handleRoundEnd(roundWinner) {
     }
 
     if (gameMode === 'survival') {
+        // サバイバル究極隠し大ボス『百鬼夜行・大妖魔』戦の決着処理！
+        if (intrusionState.active && intrusionState.isSurvivalExBoss && intrusionState.charId === 'hyakki') {
+            if (roundWinner.isP1) {
+                const newlyMatron = !vsUnlocked.matron || !challengeUnlocked.matron;
+                challengeUnlocked.matron = true;
+                vsUnlocked.matron = true;
+                challengeUnlocked.hyakki = true;
+                vsUnlocked.hyakki = true;
+                clearIntrusionState();
+                survivalStreak++;
+                lifetimeStats.totalWins++;
+                if (typeof recordCharMatchWin === 'function') recordCharMatchWin(player1.id);
+                if (survivalStreak > bestSurvivalStreak) bestSurvivalStreak = survivalStreak;
+                sfx.superFlash();
+                awardBP(3500, 'ULTIMATE HYAKKI YAGYO CLEAR');
+                if (typeof spawnCallout === 'function') {
+                    spawnCallout('🔓 究極解放：看護師長 ＆ 百鬼夜行・大妖魔!!', V_WIDTH / 2, 145, '#fde047');
+                }
+                bannerMessage = newlyMatron
+                    ? '👹 究極隠し大ボス『百鬼夜行・大妖魔』撃破!! (+3500BP)\n🔓『看護師長』＆『百鬼夜行・大妖魔』プレイアブル解放!!'
+                    : '👹 究極隠し大ボス『百鬼夜行・大妖魔』撃破!! (+3500BP)\n✨ 完全回復 ➔ サバイバル続行！';
+                bannerTimer = 250;
+                checkTrophies();
+                updateTitleUnlockStatus();
+                saveGameProgress();
+                // 撃破のご褒美としてHP全回復して次ウェーブへ！
+                player1.hp = player1.maxHp;
+                player1.displayHp = player1.maxHp;
+                setTimeout(() => {
+                    if (gameState === 'ko') startNextSurvivalOpponent();
+                }, 3200);
+            } else {
+                awardBP(120, 'EX BOSS CHALLENGE BONUS');
+                bannerMessage = '💀 究極大ボス『百鬼夜行』に敗北… コンティニュー可能！';
+                bannerTimer = 190;
+                setTimeout(() => {
+                    if (gameState === 'ko' && intrusionState.active) openIntrusionContinueModal();
+                }, 1500);
+            }
+            return;
+        }
+
         const currentWave = survivalStreak + 1;
         const defeatedVenusInSurvival  = (roundWinner.isP1 && player2.id === 'venus'  && currentWave >= 30);
         const defeatedAbyssInSurvival  = (roundWinner.isP1 && player2.id === 'abyss'  && currentWave >= 40);
         const defeatedHeliosInSurvival = (roundWinner.isP1 && player2.id === 'helios' && currentWave >= 50);
+        const heliosNoDamageWin = (roundWinner.isP1 && player2.id === 'helios' && !survivalWaveTookDamage);
         const prevBestStreak = bestSurvivalStreak;
 
         if (roundWinner.isP1) {
@@ -2420,9 +2557,29 @@ function handleRoundEnd(roundWinner) {
                 }
             }
 
-            setTimeout(() => {
-                if (gameState === 'ko') startNextSurvivalOpponent();
-            }, 2500);
+            if (heliosNoDamageWin) {
+                bannerMessage = '☀️✨ ヘリオスをノーダメージ撃破!!\n👹 闇が開く…究極隠し大ボス『百鬼夜行・大妖魔』顕現!!';
+                bannerTimer = 220;
+                intrusionState.pending = true;
+                intrusionState.isSurvivalExBoss = true;
+                intrusionState.charId = 'hyakki';
+                intrusionState.bannerText = '👹 逢魔が時…究極隠し大ボス『百鬼夜行・大妖魔』顕現!!';
+                intrusionState.subText = 'HELIOS NO-DAMAGE CLEAR — 撃破で『看護師長』プレイアブル解放!!';
+                intrusionState.timeoutId = setTimeout(() => {
+                    if (gameState === 'ko' && intrusionState.pending) {
+                        startIntrusionWarningCutin({
+                            charId: 'hyakki',
+                            isSurvivalExBoss: true,
+                            bannerText: '👹 逢魔が時…究極隠し大ボス『百鬼夜行・大妖魔』顕現!!',
+                            subText: 'HELIOS NO-DAMAGE CLEAR — 撃破で『看護師長』解放!!'
+                        });
+                    }
+                }, 1600);
+            } else {
+                setTimeout(() => {
+                    if (gameState === 'ko') startNextSurvivalOpponent();
+                }, 2500);
+            }
         } else {
             lifetimeStats.totalMatches++;
             saveGameProgress();
@@ -2466,7 +2623,9 @@ function handleRoundEnd(roundWinner) {
             clearLaunchRetryTimers();
         }
 
-        if (gameMode === 'challenge') {
+        if (gameMode === 'scenario' && typeof BABScenario !== 'undefined' && BABScenario.onMatchEnd(matchWinner.isP1)) {
+            return;
+        } else if (gameMode === 'challenge') {
             if (intrusionState.active) {
                 if (matchWinner.isP1) {
                     const unlockedIntrId = intrusionState.charId;
@@ -2489,6 +2648,9 @@ function handleRoundEnd(roundWinner) {
                     if (typeof checkTrophies === 'function') checkTrophies();
                     updateTitleUnlockStatus();
                     saveGameProgress();
+                    if (typeof BABScenario !== 'undefined' && typeof BABScenario.checkScenarioUnlocks === 'function') {
+                        BABScenario.checkScenarioUnlocks({ deferModal: true });
+                    }
                     scheduleMatchResultOverlay({
                         kicker: 'INTRUDER DEFEATED',
                         kickerTone: 'amber',
@@ -2574,6 +2736,9 @@ function handleRoundEnd(roundWinner) {
                 if (typeof checkTrophies === 'function') checkTrophies();
                 updateTitleUnlockStatus();
                 saveGameProgress();
+                if (typeof BABScenario !== 'undefined' && typeof BABScenario.checkScenarioUnlocks === 'function') {
+                    BABScenario.checkScenarioUnlocks({ deferModal: true });
+                }
 
                 const nextIdxNow = (typeof getActiveChallengeStageIndex === 'function') ? getActiveChallengeStageIndex() : challengeStageIndex;
                 const intrTrigger = evaluateChallengeIntrusionTrigger(clearedStageIdx + 1, defeatedCharId);
@@ -2653,6 +2818,7 @@ function handleRoundEnd(roundWinner) {
 }
 
 function startNextSurvivalOpponent() {
+    survivalWaveTookDamage = false;
     const keepHp = Math.min(player1.maxHp, player1.hp + Math.floor(player1.maxHp * 0.28));
     const keepMeter = player1.meter;
 
@@ -2691,7 +2857,7 @@ function startNextSurvivalOpponent() {
     gameState = 'playing';
 
     if (nextCpuId === 'helios') {
-        bannerMessage = '☀️ 50戦目・究極恒星『ヘリオス』降臨!!\n撃破すればプレイアブル解放!!';
+        bannerMessage = '☀️ 50戦目・究極恒星『ヘリオス』降臨!!\n※ノーダメージ勝利で究極隠し大ボス『百鬼夜行』出現!!';
         bannerTimer = 160;
         sfx.heliosFlareSound();
     } else if (nextCpuId === 'abyss') {
@@ -3331,9 +3497,9 @@ function gameLoop(now = performance.now()) {
                 ctx.restore();
             }
 
-            if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
             drawHUD(ctx);
             drawCenterBanner(ctx);
+            if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
         } else if (gameState === 'select') {
             player1.animTime = frameCounter;
             player2.animTime = frameCounter;
@@ -3522,9 +3688,9 @@ function gameLoop(now = performance.now()) {
     }
 
     if (!activeCloseup2d) {
-        if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
         drawHUD(ctx);
         drawCenterBanner(ctx);
+        if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
     }
 
     ctx.restore();
