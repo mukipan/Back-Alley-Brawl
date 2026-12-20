@@ -29,8 +29,11 @@
         { id: 'masaki',     stage: '裏S6〜',      badge: '⚾ 裏S6〜' },
         { id: 'matryona',   stage: '裏S9〜',      badge: '🪆 裏S9〜' },
         { id: 'drgenom',    stage: '裏S12〜',     badge: '🩺 裏S12〜' },
+        { id: 'circusjoker', stage: '裏S14〜',    badge: '🎪 裏S14〜' },
         { id: 'mokugyo',    stage: '裏S16〜',     badge: '🔔 裏S16〜' },
+        { id: 'puppetmaestro', stage: '裏S18〜',  badge: '🎭 裏S18〜' },
         { id: 'manhole',    stage: '裏S20〜',     badge: '🕳️ 裏S20〜' },
+        { id: 'roulettequeen', stage: '裏S21〜',  badge: '🎰 裏S21〜' },
         { id: 'kanibbean',  stage: '裏S23〜',     badge: '🦀 裏S23〜' },
         { id: 'zeta00',     stage: '裏S25〜',     badge: '👽 裏S25〜' },
         { id: 'kokuryu',    stage: '裏STAGE 28',  badge: '🐉 裏S28ボス' },
@@ -82,6 +85,11 @@
             unko: '🔥👁️👃 デカ目＆巨大鼻MAX (Lv.4)',
             drkirameki: '✨🌈 黄金比オーバードーズ覚醒',
             brokerleak: '🕵️🚨 ダークウェブ完全公開覚醒',
+            circusjoker: '🎪🔥 笑顔崩壊・ファイヤーサーカス',
+            puppetmaestro: '🎭🔴 主客逆転・呪いの木偶覚醒',
+            ringmaster: '🎩🔥 閉園拒否・地獄の団長モード',
+            roulettequeen: '👑🎰 VIP女帝モード覚醒',
+            eldorado: '👑💰 黄金郷完全顕現覚醒',
             tanaka: '🔥 24:00 有給覚醒',
             kouramaru: '🐢 甲羅大破（露出）'
         };
@@ -167,6 +175,22 @@
             cs.leakAwakened = true;
             cs.scanStage = 3;
             cs.spreadTimer = 480;
+        } else if (id === 'circusjoker') {
+            cs.psychoAwakened = true;
+            cs.lastRollLabel = '🎁 超レア箱!!';
+        } else if (id === 'puppetmaestro') {
+            cs.roleReversed = true;
+        } else if (id === 'ringmaster') {
+            cs.ringAwakened = true;
+            cs.hoopBoostBuffTimer = 240;
+        } else if (id === 'roulettequeen') {
+            cs.vipAwakened = true;
+            cs.rouletteColor = 'green';
+            cs.rouletteTimer = 360;
+            cs.allInReady = true;
+        } else if (id === 'eldorado') {
+            cs.goldAwakened = true;
+            cs.treasureStacks = 5;
         }
     }
 
@@ -318,7 +342,7 @@
     function getCodexCategory(id) {
         if (typeof getCharFilterCategory === 'function') return getCharFilterCategory(id);
         if (typeof isIntrusionCharId === 'function' && isIntrusionCharId(id)) return 'intrusion';
-        if (['maou', 'venus', 'abyss', 'helios', 'matron', 'amaterasu', 'hyakki', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak'].includes(id)) return 'boss';
+        if (['maou', 'venus', 'abyss', 'helios', 'matron', 'amaterasu', 'hyakki', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado'].includes(id)) return 'boss';
         return 'normal';
     }
 

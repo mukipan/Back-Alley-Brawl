@@ -2418,6 +2418,8 @@ function resolveHit(attacker, defender, move) {
     const isVulcanArmorReady = (defender.id === 'vulcan' && defender.hp > 0 && ((defender.customState && defender.customState.vulcanArmorCd) || 0) <= 0);
     const isHakuryuArmorReady = (defender.id === 'hakuryu' && defender.hp > 0 && ((defender.customState && defender.customState.hakuryuArmorCd) || 0) <= 0);
     const isLeakArmorReady = (defender.id === 'brokerleak' && defender.hp > 0 && ((defender.customState && defender.customState.leakArmorCd) || 0) <= 0);
+    const isRingArmorReady = (defender.id === 'ringmaster' && defender.hp > 0 && ((defender.customState && defender.customState.ringArmorCd) || 0) <= 0);
+    const isGoldArmorReady = (defender.id === 'eldorado' && defender.hp > 0 && ((defender.customState && defender.customState.eldoradoArmorCd) || 0) <= 0);
     const isHyakkiArmor = (defender.id === 'hyakki' && defender.hp > 0);
     if ((defender.id === 'gigapump' && defender.hp > 0 && defender.hp <= defender.maxHp * 0.5) ||
         (defender.id === 'matryona' && defender.hp > defender.maxHp * 0.8) ||
@@ -2429,7 +2431,9 @@ function resolveHit(attacker, defender, move) {
         isBsodArmorReady ||
         isVulcanArmorReady ||
         isHakuryuArmorReady ||
-        isLeakArmorReady) {
+        isLeakArmorReady ||
+        isRingArmorReady ||
+        isGoldArmorReady) {
         const armorThreshold = isHyakkiArmor ? 85 : 80;
         if (!modifiedMove.isGuardBreak && !isAnySuperHit && !modifiedMove.causesKnockdown && modifiedMove.damage < armorThreshold) {
             armored = true;
@@ -2457,10 +2461,20 @@ function resolveHit(attacker, defender, move) {
             if (isLeakArmorReady && defender.customState) {
                 defender.customState.leakArmorCd = 150;
             }
+            if (isRingArmorReady && defender.customState) {
+                defender.customState.ringArmorCd = 150;
+            }
+            if (isGoldArmorReady && defender.customState) {
+                defender.customState.eldoradoArmorCd = 150;
+            }
             spawnCallout(
                 defender.id === 'hyakki'
                     ? '👹 百鬼外殻!! (怪異アーマー)'
-                    : (defender.id === 'brokerleak'
+                    : (defender.id === 'eldorado'
+                        ? '🏴‍☠️ 純金海賊鎧アーマー!! (財宝の重み!)'
+                        : (defender.id === 'ringmaster'
+                        ? '🎩 団長の威厳アーマー!! (ショーは止まらない!)'
+                        : (defender.id === 'brokerleak'
                         ? '🕵️ 情報保護アーマー!! (闇の防壁)'
                         : (defender.id === 'hakuryu'
                         ? '🐉 白龍の不屈!! (初代覇気アーマー)'
@@ -2476,9 +2490,9 @@ function resolveHit(attacker, defender, move) {
                                             ? '🙏 不動の慈悲!! (巨像アーマー)'
                                             : (defender.id === 'amaterasu'
                                                 ? '☀️ 太陽神の威厳!! (ライブ継続アーマー)'
-                                                : (defender.id === 'matryona' ? '🪆 SUPER ARMOR!! (特大外殻ガード)' : '💪 SUPER ARMOR!! (パンプアップ耐性)'))))))))),
-                defender.x, defender.y - (defender.id === 'senju' || defender.id === 'hyakki' || defender.id === 'megamart' || defender.id === 'bsodzero' || defender.id === 'vulcan' || defender.id === 'brokerleak' ? 240 : (defender.id === 'amaterasu' || defender.id === 'drpest' || defender.id === 'hakuryu' ? 215 : 180)),
-                defender.id === 'brokerleak' ? '#f472b6' : (defender.id === 'hakuryu' ? '#e0f2fe' : (defender.id === 'vulcan' ? '#fb923c' : (defender.id === 'megamart' || defender.id === 'bsodzero' ? '#7dd3fc' : (defender.id === 'drpest' ? '#6ee7b7' : (defender.id === 'hyakki' ? '#fca5a5' : (defender.id === 'senju' || defender.id === 'amaterasu' ? '#fef08a' : (defender.id === 'matryona' ? '#fde047' : '#fb923c')))))))
+                                                : (defender.id === 'matryona' ? '🪆 SUPER ARMOR!! (特大外殻ガード)' : '💪 SUPER ARMOR!! (パンプアップ耐性)'))))))))))),
+                defender.x, defender.y - (defender.id === 'senju' || defender.id === 'hyakki' || defender.id === 'megamart' || defender.id === 'bsodzero' || defender.id === 'vulcan' || defender.id === 'brokerleak' || defender.id === 'ringmaster' || defender.id === 'eldorado' ? 240 : (defender.id === 'amaterasu' || defender.id === 'drpest' || defender.id === 'hakuryu' ? 215 : 180)),
+                defender.id === 'eldorado' ? '#fef08a' : (defender.id === 'ringmaster' ? '#fde047' : (defender.id === 'brokerleak' ? '#f472b6' : (defender.id === 'hakuryu' ? '#e0f2fe' : (defender.id === 'vulcan' ? '#fb923c' : (defender.id === 'megamart' || defender.id === 'bsodzero' ? '#7dd3fc' : (defender.id === 'drpest' ? '#6ee7b7' : (defender.id === 'hyakki' ? '#fca5a5' : (defender.id === 'senju' || defender.id === 'amaterasu' ? '#fef08a' : (defender.id === 'matryona' ? '#fde047' : '#fb923c')))))))))
             );
         }
     }
@@ -3015,6 +3029,111 @@ function updateCPU() {
             return;
         }
         if (dist <= 268 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.17 * diffRate : Math.random() < 0.050 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'eldorado' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 540 && Math.random() < 0.16 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 400 && Math.random() < 0.072 * diffRate) {
+            cpu.guardHold = false;
+            const rEl = Math.random();
+            if (rEl < 0.38) cpu.startAttack('heavy', 'heavy');
+            else if (rEl < 0.72) cpu.startAttack('heavy', 'lowHeavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 275 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.17 * diffRate : Math.random() < 0.050 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'roulettequeen' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 490 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 145 && dist <= 365 && Math.random() < 0.072 * diffRate) {
+            cpu.guardHold = false;
+            const rRq = Math.random();
+            if (rRq < 0.42) cpu.startAttack('heavy', 'heavy');
+            else if (rRq < 0.74) cpu.startAttack('heavy', 'lowHeavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 260 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.16 * diffRate : Math.random() < 0.048 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'ringmaster' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 520 && Math.random() < 0.16 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 150 && dist <= 390 && Math.random() < 0.072 * diffRate) {
+            cpu.guardHold = false;
+            const rRm = Math.random();
+            if (rRm < 0.36) cpu.startAttack('heavy', 'lowHeavy');
+            else if (rRm < 0.72) cpu.startAttack('heavy', 'heavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 275 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.17 * diffRate : Math.random() < 0.050 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'puppetmaestro' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 470 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 145 && dist <= 360 && Math.random() < 0.070 * diffRate) {
+            cpu.guardHold = false;
+            const rPm = Math.random();
+            if (rPm < 0.42) cpu.startAttack('heavy', 'heavy');
+            else if (rPm < 0.74) cpu.startAttack('heavy', 'lowHeavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 260 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.16 * diffRate : Math.random() < 0.048 * diffRate)) {
+            cpu.guardHold = false;
+            cpu.startAttack('special', 'special');
+            return;
+        }
+    }
+
+    if (cpu.id === 'circusjoker' && cpu.isGrounded && (cpu.state === 'idle' || cpu.state === 'walk')) {
+        if (cpu.meter >= 100 && !p1.isDown && dist < 460 && Math.random() < 0.15 * diffRate) {
+            cpu.guardHold = false;
+            cpu.startAttack('super');
+            return;
+        }
+        if (dist >= 145 && dist <= 360 && Math.random() < 0.072 * diffRate) {
+            cpu.guardHold = false;
+            const rCj = Math.random();
+            if (rCj < 0.44) cpu.startAttack('heavy', 'heavy');
+            else if (rCj < 0.74) cpu.startAttack('heavy', 'lowHeavy');
+            else cpu.startAttack('heavy', 'fwdHeavy');
+            return;
+        }
+        if (dist <= 255 && cpu.breakCooldown <= 0 && (p1.isBlocking ? Math.random() < 0.16 * diffRate : Math.random() < 0.048 * diffRate)) {
             cpu.guardHold = false;
             cpu.startAttack('special', 'special');
             return;

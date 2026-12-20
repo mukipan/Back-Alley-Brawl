@@ -1,8 +1,8 @@
 'use strict';
 
 const LOCAL_SAVE_KEY = 'back_alley_brawl_save_v2';
-const EXTRA_HIDDEN_INTRUSION_IDS = ['kurogane', 'bitbraver', 'hellshred', 'error98', 'cinemanoir', 'mofumofu', 'kouramaru', 'karin', 'sachiko', 'tanaka', 'melo', 'mira', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'];
-const LOOP2_INTRUSION_IDS = ['masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'];
+const EXTRA_HIDDEN_INTRUSION_IDS = ['kurogane', 'bitbraver', 'hellshred', 'error98', 'cinemanoir', 'mofumofu', 'kouramaru', 'karin', 'sachiko', 'tanaka', 'melo', 'mira', 'masaki', 'matryona', 'drgenom', 'circusjoker', 'mokugyo', 'puppetmaestro', 'manhole', 'roulettequeen', 'kanibbean', 'zeta00', 'senju'];
+const LOOP2_INTRUSION_IDS = ['masaki', 'matryona', 'drgenom', 'circusjoker', 'mokugyo', 'puppetmaestro', 'manhole', 'roulettequeen', 'kanibbean', 'zeta00', 'senju'];
 function isLoop2IntrusionCharId(id) {
     return LOOP2_INTRUSION_IDS.includes(id);
 }
@@ -237,7 +237,9 @@ const TROPHY_LIST = [
     { id: 'scen_volcano_clear', icon: '🌋', name: '筋肉火山制覇王', titleReward: '筋肉火山制覇王', bp: 2000, desc: 'シナリオモード第5弾『地下迷宮と灼熱の筋肉源泉』全7話を制覇し、灼熱の筋肉火山神『バルカン・マッスル』を撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('muscle_volcano')) || !!(vsUnlocked && vsUnlocked.vulcan) },
     { id: 'scen_legend_clear', icon: '🐉', name: '真・路地裏の伝説', titleReward: '真・路地裏の伝説', bp: 2500, desc: 'シナリオモード最終章『路地裏の伝説 ― 龍と始まりの番長 ―』全8話を制覇し、始まりの伝説『白龍』を撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('alley_legend_final')) || !!(vsUnlocked && vsUnlocked.hakuryu) },
     { id: 'scen_aiki_clear', icon: '📱', name: '黒歴史を超えし者', titleReward: '黒歴史を超えし者', bp: 2000, desc: 'シナリオ第7弾『AIKI外伝 ― 路地裏の黒歴史回避録 ―』全5話を制覇し、ブローカー・リークを撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('aiki_gaiden')) || !!(vsUnlocked && vsUnlocked.brokerleak) },
-    { id: 'scen_all_complete', icon: '👑', name: '全シナリオ完全制覇者', titleReward: '路地裏神話の体現者', bp: 3000, desc: 'シナリオモード全7編をすべて完全制覇する', check: () => !!(typeof BABScenario !== 'undefined' && Array.isArray(BABScenario.list) && BABScenario.list.length >= 7 && BABScenario.list.every(s => BABScenario.isScenarioCompleted(s.id))) },
+    { id: 'scen_circus_clear', icon: '🎪', name: '呪いサーカス閉園者', titleReward: '呪いサーカス閉園者', bp: 2200, desc: 'シナリオ第8弾『真夜中の呪いサーカス ― 閉園しない遊園地 ―』全6話を制覇し、団長・リングマスターを撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('cursed_circus')) || !!(vsUnlocked && vsUnlocked.ringmaster) },
+    { id: 'scen_gold_clear', icon: '🏴‍☠️', name: '黄金郷の覇者', titleReward: '黄金郷の覇者', bp: 2400, desc: 'シナリオ第9弾『黄金の万馬券争奪戦 ― 路地裏カジノ＆海賊団 ―』全6話を制覇し、黄金海賊王・エルドラドを撃破する', check: () => !!(typeof BABScenario !== 'undefined' && BABScenario.isScenarioCompleted('golden_ticket_heist')) || !!(vsUnlocked && vsUnlocked.eldorado) },
+    { id: 'scen_all_complete', icon: '👑', name: '全シナリオ完全制覇者', titleReward: '路地裏神話の体現者', bp: 3000, desc: 'シナリオモード全9編をすべて完全制覇する', check: () => !!(typeof BABScenario !== 'undefined' && Array.isArray(BABScenario.list) && BABScenario.list.length >= 9 && BABScenario.list.every(s => BABScenario.isScenarioCompleted(s.id))) },
     { id: 'surv_20',     icon: '👹', name: 'サバイバル20連勝',   titleReward: '魔王を統べる者',     bp: 600,  desc: 'サバイバルで20連勝を達成する',          check: () => bestSurvivalStreak >= 20 },
     { id: 'surv_30',     icon: '🪐', name: 'サバイバル30連勝',   titleReward: '金星を砕く拳',       bp: 900,  desc: 'サバイバルで30連勝を達成する',          check: () => bestSurvivalStreak >= 30 },
     { id: 'surv_40',     icon: '🕳️', name: 'サバイバル40連勝',   titleReward: '事象の地平線の覇者', bp: 1400, desc: 'サバイバルで40連勝を達成する',          check: () => bestSurvivalStreak >= 40 },
@@ -901,8 +903,11 @@ const CHAR_RUMOR_HINTS = {
     masaki: '裏チャレンジ6戦目以降、残HP60%以上の余裕勝利かカウンターヒットを決めて勝利すると、165km/hの魔球を投げる熱血高校球児が乱入するらしい…（2周目限定）',
     matryona: '裏チャレンジ9戦目以降、残HP50%以下で逆転勝利するか5HIT以上の連撃を叩き込むと、戦うほど小さくなり超高速化する入れ子人形怪人が現れるらしい…（2周目限定）',
     drgenom: '裏チャレンジ12戦目以降、ガード崩しを決めるか累計10HIT以上の猛攻で勝利すると、異形の合成獣『キメラ0号』を鎖に繋いだ無免許の闇医者が乱入するらしい…（2周目限定）',
+    circusjoker: '裏チャレンジ14戦目以降、6HIT以上のコンボを決めるか残HP40%以下から逆転勝利すると、サーカス玉に乗って爆弾と風船をばらまく道化師が乱入するらしい…（2周目限定）',
     mokugyo: '裏チャレンジ16戦目以降、鉄壁のガード（3回以上）か見切りのジャストガードを決めて勝利すると、爆音で木魚を叩くファンキー僧侶が降臨するらしい…（2周目限定）',
+    puppetmaestro: '裏チャレンジ18戦目以降、ガード崩しを2回以上決めるか残り75秒以上の電撃決着で勝利すると、木彫りの腹話術人形『ギニョール』を操る呪いの人形師が乱入するらしい…（2周目限定）',
     manhole: '裏チャレンジ20戦目以降、超必殺技でトドメを刺すか残り70秒以上の電撃勝利を収めると、マンホールの蓋を盾にする地下迷宮の配管工が飛び出してくるらしい…（2周目限定）',
+    roulettequeen: '裏チャレンジ21戦目以降、カウンターヒットを2回以上決めるか累計14HIT以上の猛攻で勝利すると、黄金のルーレット盤を操る麗しきカジノの女帝が乱入するらしい…（2周目限定）',
     kanibbean: '裏チャレンジ終盤（23戦目以降）、弱・強・崩しすべてを駆使して勝利するか、2-0の完全ストレート勝利を収めると、4本腕に剣と二丁拳銃を構えた紅のカニ海賊船長が甲板ごと乱入するらしい…（2周目限定）',
     zeta00: '裏チャレンジ終盤（25戦目以降）、ノーコンティニューまたは超必殺フィニッシュで勝利すると画面に砂嵐が走り、空から緑の光が降ってきたあと地面になぜか「牛」だけが残されていたという…（2周目限定）',
     senju: 'チャレンジ2周目（裏）最終STAGE 28の黒龍を、一撃も受けず『ノーダメージ』で撃破した者の前にのみ、路地裏を覆い尽くす黄金の巨像・千手観音が降臨するらしい…（究極隠し乱入）',
@@ -913,6 +918,8 @@ const CHAR_RUMOR_HINTS = {
     unko: '目と鼻が大きく素敵な顔立ちのサウナ社員の元カノ。ダメージを受けるほど目と鼻が5段階で巨大化するらしい…（シナリオ第7弾『AIKI外伝』第3話）',
     drkirameki: '眼瞼下垂の手術でAIKIの目をパンパンにしたカリスマ美容外科医。シナリオ第7弾『AIKI外伝』第4話で登場するらしい…',
     brokerleak: '怪しげな店の奥に潜む闇の情報ブローカー。シナリオ第7弾『AIKI外伝』最終話（第5話）撃破で解放されるらしい…',
+    ringmaster: '真夜中に現れる閉園しないサーカス団の絶対的支配者。シナリオ第8弾『真夜中の呪いサーカス』最終話撃破で解放されるらしい…',
+    eldorado: '全身純金の鎧と噛みつく巨大宝箱ミミックを背負う伝説の海賊王。シナリオ第9弾『黄金の万馬券争奪戦』最終話撃破で解放されるらしい…',
     hyakki: 'サバイバル50戦目の恒星『ヘリオス』をノーダメージで撃破した者の前に、百の妖怪が合体した究極大ボス『百鬼夜行・大妖魔』が顕現するらしい…撃破すれば『看護師長』が解放されるという噂！',
     matron: 'サバイバル50戦目『ヘリオス』をノーダメージ撃破後に出現する究極隠し大ボス『百鬼夜行・大妖魔』を撃破すると解放されるらしい…（※解放暗号でも解禁可）'
 };
@@ -947,8 +954,11 @@ function getCharUnlockRequirementText(charId) {
         if (charId === 'masaki') return '🚨2周目隠し乱入（裏S6〜・残HP60%↑/カウンター勝利）で解放';
         if (charId === 'matryona') return '🚨2周目隠し乱入（裏S9〜・残HP50%以下/5HITコンボ勝利）で解放';
         if (charId === 'drgenom') return '🚨2周目隠し乱入（裏S12〜・崩し/累計10HIT勝利）で解放';
+        if (charId === 'circusjoker') return '🚨2周目隠し乱入（裏S14〜・6HITコンボ/HP40%以下逆転勝利）で解放';
         if (charId === 'mokugyo') return '🚨2周目隠し乱入（裏S16〜・JG1回/ガード3回以上勝利）で解放';
+        if (charId === 'puppetmaestro') return '🚨2周目隠し乱入（裏S18〜・崩し2回/残75秒以上勝利）で解放';
         if (charId === 'manhole') return '🚨2周目隠し乱入（裏S20〜・超必殺KO/残70秒以上勝利）で解放';
+        if (charId === 'roulettequeen') return '🚨2周目隠し乱入（裏S21〜・カウンター2回/累計14HIT勝利）で解放';
         if (charId === 'kanibbean') return '🚨2周目隠し乱入（裏S23〜・弱強崩し全使用/2-0ストレート勝利）で解放';
         if (charId === 'zeta00') return '🚨2周目隠し乱入（裏S25〜・ノーコンティニュー/超必殺KO勝利）で解放';
         if (charId === 'senju') return '🙏究極隠し乱入（裏S28黒龍にノーダメージ勝利）で解放';
@@ -974,6 +984,8 @@ function getCharUnlockRequirementText(charId) {
     if (charId === 'unko') return '📜シナリオ第7弾『AIKI外伝』第3話クリアで解放';
     if (charId === 'drkirameki') return '📜シナリオ第7弾『AIKI外伝』第4話クリアで解放';
     if (charId === 'brokerleak') return '📜シナリオ第7弾『AIKI外伝』全5話クリアで解放';
+    if (charId === 'ringmaster') return '📜シナリオ第8弾『真夜中の呪いサーカス』全6話クリアで解放';
+    if (charId === 'eldorado') return '📜シナリオ第9弾『黄金の万馬券争奪戦』全6話クリアで解放';
     return '🏆チャレンジモード勝利で解放';
 }
 

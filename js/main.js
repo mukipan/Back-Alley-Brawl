@@ -470,7 +470,7 @@ const STAGE_LABELS = {
 
 function pickThematicStageForChar(charId) {
     if (['incho', 'matron', 'sayuri', 'stretcher', 'roentgen', 'drskull', 'bacteria', 'pulserobo', 'drgenom', 'drpest', 'drkirameki'].includes(charId)) return 'hospital';
-    if (['hellshred', 'slotjack', 'melo', 'mokugyo', 'amaterasu', 'sanpachi'].includes(charId)) return 'livehouse';
+    if (['hellshred', 'slotjack', 'melo', 'mokugyo', 'amaterasu', 'sanpachi', 'circusjoker', 'puppetmaestro', 'ringmaster', 'roulettequeen', 'eldorado'].includes(charId)) return 'livehouse';
     if (['error98', 'bitbraver', 'tanaka', 'bsodzero', 'brokerleak'].includes(charId)) return 'desktop';
     if (['gallo', 'gigapump', 'takeshi', 'totonoi', 'vulcan', 'unko'].includes(charId)) return 'gym';
     return 'alley';
@@ -700,11 +700,35 @@ function evaluateChallengeIntrusionTrigger(clearedStageNum, defeatedCharId) {
                 stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
             };
         }
+        if (clearedStageNum >= 14 && !vsUnlocked.circusjoker && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('circusjoker')) && (challengeMatchMetrics.maxCombo >= 6 || (player1 && (player1.hp / Math.max(1, player1.maxHp)) <= 0.40))) {
+            return {
+                charId: 'circusjoker',
+                bannerText: '🎪 カオス乱入!!：玉乗り道化師 サーカス・ジョーカー 登場!!',
+                subText: 'RANDOM CHAOS JUGGLING INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
         if (clearedStageNum >= 16 && !vsUnlocked.mokugyo && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('mokugyo')) && (challengeMatchMetrics.justGuards >= 1 || challengeMatchMetrics.guards >= 3)) {
             return {
                 charId: 'mokugyo',
                 bannerText: '🔔 煩悩粉砕LIVE!!：DJ和尚・モクギョ 降臨!!',
                 subText: '108 BONNOU BEAT INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 18 && !vsUnlocked.puppetmaestro && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('puppetmaestro')) && (challengeMatchMetrics.guardBreaks >= 2 || roundTimer >= 75)) {
+            return {
+                charId: 'puppetmaestro',
+                bannerText: '🎭 呪いの開演!!：腹話術師 パペット・マエストロ 登場!!',
+                subText: 'CURSED MARIONETTE THEATER INTRUSION',
+                stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
+            };
+        }
+        if (clearedStageNum >= 21 && !vsUnlocked.roulettequeen && (typeof BABCharRegistry !== 'undefined' && BABCharRegistry.isRegistered('roulettequeen')) && (challengeMatchMetrics.counterHits >= 2 || challengeMatchMetrics.totalHits >= 14)) {
+            return {
+                charId: 'roulettequeen',
+                bannerText: '🎰 紅女帝乱入!!：ルーレット・クイーン 降臨!!',
+                subText: 'VIP CASINO ROULETTE INTRUSION',
                 stageIdx: Math.min(CHALLENGE_LADDER.length - 1, clearedStageNum)
             };
         }
@@ -1164,7 +1188,7 @@ function getLockedCardLabels(id) {
             azazel: '🪽 ???', kurogane: '🎖️ ???', bitbraver: '👾 ???', hellshred: '🎸 ???',
             error98: '💻 ???', cinemanoir: '🎞️ ???', mofumofu: '🎀 ???', kouramaru: '🐢 ???',
             karin: '🍜 ???', sachiko: '🛍️ ???', tanaka: '💼 ???', melo: '🎤 ???', mira: '📸 ???',
-            masaki: '⚾ ???', matryona: '🪆 ???', drgenom: '🩺 ???', mokugyo: '🔔 ???', manhole: '🕳️ ???',
+            masaki: '⚾ ???', matryona: '🪆 ???', drgenom: '🩺 ???', circusjoker: '🎪 ???', mokugyo: '🔔 ???', puppetmaestro: '🎭 ???', manhole: '🕳️ ???', roulettequeen: '🎰 ???',
             kanibbean: '🦀 ???', zeta00: '👽 ???', senju: '🙏 ???'
         };
         const iconRole = iconMap[id] || '🚨 ???';
@@ -1189,6 +1213,8 @@ function getLockedCardLabels(id) {
     if (id === 'unko') return { role: '♨️ ???', desc: '📜シナリオ『AIKI外伝』第3話で解放' };
     if (id === 'drkirameki') return { role: '✨ ???', desc: '📜シナリオ『AIKI外伝』第4話で解放' };
     if (id === 'brokerleak') return { role: '🕵️ ???', desc: '📜シナリオ『AIKI外伝』最終話で解放' };
+    if (id === 'ringmaster') return { role: '🎩 ???', desc: '📜シナリオ『呪いサーカス』最終話で解放' };
+    if (id === 'eldorado') return { role: '🏴‍☠️ ???', desc: '📜シナリオ『黄金の万馬券争奪戦』最終話で解放' };
     if (id === 'maou') return { role: '🔒 SECRET', desc: 'サバイバル20連勝' };
     if (id === 'venus') return { role: '🔒 SECRET', desc: 'サバイバル30戦目' };
     if (id === 'abyss') return { role: '🔒 SECRET', desc: 'サバイバル40戦目' };

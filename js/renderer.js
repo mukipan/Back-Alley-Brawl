@@ -13589,43 +13589,106 @@ function renderFighter(fighter, ctx) {
         ctx.save();
         ctx.translate(fighter.x, renderY);
         if (fighter.freezeTimer > 0) {
-            const isMashIce = !!(fighter.freezeMashable && fighter.freezeSource === 'vending');
+            const fSrc = fighter.freezeSource || 'vending';
+            const isMashIce = !!(fighter.freezeMashable && fSrc === 'vending');
             const iceJx = (isMashIce && (fighter.freezeMashShake || 0) > 0) ? Math.sin(frameCounter * 3.1) * 5.5 : 0;
             ctx.save();
             ctx.translate(iceJx, 0);
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
-            ctx.strokeStyle = '#bae6fd';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(-42, 0); ctx.lineTo(-28, -155); ctx.lineTo(0, -185); ctx.lineTo(32, -150); ctx.lineTo(42, 0);
-            ctx.closePath(); ctx.fill(); ctx.stroke();
+            if (fSrc === 'vending') {
+                // 暴走自販機のみ青い氷ブロック（弱連打ヒビ割れ脱出）
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+                ctx.strokeStyle = '#bae6fd';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-42, 0); ctx.lineTo(-28, -155); ctx.lineTo(0, -185); ctx.lineTo(32, -150); ctx.lineTo(42, 0);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
 
-            if (isMashIce) {
-                // 残り時間が減るほど氷にヒビが入る！
-                const cracked = 1 - Math.min(1, fighter.freezeTimer / 90);
-                if (cracked > 0.18) {
-                    ctx.strokeStyle = '#ffffff';
-                    ctx.lineWidth = 2.0;
-                    ctx.beginPath();
-                    ctx.moveTo(-14, -148); ctx.lineTo(4, -112); ctx.lineTo(-8, -76);
-                    if (cracked > 0.45) {
-                        ctx.moveTo(22, -135); ctx.lineTo(2, -96); ctx.lineTo(18, -52);
+                if (isMashIce) {
+                    const cracked = 1 - Math.min(1, fighter.freezeTimer / 90);
+                    if (cracked > 0.18) {
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 2.0;
+                        ctx.beginPath();
+                        ctx.moveTo(-14, -148); ctx.lineTo(4, -112); ctx.lineTo(-8, -76);
+                        if (cracked > 0.45) {
+                            ctx.moveTo(22, -135); ctx.lineTo(2, -96); ctx.lineTo(18, -52);
+                        }
+                        if (cracked > 0.72) {
+                            ctx.moveTo(-26, -72); ctx.lineTo(14, -64); ctx.lineTo(-10, -24);
+                        }
+                        ctx.stroke();
                     }
-                    if (cracked > 0.72) {
-                        ctx.moveTo(-26, -72); ctx.lineTo(14, -64); ctx.lineTo(-10, -24);
-                    }
-                    ctx.stroke();
+                    const blink = (frameCounter % 16) < 10;
+                    ctx.fillStyle = blink ? 'rgba(14, 116, 144, 0.92)' : 'rgba(15, 23, 42, 0.88)';
+                    ctx.strokeStyle = blink ? '#fde047' : '#7dd3fc';
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.roundRect(-56, -214, 112, 20, 6); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = blink ? '#fde047' : '#e0f2fe';
+                    ctx.font = '900 10px "Noto Sans JP", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('❄️ 弱連打で脱出!!', 0, -200);
                 }
-                // 弱連打ガイド表示（プレイヤー側にも分かりやすく点滅！）
-                const blink = (frameCounter % 16) < 10;
-                ctx.fillStyle = blink ? 'rgba(14, 116, 144, 0.92)' : 'rgba(15, 23, 42, 0.88)';
-                ctx.strokeStyle = blink ? '#fde047' : '#7dd3fc';
-                ctx.lineWidth = 1.6;
-                ctx.beginPath(); ctx.roundRect(-56, -214, 112, 20, 6); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = blink ? '#fde047' : '#e0f2fe';
-                ctx.font = '900 10px "Noto Sans JP", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('❄️ 弱連打で脱出!!', 0, -200);
+            } else if (fSrc === 'yamakage') {
+                // ヤマカゲ：泥沼＆黄色×黒の KEEP OUT 規制線テープ巻き付き（氷なし！）
+                ctx.fillStyle = 'rgba(69, 26, 3, 0.85)';
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(0, -4, 46, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                [[-38, -115, 38, -82], [38, -118, -38, -78], [-34, -52, 34, -34]].forEach(([x1, y1, x2, y2]) => {
+                    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 10;
+                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7; ctx.setLineDash([8, 6]);
+                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                    ctx.setLineDash([]);
+                });
+                ctx.fillStyle = 'rgba(9, 9, 11, 0.88)'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.roundRect(-48, -196, 96, 18, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fef08a'; ctx.font = '900 9.5px "Noto Sans JP", monospace'; ctx.textAlign = 'center';
+                ctx.fillText('🚧 KEEP OUT 拘束', 0, -184);
+            } else if (fSrc === 'drkirameki') {
+                // Dr.キラメキ：真っ白な特大「術後ガーゼ＆包帯＋赤十字」（氷なし！）
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.4;
+                ctx.beginPath(); ctx.roundRect(-34, -158, 68, 46, 8); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(-4, -149, 8, 28); ctx.fillRect(-14, -139, 28, 8);
+                ctx.strokeStyle = 'rgba(254, 240, 138, 0.9)'; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(0, -134, 48 + Math.sin(frameCounter * 0.35) * 4, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = 'rgba(76, 5, 25, 0.9)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.roundRect(-52, -198, 104, 18, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fef08a'; ctx.font = '900 9.5px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('🩹 ダウンタイム中!!', 0, -186);
+            } else if (fSrc === 'brokerleak') {
+                // ブローカー・リーク：ネオンピンク＆赤の光ファイバー拘束＋デジタル警告枠（氷なし！）
+                ctx.strokeStyle = (frameCounter % 8 < 4) ? '#ef4444' : '#ec4899';
+                ctx.lineWidth = 2.6;
+                ctx.strokeRect(-42, -168, 84, 162);
+                for (let k = 0; k < 3; k++) {
+                    const yy = -132 + k * 42;
+                    ctx.beginPath(); ctx.moveTo(-44, yy); ctx.quadraticCurveTo(0, yy + 14, 44, yy - 8); ctx.stroke();
+                }
+                ctx.fillStyle = 'rgba(24, 6, 36, 0.92)'; ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.roundRect(-52, -198, 104, 18, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fef08a'; ctx.font = '900 9.5px monospace'; ctx.textAlign = 'center';
+                ctx.fillText('🔌 HACKED!!', 0, -186);
+            } else if (fSrc === 'bsodzero') {
+                // BSOD-ZERO：青い「応答なし」エラー枠＆回転砂時計ロード（氷なし！）
+                ctx.fillStyle = 'rgba(0, 51, 204, 0.28)';
+                ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4;
+                ctx.fillRect(-44, -172, 88, 166); ctx.strokeRect(-44, -172, 88, 166);
+                ctx.fillStyle = '#000080'; ctx.fillRect(-44, -172, 88, 18);
+                ctx.fillStyle = '#ffffff'; ctx.font = '900 9px monospace'; ctx.textAlign = 'center';
+                ctx.fillText('⏳ NOT RESPONDING', 0, -160);
+            } else {
+                // その他の汎用拘束：氷ではなく黄色×紫のリング＆鎖エフェクト
+                const p = Math.sin(frameCounter * 0.3) * 4;
+                ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3.2; ctx.setLineDash([7, 5]);
+                ctx.beginPath(); ctx.ellipse(0, -90, 46 + p, 14, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(0, -45, 42 - p, 12, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = 'rgba(24, 10, 38, 0.9)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.roundRect(-42, -196, 84, 18, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fde047'; ctx.font = '900 9.5px monospace'; ctx.textAlign = 'center';
+                ctx.fillText('⚡ BIND!!', 0, -184);
             }
             ctx.restore();
         }

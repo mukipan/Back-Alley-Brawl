@@ -741,22 +741,27 @@
             if (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(cid)) return true;
             const reg = _registered[cid];
             if (reg && reg.unlockTag && reg.unlockTag.includes('乱入')) return true;
-            return ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'].includes(cid);
+            return ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'circusjoker', 'mokugyo', 'puppetmaestro', 'manhole', 'roulettequeen', 'kanibbean', 'zeta00', 'senju'].includes(cid);
         };
         const isPassOnly = (cid) => {
             if (typeof isPasscodeOnlyChar === 'function' && isPasscodeOnlyChar(cid)) return true;
             if (typeof SECRET_ONLY_IDS !== 'undefined' && Array.isArray(SECRET_ONLY_IDS) && SECRET_ONLY_IDS.includes(cid)) return true;
             return cid === 'matron';
         };
-        const aikiStoryOrder = ['sanpachi', 'yamakage', 'unko', 'drkirameki', 'brokerleak'];
+        const aikiStoryOrder = ['sanpachi', 'yamakage', 'unko', 'drkirameki'];
         const isAikiStoryChar = (cid) => aikiStoryOrder.includes(cid);
+        // ボス軍団の並び順：魔王→アザゼル / 黒龍→千手観音 / 百鬼夜行 / シナリオボス第1〜7弾(白龍→ブローカー) / 天体3ボス(ヴィーナス→アビス→ヘリオス) / 最後尾に看護師長
         const bossOrder = [
-            'maou', 'kokuryu',
-            'venus', 'abyss', 'helios', 'hyakki',
-            'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak'
+            'maou', 'azazel',
+            'kokuryu', 'senju',
+            'hyakki',
+            'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado',
+            'venus', 'abyss', 'helios',
+            'matron'
         ];
+        const bossPinnedIds = new Set(bossOrder);
         const isBoss = (cid) => {
-            if (bossOrder.includes(cid)) return true;
+            if (bossPinnedIds.has(cid)) return true;
             const reg = _registered[cid];
             if (reg && reg.type === 'boss' && !isIntrusion(cid)) return true;
             return false;
@@ -785,8 +790,8 @@
         }
         addIfPresent('dragon');
 
-        // 3. 隠し乱入キャラ（1周目発生ステージ順 → 2周目発生ステージ順／観測者グレイ直後にAIKI外伝5体を配置）
-        const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'azazel', 'masaki', 'matryona', 'drgenom', 'mokugyo', 'manhole', 'kanibbean', 'zeta00', 'senju'];
+        // 3. 隠し乱入キャラ（観測者グレイ直後にAIKI外伝の通常4体を配置／アザゼル・千手観音はボス軍団の指定位置へ配置）
+        const intrusionPriority = ['aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin', 'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira', 'masaki', 'matryona', 'drgenom', 'circusjoker', 'mokugyo', 'puppetmaestro', 'manhole', 'roulettequeen', 'kanibbean', 'zeta00'];
         for (let i = 0; i < intrusionPriority.length; i++) {
             const cid = intrusionPriority[i];
             addIfPresent(cid);
@@ -796,14 +801,23 @@
         }
         for (let j = 0; j < aikiStoryOrder.length; j++) addIfPresent(aikiStoryOrder[j]);
         for (let i = 0; i < currentIds.length; i++) {
-            if (isIntrusion(currentIds[i])) addIfPresent(currentIds[i]);
+            const cid = currentIds[i];
+            if (isIntrusion(cid) && !bossPinnedIds.has(cid)) addIfPresent(cid);
         }
 
-        // 4. ボス軍団を最後尾に集結！（チャレンジ最終ボス → サバイバル天体＆大ボス → シナリオボス第1〜6弾 → その他ボス → 看護師長）
-        for (let i = 0; i < bossOrder.length; i++) addIfPresent(bossOrder[i]);
-        for (let i = 0; i < currentIds.length; i++) {
-            if (isBoss(currentIds[i]) && !isPassOnly(currentIds[i])) addIfPresent(currentIds[i]);
+        // 4. ボス軍団を最後尾に集結！（最後尾はヴィーナス→アビス→ヘリオス→看護師長で終了）
+        const finalTail = new Set(['venus', 'abyss', 'helios', 'matron']);
+        for (let i = 0; i < bossOrder.length; i++) {
+            if (!finalTail.has(bossOrder[i])) addIfPresent(bossOrder[i]);
         }
+        for (let i = 0; i < currentIds.length; i++) {
+            const cid = currentIds[i];
+            if (isBoss(cid) && !isPassOnly(cid) && !finalTail.has(cid)) addIfPresent(cid);
+        }
+        // 最後尾固定：ヴィーナス → アビス → ヘリオス → 看護師長
+        addIfPresent('venus');
+        addIfPresent('abyss');
+        addIfPresent('helios');
         addIfPresent('matron');
         for (let i = 0; i < currentIds.length; i++) addIfPresent(currentIds[i]);
 
@@ -1441,24 +1455,29 @@
                 if (fx.delayFrames > 0) continue;
                 const normDef = _registered[fx.charId] || (fx.owner && _registered[fx.owner.id]) || null;
                 ctx.save();
-                if (!fx.worldSpace) {
-                    ctx.translate(fx.x, fx.y);
-                    ctx.scale(fx.facing || 1, 1);
+                try {
+                    if (!fx.worldSpace) {
+                        ctx.translate(fx.x, fx.y);
+                        ctx.scale(fx.facing || 1, 1);
+                    }
+                    if (normDef && normDef.drawEffect) {
+                        normDef.drawEffect(ctx, fx, fx.owner);
+                    } else {
+                        const prog = 1 - Math.max(0, fx.life) / Math.max(1, fx.maxLife);
+                        ctx.globalAlpha = Math.max(0.15, 1 - prog * 0.45);
+                        ctx.fillStyle = fx.color || '#38bdf8';
+                        ctx.strokeStyle = fx.subColor || '#ffffff';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, Math.max(1, fx.radius || 18), 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                } catch (e) {
+                    // Prevent any single effect error from breaking the canvas transform stack
+                } finally {
+                    ctx.restore();
                 }
-                if (normDef && normDef.drawEffect) {
-                    normDef.drawEffect(ctx, fx, fx.owner);
-                } else {
-                    const prog = 1 - Math.max(0, fx.life) / Math.max(1, fx.maxLife);
-                    ctx.globalAlpha = Math.max(0.15, 1 - prog * 0.45);
-                    ctx.fillStyle = fx.color || '#38bdf8';
-                    ctx.strokeStyle = fx.subColor || '#ffffff';
-                    ctx.lineWidth = 2.5;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, fx.radius || 18, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
-                }
-                ctx.restore();
             }
         },
 

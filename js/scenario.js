@@ -1051,6 +1051,287 @@
                     ]
                 }
             ]
+        },
+        {
+            id: 'cursed_circus',
+            episodeTag: 'SCENARIO 08',
+            title: '真夜中の呪いサーカス ― 閉園しない遊園地 ―',
+            subtitle: '深夜の路地裏に突如出現した赤白の巨大サーカステント！道化師・着ぐるみ・人形師が入り乱れ、永遠に終わらない狂気のショーを閉園させろ！',
+            icon: '🎪',
+            themeColor: 'crimson',
+            requiredChars: ['circusjoker', 'puppetmaestro', 'doppel', 'mofumofu'],
+            rewardCharId: 'ringmaster',
+            rewardCharTitle: '闇のサーカス団長',
+            rewardBp: 2200,
+            rewardTitle: '呪いサーカス閉園者',
+            episodes: [
+                {
+                    num: 1,
+                    title: '真夜中の開演ベル',
+                    playerId: 'doppel',
+                    opponentId: 'baby',
+                    stage: 'alley',
+                    aiRate: 0.58,
+                    bpReward: 240,
+                    summary: '真夜中の路地裏に突如現れた巨大なサーカステント。入口で怪しい音楽に当てられ暴走するベイビーゾンビをドッペルが華麗に止める！',
+                    preDialogue: [
+                        { side: 'left',  charId: 'doppel', text: 'おや……見慣れた路地裏に、いつの間にか真っ赤な巨大サーカステントが建っているじゃないか。' },
+                        { side: 'right', charId: 'baby',   text: 'バブゥッ!!（サーカスの爆音オルゴールに興奮して、錆びた包丁を振り回している!!）' },
+                        { side: 'left',  charId: 'doppel', text: 'おっと危ない！ テントから漏れる妙な魔力で、街の連中まで強制的に観客にされ始めているようだね。' },
+                        { side: 'left',  charId: 'doppel', text: '仕方がない、僕と影の二重奏でまずは入口の子守唄を聴かせてあげよう！' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'baby',   text: 'バブ……（落ち着いておしゃぶりをくわえ、テントの奥を指差した）' },
+                        { side: 'left',  charId: 'doppel', text: 'ふぅ、おとなしくなったね。さて――このテントの中で、一体誰がショーを仕切っているのか見に行こうか。' }
+                    ]
+                },
+                {
+                    num: 2,
+                    title: '着ぐるみの中身は誰？',
+                    playerId: 'mofumofu',
+                    opponentId: 'matryona',
+                    stage: 'livehouse',
+                    aiRate: 0.65,
+                    bpReward: 270,
+                    summary: 'テント内の見世物ステージへ迷い込んだモフモフ様！入れ子怪人マトリョーナと「中身ネタ」を巡る仁義なきパニック戦！',
+                    preDialogue: [
+                        { side: 'left',  charId: 'mofumofu', text: 'わぁ〜♪ サーカスだぁ！ モフモフ様もご当地キャラ代表で遊びに来たよ！（…あれ、出口が消えてる!?）' },
+                        { side: 'right', charId: 'matryona', text: 'ウフフ♪ ようこそ真夜中のサーカスへ！ 団長から『可愛い着ぐるみが来たら中身を展示品にしなさい』って頼まれてるの♪' },
+                        { side: 'left',  charId: 'mofumofu', text: 'モフッ!? ゼッタイニ ダメッ!! セナカノ チャックニ 触ッタラ 許サナイカラナァァ!!' },
+                        { side: 'right', charId: 'matryona', text: 'あら怖いわねぇ♪ でも私、叩かれるほど小さくなって速くなるのよ――さあパカッと開けてあげるわ！' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'matryona', text: 'きゃっ……最後の極小ボディまで押し切られちゃうなんて……いいわ、奥のメインリングへ行きなさい。' },
+                        { side: 'left',  charId: 'mofumofu', text: 'ぜぇっ……はぁっ……危うく中身を見られるところだったよ……！ あっ、あっちからサーカス玉の音が聞こえる！' }
+                    ]
+                },
+                {
+                    num: 3,
+                    title: 'カオス玉乗りステージ',
+                    playerId: 'doppel',
+                    opponentId: 'circusjoker',
+                    stage: 'livehouse',
+                    aiRate: 0.72,
+                    bpReward: 310,
+                    summary: 'メインリングで暴れ回る玉乗り道化師サーカス・ジョーカー！正気を取り戻させるため、ドッペルが道化師同士のプライドを懸けて激突！',
+                    preDialogue: [
+                        { side: 'right', charId: 'circusjoker', text: 'クルクル〜♪ ようこそメインリングへ！ 団長の命令で、今夜のショーは朝まで絶対閉園しないぜ!!' },
+                        { side: 'left',  charId: 'doppel',      text: 'やれやれ、玉乗りピエロくんまで団長のノリに当てられているのかい？ そのランダム爆弾、路地裏が吹っ飛ぶ前に止めさせてもらうよ！' },
+                        { side: 'right', charId: 'circusjoker', text: 'ハハッ、シルクハットの影道化師か！ 俺の風船とびっくり箱、影分身ごと吹き飛ばしてやるぜ!!' },
+                        { side: 'left',  charId: 'doppel',      text: '望むところだ！ どちらが真のエンターテイナーか、この舞台で決めようじゃないか！' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'circusjoker', text: 'いててっ……ハッ!? 俺、団長の鞭と催眠ベルにいいように使われてたのかよ!!' },
+                        { side: 'left',  charId: 'doppel',      text: '目が覚めたかい、相棒。……どうやら奥では腹話術師まで操り糸で暴走しているらしい。一緒に行こう！' },
+                        { side: 'right', charId: 'circusjoker', text: 'おう上等だ!! 勝手に俺を前座扱いした団長、この玉乗りでぶん殴りに行くぜ!!' }
+                    ]
+                },
+                {
+                    num: 4,
+                    title: '操られた人形師',
+                    playerId: 'circusjoker',
+                    opponentId: 'puppetmaestro',
+                    stage: 'livehouse',
+                    aiRate: 0.77,
+                    bpReward: 340,
+                    summary: '呪いの腹話術師パペット・マエストロが立ち塞がる！操り糸と木彫り人形ギニョールの猛攻を、カオス道化師の予測不能技で断ち切れ！',
+                    preDialogue: [
+                        { side: 'right', charId: 'puppetmaestro', text: 'ククク……裏切り者のピエロか。団長のショーを邪魔する者は、私の糸で永遠のマリオネットにしてやろう。' },
+                        { side: 'left',  charId: 'circusjoker',   text: 'おっと不気味な人形師さん！ よく見ろよ、お前だって団長の巨大な糸に操られてるんじゃねぇのか!? ' },
+                        { side: 'right', charId: 'puppetmaestro', text: '黙れ……行けギニョール、この騒がしい道化師を糸でぐるぐる巻きにしてしまえ!!' },
+                        { side: 'left',  charId: 'circusjoker',   text: '糸で操れると思うなよ！ 何が出るかわからない俺のカオス・ジャグリング、味わいやがれ!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'puppetmaestro', text: 'ぐっ……操り糸が断ち切られたか……。なるほど、団長リングマスターは我々全員を“永遠の演目”に閉じ込める気だったのだな。' },
+                        { side: 'left',  charId: 'circusjoker',   text: 'だろ？ さぁ正気に戻ったんなら手を貸しな！ ……って、楽屋の奥から嫌な冷気が流れてきたぞ？' }
+                    ]
+                },
+                {
+                    num: 5,
+                    title: '呪われた楽屋の怪異',
+                    playerId: 'puppetmaestro',
+                    opponentId: 'hanako',
+                    stage: 'alley',
+                    aiRate: 0.81,
+                    bpReward: 380,
+                    summary: '団長室へ続く楽屋裏で、サーカスの呪いに引き寄せられた怪異HANAKOが出現！パペット・マエストロが呪い対呪いの人形劇で迎え撃つ！',
+                    preDialogue: [
+                        { side: 'left',  charId: 'puppetmaestro', text: '団長室の扉はこの先だが……なるほど、テントの負の魔力に本物の怨霊まで引き寄せられているな。' },
+                        { side: 'right', charId: 'hanako',        text: 'ウフフ……暗くて賑やかなサーカスって大好き……カタカタ鳴る木のお人形、あたしのテレビの中に入れてあげる……' },
+                        { side: 'left',  charId: 'puppetmaestro', text: 'フッ、我が愛人形ギニョールに手を出すとはいい度胸だ。――お前の呪いと私の操り糸、どちらが格上か教えてやろう！' },
+                        { side: 'right', charId: 'hanako',        text: 'うしろ、気をつけてね……!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'hanako',        text: 'きゃぁっ……糸が絡まって動けない……もう知らない、奥の赤いコートのおじさんの方が暑苦しいんだから……' },
+                        { side: 'left',  charId: 'puppetmaestro', text: '道は開けたぞ、サーカス・ジョーカー。……さあ、いよいよこの狂ったサーカスを閉園させる時間だ！' }
+                    ]
+                },
+                {
+                    num: 6,
+                    title: '閉園しない遊園地',
+                    playerId: 'circusjoker',
+                    opponentId: 'ringmaster',
+                    stage: 'livehouse',
+                    aiRate: 0.87,
+                    bossHpMult: 1.14,
+                    bpReward: 2200,
+                    summary: '真紅の燕尾服と燃える火の輪を携え、闇の団長『リングマスター』がついに降臨！炎のライオンとサーカス象の猛攻を越え、真夜中のサーカスを閉園させろ！',
+                    preDialogue: [
+                        { side: 'right', charId: 'ringmaster',  text: 'レディース＆ジェントルメン!! よくぞメインステージまで這い上がってきたな、反逆者のピエロどもよ!!' },
+                        { side: 'left',  charId: 'circusjoker', text: '出たな闇の団長リングマスター!! 街じゅうを巻き込んで終わらないショーを続けるなんて、笑いもジョークも通じねぇ暴君だぜ!!' },
+                        { side: 'right', charId: 'ringmaster',  text: 'フハハハ!! 恐怖と熱狂こそが至高のエンターテインメントだ！ 燃える火の輪をくぐり抜ける炎のライオンとサーカス象の前で、ひれ伏すがいい!!' },
+                        { side: 'left',  charId: 'circusjoker', text: 'ドッペルもモフモフ様もマエストロもみんな待ってるんだ――今夜のフィナーレは俺が奪う!! 閉園のベルを鳴らしてやるぜ!!' },
+                        { side: 'right', charId: 'ringmaster',  text: '素晴らしい威勢だ!! では最終演目『グランドサーカス』――開演だぁぁっ!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'ringmaster',  text: 'グハァッ……!! 我が燃える火の輪と炎獣大行進を、玉乗りとランダム爆弾で真っ向から打ち破るとは……!!' },
+                        { side: 'left',  charId: 'circusjoker', text: 'はぁっ……はぁっ……へっ、どうだ団長!! これで真夜中の呪いサーカスは完全閉園だぜ!!' },
+                        { side: 'right', charId: 'ringmaster',  text: 'フハハ……見事だ、これほど熱い主役が路地裏にいるとはな。……よかろう、今夜は潔く幕を下ろしてやろう。' },
+                        { side: 'right', charId: 'ringmaster',  text: 'だが忘れるな――お前たちが望むなら、いつでもこの団長も“最高のゲスト”として参戦してやろうぞ!!' },
+                        { side: 'left',  charId: 'mofumofu',    text: 'やったぁ〜!! テントが消えて元の路地裏に戻ったよ♪ ……あっ、でも団長さんの火の輪、ちょっとカッコよかったかも！' }
+                    ]
+                }
+            ]
+        },
+        {
+            id: 'golden_ticket_heist',
+            episodeTag: 'SCENARIO 09',
+            title: '黄金の万馬券争奪戦 ― 路地裏カジノ＆海賊団 ―',
+            subtitle: '奇跡の賞金10億円「黄金の万馬券」を巡り、ギャンブラー・カジノ女帝・海賊団・成金院長が大乱闘！最後に現れたのは、伝説の純金海賊王だった!!',
+            icon: '🏴‍☠️',
+            themeColor: 'gold',
+            requiredChars: ['kanibbean', 'roulettequeen', 'keita', 'slotjack'],
+            rewardCharId: 'eldorado',
+            rewardCharTitle: '財宝の黄金海賊王',
+            rewardBp: 2400,
+            rewardTitle: '黄金郷の覇者',
+            episodes: [
+                {
+                    num: 1,
+                    title: '伝説の万馬券、強奪事件！',
+                    playerId: 'keita',
+                    opponentId: 'incho',
+                    stage: 'alley',
+                    aiRate: 0.58,
+                    bpReward: 250,
+                    summary: 'ギャンブル兄やんがついに賞金10億円の『黄金の万馬券』を的中!! ところが成金院長が「VIPコレクションにする」と札束パワーで強奪を仕掛けてくる！',
+                    preDialogue: [
+                        { side: 'left',  charId: 'keita', text: 'うおおぉぉっ!! 当たった!! ついに大穴10000倍――賞金10億円の『黄金の万馬券』を引き当てちまったぜぇぇっ!!' },
+                        { side: 'right', charId: 'incho', text: 'ほぉ〜、それは実に見事な紙切れじゃな！ 庶民には分不相応じゃ、ワシが特別に10万円で買い取ってやろう!!' },
+                        { side: 'left',  charId: 'keita', text: '10億円を10万円で買い取るってふざけんな成金院長!! 絶対に渡すかぁぁっ!!' },
+                        { side: 'right', charId: 'incho', text: '交渉決裂か、ならば札束ビンタで強制回収じゃ!! かかってこいギャンブル小僧!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'incho', text: 'ぐはっ……札束タワーが崩された……！ 覚えておれ、裏カジノと海賊連中にもう噂が回っておるぞ!!' },
+                        { side: 'left',  charId: 'keita', text: 'はぁっ……はぁっ……やべぇ、大声で叫びすぎて路地裏の悪党ども全員にバレちまったか!? 急いで換金しに行くぜ!!' }
+                    ]
+                },
+                {
+                    num: 2,
+                    title: '海賊船長の横取り宣言！',
+                    playerId: 'kanibbean',
+                    opponentId: 'kouramaru',
+                    stage: 'alley',
+                    aiRate: 0.65,
+                    bpReward: 280,
+                    summary: '10億円の万馬券の噂を聞きつけたカニビアン船長が横取りに出撃！路地裏の交差点で甲羅丸と「甲殻類No.1」のプライドを懸けた寄り道バトルへ！',
+                    preDialogue: [
+                        { side: 'left',  charId: 'kanibbean', text: 'ガハハハ!! 10億円の黄金チケットだと!? そいつは俺たち海賊団の財宝に決まってらぁ!! 今すぐ奪いに行くぜ!!' },
+                        { side: 'right', charId: 'kouramaru', text: 'おい待てカニ野郎!! 路地裏で暴れて商店街の連中に迷惑かけるんじゃねぇ、俺の鉄壁甲羅が通さねぇぞ!!' },
+                        { side: 'left',  charId: 'kanibbean', text: 'ほう、甲羅自慢のカメ野郎か！ カニのハサミとカメの甲羅、どっちが硬ぇか試してから宝を頂きに行くぜ!!' },
+                        { side: 'right', charId: 'kouramaru', text: '望むところだ!! 俺の甲羅ガードをぶち破れるもんならやってみな!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'kouramaru', text: 'ぐわっ……甲羅にヒビが……！ くそっ、お宝のチケットは地下カジノの方へ逃げたぞ……' },
+                        { side: 'left',  charId: 'kanibbean', text: '地下カジノだと!? よーし野郎ども、次はカジノテーブルごと略奪しに突撃だぁぁっ!!' }
+                    ]
+                },
+                {
+                    num: 3,
+                    title: 'VIPカジノの紅女帝',
+                    playerId: 'slotjack',
+                    opponentId: 'roulettequeen',
+                    stage: 'livehouse',
+                    aiRate: 0.72,
+                    bpReward: 320,
+                    summary: '逃げ込んだ地下の秘密カジノで、黄金の万馬券は『今夜のジャックポット賞品』として押収されてしまう！スロット・ジャックが777の意地で女帝へ挑む！',
+                    preDialogue: [
+                        { side: 'right', charId: 'roulettequeen', text: 'フフ…ようこそVIPカジノへ。ギャンブル兄やんから預かった10億円チケット、今夜の特等賞品としてテーブルに飾らせてもらったわ♪' },
+                        { side: 'left',  charId: 'slotjack',      text: 'ガチャン!! ちょっと待て女帝さんよぉ！ 俺の相棒ギャンブル兄やんの万馬券を勝手に賞品にするとはいい度胸だな!!' },
+                        { side: 'right', charId: 'roulettequeen', text: 'あら、騒がしいスロットマシンさん。取り返したければ、私の黄金ルーレットに勝って『00』を止めなさいな♪' },
+                        { side: 'left',  charId: 'slotjack',      text: '上等だ!! 777大当たりの確変ラッシュで、お前のルーレットをぶち壊して取り返してやるぜ!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'roulettequeen', text: 'ふぅ…なかなかの大当たりラッシュね、少し見直したわ。……あら？ 入口のドアがハサミでこじ開けられた音がしたわよ？' },
+                        { side: 'left',  charId: 'slotjack',      text: 'ガチャン!? カニ海賊団まで乗り込んで来やがったぞ!! こうなったら総力戦だ!!' }
+                    ]
+                },
+                {
+                    num: 4,
+                    title: 'カジノvs海賊団・大博打！',
+                    playerId: 'roulettequeen',
+                    opponentId: 'kanibbean',
+                    stage: 'livehouse',
+                    aiRate: 0.77,
+                    bpReward: 350,
+                    summary: 'VIPカジノへ乱入したカニビアン船長！店の誇りと黄金の万馬券を賭け、ルーレット・クイーンが真っ向から大博打勝負を受ける！',
+                    preDialogue: [
+                        { side: 'right', charId: 'kanibbean',     text: 'ガハハハ!! 見つけたぜ黄金の万馬券!! カジノの女帝よ、チップもチケットも丸ごと俺の船へ積み込んでやるぜ!!' },
+                        { side: 'left',  charId: 'roulettequeen', text: 'お行儀の悪い海賊船長ね。ここはVIPルーム――お宝が欲しければ、私のルーレットとチップで勝負して奪いなさい♪' },
+                        { side: 'right', charId: 'kanibbean',     text: '面白ぇ!! 海賊流のオールイン勝負だ、俺の必殺カニバサミ＆大砲を止められるかな!? ' },
+                        { side: 'left',  charId: 'roulettequeen', text: 'ノー・モア・ベット！ あなたのその威勢、私のブーメラン盤で綺麗に刈り取ってあげるわ!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'kanibbean',     text: 'くそっ、女帝めやりやがる……!! ……ん？ なんだ、地下カジノの排水溝から潮の匂いと凄まじい地響きがするぞ!? ' },
+                        { side: 'left',  charId: 'roulettequeen', text: 'これは……黄金の万馬券の魔力に、海の底からとんでもない大物が呼び寄せられたようね……！' }
+                    ]
+                },
+                {
+                    num: 5,
+                    title: '深海からの刺客クラーケン',
+                    playerId: 'kanibbean',
+                    opponentId: 'kraken',
+                    stage: 'alley',
+                    aiRate: 0.82,
+                    bpReward: 390,
+                    summary: '黄金の匂いを嗅ぎつけた深海の怪物ダスト・クラーケンが襲来！カニビアン船長が海の男としての誇りを懸け、巨大な触手軍団を迎え撃つ！',
+                    preDialogue: [
+                        { side: 'right', charId: 'kraken',    text: 'グォォォォッ!!（地下水道を突き破り、巨大な触手で黄金の万馬券を狙って襲いかかる!!）' },
+                        { side: 'left',  charId: 'kanibbean', text: 'おいおい、俺たちの海賊争奪戦に深海のタコ怪物まで乱入かよ!!' },
+                        { side: 'left',  charId: 'kanibbean', text: '女帝さん、ギャンブル兄やん、ここは俺に任せな！ 海の怪物を黙らせるのは、海賊船長である俺の仕事だぜ!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'kraken',    text: 'ギィィ……（墨を吐きながら深海へと撤退していく……だがその背後から、眩しすぎる純金の光が差し込んだ！）' },
+                        { side: 'left',  charId: 'kanibbean', text: 'なっ……なんだあの純金の海賊船と、噛みつく巨大な宝箱は!? 伝説に語られる『黄金海賊王・エルドラド』が本物だったのかよ!!' }
+                    ]
+                },
+                {
+                    num: 6,
+                    title: '黄金海賊王・エルドラド降臨！',
+                    playerId: 'roulettequeen',
+                    opponentId: 'eldorado',
+                    stage: 'livehouse',
+                    aiRate: 0.88,
+                    bossHpMult: 1.15,
+                    bpReward: 2400,
+                    summary: '純金の鎧と巨大宝箱ミミックを背負う伝説の王『黄金海賊王・エルドラド』が降臨！万馬券もカジノの全財宝も賭けた、究極のオールイン決戦が今始まる！',
+                    preDialogue: [
+                        { side: 'right', charId: 'eldorado',      text: 'ガハハハ!! 10億円の黄金万馬券にVIPカジノの財宝――実に見事な宝の山ではないか!! すべてこのエルドラドが頂戴するぞ!!' },
+                        { side: 'left',  charId: 'roulettequeen', text: 'あら、ずいぶん派手な純金鎧の海賊王さんね。でも残念――このカジノの財宝も、彼らが必死に守った万馬券も、タダでは渡さないわ！' },
+                        { side: 'right', charId: 'eldorado',      text: '面白い女帝よ!! ならば我が黄金キャノンと巨大宝箱ミミック、そして金貨の大津波を前にどこまで踊れるか見せてみよ!!' },
+                        { side: 'left',  charId: 'keita',         text: '頼んだぜ女帝さん!! 俺の10億円万馬券と路地裏みんなのプライド、全部あんたにオールインだぁぁっ!!' },
+                        { side: 'left',  charId: 'roulettequeen', text: 'フフ、最高の賭け金ね。――ノー・モア・ベット！ 伝説の黄金海賊王、ここで破産させてあげるわ!!' }
+                    ],
+                    postDialogue: [
+                        { side: 'right', charId: 'eldorado',      text: 'グハァッ……!! 我が純金鎧と巨大宝箱ミミックを真正面から打ち砕くとは……!! 見事だ、路地裏の女帝と海賊どもよ!!' },
+                        { side: 'left',  charId: 'roulettequeen', text: 'ふぅ……チェックメイトよ、海賊王さん。これでおとなしく帰ってもらえるかしら？' },
+                        { side: 'right', charId: 'eldorado',      text: 'ガハハハ!! 敗北を認めよう！ だがこれほど熱い戦いは100年ぶりだ――お前たちの路地裏、実に気に入ったぞ!!' },
+                        { side: 'left',  charId: 'keita',         text: 'やったぁぁっ!! 黄金の万馬券、ついに守り抜いたぞ!! さあ今夜はみんなで10億円の祝杯だ――って、あれっ!? ' },
+                        { side: 'left',  charId: 'slotjack',      text: 'ガチャン……兄やん、よく見ろよその馬券……『有効期限：昨日の夕方まで』って書いてあるぜ……!!' },
+                        { side: 'left',  charId: 'keita',         text: 'な、なんだってぇぇぇぇっ!? 俺の10億円がただの綺麗な紙切れにぃぃぃっ!!（※路地裏の賑やかな夜はこうして幕を閉じた）' }
+                    ]
+                }
+            ]
         }
     ];
 
@@ -1068,6 +1349,7 @@
     // 実行中のシナリオ状態
     const activeRun = {
         scenarioId: null,
+        modalSelectedScenarioId: null,
         episodeIdx: 0,
         dialogueMode: null, // 'pre' | 'post' | null
         dialogueLines: [],
@@ -1090,6 +1372,7 @@
     function resetScenarioProgress() {
         root.scenarioProgress = defaultScenarioProgress();
         activeRun.scenarioId = null;
+        activeRun.modalSelectedScenarioId = null;
         activeRun.episodeIdx = 0;
         activeRun.dialogueMode = null;
         activeRun.pendingUnlockModalId = null;
@@ -1285,6 +1568,7 @@
         const titleEl = document.getElementById('scenario-unlock-title');
         const descEl = document.getElementById('scenario-unlock-desc');
         if (Array.isArray(scenIdOrList)) {
+            activeRun.lastUnlockedSingleId = null;
             const list = scenIdOrList.map(id => getScenarioById(id)).filter(Boolean);
             if (list.length === 0) return;
             if (titleEl) titleEl.textContent = `📜 ${list.length}つのシナリオが同時解放!!`;
@@ -1295,6 +1579,7 @@
         } else {
             const scen = getScenarioById(scenIdOrList);
             if (!scen) return;
+            activeRun.lastUnlockedSingleId = scen.id;
             if (titleEl) titleEl.textContent = `${scen.icon} ${scen.title}`;
             if (descEl) {
                 const names = scen.requiredChars.map(cid => `『${getCharName(cid)}』`).join('・');
@@ -1315,137 +1600,257 @@
     }
 
     function jumpToUnlockedScenario() {
+        const focusId = activeRun.lastUnlockedSingleId || null;
         closeScenarioUnlockModal();
-        openScenarioModal();
+        openScenarioModal(focusId);
     }
 
-    // シナリオ選択モーダル描画
+    function getScenarioThemeCardClass(themeColor, unlocked) {
+        if (!unlocked) return 'border-zinc-700/80 bg-zinc-900/90';
+        if (themeColor === 'emerald') return 'border-emerald-400/80 bg-gradient-to-br from-emerald-950/65 via-zinc-950/95 to-teal-950/45';
+        if (themeColor === 'sky') return 'border-sky-400/80 bg-gradient-to-br from-sky-950/65 via-zinc-950/95 to-amber-950/45';
+        if (themeColor === 'indigo') return 'border-blue-400/85 bg-gradient-to-br from-blue-950/75 via-zinc-950/95 to-indigo-950/55';
+        if (themeColor === 'orange') return 'border-orange-400/85 bg-gradient-to-br from-orange-950/75 via-zinc-950/95 to-red-950/55';
+        if (themeColor === 'silver') return 'border-sky-200/90 bg-gradient-to-br from-slate-800/80 via-zinc-950/95 to-sky-950/65';
+        if (themeColor === 'rose') return 'border-rose-400/90 bg-gradient-to-br from-rose-950/75 via-zinc-950/95 to-fuchsia-950/55';
+        if (themeColor === 'crimson') return 'border-red-400/90 bg-gradient-to-br from-red-950/80 via-zinc-950/95 to-amber-950/55';
+        if (themeColor === 'gold') return 'border-yellow-300/95 bg-gradient-to-br from-amber-900/75 via-zinc-950/95 to-yellow-950/60';
+        return 'border-amber-400/80 bg-gradient-to-br from-amber-950/60 via-zinc-950/95 to-rose-950/40';
+    }
+
+    function selectTheme(scenId) {
+        if (!getScenarioById(scenId)) return;
+        if (typeof sfx !== 'undefined' && sfx) {
+            try { sfx.init(); sfx.block(); } catch (_) {}
+        }
+        activeRun.modalSelectedScenarioId = scenId;
+        renderScenarioModalContent();
+        const body = document.getElementById('scenario-modal-body');
+        if (body) body.scrollTop = 0;
+    }
+
+    function backToThemeList() {
+        if (typeof sfx !== 'undefined' && sfx) {
+            try { sfx.init(); sfx.block(); } catch (_) {}
+        }
+        activeRun.modalSelectedScenarioId = null;
+        renderScenarioModalContent();
+        const body = document.getElementById('scenario-modal-body');
+        if (body) body.scrollTop = 0;
+    }
+
+    // シナリオ選択モーダル描画（第1段階：テーマ＆必須キャラ一覧 ／ 第2段階：選択中テーマのシナリオ各話画面）
     function renderScenarioModalContent() {
         const body = document.getElementById('scenario-modal-body');
         if (!body) return;
 
-        let html = '';
+        const backBtn = document.getElementById('scenario-modal-back-btn');
+        const kickerEl = document.getElementById('scenario-modal-kicker');
+        const titleEl = document.getElementById('scenario-modal-title');
+
+        const selectedScen = activeRun.modalSelectedScenarioId ? getScenarioById(activeRun.modalSelectedScenarioId) : null;
         const portraitJobs = [];
 
-        SCENARIO_LIST.forEach(scen => {
-            const st = getScenarioReqStatus(scen);
-            const cleared = getClearedEpisodeCount(scen.id);
-            const done = isScenarioCompleted(scen.id);
-            const rewardOwned = isCharOwned(scen.rewardCharId);
+        // =====================================================================
+        // 第1段階：テーマ選択画面（テーマ名・進捗・必須キャラだけをコンパクト一覧表示）
+        // =====================================================================
+        if (!selectedScen) {
+            if (backBtn) backBtn.classList.add('hidden');
+            if (kickerEl) kickerEl.textContent = `SCENARIO MODE — 全${SCENARIO_LIST.length}テーマ`;
+            if (titleEl) titleEl.textContent = '📜 シナリオモード（テーマを選択してください）';
 
-            html += `
-            <div class="rounded-2xl border-2 ${st.unlocked ? (scen.themeColor === 'emerald' ? 'border-emerald-400/80 bg-gradient-to-br from-emerald-950/65 via-zinc-950/95 to-teal-950/45' : (scen.themeColor === 'sky' ? 'border-sky-400/80 bg-gradient-to-br from-sky-950/65 via-zinc-950/95 to-amber-950/45' : (scen.themeColor === 'indigo' ? 'border-blue-400/85 bg-gradient-to-br from-blue-950/75 via-zinc-950/95 to-indigo-950/55' : (scen.themeColor === 'orange' ? 'border-orange-400/85 bg-gradient-to-br from-orange-950/75 via-zinc-950/95 to-red-950/55' : (scen.themeColor === 'silver' ? 'border-sky-200/90 bg-gradient-to-br from-slate-800/80 via-zinc-950/95 to-sky-950/65' : (scen.themeColor === 'rose' ? 'border-rose-400/90 bg-gradient-to-br from-rose-950/75 via-zinc-950/95 to-fuchsia-950/55' : 'border-amber-400/80 bg-gradient-to-br from-amber-950/60 via-zinc-950/95 to-rose-950/40')))))) : 'border-zinc-700/80 bg-zinc-900/90'} p-3.5 sm:p-4 shadow-xl space-y-3">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/70 text-[10px] font-black text-amber-300 tracking-wider">${scen.episodeTag}</span>
-                            ${done
-                                ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-[10px] font-black text-emerald-200">👑 ALL CLEAR</span>'
-                                : (st.unlocked
-                                    ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400 text-[10px] font-black text-sky-200">✨ 解放済 (${cleared}/${scen.episodes.length}話)</span>`
-                                    : `<span class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-600 text-[10px] font-black text-zinc-300">🔒 未解放 (${st.ownedCount}/${st.total}体)</span>`)}
-                        </div>
-                        <h3 class="text-base sm:text-lg font-black text-amber-200 mt-1">${scen.icon} ${scen.title}</h3>
-                        <p class="text-[11px] sm:text-xs text-zinc-300 font-bold leading-relaxed mt-0.5">${scen.subtitle}</p>
-                    </div>
-                    <div class="flex-shrink-0 rounded-xl bg-black/50 border border-amber-400/40 px-2.5 py-2 text-right">
-                        <div class="text-[9px] font-black text-amber-300 tracking-wider">クリア報酬</div>
-                        <div class="text-[11px] font-black text-white mt-0.5">${rewardOwned ? '✅' : '🔓'} ${getCharName(scen.rewardCharId)}</div>
-                        <div class="text-[10px] font-bold text-amber-200/90">🏅 ${scen.rewardTitle} / +${scen.rewardBp}BP</div>
-                        ${scen.rewardExtraLabel ? `<div class="text-[9.5px] font-black ${done ? 'text-emerald-300' : 'text-rose-300'} mt-0.5">${done ? '✅ ' : ''}${scen.rewardExtraLabel}</div>` : ''}
-                        ${(scen.id === 'aiki_gaiden' && done) ? (() => {
-                            const shOn = (typeof aikiShurabaMentalEnabled === 'undefined' || !!aikiShurabaMentalEnabled);
-                            return `<div class="mt-1.5 flex justify-end"><button type="button" onclick="toggleAikiShurabaMental()" class="px-2.5 py-1 rounded-lg font-black text-[10px] cursor-pointer active:scale-95 transition-all ${shOn ? 'bg-gradient-to-r from-rose-500 to-amber-400 text-black shadow' : 'bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-300'}">${shOn ? '🔥 修羅場メンタル: ON' : '⚪ 修羅場メンタル: OFF'}</button></div>`;
-                        })() : ''}
-                    </div>
-                </div>
+            let html = `
+            <div class="text-[11px] sm:text-xs font-bold text-amber-200/90 bg-zinc-900/80 border border-amber-500/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+                <span>💡 遊びたいテーマを選ぶと、そのテーマのストーリー＆各話画面が開きます。</span>
+                <span class="text-zinc-400 text-[10px]">※未解放テーマもタップで解放ヒント確認可</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">`;
 
-                <!-- 必須キャラ解放状況 -->
-                <div class="rounded-xl bg-black/45 border border-zinc-800 p-2.5">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <span class="text-[10px] sm:text-[11px] font-black ${st.unlocked ? 'text-emerald-300' : 'text-amber-300'}">
-                            ${st.unlocked ? (st.total === 1 ? '✅ 必須キャラクター解放済！シナリオ挑戦可能' : '✅ 必須キャラクター全員集結！シナリオ解放中') : (st.total === 1 ? '🔑 解放条件：以下の必須キャラを解放すると即解禁！' : `🔑 解放条件：以下の必須キャラ${st.total}体が揃うと解禁（あと ${st.total - st.ownedCount} 体）`)}
-                        </span>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            `;
+            SCENARIO_LIST.forEach(scen => {
+                const st = getScenarioReqStatus(scen);
+                const cleared = getClearedEpisodeCount(scen.id);
+                const done = isScenarioCompleted(scen.id);
+                const cardCls = getScenarioThemeCardClass(scen.themeColor, st.unlocked);
+                const rewardOwned = isCharOwned(scen.rewardCharId);
 
-            scen.requiredChars.forEach((cid, idx) => {
-                const owned = isCharOwned(cid);
-                const cvId = `scen-req-cv-${scen.id}-${idx}`;
-                const hint = (typeof getCharUnlockRequirementText === 'function') ? getCharUnlockRequirementText(cid) : 'チャレンジ等で解放';
-                portraitJobs.push({ cvId, charId: cid, unlocked: owned });
                 html += `
-                        <div class="rounded-xl border ${owned ? 'border-emerald-500/60 bg-emerald-950/30' : 'border-zinc-700/80 bg-zinc-950/80'} p-2 flex items-center gap-2 min-w-0">
-                            <canvas id="${cvId}" width="44" height="44" class="w-10 h-10 rounded-lg border ${owned ? 'border-emerald-400/70' : 'border-zinc-700'} flex-shrink-0 bg-zinc-900"></canvas>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-[11px] font-black ${owned ? 'text-white' : 'text-zinc-400'} truncate">${owned ? getCharName(cid) : '？？？'}</div>
-                                <div class="text-[9.5px] font-bold ${owned ? 'text-emerald-300' : 'text-amber-300/90'} leading-tight mt-0.5 line-clamp-2">${owned ? '✓ 解放済' : hint}</div>
-                            </div>
+                <button type="button" onclick="BABScenario.selectTheme('${scen.id}')" class="w-full text-left rounded-2xl border-2 ${cardCls} hover:brightness-110 active:scale-[0.99] transition-all p-3 shadow-xl flex flex-col justify-between gap-2.5 cursor-pointer">
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/70 text-[9.5px] font-black text-amber-300 tracking-wider">${scen.episodeTag}</span>
+                            ${done
+                                ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-[9.5px] font-black text-emerald-200">👑 ALL CLEAR</span>'
+                                : (st.unlocked
+                                    ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400 text-[9.5px] font-black text-sky-200">✨ ${cleared}/${scen.episodes.length}話</span>`
+                                    : `<span class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-600 text-[9.5px] font-black text-zinc-300">🔒 ${st.ownedCount}/${st.total}体</span>`)}
                         </div>
-                `;
+                        <div class="text-sm sm:text-base font-black text-amber-100 leading-snug">${scen.icon} ${scen.title}</div>
+                        <div class="text-[10px] font-bold text-zinc-300 flex items-center gap-1.5 flex-wrap">
+                            <span>🎁 報酬: <span class="text-white font-black">${rewardOwned ? '✅' : '🔓'}${getCharName(scen.rewardCharId)}</span></span>
+                            <span class="text-amber-300/90">+${scen.rewardBp}BP</span>
+                            ${scen.rewardExtraLabel ? `<span class="text-rose-300 font-black">＋専用強化</span>` : ''}
+                        </div>
+                    </div>
+
+                    <!-- 必須キャラ（コンパクト一覧） -->
+                    <div class="rounded-xl bg-black/45 border border-zinc-800/90 p-2 space-y-1.5">
+                        <div class="flex items-center justify-between gap-1 text-[9.5px] font-black ${st.unlocked ? 'text-emerald-300' : 'text-amber-300'}">
+                            <span>${st.unlocked ? '✅ 必須キャラ解放済' : `🔑 必須キャラ (${st.ownedCount}/${st.total})`}</span>
+                            <span class="${st.unlocked ? 'text-amber-300' : 'text-zinc-400'}">${st.unlocked ? '開く ▶' : '詳細を見る ▶'}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">`;
+
+                scen.requiredChars.forEach((cid, idx) => {
+                    const owned = isCharOwned(cid);
+                    const cvId = `scen-theme-req-cv-${scen.id}-${idx}`;
+                    portraitJobs.push({ cvId, charId: cid, unlocked: owned });
+                    html += `
+                            <div class="flex items-center gap-1.5 rounded-lg border ${owned ? 'border-emerald-500/60 bg-emerald-950/35' : 'border-zinc-700/80 bg-zinc-950/85'} px-1.5 py-1 min-w-0">
+                                <canvas id="${cvId}" width="32" height="32" class="w-7 h-7 rounded-md border ${owned ? 'border-emerald-400/70' : 'border-zinc-700'} bg-zinc-900 flex-shrink-0"></canvas>
+                                <span class="text-[10px] font-black ${owned ? 'text-white' : 'text-zinc-400'} whitespace-nowrap">${owned ? getCharName(cid) : '？？？'}</span>
+                            </div>`;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                </button>`;
             });
 
-            html += `
-                    </div>
-                </div>
-            `;
-
-            if (!st.unlocked) {
-                html += `
-                <div class="rounded-xl bg-zinc-950/80 border border-dashed border-zinc-700 p-3 text-center">
-                    <p class="text-xs font-black text-zinc-300">🔒 必須キャラ${st.total === 1 ? 'を' : st.total + '体を'}解放すると、全${scen.episodes.length}話のストーリーが出現します！</p>
-                    <p class="text-[10px] font-bold text-zinc-400 mt-1">※噂ボード（🚨）で各隠し乱入キャラの出現条件を確認できます。</p>
-                </div>
-                `;
-            } else {
-                html += `<div class="space-y-2">`;
-                scen.episodes.forEach((ep, epIdx) => {
-                    const isEpCleared = epIdx < cleared;
-                    const isNextPlayable = epIdx === Math.min(cleared, scen.episodes.length - 1);
-                    const isEpLocked = epIdx > cleared;
-                    const pName = getCharName(ep.playerId);
-                    const isHiddenEpOpp = ((ep.opponentId === scen.rewardCharId || (ep.rewardCharId && !isCharOwned(ep.rewardCharId))) && !isEpCleared && !isNextPlayable);
-                    const eName = isHiddenEpOpp ? '？？？' : getCharName(ep.opponentId);
-                    const isBossEp = epIdx === scen.episodes.length - 1;
-                    const epRewardTag = ep.rewardCharId
-                        ? (isCharOwned(ep.rewardCharId)
-                            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/60 text-[9px] font-black text-emerald-300">✅ ${getCharName(ep.rewardCharId)}解放済</span>`
-                            : `<span class="px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-400/60 text-[9px] font-black text-amber-200">🔓 撃破解放</span>`)
-                        : '';
-
-                    html += `
-                    <div class="rounded-xl border ${isEpLocked ? 'border-zinc-800 bg-zinc-950/60 opacity-60' : (isBossEp ? 'border-amber-400/80 bg-gradient-to-r from-rose-950/75 via-amber-950/65 to-zinc-950/90' : 'border-zinc-700/80 bg-zinc-900/85')} p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-[10px] font-black text-amber-200">${isBossEp ? 'FINAL' : `第${ep.num}話`}</span>
-                                <span class="text-xs sm:text-sm font-black text-white truncate">${ep.title}</span>
-                                ${isEpCleared ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-[9.5px] font-black text-emerald-200">CLEAR ✓</span>' : ''}
-                                ${(!isEpCleared && isNextPlayable) ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/30 border border-rose-400 text-[9.5px] font-black text-rose-200 animate-pulse">NEXT</span>' : ''}
-                                ${epRewardTag}
-                            </div>
-                            <div class="text-[10.5px] font-extrabold text-amber-200/95 mt-1">
-                                操作：<span class="text-sky-300">${pName}</span>　VS　<span class="text-rose-300">${eName}</span>
-                            </div>
-                            <p class="text-[10px] text-zinc-300/90 font-bold mt-0.5 leading-snug">${ep.summary}</p>
-                        </div>
-                        <div class="flex-shrink-0 flex items-center justify-end">
-                            ${isEpLocked
-                                ? '<span class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-black text-zinc-500">🔒 前話クリアで解放</span>'
-                                : `<button type="button" onclick="BABScenario.startEpisode('${scen.id}', ${epIdx})" class="px-3.5 py-2 rounded-xl ${isBossEp ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-black' : 'bg-gradient-to-r from-amber-500 to-orange-500 text-black'} font-black text-xs shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer whitespace-nowrap">▶ ${isEpCleared ? 'もう一度遊ぶ' : '出撃する'}</button>`}
-                        </div>
-                    </div>
-                    `;
-                });
-                html += `</div>`;
-            }
-
             html += `</div>`;
+            body.innerHTML = html;
+
+            portraitJobs.forEach(job => {
+                const cv = document.getElementById(job.cvId);
+                if (cv) renderMiniPortrait(cv, job.charId, job.unlocked);
+            });
+            return;
+        }
+
+        // =====================================================================
+        // 第2段階：選択中テーマのシナリオ画面（各話出撃・必須キャラ詳細・報酬）
+        // =====================================================================
+        const scen = selectedScen;
+        const st = getScenarioReqStatus(scen);
+        const cleared = getClearedEpisodeCount(scen.id);
+        const done = isScenarioCompleted(scen.id);
+        const rewardOwned = isCharOwned(scen.rewardCharId);
+        const cardCls = getScenarioThemeCardClass(scen.themeColor, st.unlocked);
+
+        if (backBtn) backBtn.classList.remove('hidden');
+        if (kickerEl) kickerEl.textContent = scen.episodeTag;
+        if (titleEl) titleEl.textContent = `${scen.icon} ${scen.title}`;
+
+        let html = `
+        <div class="rounded-2xl border-2 ${cardCls} p-3.5 sm:p-4 shadow-xl space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/70 text-[10px] font-black text-amber-300 tracking-wider">${scen.episodeTag}</span>
+                        ${done
+                            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400 text-[10px] font-black text-emerald-200">👑 ALL CLEAR</span>'
+                            : (st.unlocked
+                                ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400 text-[10px] font-black text-sky-200">✨ 解放済 (${cleared}/${scen.episodes.length}話)</span>`
+                                : `<span class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-600 text-[10px] font-black text-zinc-300">🔒 未解放 (${st.ownedCount}/${st.total}体)</span>`)}
+                    </div>
+                    <h3 class="text-base sm:text-lg font-black text-amber-200 mt-1">${scen.icon} ${scen.title}</h3>
+                    <p class="text-[11px] sm:text-xs text-zinc-300 font-bold leading-relaxed mt-0.5">${scen.subtitle}</p>
+                </div>
+                <div class="flex-shrink-0 rounded-xl bg-black/50 border border-amber-400/40 px-2.5 py-2 text-right">
+                    <div class="text-[9px] font-black text-amber-300 tracking-wider">クリア報酬</div>
+                    <div class="text-[11px] font-black text-white mt-0.5">${rewardOwned ? '✅' : '🔓'} ${getCharName(scen.rewardCharId)}</div>
+                    <div class="text-[10px] font-bold text-amber-200/90">🏅 ${scen.rewardTitle} / +${scen.rewardBp}BP</div>
+                    ${scen.rewardExtraLabel ? `<div class="text-[9.5px] font-black ${done ? 'text-emerald-300' : 'text-rose-300'} mt-0.5">${done ? '✅ ' : ''}${scen.rewardExtraLabel}</div>` : ''}
+                    ${(scen.id === 'aiki_gaiden' && done) ? (() => {
+                        const shOn = (typeof aikiShurabaMentalEnabled === 'undefined' || !!aikiShurabaMentalEnabled);
+                        return `<div class="mt-1.5 flex justify-end"><button type="button" onclick="toggleAikiShurabaMental()" class="px-2.5 py-1 rounded-lg font-black text-[10px] cursor-pointer active:scale-95 transition-all ${shOn ? 'bg-gradient-to-r from-rose-500 to-amber-400 text-black shadow' : 'bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-300'}">${shOn ? '🔥 修羅場メンタル: ON' : '⚪ 修羅場メンタル: OFF'}</button></div>`;
+                    })() : ''}
+                </div>
+            </div>
+
+            <!-- 必須キャラ解放状況 -->
+            <div class="rounded-xl bg-black/45 border border-zinc-800 p-2.5">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] sm:text-[11px] font-black ${st.unlocked ? 'text-emerald-300' : 'text-amber-300'}">
+                        ${st.unlocked ? (st.total === 1 ? '✅ 必須キャラクター解放済！シナリオ挑戦可能' : '✅ 必須キャラクター全員集結！シナリオ解放中') : (st.total === 1 ? '🔑 解放条件：以下の必須キャラを解放すると即解禁！' : `🔑 解放条件：以下の必須キャラ${st.total}体が揃うと解禁（あと ${st.total - st.ownedCount} 体）`)}
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        `;
+
+        scen.requiredChars.forEach((cid, idx) => {
+            const owned = isCharOwned(cid);
+            const cvId = `scen-req-cv-${scen.id}-${idx}`;
+            const hint = (typeof getCharUnlockRequirementText === 'function') ? getCharUnlockRequirementText(cid) : 'チャレンジ等で解放';
+            portraitJobs.push({ cvId, charId: cid, unlocked: owned });
+            html += `
+                    <div class="rounded-xl border ${owned ? 'border-emerald-500/60 bg-emerald-950/30' : 'border-zinc-700/80 bg-zinc-950/80'} p-2 flex items-center gap-2 min-w-0">
+                        <canvas id="${cvId}" width="44" height="44" class="w-10 h-10 rounded-lg border ${owned ? 'border-emerald-400/70' : 'border-zinc-700'} flex-shrink-0 bg-zinc-900"></canvas>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-[11px] font-black ${owned ? 'text-white' : 'text-zinc-400'} truncate">${owned ? getCharName(cid) : '？？？'}</div>
+                            <div class="text-[9.5px] font-bold ${owned ? 'text-emerald-300' : 'text-amber-300/90'} leading-tight mt-0.5 line-clamp-2">${owned ? '✓ 解放済' : hint}</div>
+                        </div>
+                    </div>
+            `;
         });
 
+        html += `
+                </div>
+            </div>
+        `;
+
+        if (!st.unlocked) {
+            html += `
+            <div class="rounded-xl bg-zinc-950/80 border border-dashed border-zinc-700 p-3 text-center">
+                <p class="text-xs font-black text-zinc-300">🔒 必須キャラ${st.total === 1 ? 'を' : st.total + '体を'}解放すると、全${scen.episodes.length}話のストーリーが出現します！</p>
+                <p class="text-[10px] font-bold text-zinc-400 mt-1">※噂ボード（🚨）で各隠し乱入キャラの出現条件を確認できます。</p>
+            </div>
+            `;
+        } else {
+            html += `<div class="space-y-2">`;
+            scen.episodes.forEach((ep, epIdx) => {
+                const isEpCleared = epIdx < cleared;
+                const isNextPlayable = epIdx === Math.min(cleared, scen.episodes.length - 1);
+                const isEpLocked = epIdx > cleared;
+                const pName = getCharName(ep.playerId);
+                const isHiddenEpOpp = ((ep.opponentId === scen.rewardCharId || (ep.rewardCharId && !isCharOwned(ep.rewardCharId))) && !isEpCleared && !isNextPlayable);
+                const eName = isHiddenEpOpp ? '？？？' : getCharName(ep.opponentId);
+                const isBossEp = epIdx === scen.episodes.length - 1;
+                const epRewardTag = ep.rewardCharId
+                    ? (isCharOwned(ep.rewardCharId)
+                        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/60 text-[9px] font-black text-emerald-300">✅ ${getCharName(ep.rewardCharId)}解放済</span>`
+                        : `<span class="px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-400/60 text-[9px] font-black text-amber-200">🔓 撃破解放</span>`)
+                    : '';
+
+                html += `
+                <div class="rounded-xl border ${isEpLocked ? 'border-zinc-800 bg-zinc-950/60 opacity-60' : (isBossEp ? 'border-amber-400/80 bg-gradient-to-r from-rose-950/75 via-amber-950/65 to-zinc-950/90' : 'border-zinc-700/80 bg-zinc-900/85')} p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-[10px] font-black text-amber-200">${isBossEp ? 'FINAL' : `第${ep.num}話`}</span>
+                            <span class="text-xs sm:text-sm font-black text-white truncate">${ep.title}</span>
+                            ${isEpCleared ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-[9.5px] font-black text-emerald-200">CLEAR ✓</span>' : ''}
+                            ${(!isEpCleared && isNextPlayable) ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/30 border border-rose-400 text-[9.5px] font-black text-rose-200 animate-pulse">NEXT</span>' : ''}
+                            ${epRewardTag}
+                        </div>
+                        <div class="text-[10.5px] font-extrabold text-amber-200/95 mt-1">
+                            操作：<span class="text-sky-300">${pName}</span>　VS　<span class="text-rose-300">${eName}</span>
+                        </div>
+                        <p class="text-[10px] text-zinc-300/90 font-bold mt-0.5 leading-snug">${ep.summary}</p>
+                    </div>
+                    <div class="flex-shrink-0 flex items-center justify-end">
+                        ${isEpLocked
+                            ? '<span class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-[11px] font-black text-zinc-500">🔒 前話クリアで解放</span>'
+                            : `<button type="button" onclick="BABScenario.startEpisode('${scen.id}', ${epIdx})" class="px-3.5 py-2 rounded-xl ${isBossEp ? 'bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 text-black' : 'bg-gradient-to-r from-amber-500 to-orange-500 text-black'} font-black text-xs shadow-lg hover:brightness-110 active:scale-95 transition-all cursor-pointer whitespace-nowrap">▶ ${isEpCleared ? 'もう一度遊ぶ' : '出撃する'}</button>`}
+                    </div>
+                </div>
+                `;
+            });
+            html += `</div>`;
+        }
+
+        html += `</div>`;
         body.innerHTML = html;
 
-        // 必須キャラのミニポートレート描画
         portraitJobs.forEach(job => {
             const cv = document.getElementById(job.cvId);
             if (cv) renderMiniPortrait(cv, job.charId, job.unlocked);
@@ -1579,12 +1984,15 @@
         }
     }
 
-    function openScenarioModal() {
+    function openScenarioModal(focusScenarioId) {
         if (typeof sfx !== 'undefined' && sfx) {
             try { sfx.init(); sfx.whoosh(); } catch (_) {}
         }
+        activeRun.modalSelectedScenarioId = (typeof focusScenarioId === 'string' && getScenarioById(focusScenarioId)) ? focusScenarioId : null;
         closeScenarioUnlockModal();
         renderScenarioModalContent();
+        const body = document.getElementById('scenario-modal-body');
+        if (body) body.scrollTop = 0;
         const modal = document.getElementById('scenario-modal');
         if (modal) modal.classList.remove('hidden');
     }
@@ -1880,8 +2288,9 @@
     }
 
     function returnToScenarioList() {
+        const prevScenId = activeRun.scenarioId || null;
         if (typeof returnToTitle === 'function') returnToTitle();
-        openScenarioModal();
+        openScenarioModal(prevScenId);
     }
 
     root.BABScenario = {
@@ -1897,6 +2306,8 @@
         checkScenarioUnlocks,
         openScenarioModal,
         closeScenarioModal,
+        selectTheme,
+        backToThemeList,
         showScenarioUnlockModal,
         closeScenarioUnlockModal,
         jumpToUnlockedScenario,

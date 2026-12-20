@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="css/style.css?v=2d58">
+    <link rel="stylesheet" href="css/style.css?v=2d66">
 </head>
 <body class="flex flex-col h-screen w-screen bg-zinc-950 select-none overflow-hidden" data-ctrl-size="md" data-ctrl-opacity="mid">
     <canvas id="gameCanvas3D" class="hidden fixed inset-0 w-full h-full block z-0 pointer-events-none"></canvas>
@@ -933,10 +933,13 @@
     <!-- SCENARIO MODE MODAL（シナリオ選択・必須キャラ進捗・各話出撃） -->
     <div id="scenario-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 pointer-events-auto">
         <div class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-3xl bg-zinc-950 border-2 border-amber-400/80 shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between gap-2 px-4 py-3 bg-gradient-to-r from-amber-950/90 via-rose-950/80 to-zinc-950 border-b border-amber-500/40 flex-shrink-0">
-                <div class="min-w-0">
-                    <div class="text-[10px] font-black tracking-widest text-amber-300">SCENARIO MODE</div>
-                    <h2 class="text-base sm:text-xl font-black text-white truncate">📜 シナリオモード（テーマ別ストーリー）</h2>
+            <div class="flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-gradient-to-r from-amber-950/90 via-rose-950/80 to-zinc-950 border-b border-amber-500/40 flex-shrink-0">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <button type="button" id="scenario-modal-back-btn" onclick="if(window.BABScenario) BABScenario.backToThemeList()" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/75 text-[11px] font-black text-amber-200 cursor-pointer active:scale-95 transition-all whitespace-nowrap flex-shrink-0">◀ テーマ一覧</button>
+                    <div class="min-w-0 flex-1">
+                        <div id="scenario-modal-kicker" class="text-[10px] font-black tracking-widest text-amber-300 truncate">SCENARIO MODE</div>
+                        <h2 id="scenario-modal-title" class="text-sm sm:text-xl font-black text-white truncate">📜 シナリオモード（テーマ選択）</h2>
+                    </div>
                 </div>
                 <button type="button" onclick="if(window.BABScenario) BABScenario.closeScenarioModal()" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-600 text-xs font-black text-zinc-200 cursor-pointer flex-shrink-0">✕ 閉じる</button>
             </div>
@@ -1004,53 +1007,58 @@
 
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-    <script src="js/audio.js?v=2d58"></script>
-    <script src="js/characters.js?v=2d58"></script>
-    <script src="js/char-registry.js?v=2d58"></script>
-    <script src="js/progression.js?v=2d58"></script>
-    <script src="js/renderer.js?v=2d58"></script>
-    <script src="js/renderer3d.js?v=2d58"></script>
-    <script src="js/combat.js?v=2d58"></script>
-    <script src="js/online.js?v=2d58"></script>
+    <script src="js/audio.js?v=2d66"></script>
+    <script src="js/characters.js?v=2d66"></script>
+    <script src="js/char-registry.js?v=2d66"></script>
+    <script src="js/progression.js?v=2d66"></script>
+    <script src="js/renderer.js?v=2d66"></script>
+    <script src="js/renderer3d.js?v=2d66"></script>
+    <script src="js/combat.js?v=2d66"></script>
+    <script src="js/online.js?v=2d66"></script>
     <!-- ▼ 新プレイアブルキャラ追加（1キャラ＝1行追加 / _template.js は読み込まない） ▼ -->
-    <script src="js/chars/locker404.js?v=2d58"></script>
-    <script src="js/chars/azazel.js?v=2d58"></script>
-    <script src="js/chars/kurogane.js?v=2d58"></script>
-    <script src="js/chars/bitbraver.js?v=2d58"></script>
-    <script src="js/chars/hellshred.js?v=2d58"></script>
-    <script src="js/chars/error98.js?v=2d58"></script>
-    <script src="js/chars/cinemanoir.js?v=2d58"></script>
-    <script src="js/chars/mofumofu.js?v=2d58"></script>
-    <script src="js/chars/kouramaru.js?v=2d58"></script>
-    <script src="js/chars/karin.js?v=2d58"></script>
-    <script src="js/chars/sachiko.js?v=2d58"></script>
-    <script src="js/chars/tanaka.js?v=2d58"></script>
-    <script src="js/chars/melo.js?v=2d58"></script>
-    <script src="js/chars/mira.js?v=2d58"></script>
-    <script src="js/chars/kokuryu.js?v=2d58"></script>
-    <script src="js/chars/masaki.js?v=2d58"></script>
-    <script src="js/chars/drgenom.js?v=2d58"></script>
-    <script src="js/chars/matryona.js?v=2d58"></script>
-    <script src="js/chars/mokugyo.js?v=2d58"></script>
-    <script src="js/chars/manhole.js?v=2d58"></script>
-    <script src="js/chars/kanibbean.js?v=2d58"></script>
-    <script src="js/chars/zeta00.js?v=2d58"></script>
-    <script src="js/chars/senju.js?v=2d58"></script>
-    <script src="js/chars/amaterasu.js?v=2d58"></script>
-    <script src="js/chars/hyakki.js?v=2d58"></script>
-    <script src="js/chars/drpest.js?v=2d58"></script>
-    <script src="js/chars/megamart.js?v=2d58"></script>
-    <script src="js/chars/bsodzero.js?v=2d58"></script>
-    <script src="js/chars/vulcan.js?v=2d58"></script>
-    <script src="js/chars/hakuryu.js?v=2d58"></script>
-    <script src="js/chars/sanpachi.js?v=2d58"></script>
-    <script src="js/chars/yamakage.js?v=2d58"></script>
-    <script src="js/chars/unko.js?v=2d58"></script>
-    <script src="js/chars/drkirameki.js?v=2d58"></script>
-    <script src="js/chars/brokerleak.js?v=2d58"></script>
-    <script src="js/banter.js?v=2d58"></script>
-    <script src="js/codex.js?v=2d58"></script>
-    <script src="js/scenario.js?v=2d58"></script>
-    <script src="js/main.js?v=2d58"></script>
+    <script src="js/chars/locker404.js?v=2d66"></script>
+    <script src="js/chars/azazel.js?v=2d66"></script>
+    <script src="js/chars/kurogane.js?v=2d66"></script>
+    <script src="js/chars/bitbraver.js?v=2d66"></script>
+    <script src="js/chars/hellshred.js?v=2d66"></script>
+    <script src="js/chars/error98.js?v=2d66"></script>
+    <script src="js/chars/cinemanoir.js?v=2d66"></script>
+    <script src="js/chars/mofumofu.js?v=2d66"></script>
+    <script src="js/chars/kouramaru.js?v=2d66"></script>
+    <script src="js/chars/karin.js?v=2d66"></script>
+    <script src="js/chars/sachiko.js?v=2d66"></script>
+    <script src="js/chars/tanaka.js?v=2d66"></script>
+    <script src="js/chars/melo.js?v=2d66"></script>
+    <script src="js/chars/mira.js?v=2d66"></script>
+    <script src="js/chars/kokuryu.js?v=2d66"></script>
+    <script src="js/chars/masaki.js?v=2d66"></script>
+    <script src="js/chars/drgenom.js?v=2d66"></script>
+    <script src="js/chars/matryona.js?v=2d66"></script>
+    <script src="js/chars/mokugyo.js?v=2d66"></script>
+    <script src="js/chars/manhole.js?v=2d66"></script>
+    <script src="js/chars/kanibbean.js?v=2d66"></script>
+    <script src="js/chars/zeta00.js?v=2d66"></script>
+    <script src="js/chars/senju.js?v=2d66"></script>
+    <script src="js/chars/amaterasu.js?v=2d66"></script>
+    <script src="js/chars/hyakki.js?v=2d66"></script>
+    <script src="js/chars/drpest.js?v=2d66"></script>
+    <script src="js/chars/megamart.js?v=2d66"></script>
+    <script src="js/chars/bsodzero.js?v=2d66"></script>
+    <script src="js/chars/vulcan.js?v=2d66"></script>
+    <script src="js/chars/hakuryu.js?v=2d66"></script>
+    <script src="js/chars/sanpachi.js?v=2d66"></script>
+    <script src="js/chars/yamakage.js?v=2d66"></script>
+    <script src="js/chars/circusjoker.js?v=2d66"></script>
+    <script src="js/chars/puppetmaestro.js?v=2d66"></script>
+    <script src="js/chars/roulettequeen.js?v=2d66"></script>
+    <script src="js/chars/unko.js?v=2d66"></script>
+    <script src="js/chars/drkirameki.js?v=2d66"></script>
+    <script src="js/chars/brokerleak.js?v=2d66"></script>
+    <script src="js/chars/ringmaster.js?v=2d66"></script>
+    <script src="js/chars/eldorado.js?v=2d66"></script>
+    <script src="js/banter.js?v=2d66"></script>
+    <script src="js/codex.js?v=2d66"></script>
+    <script src="js/scenario.js?v=2d66"></script>
+    <script src="js/main.js?v=2d66"></script>
 </body>
 </html>
