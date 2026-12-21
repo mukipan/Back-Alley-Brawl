@@ -48,6 +48,9 @@ class Fighter {
         this.commandMeterMult = 1.0;
         this.commandBonusExpiry = 0;
         this.commandBonusLabel = null;
+        this.commandFlashTimer = 0;
+        this.commandFlashColor = '#fde047';
+        this.manualCrouchGuard = true;
         this.activeDebuff = null;
         this.debuffTimer = 0;
         this._onlineGuardHold = false;
@@ -154,7 +157,10 @@ class Fighter {
     get guardStance() {
         if (!this.isGrounded || this.dizzyTimer > 0 || this.hp <= 0 || (this.buriedTimer || 0) > 0 || (this.timeStopTimer || 0) > 0 || (this.freezeTimer || 0) > 0 || (this.zeroGravityTimer || 0) > 0) return null;
         const st = this.state;
-        if (st === 'crouch') return 'crouch';
+        if (st === 'crouch') {
+            if (this.isP1 && this.manualCrouchGuard === false && this.guardStunTimer <= 0) return null;
+            return 'crouch';
+        }
         if (st !== 'idle' && st !== 'walk') return null;
         if (this.guardHold || this.guardStunTimer > 0) return 'stand';
         return null;
@@ -311,14 +317,23 @@ class Fighter {
             this.commandMeterMult = cmdMeta.mtrMult || 1.0;
             this.commandBonusExpiry = (typeof frameCounter !== 'undefined' ? frameCounter : 0) + (type === 'super' ? 120 : 95);
             this.commandBonusLabel = cmdMeta.label || '⚡ COMMAND!!';
+            this.commandFlashTimer = 20;
+            this.commandFlashColor = cmdMeta.color || '#fde047';
+            if (typeof playSfCommandSE === 'function') {
+                playSfCommandSE(cmdMeta.code || 'QCF');
+            }
+            if (typeof triggerSfCommandBanner === 'function') {
+                triggerSfCommandBanner(cmdMeta);
+            }
             if (typeof spawnImpactRing === 'function') {
-                spawnImpactRing(this.x, this.y - 105, cmdMeta.color || '#fde047', '#ffffff', 95, 4.5, 12);
+                spawnImpactRing(this.x, this.y - 105, cmdMeta.color || '#fde047', '#ffffff', 125, 6.0, 15);
+                spawnImpactRing(this.x, this.y - 105, '#ffffff', cmdMeta.color || '#fde047', 72, 4.0, 11);
             }
             if (typeof spawnHitSparks === 'function') {
-                spawnHitSparks(this.x + this.facing * 24, this.y - 105, cmdMeta.color || '#fde047', 12);
+                spawnHitSparks(this.x + this.facing * 24, this.y - 105, cmdMeta.color || '#fde047', 18);
             }
             if (typeof spawnCallout === 'function') {
-                spawnCallout(this.commandBonusLabel, this.x, this.y - 215, cmdMeta.color || '#fde047');
+                spawnCallout(this.commandBonusLabel, this.x, this.y - 218, cmdMeta.color || '#fde047');
             }
         } else {
             this.commandBonusMult = 1.0;
@@ -643,6 +658,7 @@ class Fighter {
         if (this.invincibleTimer > 0) this.invincibleTimer--;
         if (this.justGuardFlash > 0) this.justGuardFlash--;
         if (this.dashMomentumTimer > 0) this.dashMomentumTimer--;
+        if (this.commandFlashTimer > 0) this.commandFlashTimer--;
         if (this.state !== 'walk') { this.isDashing = false; this.dashDir = 0; }
         if (this.downSyncGrace > 0) this.downSyncGrace--;
         if (this.buryImmuneTimer > 0) this.buryImmuneTimer--;

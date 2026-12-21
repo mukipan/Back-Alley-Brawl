@@ -13178,6 +13178,23 @@ function renderFighter(fighter, ctx) {
         ctx.restore();
     };
 
+    if ((fighter.commandFlashTimer || 0) > 0) {
+        ctx.save();
+        const prog = Math.min(1, fighter.commandFlashTimer / 20);
+        const glowCol = fighter.commandFlashColor || '#fde047';
+        const gRad = 86 + (1 - prog) * 34;
+        const cg = ctx.createRadialGradient(fighter.x, renderY - 102, 12, fighter.x, renderY - 102, gRad);
+        cg.addColorStop(0, 'rgba(255, 255, 255, ' + (prog * 0.58).toFixed(2) + ')');
+        cg.addColorStop(0.55, glowCol);
+        cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = prog * 0.62;
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(fighter.x, renderY - 102, gRad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
     if (fighter.isDashing && fighter.state === 'walk' && fighter.dashDir) {
         ctx.save();
         const dDir = fighter.dashDir;
@@ -14271,7 +14288,163 @@ function drawHUD(ctx) {
 
     drawMoveToast(ctx, player1, true);
     drawMoveToast(ctx, player2, false);
+    drawCommandBannerHUD(ctx);
+    drawTrainingInputHistory(ctx);
 }
+
+function drawCommandBannerHUD(ctx) {
+    const cb = (typeof window !== 'undefined' && window.BABCommandBanner) ? window.BABCommandBanner : null;
+    if (!cb || (cb.timer || 0) <= 0) return;
+    const prog = Math.min(1, cb.timer / Math.max(1, cb.maxTimer || 78));
+    const fade = cb.timer < 14 ? (cb.timer / 14) : 1;
+    const popScale = cb.timer > (cb.maxTimer - 8) ? (1.14 - ((cb.maxTimer - cb.timer) / 8) * 0.14) : 1.0;
+
+    ctx.save();
+    ctx.translate(V_WIDTH * 0.5, 114);
+    ctx.scale(popScale, popScale);
+    ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+
+    const bw = 276;
+    const bh = 38;
+    const grad = ctx.createLinearGradient(-bw * 0.5, 0, bw * 0.5, 0);
+    grad.addColorStop(0, 'rgba(9, 13, 24, 0.94)');
+    grad.addColorStop(0.5, 'rgba(24, 24, 38, 0.96)');
+    grad.addColorStop(1, 'rgba(9, 13, 24, 0.94)');
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = cb.color || '#fde047';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = cb.color || '#fde047';
+    ctx.font = '900 13.5px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cb.label || '⚡ COMMAND!!', 0, -6);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 9.5px "Noto Sans JP", monospace';
+    ctx.fillText(cb.sub || 'COMMAND BONUS', 0, 10);
+    ctx.restore();
+}
+
+function drawTrainingInputHistory(ctx) {
+    if (typeof gameMode === 'undefined' || gameMode !== 'training') return;
+    if (typeof trainingState !== 'undefined' && trainingState && trainingState.showInputHistory === false) return;
+    const log = (typeof window !== 'undefined' && Array.isArray(window.BABInputHistory)) ? window.BABInputHistory : null;
+    if (!log) return;
+
+    const dirIcons = { 1: '↙', 2: '↓', 3: '↘', 4: '←', 5: '•', 6: '→', 7: '↖', 8: '↑', 9: '↗' };
+    const btnMeta = {
+        light:   { txt: '弱', bg: '#0284c7', border: '#7dd3fc' },
+        heavy:   { txt: '強', bg: '#d97706', border: '#fde047' },
+        special: { txt: '崩', bg: '#a21caf', border: '#f0abfc' },
+        super:   { txt: '超', bg: '#dc2626', border: '#fef08a' },
+        guard:   { txt: '盾', bg: '#059669', border: '#6ee7b7' }
+    };
+    const cmdTextMap = {
+        QCF: '⚡波動+15%',
+        DP:  '⚡昇龍+15%',
+        QCB: '⚡竜巻+15%',
+        SA:  '⚡SA+12%'
+    };
+
+    const maxRows = 11;
+    const rows = log.slice(-maxRows).reverse();
+    const px = 12;
+    const py = 122;
+    const pw = 126;
+    const rowH = 21;
+    const ph = 26 + Math.max(1, rows.length) * rowH + 6;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(9, 12, 22, 0.80)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '900 9.5px "Noto Sans JP", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎮 INPUT HISTORY', px + 8, py + 12);
+
+    if (rows.length === 0) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 9px "Noto Sans JP", sans-serif';
+        ctx.fillText('操作すると履歴表示', px + 8, py + 32);
+        ctx.restore();
+        return;
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const ry = py + 24 + i * rowH;
+        const isCmd = !!(r.kind === 'btn' && r.cmdCode);
+
+        if (isCmd) {
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+            ctx.strokeStyle = r.cmdColor || '#fde047';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(px + 4, ry, pw - 8, rowH - 2, 5);
+            ctx.fill();
+            ctx.stroke();
+        } else if (i === 0) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.beginPath();
+            ctx.roundRect(px + 4, ry, pw - 8, rowH - 2, 5);
+            ctx.fill();
+        }
+
+        const cy = ry + (rowH - 2) * 0.5;
+        if (r.kind === 'dir') {
+            const isDiag = (r.dir === 1 || r.dir === 3 || r.dir === 7 || r.dir === 9);
+            ctx.fillStyle = isDiag ? '#fde047' : '#e2e8f0';
+            ctx.font = '900 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(dirIcons[r.dir] || '•', px + 18, cy + 0.5);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '700 9px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${r.frames || 1}F`, px + 34, cy + 0.5);
+        } else {
+            const bm = btnMeta[r.btn] || btnMeta.light;
+            if (r.dir && r.dir !== 5) {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = '900 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(dirIcons[r.dir] || '', px + 16, cy + 0.5);
+            }
+            ctx.fillStyle = bm.bg;
+            ctx.strokeStyle = bm.border;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(px + 34, cy, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 8.5px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(bm.txt, px + 34, cy + 0.5);
+
+            if (isCmd) {
+                ctx.fillStyle = r.cmdColor || '#fde047';
+                ctx.font = '900 9.5px "Noto Sans JP", monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(cmdTextMap[r.cmdCode] || ('⚡' + r.cmdCode), px + 46, cy + 0.5);
+            }
+        }
+    }
+    ctx.restore();
+}
+
 
 function drawVariantAttackFX(fighter, mv, ctx, bossScale) {
     const vr = mv.variant || fighter.attackType;

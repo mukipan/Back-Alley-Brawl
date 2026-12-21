@@ -88,7 +88,8 @@ let uiSettings = {
     btnSize: 'md',          // 'sm' | 'md' | 'lg'
     landscapeOpacity: 'mid', // 'low' | 'mid' | 'high'
     bgmTrack: 1,            // 0 | 1 | 2 | 3
-    seEnabled: true
+    seEnabled: true,
+    backGuardEnabled: true  // true: スト風後ろ入れ自動ガード / false: 専用ガードボタン式
 };
 
 function loadUISettings() {
@@ -101,6 +102,7 @@ function loadUISettings() {
                 if (['low', 'mid', 'high'].includes(parsed.landscapeOpacity)) uiSettings.landscapeOpacity = parsed.landscapeOpacity;
                 if (typeof parsed.bgmTrack === 'number' && parsed.bgmTrack >= 0 && parsed.bgmTrack <= 3) uiSettings.bgmTrack = parsed.bgmTrack;
                 if (typeof parsed.seEnabled === 'boolean') uiSettings.seEnabled = parsed.seEnabled;
+                if (typeof parsed.backGuardEnabled === 'boolean') uiSettings.backGuardEnabled = parsed.backGuardEnabled;
             }
         }
     } catch (e) {}
@@ -124,6 +126,8 @@ function applyUISettings() {
     updateBGMButtonLabel();
     const soundBtn = document.getElementById('btn-sound');
     if (soundBtn) soundBtn.textContent = uiSettings.seEnabled ? '🔊SE' : '🔇SE';
+    const guardBtn = document.getElementById('btn-guard');
+    if (guardBtn) guardBtn.classList.toggle('hidden', !!uiSettings.backGuardEnabled);
     syncSettingsModalUI();
     if (typeof resizeCanvas === 'function') resizeCanvas();
 }
@@ -151,6 +155,14 @@ function syncSettingsModalUI() {
         const el = document.getElementById('set-opacity-' + op);
         if (el) el.className = (uiSettings.landscapeOpacity === op) ? activePill : inactivePill;
     });
+    const bgOn = document.getElementById('set-backguard-on');
+    const bgOff = document.getElementById('set-backguard-off');
+    if (bgOn) bgOn.className = uiSettings.backGuardEnabled
+        ? 'py-1.5 px-1 rounded-lg text-[11px] font-black bg-emerald-500 text-black shadow cursor-pointer'
+        : 'py-1.5 px-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
+    if (bgOff) bgOff.className = !uiSettings.backGuardEnabled
+        ? 'py-1.5 px-1 rounded-lg text-[11px] font-black bg-sky-400 text-black shadow cursor-pointer'
+        : 'py-1.5 px-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 cursor-pointer';
 }
 
 function setSettingsBGM(trackNum) {
@@ -187,6 +199,15 @@ function setControllerOpacity(opacityKey) {
     sfx.init();
     sfx.block();
     uiSettings.landscapeOpacity = opacityKey;
+    saveUISettings();
+    applyUISettings();
+}
+
+function setBackGuardMode(enabled) {
+    sfx.init();
+    sfx.block();
+    uiSettings.backGuardEnabled = !!enabled;
+    if (typeof keys !== 'undefined') keys.guard = false;
     saveUISettings();
     applyUISettings();
 }
@@ -968,7 +989,7 @@ function giveUpIntrusionBattle() {
     openCharacterSelect();
 }
 
-const keys = { left: false, right: false, up: false, down: false, special: false };
+const keys = { left: false, right: false, up: false, down: false, special: false, guard: false };
 let lastFrameTime = performance.now();
 
 function getCharFilterCategory(id) {
@@ -1982,6 +2003,7 @@ const trainingState = {
     selfHpPct: 100,         // 100 | 30 | 10
     superMax: true,         // 超必殺ゲージ常時MAX
     autoHeal: true,         // 人形HP自動回復
+    showInputHistory: true, // 入力履歴（キーディスプレイ）表示
     guideOpen: false,
     confirmed: {},          // variant -> true（✓確認済み）
     log: null,              // 直近技リアルタイム表示 {name, variant, badge, hitDmg, comboHits, comboTotal, timer}
@@ -2075,6 +2097,7 @@ function trainingSetDummyMode(m) {
 function trainingToggle(key) {
     if (key === 'superMax') trainingState.superMax = !trainingState.superMax;
     else if (key === 'autoHeal') trainingState.autoHeal = !trainingState.autoHeal;
+    else if (key === 'showInputHistory') trainingState.showInputHistory = !trainingState.showInputHistory;
     syncTrainingBarUI();
 }
 
@@ -2234,6 +2257,7 @@ function syncTrainingBarUI() {
     set('btn-train-hp-10', st.selfHpPct === 10, 'rose');
     set('btn-train-super', st.superMax, 'amber');
     set('btn-train-heal', st.autoHeal);
+    set('btn-train-input-hist', st.showInputHistory, 'amber');
     set('btn-train-guide', st.guideOpen, 'sky');
     const ch = document.getElementById('training-char-name');
     if (ch) ch.textContent = CHAR_DISPLAY_NAMES[selectedP1Id] || selectedP1Id;
@@ -2424,9 +2448,60 @@ const p1DashState = {
 // ストリートファイター風コマンド入力バッファ（相対テンキー 1〜9 / 5=ニュートラル）
 const sfInputBuffer = [];
 const sfInputLog = [];
+const sfCommandBanner = {
+    label: '',
+    sub: '',
+    color: '#fde047',
+    timer: 0,
+    maxTimer: 76
+};
 let _sfLastRecordedDir = 5;
+let _sfLastGuardState = false;
 if (typeof window !== 'undefined') {
     window.BABInputHistory = sfInputLog;
+    window.BABCommandBanner = sfCommandBanner;
+}
+
+function triggerSfCommandBanner(cmdMeta) {
+    if (!cmdMeta) return;
+    sfCommandBanner.label = cmdMeta.label || '⚡ COMMAND!!';
+    const dPct = Math.round(((cmdMeta.dmgMult || 1) - 1) * 100);
+    const mPct = Math.round(((cmdMeta.mtrMult || 1) - 1) * 100);
+    sfCommandBanner.sub = mPct > 0 ? `DMG +${dPct}% ／ ゲージ +${mPct}%` : `COMMAND BONUS DMG +${dPct}%`;
+    sfCommandBanner.color = cmdMeta.color || '#fde047';
+    sfCommandBanner.maxTimer = 78;
+    sfCommandBanner.timer = 78;
+}
+
+function playSfCommandSE(code) {
+    if (typeof sfx === 'undefined' || !sfx || sfx.seEnabled === false) return;
+    try {
+        if (!sfx.ctx && typeof sfx.init === 'function') sfx.init();
+        const ac = sfx.ctx;
+        if (!ac) return;
+        if (ac.state === 'suspended') ac.resume();
+        const now = ac.currentTime;
+        const chords = {
+            QCF: [880, 1318.5, 1760],
+            DP:  [783.99, 1174.66, 1567.98, 2093.0],
+            QCB: [659.25, 987.77, 1479.98],
+            SA:  [587.33, 880, 1174.66, 1760, 2349.32]
+        };
+        const freqs = chords[code] || chords.QCF;
+        freqs.forEach((f, idx) => {
+            const t0 = now + idx * 0.024;
+            const o = ac.createOscillator();
+            const g = ac.createGain();
+            o.type = idx % 2 === 0 ? 'triangle' : 'sine';
+            o.frequency.setValueAtTime(f, t0);
+            o.frequency.exponentialRampToValueAtTime(f * 1.06, t0 + 0.14);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(0.14, t0 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+            o.connect(g); g.connect(ac.destination);
+            o.start(t0); o.stop(t0 + 0.19);
+        });
+    } catch (_) {}
 }
 
 function resetP1DashAndCommandState() {
@@ -2439,7 +2514,9 @@ function resetP1DashAndCommandState() {
     p1DashState.backstepFrames = 0;
     sfInputBuffer.length = 0;
     sfInputLog.length = 0;
+    sfCommandBanner.timer = 0;
     _sfLastRecordedDir = 5;
+    _sfLastGuardState = false;
 }
 
 function getRelativeNumpadDir(facing, effUp, effDown, effLeft, effRight) {
@@ -2452,7 +2529,7 @@ function getRelativeNumpadDir(facing, effUp, effDown, effLeft, effRight) {
     return hRel < 0 ? 4 : (hRel > 0 ? 6 : 5);
 }
 
-function recordSfDirection(relDir) {
+function recordSfDirection(relDir, tickHold = true) {
     const now = (typeof frameCounter !== 'undefined') ? frameCounter : 0;
     while (sfInputBuffer.length > 0 && (now - sfInputBuffer[0].frame) > 48) {
         sfInputBuffer.shift();
@@ -2462,16 +2539,29 @@ function recordSfDirection(relDir) {
         sfInputBuffer.push({ dir: relDir, frame: now });
         if (sfInputBuffer.length > 36) sfInputBuffer.shift();
         if (relDir !== 5) {
-            sfInputLog.push({ kind: 'dir', dir: relDir, frame: now });
-            if (sfInputLog.length > 18) sfInputLog.shift();
+            sfInputLog.push({ kind: 'dir', dir: relDir, frames: 1, frame: now });
+            if (sfInputLog.length > 16) sfInputLog.shift();
+        }
+    } else if (tickHold && relDir !== 5 && sfInputLog.length > 0) {
+        const last = sfInputLog[sfInputLog.length - 1];
+        if (last && last.kind === 'dir' && last.dir === relDir && last.frames < 99) {
+            last.frames++;
         }
     }
 }
 
-function recordSfButton(btnType, cmdLabel) {
+function recordSfButton(btnType, cmdCode, cmdColor) {
     const now = (typeof frameCounter !== 'undefined') ? frameCounter : 0;
-    sfInputLog.push({ kind: 'btn', btn: btnType, cmdLabel: cmdLabel || null, frame: now });
-    if (sfInputLog.length > 18) sfInputLog.shift();
+    sfInputLog.push({
+        kind: 'btn',
+        btn: btnType,
+        cmdCode: cmdCode || null,
+        cmdColor: cmdColor || null,
+        dir: _sfLastRecordedDir,
+        frames: 1,
+        frame: now
+    });
+    if (sfInputLog.length > 16) sfInputLog.shift();
 }
 
 function matchSfMotionSequence(seq, maxWindowFrames, maxEndAgeFrames) {
@@ -2527,11 +2617,15 @@ function detectStreetFighterCommand(buttonType, fighter) {
 
     if (buttonType !== 'heavy') return null;
 
-    // 2. 昇龍拳コマンド（→ ↓ ↘ ＋ 強）：前タップ→下→斜め下前がタイトに繋がったとき発動（歩き→波動の誤爆を防止）
-    const dpStrict = matchSfMotionSequence([6, 2, 3], 20, 10);
-    if (dpStrict && (dpStrict.frames[1] - dpStrict.frames[0]) <= 12 && (dpStrict.frames[2] - dpStrict.frames[1]) <= 12) {
+    // 2. 昇龍拳コマンド（→ ↓ ↘ ＋ 強 ／ 簡易：素早い → ↓ → ＋ 強）：前タップ→下→斜め下前/前がタイトに繋がったとき発動（歩き→波動の誤爆は防止）
+    const dpStrict = matchSfMotionSequence([6, 2, 3], 22, 11);
+    const dpEasy = matchSfMotionSequence([6, 2, 6], 16, 9);
+    const dpMatched = (dpStrict && (dpStrict.frames[1] - dpStrict.frames[0]) <= 13 && (dpStrict.frames[2] - dpStrict.frames[1]) <= 12)
+        ? dpStrict
+        : ((dpEasy && (dpEasy.frames[1] - dpEasy.frames[0]) <= 9 && (dpEasy.frames[2] - dpEasy.frames[1]) <= 9) ? dpEasy : null);
+    if (dpMatched) {
         const latestDir = sfInputBuffer.length > 0 ? sfInputBuffer[sfInputBuffer.length - 1].dir : 5;
-        if (latestDir === 3 || (latestDir === 6 && ((typeof frameCounter !== 'undefined' ? frameCounter : 0) - dpStrict.endFrame) <= 4)) {
+        if (latestDir === 3 || latestDir === 6) {
             sfInputBuffer.length = 0;
             return {
                 type: 'heavy',
@@ -2612,10 +2706,10 @@ function triggerAttack(type) {
         return;
     }
     const dirs = syncFighterDirectionalInputs(player1, keys, false);
-    recordSfDirection(getRelativeNumpadDir(player1.facing, dirs.effUp, dirs.effDown, dirs.effLeft, dirs.effRight));
+    recordSfDirection(getRelativeNumpadDir(player1.facing, dirs.effUp, dirs.effDown, dirs.effLeft, dirs.effRight), false);
     // 黒龍：▼＋崩しボタン長押しで『帝王の見切り構え』へ移行（単発崩しは通常の『龍気爆破』）
     if (type === 'special' && player1 && player1.id === 'kokuryu' && player1.inputDown && player1.isGrounded) {
-        recordSfButton(type, null);
+        recordSfButton(type, null, null);
         if (typeof window.startKokuryuStance === 'function' && window.startKokuryuStance(player1, false)) {
             return;
         }
@@ -2623,12 +2717,12 @@ function triggerAttack(type) {
     }
     const sfCmd = detectStreetFighterCommand(type, player1);
     if (sfCmd) {
-        recordSfButton(sfCmd.type, sfCmd.cmdMeta.code);
+        recordSfButton(sfCmd.type, sfCmd.cmdMeta.code, sfCmd.cmdMeta.color);
         if (player1.startAttack(sfCmd.type, sfCmd.variantHint, sfCmd.cmdMeta)) {
             return;
         }
     }
-    recordSfButton(type, null);
+    recordSfButton(type, null, null);
     player1.startAttack(type);
 }
 
@@ -3169,9 +3263,18 @@ function handlePlayerInput() {
 
     const { effUp, effDown, effLeft, effRight } = syncFighterDirectionalInputs(player1, keys, false);
 
+    if (sfCommandBanner.timer > 0) sfCommandBanner.timer--;
+    const backGuardMode = (typeof uiSettings === 'undefined' || uiSettings.backGuardEnabled !== false);
+    const manualGuardHeld = !!keys.guard;
+    if (manualGuardHeld !== _sfLastGuardState) {
+        _sfLastGuardState = manualGuardHeld;
+        if (manualGuardHeld) recordSfButton('guard', null, '#34d399');
+    }
+    player1.manualCrouchGuard = backGuardMode ? true : manualGuardHeld;
+
     // 毎フレームのスト風相対方向記録（攻撃硬直中や起き上がり前の先行入力も受付）
     const relDir = getRelativeNumpadDir(player1.facing, effUp, effDown, effLeft, effRight);
-    recordSfDirection(relDir);
+    recordSfDirection(relDir, true);
 
     // 1タップ→長押し高速ダッシュ／バックステップのエッジ判定（PC・スマホ両対応）
     const curHoriz = (effLeft && !effRight) ? -1 : (effRight && !effLeft) ? 1 : 0;
@@ -3282,8 +3385,19 @@ function handlePlayerInput() {
     const isForwardDash = isDashingNow && (curHoriz === player1.facing);
     const isBackDash = isDashingNow && (curHoriz === -player1.facing);
 
-    // 前ダッシュ中や瞬間バックステップ7F中はガード解除、それ以外の後ろ入力はガード維持
-    player1.guardHold = !!(player1.inputBack && player1.isGrounded && !effUp && (!isBackDash || p1DashState.backstepFrames <= 0));
+    // ガード判定：スト風(ON)=後ろ入れ自動ガード ／ ガードボタン式(OFF)=ガードボタン長押し中のみ防御（移動停止）
+    if (backGuardMode) {
+        player1.guardHold = !!(player1.inputBack && player1.isGrounded && !effUp && (!isBackDash || p1DashState.backstepFrames <= 0));
+    } else {
+        player1.guardHold = !!(manualGuardHeld && player1.isGrounded && !effUp);
+        if (player1.guardHold) {
+            player1.vx = 0;
+            player1.isDashing = false;
+            p1DashState.activeDashDir = 0;
+            player1.state = 'idle';
+            return;
+        }
+    }
 
     const addonWalk = (typeof BABCharRegistry !== 'undefined') ? BABCharRegistry.getWalkSpeed(player1.id, false) : null;
     let baseWalkSpd = addonWalk !== null
@@ -3517,16 +3631,40 @@ function setupControls() {
         btn.addEventListener('mouseleave', releaseSpecial);
     });
 
+    const guardBtnEl = document.getElementById('btn-guard');
+    if (guardBtnEl) {
+        const setGuardDown = (e) => {
+            if (e && e.cancelable) e.preventDefault();
+            keys.guard = true;
+            guardBtnEl.classList.add('pressed');
+        };
+        const setGuardUp = (e) => {
+            if (e && e.cancelable) e.preventDefault();
+            keys.guard = false;
+            guardBtnEl.classList.remove('pressed');
+        };
+        guardBtnEl.addEventListener('touchstart', setGuardDown, { passive: false });
+        guardBtnEl.addEventListener('touchend', setGuardUp, { passive: false });
+        guardBtnEl.addEventListener('touchcancel', setGuardUp, { passive: false });
+        guardBtnEl.addEventListener('mousedown', setGuardDown);
+        guardBtnEl.addEventListener('mouseup', setGuardUp);
+        guardBtnEl.addEventListener('mouseleave', setGuardUp);
+    }
+
     window.addEventListener('mouseup', () => {
         keys.special = false;
+        keys.guard = false;
         const spBtn = document.getElementById('btn-special');
         if (spBtn) spBtn.classList.remove('pressed');
+        const gdBtn = document.getElementById('btn-guard');
+        if (gdBtn) gdBtn.classList.remove('pressed');
     });
 
     window.addEventListener('blur', () => {
         dpadTouchId = null;
         dpadPointerId = null;
         keys.special = false;
+        keys.guard = false;
         applyDpadState({ up: false, down: false, left: false, right: false });
     });
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -3560,6 +3698,11 @@ function setupControls() {
         if (e.key === 'd' || e.key === 'ArrowRight') keys.right = true;
         if (e.key === 'w' || e.key === 'ArrowUp') keys.up = true;
         if (e.key === 's' || e.key === 'ArrowDown') keys.down = true;
+        if (e.key === 'Shift' || e.key === 'g' || e.key === 'G') {
+            keys.guard = true;
+            const gdBtn = document.getElementById('btn-guard');
+            if (gdBtn) gdBtn.classList.add('pressed');
+        }
         if (gameState === 'playing' && !isOnlineActive() && !e.repeat) {
             const k = e.key.toLowerCase();
             if (k === 'j' || k === 'z') triggerAttack('light');
@@ -3574,6 +3717,11 @@ function setupControls() {
         if (e.key === 'd' || e.key === 'ArrowRight') keys.right = false;
         if (e.key === 'w' || e.key === 'ArrowUp') keys.up = false;
         if (e.key === 's' || e.key === 'ArrowDown') keys.down = false;
+        if (e.key === 'Shift' || e.key === 'g' || e.key === 'G') {
+            keys.guard = false;
+            const gdBtn = document.getElementById('btn-guard');
+            if (gdBtn) gdBtn.classList.remove('pressed');
+        }
         const k = e.key.toLowerCase();
         if (k === 'l' || k === 'c') keys.special = false;
     });
