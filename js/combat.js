@@ -40,6 +40,14 @@ class Fighter {
         this.breakCooldown = 0;
         this.dizzyTimer = 0;
         this.afterimages = [];
+        this.isDashing = false;
+        this.dashDir = 0;
+        this.dashMomentumTimer = 0;
+        this._dashAttackBonus = 0;
+        this.commandBonusMult = 1.0;
+        this.commandMeterMult = 1.0;
+        this.commandBonusExpiry = 0;
+        this.commandBonusLabel = null;
         this.activeDebuff = null;
         this.debuffTimer = 0;
         this._onlineGuardHold = false;
@@ -212,15 +220,15 @@ class Fighter {
         return NEUTRAL_START_VARIANTS.includes(variant);
     }
 
-    startAttack(type, variantHint = null) {
+    startAttack(type, variantHint = null, cmdMeta = null) {
         if (typeof isOnlineActive === 'function' && isOnlineActive() && gameState === 'playing') {
             return handleOnlineStartAttack(this, type, variantHint);
         }
-        return this._executeAttackCore(type, variantHint, false);
+        return this._executeAttackCore(type, variantHint, false, cmdMeta);
     }
 
     // forced = オンラインで相手端末が確定させた技をそのまま再現する（連携判定のズレ防止）
-    _executeAttackCore(type, variantHint = null, forced = false) {
+    _executeAttackCore(type, variantHint = null, forced = false, cmdMeta = null) {
         if (type === 'light' && this.freezeTimer > 0 && this.freezeMashable && this.freezeSource === 'vending') {
             tryMashBreakFreeze(this);
             return false;
@@ -293,6 +301,31 @@ class Fighter {
         this.chainWindowTimer = 0;
         this.lastChainVariant = null;
         this.bufferedAttack = null;
+        const hadDashMomentum = (this.isDashing && this.dashDir === this.facing) || (this.dashMomentumTimer || 0) > 0;
+        this._dashAttackBonus = (hadDashMomentum && this.isGrounded && type !== 'super') ? 4.4 : 0;
+        this.isDashing = false;
+        this.dashDir = 0;
+        this.dashMomentumTimer = 0;
+        if (cmdMeta && (cmdMeta.dmgMult || 1) > 1.0) {
+            this.commandBonusMult = cmdMeta.dmgMult;
+            this.commandMeterMult = cmdMeta.mtrMult || 1.0;
+            this.commandBonusExpiry = (typeof frameCounter !== 'undefined' ? frameCounter : 0) + (type === 'super' ? 120 : 95);
+            this.commandBonusLabel = cmdMeta.label || '⚡ COMMAND!!';
+            if (typeof spawnImpactRing === 'function') {
+                spawnImpactRing(this.x, this.y - 105, cmdMeta.color || '#fde047', '#ffffff', 95, 4.5, 12);
+            }
+            if (typeof spawnHitSparks === 'function') {
+                spawnHitSparks(this.x + this.facing * 24, this.y - 105, cmdMeta.color || '#fde047', 12);
+            }
+            if (typeof spawnCallout === 'function') {
+                spawnCallout(this.commandBonusLabel, this.x, this.y - 215, cmdMeta.color || '#fde047');
+            }
+        } else {
+            this.commandBonusMult = 1.0;
+            this.commandMeterMult = 1.0;
+            this.commandBonusExpiry = 0;
+            this.commandBonusLabel = null;
+        }
 
         if (variant === 'wakeupAtk') {
             // 起き上がり反撃は無敵なし
@@ -609,6 +642,8 @@ class Fighter {
 
         if (this.invincibleTimer > 0) this.invincibleTimer--;
         if (this.justGuardFlash > 0) this.justGuardFlash--;
+        if (this.dashMomentumTimer > 0) this.dashMomentumTimer--;
+        if (this.state !== 'walk') { this.isDashing = false; this.dashDir = 0; }
         if (this.downSyncGrace > 0) this.downSyncGrace--;
         if (this.buryImmuneTimer > 0) this.buryImmuneTimer--;
         if (this.buryCooldownTimer > 0) this.buryCooldownTimer--;
@@ -1116,9 +1151,14 @@ class Fighter {
             } else if (!move.keepMomentum) {
                 if (this.attackFrame >= move.startup && this.attackFrame <= move.activeEnd) {
                     const slowMult = (this.debuffTimer > 0 && this.activeDebuff === 'blue') ? 0.6 : 1.0;
-                    this.vx = this.facing * move.lungeSpeed * slowMult;
+                    const dashBonus = (this._dashAttackBonus || 0);
+                    this.vx = this.facing * (move.lungeSpeed + dashBonus) * slowMult;
                 } else {
-                    this.vx *= 0.72;
+                    if (this.attackFrame < move.startup && (this._dashAttackBonus || 0) > 0) {
+                        this.vx = this.facing * (this._dashAttackBonus * 1.15);
+                    } else {
+                        this.vx *= 0.72;
+                    }
                 }
             } else if (this.isGrounded) {
                 this.vx *= 0.72;
@@ -2139,8 +2179,12 @@ function resolveHit(attacker, defender, move) {
     const sachikoHalfPriceVuln = (defender.customState && (defender.customState.halfPriceTimer || 0) > 0) ? 1.25 : 1.0;
     const miraShameVuln = (defender.customState && (defender.customState.unfilteredTimer || 0) > 0) ? 1.20 : 1.0;
     const megaOverpricedVuln = (defender.customState && (defender.customState.overpricedTimer || 0) > 0) ? 1.20 : 1.0;
-    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * goldAtkPenalty * crimsonVulnBonus * kouramaruNakedVuln * sachikoHalfPriceVuln * miraShameVuln * megaOverpricedVuln);
-    const scaledMeterGain = Math.round(modifiedMove.meterGain * (attacker.mtrMult || 1));
+    const nowFrameCmd = (typeof frameCounter !== 'undefined' ? frameCounter : 0);
+    const hasCmdBonus = !!(attacker && (attacker.commandBonusMult || 1) > 1.0 && (attacker.commandBonusExpiry || 0) >= nowFrameCmd);
+    const cmdDmgMult = hasCmdBonus ? attacker.commandBonusMult : 1.0;
+    const cmdMtrMult = hasCmdBonus ? (attacker.commandMeterMult || 1.0) : 1.0;
+    const scaledMoveDamage = Math.round(modifiedMove.damage * xrayMult * (attacker.atkMult || 1) * cmdDmgMult * goldAtkPenalty * crimsonVulnBonus * kouramaruNakedVuln * sachikoHalfPriceVuln * miraShameVuln * megaOverpricedVuln);
+    const scaledMeterGain = Math.round(modifiedMove.meterGain * (attacker.mtrMult || 1) * cmdMtrMult);
 
     const applyAuraDebuffToDefender = () => {
         if (auraDebuffEnabled && attacker.isP1 && equippedAuraId !== 'none') {

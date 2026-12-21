@@ -2309,6 +2309,7 @@ function launchMatchCore(keepIntrusion = false) {
         else if (typeof clearPreMatchBanter === 'function') clearPreMatchBanter();
     }
 
+    resetP1DashAndCommandState();
     roundTimer = 99;
     particles = [];
     callouts = [];
@@ -2410,20 +2411,224 @@ function returnToTitle() {
     resizeCanvas();
 }
 
+const p1DashState = {
+    prevDir: 0,
+    lastPressDir: 0,
+    lastPressFrame: -999,
+    lastReleaseDir: 0,
+    lastReleaseFrame: -999,
+    activeDashDir: 0,
+    backstepFrames: 0
+};
+
+// ストリートファイター風コマンド入力バッファ（相対テンキー 1〜9 / 5=ニュートラル）
+const sfInputBuffer = [];
+const sfInputLog = [];
+let _sfLastRecordedDir = 5;
+if (typeof window !== 'undefined') {
+    window.BABInputHistory = sfInputLog;
+}
+
+function resetP1DashAndCommandState() {
+    p1DashState.prevDir = 0;
+    p1DashState.lastPressDir = 0;
+    p1DashState.lastPressFrame = -999;
+    p1DashState.lastReleaseDir = 0;
+    p1DashState.lastReleaseFrame = -999;
+    p1DashState.activeDashDir = 0;
+    p1DashState.backstepFrames = 0;
+    sfInputBuffer.length = 0;
+    sfInputLog.length = 0;
+    _sfLastRecordedDir = 5;
+}
+
+function getRelativeNumpadDir(facing, effUp, effDown, effLeft, effRight) {
+    const f = (facing === -1) ? -1 : 1;
+    const hRaw = (effRight ? 1 : 0) - (effLeft ? 1 : 0);
+    const vRaw = (effUp ? 1 : 0) - (effDown ? 1 : 0);
+    const hRel = hRaw * f; // +1 = 前(6), -1 = 後(4), 0 = 中央(5)
+    if (vRaw < 0) return hRel < 0 ? 1 : (hRel > 0 ? 3 : 2);
+    if (vRaw > 0) return hRel < 0 ? 7 : (hRel > 0 ? 9 : 8);
+    return hRel < 0 ? 4 : (hRel > 0 ? 6 : 5);
+}
+
+function recordSfDirection(relDir) {
+    const now = (typeof frameCounter !== 'undefined') ? frameCounter : 0;
+    while (sfInputBuffer.length > 0 && (now - sfInputBuffer[0].frame) > 48) {
+        sfInputBuffer.shift();
+    }
+    if (relDir !== _sfLastRecordedDir) {
+        _sfLastRecordedDir = relDir;
+        sfInputBuffer.push({ dir: relDir, frame: now });
+        if (sfInputBuffer.length > 36) sfInputBuffer.shift();
+        if (relDir !== 5) {
+            sfInputLog.push({ kind: 'dir', dir: relDir, frame: now });
+            if (sfInputLog.length > 18) sfInputLog.shift();
+        }
+    }
+}
+
+function recordSfButton(btnType, cmdLabel) {
+    const now = (typeof frameCounter !== 'undefined') ? frameCounter : 0;
+    sfInputLog.push({ kind: 'btn', btn: btnType, cmdLabel: cmdLabel || null, frame: now });
+    if (sfInputLog.length > 18) sfInputLog.shift();
+}
+
+function matchSfMotionSequence(seq, maxWindowFrames, maxEndAgeFrames) {
+    const now = (typeof frameCounter !== 'undefined') ? frameCounter : 0;
+    if (!seq || seq.length === 0 || sfInputBuffer.length === 0) return null;
+    let needIdx = seq.length - 1;
+    const matchedFrames = new Array(seq.length);
+    for (let i = sfInputBuffer.length - 1; i >= 0; i--) {
+        const entry = sfInputBuffer[i];
+        if (needIdx === seq.length - 1) {
+            if ((now - entry.frame) > maxEndAgeFrames) return null;
+        }
+        if ((now - entry.frame) > maxWindowFrames) return null;
+        if (entry.dir === seq[needIdx]) {
+            matchedFrames[needIdx] = entry.frame;
+            needIdx--;
+            if (needIdx < 0) {
+                return {
+                    startFrame: matchedFrames[0],
+                    endFrame: matchedFrames[seq.length - 1],
+                    frames: matchedFrames
+                };
+            }
+        }
+    }
+    return null;
+}
+
+function detectStreetFighterCommand(buttonType, fighter) {
+    if (!fighter || !fighter.isGrounded) return null;
+    if (fighter.state === 'knockdown' || fighter.state === 'wakeup' || fighter.isFlying) return null;
+    if (buttonType !== 'heavy' && buttonType !== 'light') return null;
+
+    // 1. スーパーアーツ（2回転：↓↘→↓↘→ ＋ 強 or 弱、ゲージ100%時）
+    if (fighter.meter >= 100) {
+        const saHit = matchSfMotionSequence([2, 3, 6, 2, 3, 6], 38, 12) ||
+            matchSfMotionSequence([2, 6, 2, 6], 34, 10);
+        if (saHit) {
+            sfInputBuffer.length = 0;
+            return {
+                type: 'super',
+                variantHint: 'super',
+                cmdMeta: {
+                    code: 'SA',
+                    label: '⚡ COMMAND SA!! (+12%)',
+                    dmgMult: 1.12,
+                    mtrMult: 1.0,
+                    color: '#fef08a'
+                }
+            };
+        }
+    }
+
+    if (buttonType !== 'heavy') return null;
+
+    // 2. 昇龍拳コマンド（→ ↓ ↘ ＋ 強）：前タップ→下→斜め下前がタイトに繋がったとき発動（歩き→波動の誤爆を防止）
+    const dpStrict = matchSfMotionSequence([6, 2, 3], 20, 10);
+    if (dpStrict && (dpStrict.frames[1] - dpStrict.frames[0]) <= 12 && (dpStrict.frames[2] - dpStrict.frames[1]) <= 12) {
+        const latestDir = sfInputBuffer.length > 0 ? sfInputBuffer[sfInputBuffer.length - 1].dir : 5;
+        if (latestDir === 3 || (latestDir === 6 && ((typeof frameCounter !== 'undefined' ? frameCounter : 0) - dpStrict.endFrame) <= 4)) {
+            sfInputBuffer.length = 0;
+            return {
+                type: 'heavy',
+                variantHint: 'fwdHeavy',
+                cmdMeta: {
+                    code: 'DP',
+                    label: '⚡ 昇龍COMMAND!! (+15%)',
+                    dmgMult: 1.15,
+                    mtrMult: 1.25,
+                    color: '#fb923c'
+                }
+            };
+        }
+    }
+
+    // 3. 波動拳コマンド（↓ ↘ → ＋ 強）：前押しっぱなしでも fwdHeavy に化けず強／飛び道具を強化発動！
+    const qcfHit = matchSfMotionSequence([2, 3, 6], 18, 10) ||
+        matchSfMotionSequence([2, 6], 16, 9);
+    if (qcfHit) {
+        sfInputBuffer.length = 0;
+        return {
+            type: 'heavy',
+            variantHint: 'heavy',
+            cmdMeta: {
+                code: 'QCF',
+                label: '⚡ 波動COMMAND!! (+15%)',
+                dmgMult: 1.15,
+                mtrMult: 1.25,
+                color: '#38bdf8'
+            }
+        };
+    }
+
+    // 4. 竜巻コマンド（↓ ↙ ← ＋ 強）：崩し／特殊技を強化発動（CT回復時のみ）
+    if ((fighter.breakCooldown || 0) <= 0) {
+        const qcbHit = matchSfMotionSequence([2, 1, 4], 18, 10) ||
+            matchSfMotionSequence([2, 4], 16, 9);
+        if (qcbHit) {
+            sfInputBuffer.length = 0;
+            return {
+                type: 'special',
+                variantHint: 'special',
+                cmdMeta: {
+                    code: 'QCB',
+                    label: '⚡ 竜巻COMMAND!! (+15%)',
+                    dmgMult: 1.15,
+                    mtrMult: 1.25,
+                    color: '#e879f9'
+                }
+            };
+        }
+    }
+
+    return null;
+}
+
+function spawnDashDustBurst(fighter, moveDir, count) {
+    if (!fighter || typeof pushParticle !== 'function') return;
+    const n = count || 6;
+    for (let i = 0; i < n; i++) {
+        pushParticle({
+            x: fighter.x - moveDir * (10 + Math.random() * 18),
+            y: fighter.y - 4 - Math.random() * 14,
+            vx: -moveDir * (2.2 + Math.random() * 3.4),
+            vy: -0.8 - Math.random() * 2.0,
+            color: i % 2 === 0 ? 'rgba(226, 232, 240, 0.78)' : 'rgba(253, 224, 71, 0.62)',
+            size: 3.4 + Math.random() * 3.2,
+            life: 14 + Math.floor(Math.random() * 6),
+            maxLife: 20
+        });
+    }
+}
+
 function triggerAttack(type) {
     if (gameState !== 'playing') return;
     if (isOnlineActive()) {
         executeOnlineLocalAttack(type);
         return;
     }
-    syncFighterDirectionalInputs(player1, keys, false);
+    const dirs = syncFighterDirectionalInputs(player1, keys, false);
+    recordSfDirection(getRelativeNumpadDir(player1.facing, dirs.effUp, dirs.effDown, dirs.effLeft, dirs.effRight));
     // 黒龍：▼＋崩しボタン長押しで『帝王の見切り構え』へ移行（単発崩しは通常の『龍気爆破』）
     if (type === 'special' && player1 && player1.id === 'kokuryu' && player1.inputDown && player1.isGrounded) {
+        recordSfButton(type, null);
         if (typeof window.startKokuryuStance === 'function' && window.startKokuryuStance(player1, false)) {
             return;
         }
         return;
     }
+    const sfCmd = detectStreetFighterCommand(type, player1);
+    if (sfCmd) {
+        recordSfButton(sfCmd.type, sfCmd.cmdMeta.code);
+        if (player1.startAttack(sfCmd.type, sfCmd.variantHint, sfCmd.cmdMeta)) {
+            return;
+        }
+    }
+    recordSfButton(type, null);
     player1.startAttack(type);
 }
 
@@ -2875,6 +3080,7 @@ function startNextSurvivalOpponent() {
         startPreMatchBanter(player1.id, player2.id);
     }
 
+    resetP1DashAndCommandState();
     roundTimer = 99;
     particles = [];
     callouts = [];
@@ -2933,6 +3139,7 @@ function startNextRound(roundNum) {
 
     clearBattleFieldHazards();
     if (typeof resetVisualEffectsState === 'function') resetVisualEffectsState();
+    resetP1DashAndCommandState();
     roundTimer = 99;
     particles = [];
     callouts = [];
@@ -2962,8 +3169,52 @@ function handlePlayerInput() {
 
     const { effUp, effDown, effLeft, effRight } = syncFighterDirectionalInputs(player1, keys, false);
 
+    // 毎フレームのスト風相対方向記録（攻撃硬直中や起き上がり前の先行入力も受付）
+    const relDir = getRelativeNumpadDir(player1.facing, effUp, effDown, effLeft, effRight);
+    recordSfDirection(relDir);
+
+    // 1タップ→長押し高速ダッシュ／バックステップのエッジ判定（PC・スマホ両対応）
+    const curHoriz = (effLeft && !effRight) ? -1 : (effRight && !effLeft) ? 1 : 0;
+    const prevHoriz = p1DashState.prevDir;
+    if (curHoriz !== prevHoriz) {
+        if (prevHoriz !== 0) {
+            p1DashState.lastReleaseDir = prevHoriz;
+            p1DashState.lastReleaseFrame = frameCounter;
+        }
+        if (curHoriz === 0) {
+            p1DashState.activeDashDir = 0;
+            p1DashState.backstepFrames = 0;
+            player1.isDashing = false;
+            player1.dashDir = 0;
+        } else {
+            const tapGap = frameCounter - p1DashState.lastReleaseFrame;
+            const firstTapHold = p1DashState.lastReleaseFrame - p1DashState.lastPressFrame;
+            const isDoubleTapHold = (p1DashState.lastReleaseDir === curHoriz && tapGap >= 1 && tapGap <= 18 && firstTapHold <= 24);
+            if (isDoubleTapHold && player1.isGrounded && player1.state !== 'attack' && player1.state !== 'knockdown' && player1.state !== 'wakeup' && !effDown && player1.guardStunTimer <= 0) {
+                p1DashState.activeDashDir = curHoriz;
+                const isBackDash = (curHoriz === -player1.facing);
+                p1DashState.backstepFrames = isBackDash ? 7 : 0;
+                player1.isDashing = true;
+                player1.dashDir = curHoriz;
+                if (!isBackDash) player1.dashMomentumTimer = 14;
+                sfx.whoosh();
+                spawnDashDustBurst(player1, curHoriz, isBackDash ? 7 : 6);
+            } else {
+                p1DashState.activeDashDir = 0;
+                p1DashState.backstepFrames = 0;
+                player1.isDashing = false;
+                player1.dashDir = 0;
+            }
+            p1DashState.lastPressDir = curHoriz;
+            p1DashState.lastPressFrame = frameCounter;
+        }
+        p1DashState.prevDir = curHoriz;
+    }
+
     if (player1.state === 'knockdown') {
         player1.guardHold = false;
+        player1.isDashing = false;
+        p1DashState.activeDashDir = 0;
         if (player1.inputBack) {
             player1.tryBackRoll(player2);
         }
@@ -2971,6 +3222,8 @@ function handlePlayerInput() {
     }
     if (player1.state === 'wakeup') {
         player1.guardHold = false;
+        player1.isDashing = false;
+        p1DashState.activeDashDir = 0;
         return;
     }
 
@@ -2994,6 +3247,8 @@ function handlePlayerInput() {
         } else {
             player1.vx = 0;
             player1.guardHold = false;
+            player1.isDashing = false;
+            p1DashState.activeDashDir = 0;
             return;
         }
     }
@@ -3002,6 +3257,8 @@ function handlePlayerInput() {
 
     if (player1.guardStunTimer > 0) {
         player1.vx = 0;
+        player1.isDashing = false;
+        p1DashState.activeDashDir = 0;
         if (effDown && player1.isGrounded) {
             player1.state = 'crouch';
             player1.guardHold = false;
@@ -3015,14 +3272,21 @@ function handlePlayerInput() {
     if (effDown && player1.isGrounded) {
         player1.state = 'crouch';
         player1.guardHold = false;
+        player1.isDashing = false;
+        p1DashState.activeDashDir = 0;
         player1.vx = 0;
         return;
     }
 
-    player1.guardHold = !!(player1.inputBack && player1.isGrounded && !effUp);
+    const isDashingNow = (curHoriz !== 0 && curHoriz === p1DashState.activeDashDir && player1.isGrounded);
+    const isForwardDash = isDashingNow && (curHoriz === player1.facing);
+    const isBackDash = isDashingNow && (curHoriz === -player1.facing);
+
+    // 前ダッシュ中や瞬間バックステップ7F中はガード解除、それ以外の後ろ入力はガード維持
+    player1.guardHold = !!(player1.inputBack && player1.isGrounded && !effUp && (!isBackDash || p1DashState.backstepFrames <= 0));
 
     const addonWalk = (typeof BABCharRegistry !== 'undefined') ? BABCharRegistry.getWalkSpeed(player1.id, false) : null;
-    let walkSpd = addonWalk !== null
+    let baseWalkSpd = addonWalk !== null
         ? addonWalk
         : (player1.id === 'baby'
             ? 8.6
@@ -3031,15 +3295,42 @@ function handlePlayerInput() {
                 : (player1.id === 'dragon'
                     ? (player1.isFlying ? 7.4 : 6.2)
                     : (player1.id === 'bacteria' ? 5.8 : 6.4))));
-    if ((player1.inkBlindTimer || 0) > 0) walkSpd *= 0.72;
-    if (player1.id === 'traffic' && player1.trafficColor === 'green') walkSpd *= 1.35;
-    if (player1.inputBack && player1.isGrounded) walkSpd *= 0.85;
+    if ((player1.inkBlindTimer || 0) > 0) baseWalkSpd *= 0.72;
+    if (player1.id === 'traffic' && player1.trafficColor === 'green') baseWalkSpd *= 1.35;
+
+    let walkSpd = baseWalkSpd;
+    if (isForwardDash) {
+        walkSpd = baseWalkSpd * 1.72;
+        player1.isDashing = true;
+        player1.dashDir = curHoriz;
+        player1.dashMomentumTimer = 10;
+        if (frameCounter % 4 === 0) spawnDashDustBurst(player1, curHoriz, 2);
+    } else if (isBackDash) {
+        if (p1DashState.backstepFrames > 0) {
+            p1DashState.backstepFrames--;
+            walkSpd = baseWalkSpd * 1.95;
+        } else {
+            walkSpd = baseWalkSpd * 1.55;
+        }
+        player1.isDashing = true;
+        player1.dashDir = curHoriz;
+        if (frameCounter % 4 === 0) spawnDashDustBurst(player1, curHoriz, 2);
+    } else {
+        player1.isDashing = false;
+        player1.dashDir = 0;
+        if (player1.inputBack && player1.isGrounded) walkSpd = baseWalkSpd * 0.85;
+    }
 
     if (effUp && player1.isGrounded && player1.id !== 'dragon') {
         const addonJumpVy = (typeof BABCharRegistry !== 'undefined') ? BABCharRegistry.getJumpVy(player1.id) : null;
         player1.vy = addonJumpVy !== null ? addonJumpVy : (player1.id === 'baby' ? -18.4 : -17.2);
         player1.state = 'jump';
         player1.guardHold = false;
+        if (isForwardDash) {
+            player1.vx = curHoriz * baseWalkSpd * 1.35;
+        }
+        player1.isDashing = false;
+        p1DashState.activeDashDir = 0;
         sfx.whoosh();
     }
     if (effLeft) {

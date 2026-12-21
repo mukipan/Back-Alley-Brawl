@@ -13178,6 +13178,25 @@ function renderFighter(fighter, ctx) {
         ctx.restore();
     };
 
+    if (fighter.isDashing && fighter.state === 'walk' && fighter.dashDir) {
+        ctx.save();
+        const dDir = fighter.dashDir;
+        const isBackD = (dDir === -fighter.facing);
+        ctx.strokeStyle = isBackD ? 'rgba(148, 163, 184, 0.72)' : 'rgba(56, 189, 248, 0.78)';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        for (let sl = 0; sl < 4; sl++) {
+            const sy = renderY - 32 - sl * 36 + Math.sin((frameCounter + sl * 7) * 0.6) * 4;
+            const sx = fighter.x - dDir * (22 + (sl % 2) * 14);
+            const slen = 28 + ((frameCounter * 5 + sl * 13) % 24);
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - dDir * slen, sy);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
     if (isPhantomStealthed) {
         ctx.save();
         ctx.translate(fighter.x, renderY);
