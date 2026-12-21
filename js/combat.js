@@ -56,6 +56,7 @@ class Fighter {
         this.lastHitContactAtGlobal = -999;
         this.justLinkMult = 1.0;
         this.justLinkFlashTimer = 0;
+        this._superChaseKnockdown = false;
         this.activeDebuff = null;
         this.debuffTimer = 0;
         this._onlineGuardHold = false;
@@ -239,7 +240,8 @@ class Fighter {
             if (picked) return picked;
             return type;
         }
-        if (this.isGrounded && this.chainWindowTimer > 0 && this.lastChainVariant) {
+        const nearGroundForChain = this.isGrounded || (Math.abs(this.y - GROUND_Y) <= 135);
+        if (nearGroundForChain && this.chainWindowTimer > 0 && this.lastChainVariant) {
             const picked = this._pickDirectionalChainTarget(this.lastChainVariant, type);
             if (picked && (type === 'light' || type === 'heavy')) return picked;
         }
@@ -254,7 +256,7 @@ class Fighter {
         if (variant === 'airLight' || variant === 'airHeavy') return !this.isGrounded;
         if (variant === 'lowLight' || variant === 'lowHeavy' || variant === 'fwdHeavy') return this.isGrounded;
         if (fromChainGrace && ['light2', 'light3', 'comboHeavy', 'chainLight', 'chainLow', 'chainFwd', 'heavy2', 'comboFinish'].includes(variant)) {
-            return this.isGrounded;
+            return this.isGrounded || Math.abs(this.y - GROUND_Y) <= 135;
         }
         return NEUTRAL_START_VARIANTS.includes(variant);
     }
@@ -320,8 +322,8 @@ class Fighter {
             } else if ((routeTargets.includes(variant) || ['comboFinish', 'light3', 'heavy2'].includes(variant)) && contactOk && !blockedDeepChain && !(variant === 'super' && blockedFinisher)) {
                 isChainedStart = true;
             } else {
-                if (!forced && !this.hasHit && this.attackFrame < curMove.startup && routeTargets.length > 0 && type !== 'special') {
-                    this.bufferedAttack = { type, variantHint, timer: 7 };
+                if (!forced && !this.hasHit && this.attackFrame <= curMove.activeEnd && routeTargets.length > 0 && type !== 'special') {
+                    this.bufferedAttack = { type, variantHint, timer: 12 };
                 }
                 return false;
             }
@@ -334,7 +336,14 @@ class Fighter {
         const wasDown = (this.state === 'knockdown' || this.state === 'wakeup');
         const nowFrameLink = (typeof frameCounter !== 'undefined' ? frameCounter : 0);
         const framesSinceContact = nowFrameLink - (this.lastHitContactAtGlobal || -999);
-        const isJustLink = !!(isChainedStart && !forced && type !== 'super' && framesSinceContact >= 3 && framesSinceContact <= 11);
+        const isJustLink = !!(isChainedStart && !forced && type !== 'super' && framesSinceContact >= 2 && framesSinceContact <= 15);
+        if (isChainedStart && !this.isGrounded && variant !== 'airLight' && variant !== 'airHeavy' && Math.abs(this.y - GROUND_Y) <= 135) {
+            this.y = GROUND_Y;
+            this.vy = 0;
+            this.isGrounded = true;
+        }
+        // コンボ〆技（ダウン技）からの超必殺キャンセル・直後追撃：手動でも確実にダウン中の相手へ繋がるよう追撃フラグON
+        this._superChaseKnockdown = !!(type === 'super' && (isChainedStart || fromChainGrace || (nowFrameLink - (this.lastHitContactAtGlobal || -999)) <= 32));
         if (isChainedStart) {
             this.chainStepCount = Math.min(8, (this.chainStepCount || 0) + 1);
             this.chainUsedRelays = this.chainUsedRelays || {};
@@ -423,6 +432,13 @@ class Fighter {
         }
 
         const opponent = this.isP1 ? player2 : player1;
+        if (type === 'super' && this._superChaseKnockdown && opponent && opponent.hp > 0 && opponent.state === 'knockdown' && (opponent.knockdownElapsed || 0) <= 26) {
+            opponent.invincibleTimer = 0;
+            opponent.state = 'hit';
+            opponent.stateTimer = Math.max(opponent.stateTimer || 0, 44);
+            opponent.vx *= 0.25;
+            opponent.vy = Math.min(opponent.vy || 0, -2.5);
+        }
         this._triggerAttackStartAudioAndGimmick(type, opponent);
 
         if (this.id === 'aiki') {
@@ -1034,8 +1050,9 @@ class Fighter {
             if (Math.abs(this.guardPushVx) <= 0.2) this.guardPushVx = 0;
         }
 
-        // Chain grace window decay (allow idle/crouch/walk briefly so ↓+強 / →+強 chain inputs never drop)
-        if (this.state === 'idle' || this.state === 'crouch' || this.state === 'walk') {
+        // Chain grace window decay (allow idle/crouch/walk AND brief hop-landing 'jump' so 6段目飛び膝→7段目が絶対に切れない)
+        const isHopChainLanding = (this.state === 'jump' && this.chainWindowTimer > 0 && Math.abs(this.y - GROUND_Y) <= 135);
+        if (this.state === 'idle' || this.state === 'crouch' || this.state === 'walk' || isHopChainLanding) {
             if (this.chainWindowTimer > 0) {
                 this.chainWindowTimer--;
                 if (this.chainWindowTimer <= 0) {
@@ -1270,12 +1287,16 @@ class Fighter {
             } else if (move.hopVy) {
                 hitYHeight = Math.max(hitYHeight, 150);
             }
+            if (this.chainStepCount > 0 || (opponent && opponent.state === 'hit')) {
+                hitYHeight = Math.max(hitYHeight, 170);
+            }
             if (move.hitY && move.hitY > 0) {
                 hitYHeight = move.hitY;
             }
 
+            const superCanChaseDown = !!(this.attackType === 'super' && this._superChaseKnockdown && opponent && opponent.state === 'knockdown' && (opponent.knockdownElapsed || 0) <= 28);
             const targetVulnerable = opponent && opponent.hp > 0 && opponent.state !== 'ko' &&
-                (opponent.id === 'matron' || (opponent.timeStopTimer || 0) > 0 || ((opponent.invincibleTimer || 0) <= 0 && opponent.state !== 'knockdown'));
+                (opponent.id === 'matron' || (opponent.timeStopTimer || 0) > 0 || superCanChaseDown || ((opponent.invincibleTimer || 0) <= 0 && opponent.state !== 'knockdown'));
 
             if (this.id === 'aiki' && this.attackType === 'super') {
                 const lv = (typeof this.activeSuperSwellLevel === 'number') ? this.activeSuperSwellLevel : this.eyeSwellLevel;
@@ -1361,7 +1382,7 @@ class Fighter {
                     resolveHit(this, opponent, move);
                     if (!this.wasEvaded && this.state === 'attack' && MOVE_CHAIN_ROUTES[move.variant]) {
                         this.lastChainVariant = move.variant;
-                        this.chainWindowTimer = 16;
+                        this.chainWindowTimer = 26;
                         this.lastHitContactAtGlobal = (typeof frameCounter !== 'undefined' ? frameCounter : 0);
                     }
                 }
@@ -1387,6 +1408,7 @@ class Fighter {
                     this.attackType = null;
                     this.attackVariant = null;
                     this.recoveryPenalty = 0;
+                    this._superChaseKnockdown = false;
                 }
             }
         } else if (this.state === 'ko') {
@@ -2105,6 +2127,11 @@ function applyOnHitCharacterGimmicks(attacker, defender, move, isAnySuperHit) {
 function resolveHit(attacker, defender, move) {
     if (!attacker || !defender) return;
     if (defender.state === 'ko') return;
+    const superChasingDown = !!(move && (move.isSuper || move.isSuperIntermediate) && attacker && attacker._superChaseKnockdown && defender.state === 'knockdown' && (defender.knockdownElapsed || 0) <= 28);
+    if (superChasingDown) {
+        defender.invincibleTimer = 0;
+        defender.state = 'hit';
+    }
     if (defender.id !== 'matron' && (defender.timeStopTimer || 0) <= 0 && (defender.state === 'knockdown' || (defender.invincibleTimer || 0) > 0)) {
         return;
     }
@@ -2705,7 +2732,7 @@ function resolveHit(attacker, defender, move) {
             hitResult = 'knockdown';
         } else if (modifiedMove.popVy && modifiedMove.popVy < 0) {
             defender.vy = modifiedMove.popVy;
-            defender.stateTimer = Math.max(defender.stateTimer, 28);
+            defender.stateTimer = Math.max(defender.stateTimer, 36);
         }
     }
 

@@ -2456,8 +2456,8 @@ function trainingOnHit(attacker, defender, dmg, move, hitMeta) {
     const shortCmd = TRAINING_VARIANT_SHORT_CMD[variant] || '技';
 
     if (ct) {
-        // 本当につながったか判定（すでにコンボ継続中 かつ 相手がヒット硬直/拘束状態だった場合のみ連結）
-        const continuesCombo = !!(ct.active && (meta.wasInHitstun || meta.isSuperIntermediate));
+        // 本当につながったか判定（すでにコンボ継続中 かつ 相手がヒット硬直/拘束状態、または〆からの超必殺追撃）
+        const continuesCombo = !!(ct.active && (meta.wasInHitstun || meta.isSuperIntermediate || (meta.isSuper && attacker._superChaseKnockdown)));
         if (!continuesCombo) {
             if (ct.active) finalizeTrainingCombo('dropped');
             // 新しいコンボ開始：カウンターも1から綺麗に再集計
@@ -2565,7 +2565,8 @@ function updateTrainingMode() {
         if (ct.active) {
             if (d.state === 'knockdown' || d.state === 'wakeup') {
                 const demoSuperPending = !!(st.demo && st.demo.active && st.demo.stepIdx < st.demo.steps.length && st.demo.steps[st.demo.stepIdx].type === 'super');
-                if (!demoSuperPending && (p.state !== 'attack' || p.attackType !== 'super')) {
+                const manualSuperCancelWindow = !!(d.state === 'knockdown' && (d.knockdownElapsed || 0) <= 14 && p.meter >= 100 && ((p.state === 'attack' && p.hasHit) || (p.chainWindowTimer || 0) > 6));
+                if (!demoSuperPending && !manualSuperCancelWindow && (p.state !== 'attack' || p.attackType !== 'super')) {
                     finalizeTrainingCombo(ct.endedBySuper ? 'super' : 'down');
                 }
             } else if (dIdle) {
