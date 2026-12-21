@@ -6885,7 +6885,13 @@ function drawRyujiOrTakeshi_body(ctx) {
         if (this.attackType === 'light') {
             const ext = (f >= 3 && f <= 11) ? 1 : 0.25;
             if (isRyuji) {
-                if (vr === 'light2') {
+                if (vr === 'chainLight') {
+                    // 連撃エルボー：前傾して鋭い肘打ちを叩き込む！
+                    hipY = -92; torsoLean = 0.36 * ext;
+                    rHandX = 24 + ext * 38; rHandY = -136;
+                    lHandX = -16; lHandY = -126;
+                    rFootX = 36; lFootX = -26;
+                } else if (vr === 'light2') {
                     lHandX = 36 + ext * 76; lHandY = -148;
                     rHandX = 6; rHandY = -140;
                     torsoLean = 0.30 * ext;
@@ -6902,33 +6908,65 @@ function drawRyujiOrTakeshi_body(ctx) {
                     torsoLean = 0.22 * ext;
                 }
             } else {
-                const flickY = vr === 'light2' ? -152 : (vr === 'light3' ? -146 : -162);
-                const reach = vr === 'light3' ? 88 : (vr === 'light2' ? 80 : 72);
-                rHandX = 36 + ext * reach; rHandY = (vr === 'lowLight') ? -92 : flickY;
-                if (vr === 'lowLight') { hipY = -62; torsoLean = 0.28; }
-                else torsoLean = 0.24 * ext;
-                lHandX = vr === 'light2' ? (24 + ext * 44) : 14;
-                lHandY = -142;
+                if (vr === 'chainLight') {
+                    // 高速ダッキングフック：低く沈み込んで素早く横フックを振り抜く！
+                    hipY = -74; torsoLean = 0.36 * ext; hipX = 8 * ext;
+                    rHandX = 30 + ext * 76; rHandY = -126;
+                    lHandX = -6; lHandY = -130;
+                    rFootX = 36; lFootX = -26;
+                } else {
+                    const flickY = vr === 'light2' ? -152 : (vr === 'light3' ? -146 : -162);
+                    const reach = vr === 'light3' ? 88 : (vr === 'light2' ? 80 : 72);
+                    rHandX = 36 + ext * reach; rHandY = (vr === 'lowLight') ? -92 : flickY;
+                    if (vr === 'lowLight') { hipY = -62; torsoLean = 0.28; }
+                    else torsoLean = 0.24 * ext;
+                    lHandX = vr === 'light2' ? (24 + ext * 44) : 14;
+                    lHandY = -142;
+                }
             }
         } else if (this.attackType === 'heavy') {
             const active = (f >= 6 && f <= 18);
             if (isRyuji) {
-                if (vr === 'lowHeavy') {
+                if (vr === 'comboHeavy') {
+                    // 喧嘩ボディブロー：低く踏み込んで腹をえぐる強烈な中段フック！
+                    hipY = active ? -76 : -84;
+                    torsoLean = active ? 0.42 : -0.14;
+                    lHandX = active ? 102 : 4; lHandY = active ? -112 : -118;
+                    rHandX = active ? -14 : 26; rHandY = -130;
+                    rFootX = active ? 42 : 24; lFootX = -26;
+                } else if (vr === 'chainLow') {
+                    // すくいロー＆アッパー蹴り：低空から上へ蹴り上げる浮かせ技！
+                    hipY = active ? -78 : -54;
+                    torsoLean = active ? -0.38 : 0.18;
+                    rFootX = active ? 104 : 46; rFootY = active ? -96 : -14;
+                    lFootX = -20; lFootY = -6;
+                    lHandX = -22; lHandY = -112; rHandX = 28; rHandY = -102;
+                } else if (vr === 'heavy2') {
+                    // 豪腕ラリアット：大きく胸を張り、右腕を真横に豪快に振り抜く！
+                    hipY = -94;
+                    torsoLean = active ? 0.34 : -0.26;
+                    rHandX = active ? 116 : -28; rHandY = -142;
+                    lHandX = active ? -26 : 30; lHandY = -132;
+                    rFootX = active ? 44 : 20; lFootX = -30;
+                } else if (vr === 'lowHeavy') {
                     hipY = active ? -36 : -68;
                     torsoLean = active ? -0.56 : -0.15;
                     rFootX = active ? 114 : 44; rFootY = active ? -12 : -40;
                     lFootX = active ? -24 : -18; lFootY = -8;
                     lHandX = -22; lHandY = -58; rHandX = 22; rHandY = -55;
-                } else if (vr === 'fwdHeavy') {
-                    hipY = active ? -114 : -92;
-                    torsoLean = active ? 0.28 : 0.08;
-                    rFootX = active ? 52 : 34; rFootY = active ? -58 : -32;
+                } else if (vr === 'fwdHeavy' || vr === 'chainFwd') {
+                    // 飛び膝蹴り／ステップ飛び膝蹴り
+                    hipY = active ? -118 : -92;
+                    torsoLean = active ? 0.30 : 0.08;
+                    rFootX = active ? 56 : 34; rFootY = active ? -64 : -32;
                     lHandX = -18; lHandY = -144; rHandX = 36; rHandY = -136;
                 } else if (active) {
-                    torsoLean = -0.32; hipY = -108;
-                    rFootX = vr === 'comboHeavy' ? 114 : 102;
-                    rFootY = vr === 'comboHeavy' ? -148 : -146;
-                    lHandX = -26; lHandY = -138;
+                    // 龍牙・回転ソバット(comboFinish) / 強ハイキック
+                    torsoLean = vr === 'comboFinish' ? -0.40 : -0.32;
+                    hipY = vr === 'comboFinish' ? -112 : -108;
+                    rFootX = vr === 'comboFinish' ? 122 : 102;
+                    rFootY = vr === 'comboFinish' ? -154 : -146;
+                    lHandX = -28; lHandY = -138;
                     rHandX = 32; rHandY = -132;
                 } else {
                     torsoLean = -0.12;
@@ -6936,13 +6974,58 @@ function drawRyujiOrTakeshi_body(ctx) {
                 }
             } else {
                 if (vr === 'comboHeavy') {
+                    // レバーブロー（中継）：左肩を深く沈め、相手の脇腹へ鋭い左フックを叩き込む！
+                    hipY = active ? -66 : -78;
+                    torsoLean = active ? 0.46 : -0.12;
+                    hipX = active ? 16 : 2;
+                    lHandX = active ? 106 : 2; lHandY = active ? -98 : -112;
+                    rHandX = active ? 8 : 26; rHandY = -132;
+                    rFootX = active ? 42 : 24; lFootX = -26;
+                } else if (vr === 'chainLow') {
+                    // ガゼルパンチ（浮かせ）：低く溜めてからバネのように跳ね上がる対空左フック！
                     if (active) {
-                        hipY = -94; torsoLean = -0.16; hipX = 10;
-                        rHandX = 68; rHandY = -205;
-                        lHandX = -8; lHandY = -132;
+                        hipY = -106; torsoLean = -0.10; hipX = 14;
+                        lHandX = 96; lHandY = -182;
+                        rHandX = -10; rHandY = -126;
+                        rFootX = 34; rFootY = -22; lFootX = -24; lFootY = -14;
                     } else {
-                        hipY = -72; torsoLean = 0.26;
-                        rHandX = 12; rHandY = -94;
+                        hipY = -56; torsoLean = 0.42; hipX = 6;
+                        lHandX = 6; lHandY = -74; rHandX = 22; rHandY = -108;
+                    }
+                } else if (vr === 'chainFwd') {
+                    // デンプシー・ステップ連打：8の字ウィービングで左右フックを高速連射！
+                    const weave = Math.sin(f * 1.35);
+                    hipY = -76 + Math.abs(weave) * 8;
+                    torsoLean = 0.38 + weave * 0.14;
+                    hipX = 18;
+                    if (active) {
+                        rHandX = weave >= 0 ? 114 : 26; rHandY = -128 - weave * 10;
+                        lHandX = weave < 0 ? 108 : 20;  lHandY = -124 + weave * 10;
+                    } else {
+                        rHandX = 14; rHandY = -126; lHandX = 18; lHandY = -132;
+                    }
+                    rFootX = 40; lFootX = -28;
+                } else if (vr === 'heavy2') {
+                    // スマッシュ・クロスカウンター：全身の体重を乗せた極限の右クロスストレート！
+                    if (active) {
+                        hipY = -80; torsoLean = 0.50; hipX = 26;
+                        rHandX = 128; rHandY = -134;
+                        lHandX = -22; lHandY = -138;
+                        rFootX = 48; lFootX = -32;
+                    } else {
+                        hipY = -88; torsoLean = -0.22;
+                        rHandX = -22; rHandY = -134; lHandX = 28; lHandY = -140;
+                    }
+                } else if (vr === 'comboFinish') {
+                    // ハリケーン・アッパー（コンボ〆）：天を貫く豪快アッパーカット！
+                    if (active) {
+                        hipY = -98; torsoLean = -0.20; hipX = 12;
+                        rHandX = 72; rHandY = -212;
+                        lHandX = -14; lHandY = -128;
+                        rFootX = 36; lFootX = -26;
+                    } else {
+                        hipY = -66; torsoLean = 0.32;
+                        rHandX = 14; rHandY = -86; lHandX = 24; lHandY = -126;
                     }
                 } else if (vr === 'lowHeavy') {
                     hipY = active ? -58 : -76;
@@ -13178,6 +13261,18 @@ function renderFighter(fighter, ctx) {
         ctx.restore();
     };
 
+    if ((fighter.justLinkFlashTimer || 0) > 0) {
+        ctx.save();
+        const jProg = Math.min(1, fighter.justLinkFlashTimer / 14);
+        ctx.globalAlpha = jProg * 0.45;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(fighter.x, renderY - 102, 56 + (1 - jProg) * 42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
     if ((fighter.commandFlashTimer || 0) > 0) {
         ctx.save();
         const prog = Math.min(1, fighter.commandFlashTimer / 20);
@@ -14068,40 +14163,229 @@ const TRAINING_BADGE_COLORS = {
     HIGH: '#38bdf8', MID: '#f59e0b', LOW: '#34d399', BREAK: '#e879f9', SUPER: '#fb7185'
 };
 
-// 練習モード：直近に出した技のリアルタイム表示（タイマー下の空きスペース。操作ボタンとは重ならない）
+// 練習モード：コンボがどこまで繋がったかをひと目で確認できる『🎯 COMBO TRACKER』パネル
 function drawTrainingReadout(ctx) {
-    if (typeof trainingState === 'undefined' || !trainingState || !trainingState.log) return;
-    const lg = trainingState.log;
-    if (!lg.name || lg.timer <= 0) return;
-    const w = 340, h = 46, x = V_WIDTH / 2 - w / 2, y = 108;
+    if (typeof trainingState === 'undefined' || !trainingState) return;
+    if (trainingState.showComboTracker === false) return;
+
+    const ct = trainingState.comboTracker;
+    const hasSteps = !!(ct && ct.steps && ct.steps.length > 0 && (ct.active || ct.holdTimer > 0));
+    const hasBest = !!(ct && ct.bestHits > 0);
+
+    // まだ1発も当てていない＆ベストも無い場合は直近の空振り技ログだけ軽く表示
+    if (!hasSteps && !hasBest) {
+        const lg = trainingState.log;
+        if (!lg || !lg.name || lg.timer <= 0) return;
+        const w = 340, h = 42, x = V_WIDTH / 2 - w / 2, y = 104;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, lg.timer / 36);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
+        ctx.strokeStyle = TRAINING_BADGE_COLORS[lg.badge] || '#94a3b8';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = TRAINING_BADGE_COLORS[lg.badge] || '#94a3b8';
+        ctx.beginPath(); ctx.roundRect(x + 7, y + 11, 52, 18, 5); ctx.fill();
+        ctx.fillStyle = '#020617'; ctx.font = '900 10.5px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(lg.badge, x + 33, y + 24);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '900 12.5px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(lg.name + '（空振り）', x + 66, y + 24, w - 74);
+        ctx.restore();
+        return;
+    }
+
+    const px = 148;
+    const py = 100;
+    const pw = V_WIDTH - px - 12; // 740px（左のINPUT HISTORYと一切被らない）
+    const steps = hasSteps ? ct.steps : [];
+    const perRow = 4;
+    const stepRows = hasSteps ? Math.min(2, Math.ceil((steps.length + (!ct.active ? 1 : 0)) / perRow)) : 0;
+    const ph = 30 + (stepRows > 0 ? stepRows * 34 + 6 : 0) + (hasBest ? 20 : 4);
+
+    const alpha = (ct && !ct.active && ct.holdTimer > 0 && ct.holdTimer < 30 && !hasBest)
+        ? Math.max(0.25, ct.holdTimer / 30)
+        : 1.0;
+
+    let borderCol = '#38bdf8';
+    let statusTxt = '🎯 コンボ待機中';
+    let statusBg = '#1e293b';
+    let statusFg = '#cbd5e1';
+    if (hasSteps) {
+        if (ct.active) {
+            borderCol = '#34d399';
+            statusTxt = '🟢 つながり中!!';
+            statusBg = '#065f46';
+            statusFg = '#a7f3d0';
+        } else if (ct.status === 'finished_super') {
+            borderCol = '#fb7185';
+            statusTxt = '🔥 SUPER〆完走!!';
+            statusBg = '#9f1239';
+            statusFg = '#fef08a';
+        } else if (ct.status === 'finished_down') {
+            borderCol = '#facc15';
+            statusTxt = '🏁 DOWN〆完走!!';
+            statusBg = '#92400e';
+            statusFg = '#fef08a';
+        } else {
+            borderCol = '#fb923c';
+            statusTxt = ct.endReason || '⚠ ここで途切れ';
+            statusBg = '#7c2d12';
+            statusFg = '#fed7aa';
+        }
+    }
+
     ctx.save();
-    ctx.globalAlpha = Math.min(1, lg.timer / 40);
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.82)';
-    ctx.strokeStyle = TRAINING_BADGE_COLORS[lg.badge] || '#94a3b8';
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = alpha;
+
+    // パネル背景
+    ctx.fillStyle = 'rgba(6, 10, 22, 0.86)';
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = ct && ct.active ? 2.4 : 1.8;
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 9);
+    ctx.roundRect(px, py, pw, ph, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = TRAINING_BADGE_COLORS[lg.badge] || '#94a3b8';
-    ctx.beginPath();
-    ctx.roundRect(x + 7, y + 6, 54, 16, 5);
-    ctx.fill();
-    ctx.fillStyle = '#020617';
-    ctx.font = '900 11px "Noto Sans JP", sans-serif';
+    // ① ヘッダー行：状態バッジ ＋ 7段進捗ドット ＋ HIT/DMG ＋ BEST
+    ctx.fillStyle = statusBg;
+    ctx.beginPath(); ctx.roundRect(px + 8, py + 5, 118, 20, 6); ctx.fill();
+    ctx.fillStyle = statusFg;
+    ctx.font = '900 10.5px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(lg.badge, x + 34, y + 18);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(statusTxt, px + 67, py + 15.5);
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '900 13px "Noto Sans JP", sans-serif';
+    // 7段進捗ドット（今何段目まで繋がったかを視覚化！）
+    const dotCount = 7;
+    const filledDots = hasSteps ? Math.min(dotCount, ct.steps.length) : 0;
+    const dotStartX = px + 138;
+    for (let d = 0; d < dotCount; d++) {
+        const dx = dotStartX + d * 14;
+        const dy = py + 15.5;
+        ctx.beginPath();
+        ctx.arc(dx, dy, 4.5, 0, Math.PI * 2);
+        if (d < filledDots) {
+            ctx.fillStyle = ct.active ? '#34d399' : (ct.status === 'dropped' ? '#fb923c' : '#fde047');
+            ctx.fill();
+        } else {
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    }
+
+    // 合計HIT & DMG
     ctx.textAlign = 'left';
-    ctx.fillText(lg.name, x + 68, y + 19, w - 76);
+    const hitCountText = hasSteps ? `${ct.totalHits} HIT  /  ${ct.totalDmg} DMG` : '攻撃を当てるとつながりを記録';
+    ctx.fillStyle = hasSteps ? '#fef08a' : '#94a3b8';
+    ctx.font = hasSteps ? '900 13px "Noto Sans JP", monospace' : '700 10.5px "Noto Sans JP", sans-serif';
+    ctx.fillText(hitCountText, px + 244, py + 15.5);
 
-    ctx.fillStyle = '#fde047';
-    ctx.font = '900 11px "Noto Sans JP", sans-serif';
-    const hitTxt = lg.hitDmg > 0 ? `1HIT ${lg.hitDmg}` : '1HIT -';
-    ctx.fillText(`${hitTxt}   ｜  COMBO ${lg.comboHits}HIT / ${lg.comboTotal}DMG`, x + 10, y + 38, w - 18);
+    if (hasSteps && ct.isNewBest) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 10px "Noto Sans JP", sans-serif';
+        ctx.fillText('✨NEW BEST!', px + 422, py + 15.5);
+    }
+
+    // 右端：キャラ練習ベスト
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '900 10.5px "Noto Sans JP", monospace';
+    ctx.fillText(hasBest ? `🏆 BEST: ${ct.bestHits}HIT / ${ct.bestDmg}DMG` : '🏆 BEST: -', px + pw - 10, py + 15.5);
+
+    // ② コンボつながりフロー（各段カード ➔ 連結矢印 ➔ 終端チップ）
+    if (hasSteps) {
+        const displayItems = steps.slice(-7).map(s => ({ kind: 'step', data: s }));
+        if (!ct.active) {
+            displayItems.push({
+                kind: 'end',
+                ok: (ct.status === 'finished_down' || ct.status === 'finished_super'),
+                label: ct.status === 'finished_super' ? '🔥SUPER〆' : (ct.status === 'finished_down' ? '🏁DOWN〆' : '✕途切れ')
+            });
+        }
+        const cardW = 166;
+        const gapX = 16;
+        const cardH = 29;
+        for (let i = 0; i < displayItems.length; i++) {
+            const row = Math.floor(i / perRow);
+            const col = i % perRow;
+            const cx = px + 8 + col * (cardW + gapX);
+            const cy = py + 31 + row * 34;
+
+            // 前のカードから繋ぐ矢印 ➔
+            if (i > 0) {
+                const arrowX = cx - gapX * 0.5;
+                const arrowY = cy + cardH * 0.5;
+                ctx.fillStyle = (displayItems[i].kind === 'end' && !displayItems[i].ok) ? '#fb923c' : '#fde047';
+                ctx.font = '900 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (col > 0) {
+                    ctx.fillText('➔', arrowX, arrowY);
+                }
+            }
+
+            const item = displayItems[i];
+            if (item.kind === 'end') {
+                ctx.fillStyle = item.ok ? 'rgba(250, 204, 21, 0.22)' : 'rgba(239, 68, 68, 0.24)';
+                ctx.strokeStyle = item.ok ? '#fde047' : '#f87171';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.roundRect(cx, cy, 94, cardH, 7); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = item.ok ? '#fef08a' : '#fecaca';
+                ctx.font = '900 11px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(item.label, cx + 47, cy + cardH * 0.5);
+                continue;
+            }
+
+            const s = item.data;
+            const bCol = TRAINING_BADGE_COLORS[s.badge] || '#94a3b8';
+            const isLatest = (i === displayItems.length - 1 && ct.active);
+
+            ctx.fillStyle = isLatest ? 'rgba(16, 185, 129, 0.22)' : 'rgba(15, 23, 42, 0.92)';
+            ctx.strokeStyle = isLatest ? '#34d399' : bCol;
+            ctx.lineWidth = isLatest ? 1.8 : 1.2;
+            ctx.beginPath(); ctx.roundRect(cx, cy, cardW, cardH, 7); ctx.fill(); ctx.stroke();
+
+            // 番号＋入力バッジ
+            ctx.fillStyle = bCol;
+            ctx.beginPath(); ctx.roundRect(cx + 3, cy + 4, 34, 21, 5); ctx.fill();
+            ctx.fillStyle = '#020617';
+            ctx.font = '900 9.5px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${s.stepNum}.${s.cmd}`, cx + 20, cy + 14.5);
+
+            // 技名（上段）＋ ダメージ＆JL/CMDタグ（下段）
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '800 9.5px "Noto Sans JP", sans-serif';
+            ctx.fillText(s.name, cx + 41, cy + 10, cardW - 45);
+
+            const tags = [];
+            tags.push(`${s.dmg}dmg`);
+            if (s.subHits > 1) tags.push(`×${s.subHits}`);
+            if (s.isJustLink) tags.push('✨JL');
+            if (s.isCmd) tags.push('⚡CMD');
+            ctx.fillStyle = s.isJustLink ? '#fef08a' : '#cbd5e1';
+            ctx.font = '800 8.8px monospace';
+            ctx.fillText(tags.join(' '), cx + 41, cy + 21.5, cardW - 45);
+        }
+    }
+
+    // ③ フッター行：現在のキャラのベストルート比較バー
+    if (hasBest && ct.bestSteps && ct.bestSteps.length > 0) {
+        const fy = py + ph - 11;
+        const routeStr = ct.bestSteps.map(b => b.cmd).join(' ➔ ');
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.92)';
+        ctx.font = '800 9.5px "Noto Sans JP", monospace';
+        ctx.fillText(`🏆 BESTルート(${ct.bestHits}HIT): ${routeStr}`, px + 10, fy, pw - 20);
+    }
+
     ctx.restore();
 }
 
@@ -14290,6 +14574,82 @@ function drawHUD(ctx) {
     drawMoveToast(ctx, player2, false);
     drawCommandBannerHUD(ctx);
     drawTrainingInputHistory(ctx);
+    drawTrainingChainHintHUD(ctx);
+    drawTrainingDemoBadgeHUD(ctx);
+}
+
+function drawTrainingDemoBadgeHUD(ctx) {
+    if (typeof gameMode === 'undefined' || gameMode !== 'training') return;
+    if (typeof trainingState === 'undefined' || !trainingState || !trainingState.demo || !trainingState.demo.active) return;
+    const fc = typeof frameCounter !== 'undefined' ? frameCounter : 0;
+    const blink = (fc % 36) < 24;
+    ctx.save();
+    const w = 276, h = 24;
+    const x = V_WIDTH * 0.5 - w * 0.5;
+    const y = V_HEIGHT - 74;
+    ctx.fillStyle = blink ? 'rgba(159, 18, 57, 0.90)' : 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 11px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎬 AUTO DEMO お手本再生中（操作で即解除）', V_WIDTH * 0.5, y + h * 0.5);
+    ctx.restore();
+}
+
+
+function drawTrainingChainHintHUD(ctx) {
+    if (typeof gameMode === 'undefined' || gameMode !== 'training') return;
+    if (!player1 || typeof MOVE_CHAIN_ROUTES === 'undefined') return;
+    const activeVar = (player1.state === 'attack' && player1.hasHit)
+        ? (player1.attackVariant || player1.attackType)
+        : (player1.chainWindowTimer > 0 ? player1.lastChainVariant : null);
+    if (!activeVar || !MOVE_CHAIN_ROUTES[activeVar]) return;
+
+    const route = MOVE_CHAIN_ROUTES[activeVar];
+    const used = player1.chainUsedRelays || {};
+    const nextStep = (player1.chainStepCount || 0) + 1;
+    const parts = [];
+    if (route.light) {
+        const tgt = (nextStep >= 6 || (route.light === 'chainLight' && (used.chainLight || 0) >= 2)) ? 'light3' : route.light;
+        parts.push(`弱:${tgt === 'light3' ? '裏拳〆' : '繋ぎ'}`);
+    }
+    if (route.downHeavy && nextStep < 6 && (used.chainLow || 0) < 1) {
+        parts.push('↓+強:浮かせ');
+    }
+    if (route.fwdHeavy && nextStep < 6 && (used.chainFwd || 0) < 1) {
+        parts.push('→+強:追撃');
+    }
+    if (route.heavy) {
+        const lbl = (route.heavy === 'comboHeavy' && (used.comboHeavy || 0) < 1 && nextStep < 6) ? '中継' : 'フィニッシュ〆';
+        parts.push(`強:${lbl}`);
+    }
+    if (route.super && player1.meter >= 100) parts.push('超必殺');
+    if (parts.length === 0) return;
+
+    const text = `⚡ 次の連携(${nextStep + 1}段目)： ${parts.join('  /  ')}`;
+    ctx.save();
+    const w = Math.min(V_WIDTH - 40, Math.max(300, text.length * 10.5 + 24));
+    const x = (V_WIDTH - w) * 0.5;
+    const y = V_HEIGHT - 44;
+    ctx.fillStyle = 'rgba(9, 13, 24, 0.88)';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 28, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 11.5px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, V_WIDTH * 0.5, y + 14);
+    ctx.restore();
 }
 
 function drawCommandBannerHUD(ctx) {
@@ -14299,8 +14659,9 @@ function drawCommandBannerHUD(ctx) {
     const fade = cb.timer < 14 ? (cb.timer / 14) : 1;
     const popScale = cb.timer > (cb.maxTimer - 8) ? (1.14 - ((cb.maxTimer - cb.timer) / 8) * 0.14) : 1.0;
 
+    const cmdBannerY = (typeof gameMode !== 'undefined' && gameMode === 'training' && typeof trainingState !== 'undefined' && trainingState && trainingState.showComboTracker !== false) ? 216 : 114;
     ctx.save();
-    ctx.translate(V_WIDTH * 0.5, 114);
+    ctx.translate(V_WIDTH * 0.5, cmdBannerY);
     ctx.scale(popScale, popScale);
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
 
@@ -14476,6 +14837,62 @@ function drawVariantAttackFX(fighter, mv, ctx, bossScale) {
         ctx.restore();
         return;
     }
+    if (fxId === 'ryuji_bodyhook') {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.arc(62, -104, 38 + prog * 18, -Math.PI * 0.45, Math.PI * 0.45);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(84 + prog * 20, -104, 14 + prog * 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'ryuji_elbow') {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.moveTo(22, -138); ctx.lineTo(106 + prog * 24, -124);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(54 + prog * 18, -148); ctx.lineTo(96 + prog * 20, -124); ctx.lineTo(54 + prog * 18, -102);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'ryuji_scoop') {
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.arc(46, -64, 68, Math.PI * 0.35, -Math.PI * 0.35, true);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(54, -70, 76, Math.PI * 0.28, -Math.PI * 0.32, true);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'ryuji_lariat') {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(14, -142); ctx.lineTo(142 + prog * 30, -142);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(22, -154); ctx.lineTo(132 + prog * 28, -142); ctx.lineTo(22, -130);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
     if (fxId === 'ryuji_sobatt') {
         ctx.strokeStyle = '#f97316';
         ctx.lineWidth = 8;
@@ -14523,6 +14940,28 @@ function drawVariantAttackFX(fighter, mv, ctx, bossScale) {
         ctx.restore();
         return;
     }
+    if (!fxId && (vr === 'chainLight' || vr === 'chainLow' || vr === 'chainFwd' || vr === 'heavy2' || vr === 'comboFinish')) {
+        ctx.strokeStyle = theme.color;
+        ctx.lineWidth = (vr === 'heavy2' || vr === 'comboFinish') ? 8 : 5.5;
+        ctx.beginPath();
+        if (vr === 'chainLow') {
+            ctx.arc(44, -56, 66, Math.PI * 0.32, -Math.PI * 0.34, true);
+        } else if (vr === 'chainFwd') {
+            ctx.moveTo(18, -124); ctx.lineTo(130 + prog * 28, -104);
+        } else if (vr === 'heavy2' || vr === 'comboFinish') {
+            ctx.arc(40, -108, 96, -Math.PI * 0.55, Math.PI * 0.32);
+        } else {
+            ctx.moveTo(26, -132); ctx.lineTo(112 + prog * 24, -126);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = theme.subColor || '#fef08a';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(92 + prog * 20, vr === 'chainLow' ? -64 : -114, 15 + prog * 14, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
     if (fxId === 'takeshi_flicker2' || fxId === 'takeshi_flicker3' || fxId === 'takeshi_step_straight') {
         const reach = fxId === 'takeshi_step_straight' ? 168 : (fxId === 'takeshi_flicker3' ? 148 : 126);
         const lines = fxId === 'takeshi_flicker3' ? 4 : 3;
@@ -14539,6 +14978,91 @@ function drawVariantAttackFX(fighter, mv, ctx, bossScale) {
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.ellipse(reach * 0.72, -135, 16, 32, 0, -Math.PI * 0.55, Math.PI * 0.55);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'takeshi_liver') {
+        // レバーブロー：脇腹に突き刺さる深紅＆オレンジの衝撃リング
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.arc(76, -96, 32 + prog * 18, -Math.PI * 0.55, Math.PI * 0.55);
+        ctx.stroke();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(88 + prog * 16, -96, 15 + prog * 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'takeshi_duck_hook') {
+        // 高速ダッキングフック：白紅の鋭い横弧スラッシュ
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 5.5;
+        ctx.beginPath();
+        ctx.arc(54, -124, 62, -Math.PI * 0.35, Math.PI * 0.28);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(62, -124, 70, -Math.PI * 0.28, Math.PI * 0.22);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'takeshi_gazelle') {
+        // ガゼルパンチ：低空から斜め上へ突き上げる金紅の衝撃アーク！
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(24, -46);
+        ctx.quadraticCurveTo(88, -96, 108 + prog * 18, -184);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(86 + prog * 14, -144, 24 + prog * 18, -Math.PI * 0.75, Math.PI * 0.2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'takeshi_dempsey') {
+        // デンプシー・ステップ連打：8の字ウィービング残像＆高速連撃リング！
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.88)';
+        ctx.lineWidth = 4.5;
+        for (let k = 0; k < 3; k++) {
+            const ox = 52 + k * 28 + prog * 14;
+            const oy = -126 + Math.sin(prog * Math.PI * 3 + k * 2.1) * 20;
+            ctx.beginPath();
+            ctx.arc(ox, oy, 22 + k * 4, -Math.PI * 0.55, Math.PI * 0.55);
+            ctx.stroke();
+        }
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(28, -126);
+        ctx.bezierCurveTo(64, -158, 96, -94, 144 + prog * 20, -126);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'takeshi_cross') {
+        // スマッシュ・クロスカウンター：貫通衝撃コーン＆クロス閃光！
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 8.5;
+        ctx.beginPath();
+        ctx.moveTo(24, -134); ctx.lineTo(156 + prog * 30, -134);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(116 + prog * 22, -134, 18 + prog * 8, 42 + prog * 10, 0, -Math.PI * 0.65, Math.PI * 0.65);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(128 + prog * 18, -162); ctx.lineTo(148 + prog * 24, -106);
+        ctx.moveTo(148 + prog * 24, -162); ctx.lineTo(128 + prog * 18, -106);
         ctx.stroke();
         ctx.restore();
         return;

@@ -2004,9 +2004,36 @@ const trainingState = {
     superMax: true,         // 超必殺ゲージ常時MAX
     autoHeal: true,         // 人形HP自動回復
     showInputHistory: true, // 入力履歴（キーディスプレイ）表示
+    showComboTracker: true, // コンボつながりトラッカー表示
     guideOpen: false,
     confirmed: {},          // variant -> true（✓確認済み）
     log: null,              // 直近技リアルタイム表示 {name, variant, badge, hitDmg, comboHits, comboTotal, timer}
+    demo: {
+        active: false,
+        stepIdx: 0,
+        phase: 'idle', // 'idle' | 'prep' | 'exec' | 'waitHit' | 'outro'
+        timer: 0,
+        waitHitFrames: 0,
+        postHitDelay: 0,
+        savedDummyMode: 'stand',
+        steps: []
+    },
+    comboTracker: {
+        active: false,
+        steps: [],
+        totalHits: 0,
+        totalDmg: 0,
+        status: 'idle',
+        endReason: '',
+        isNewBest: false,
+        holdTimer: 0,
+        idleDropFrames: 0,
+        endedBySuper: false,
+        endedByDown: false,
+        bestHits: 0,
+        bestDmg: 0,
+        bestSteps: []
+    },
     healDelay: 0,
     atkTimer: 90,
     hpIdle: 0,
@@ -2032,9 +2059,265 @@ function showTrainingUI(show) {
     }
 }
 
+const TRAINING_VARIANT_SHORT_CMD = {
+    light: '弱',
+    light2: '弱',
+    light3: '弱',
+    comboHeavy: '強',
+    chainLight: '弱',
+    chainLow: '↓強',
+    chainFwd: '→強',
+    comboFinish: '強',
+    heavy: '強',
+    heavy2: '強',
+    fwdHeavy: '→強',
+    lowLight: '↓弱',
+    lowHeavy: '↓強',
+    airLight: '空弱',
+    airHeavy: '空強',
+    wakeupAtk: '起反',
+    special: '崩',
+    super: '超必'
+};
+
+function resetTrainingComboTracker(clearBest = false) {
+    const ct = trainingState.comboTracker;
+    if (!ct) return;
+    ct.active = false;
+    ct.steps = [];
+    ct.totalHits = 0;
+    ct.totalDmg = 0;
+    ct.status = 'idle';
+    ct.endReason = '';
+    ct.isNewBest = false;
+    ct.holdTimer = 0;
+    ct.idleDropFrames = 0;
+    ct.endedBySuper = false;
+    ct.endedByDown = false;
+    if (clearBest) {
+        ct.bestHits = 0;
+        ct.bestDmg = 0;
+        ct.bestSteps = [];
+    }
+}
+
+function trainingClearBestCombo() {
+    if (typeof sfx !== 'undefined' && sfx) { sfx.init(); sfx.block(); }
+    resetTrainingComboTracker(true);
+    if (typeof spawnCallout === 'function') {
+        spawnCallout('🗑 コンボBEST記録をリセットしました', V_WIDTH / 2, 165, '#fde047');
+    }
+}
+
+function finalizeTrainingCombo(reason) {
+    const ct = trainingState.comboTracker;
+    if (!ct || !ct.active) return;
+    ct.active = false;
+    ct.idleDropFrames = 0;
+    ct.holdTimer = 420; // コンボ終了後も約7秒間しっかり表示を維持
+
+    if (reason === 'super' || ct.endedBySuper) {
+        ct.status = 'finished_super';
+        ct.endReason = '🔥 SUPER〆完走!!';
+    } else if (reason === 'down' || ct.endedByDown) {
+        ct.status = 'finished_down';
+        ct.endReason = '🏁 DOWN〆完走!!';
+    } else if (reason === 'blocked') {
+        ct.status = 'dropped';
+        ct.endReason = '🛡 ガードで途切れ';
+    } else {
+        ct.status = 'dropped';
+        ct.endReason = ct.totalHits >= 2 ? '⚠ ここで途切れ' : '単発ヒット';
+    }
+
+    if (ct.totalHits > ct.bestHits || (ct.totalHits === ct.bestHits && ct.totalDmg > ct.bestDmg)) {
+        ct.bestHits = ct.totalHits;
+        ct.bestDmg = ct.totalDmg;
+        ct.bestSteps = ct.steps.map(s => ({ cmd: s.cmd, name: s.name, variant: s.variant }));
+        ct.isNewBest = ct.totalHits >= 2;
+    } else {
+        ct.isNewBest = false;
+    }
+}
+
+const TRAINING_DEMO_DEFAULT_STEPS = [
+    { type: 'light', variant: 'light',       down: false, fwd: false, relDir: 5, delayAfterHit: 5 },
+    { type: 'light', variant: 'light2',      down: false, fwd: false, relDir: 5, delayAfterHit: 5 },
+    { type: 'heavy', variant: 'comboHeavy',  down: false, fwd: false, relDir: 5, delayAfterHit: 6 },
+    { type: 'light', variant: 'chainLight',  down: false, fwd: false, relDir: 5, delayAfterHit: 5 },
+    { type: 'heavy', variant: 'chainLow',    down: true,  fwd: false, relDir: 2, delayAfterHit: 6 },
+    { type: 'heavy', variant: 'chainFwd',    down: false, fwd: true,  relDir: 6, delayAfterHit: 6 },
+    { type: 'heavy', variant: 'comboFinish', down: false, fwd: false, relDir: 5, delayAfterHit: 6 },
+    { type: 'super', variant: 'super',       down: false, fwd: false, relDir: 5, delayAfterHit: 0 }
+];
+
+function trainingToggleDemo() {
+    if (!isTrainingMode() || gameState !== 'playing') return;
+    if (trainingState.demo && trainingState.demo.active) {
+        trainingStopDemo(true);
+    } else {
+        trainingStartDemo();
+    }
+}
+
+function trainingStartDemo() {
+    if (!isTrainingMode() || gameState !== 'playing' || !player1 || !player2) return;
+    const dm = trainingState.demo;
+    if (!dm) return;
+
+    dm.savedDummyMode = trainingState.dummyMode;
+    trainingState.dummyMode = 'stand';
+
+    trainingPositionReset(false);
+    resetTrainingComboTracker(false);
+
+    // 全キャラの弱攻撃が確実に届くクリーンな開始間合いへ配置
+    player1.x = 395;
+    player1.facing = 1;
+    player2.x = 495;
+    player2.facing = -1;
+    player1.meter = 100;
+    player1.breakCooldown = 0;
+    player2.hp = player2.maxHp;
+    player2.displayHp = player2.maxHp;
+    player2.guardHold = false;
+
+    dm.active = true;
+    dm.stepIdx = 0;
+    dm.phase = 'prep';
+    dm.timer = 18;
+    dm.waitHitFrames = 0;
+    dm.postHitDelay = 0;
+    dm.steps = TRAINING_DEMO_DEFAULT_STEPS.slice();
+
+    if (typeof sfx !== 'undefined' && sfx) { sfx.init(); sfx.whoosh(); }
+    if (typeof spawnCallout === 'function') {
+        spawnCallout(`🎬 ${CHAR_DISPLAY_NAMES[player1.id] || player1.id} お手本7段コンボ再生!!`, V_WIDTH / 2, 172, '#38bdf8');
+    }
+    syncTrainingBarUI();
+}
+
+function trainingStopDemo(announce = false) {
+    const dm = trainingState.demo;
+    if (!dm || !dm.active) return;
+    dm.active = false;
+    dm.phase = 'idle';
+    dm.stepIdx = 0;
+    dm.timer = 0;
+    dm.waitHitFrames = 0;
+    dm.postHitDelay = 0;
+    if (dm.savedDummyMode) {
+        trainingState.dummyMode = dm.savedDummyMode;
+    }
+    if (announce && typeof spawnCallout === 'function') {
+        spawnCallout('⏹ お手本再生を終了（操作可能）', V_WIDTH / 2, 172, '#fde047');
+    }
+    syncTrainingBarUI();
+}
+
+function updateTrainingDemo() {
+    const dm = trainingState.demo;
+    if (!dm || !dm.active || !isTrainingMode() || gameState !== 'playing' || !player1 || !player2) return;
+
+    const p = player1;
+    const d = player2;
+    p.meter = 100;
+    p.breakCooldown = 0;
+
+    if (dm.phase === 'prep') {
+        dm.timer--;
+        p.vx = 0;
+        p.guardHold = false;
+        if (dm.timer <= 0) {
+            dm.phase = 'exec';
+        }
+        return;
+    }
+
+    if (dm.phase === 'outro') {
+        dm.timer--;
+        if (dm.timer <= 0) {
+            trainingStopDemo(true);
+        }
+        return;
+    }
+
+    if (dm.phase === 'exec') {
+        if (dm.stepIdx >= dm.steps.length) {
+            dm.phase = 'outro';
+            dm.timer = 70;
+            return;
+        }
+        const stp = dm.steps[dm.stepIdx];
+        p.inputDown = !!stp.down;
+        p.inputForward = !!stp.fwd;
+        p.inputBack = false;
+        p.guardHold = false;
+
+        if (stp.relDir !== 5) {
+            recordSfDirection(stp.relDir, false);
+        }
+        recordSfButton(stp.type, null, null);
+
+        if (stp.type === 'super' && d && (d.state === 'knockdown' || d.state === 'wakeup')) {
+            d.invincibleTimer = 0;
+            d.state = 'hit';
+            d.stateTimer = Math.max(d.stateTimer || 0, 40);
+        }
+        const started = p.startAttack(stp.type, stp.variant);
+        if (!started) {
+            dm.phase = 'outro';
+            dm.timer = 45;
+            return;
+        }
+        dm.phase = 'waitHit';
+        dm.waitHitFrames = 0;
+        dm.postHitDelay = stp.delayAfterHit || 5;
+        return;
+    }
+
+    if (dm.phase === 'waitHit') {
+        dm.waitHitFrames++;
+        const stp = dm.steps[dm.stepIdx];
+        if (stp && stp.type === 'super') {
+            // 7段目ダウン中の相手にも超必殺が確実にヒットするよう、お手本再生中のみダウン無敵を一時解除して追撃
+            if (d && (d.state === 'knockdown' || d.state === 'wakeup')) {
+                d.invincibleTimer = 0;
+                d.state = 'hit';
+                d.stateTimer = Math.max(d.stateTimer || 0, 36);
+            }
+            if (p.state !== 'attack' || dm.waitHitFrames > 165) {
+                dm.stepIdx++;
+                dm.phase = 'outro';
+                dm.timer = 75;
+            }
+            return;
+        }
+
+        if (p.hasHit && !p.wasEvaded) {
+            if (dm.postHitDelay > 0) {
+                dm.postHitDelay--;
+            } else {
+                dm.stepIdx++;
+                dm.phase = dm.stepIdx < dm.steps.length ? 'exec' : 'outro';
+                if (dm.phase === 'outro') dm.timer = 65;
+            }
+            return;
+        }
+
+        // 万一当たらなかった・途中で終わった場合は安全に終了
+        if (p.state !== 'attack' || dm.waitHitFrames > 36) {
+            dm.phase = 'outro';
+            dm.timer = 45;
+        }
+    }
+}
+
 function trainingBeginSession() {
     trainingState.confirmed = {};
     trainingState.log = null;
+    if (trainingState.demo) trainingState.demo.active = false;
+    resetTrainingComboTracker(true);
     trainingState.healDelay = 0;
     trainingState.atkTimer = 90;
     trainingState.hpIdle = 0;
@@ -2098,6 +2381,7 @@ function trainingToggle(key) {
     if (key === 'superMax') trainingState.superMax = !trainingState.superMax;
     else if (key === 'autoHeal') trainingState.autoHeal = !trainingState.autoHeal;
     else if (key === 'showInputHistory') trainingState.showInputHistory = !trainingState.showInputHistory;
+    else if (key === 'showComboTracker') trainingState.showComboTracker = !trainingState.showComboTracker;
     syncTrainingBarUI();
 }
 
@@ -2112,6 +2396,7 @@ function trainingToggleGuide() {
 
 // その場でキャラ切替（試合を続行したまま自キャラだけ入れ替える）
 function trainingSwapCharacter(charId) {
+    if (trainingState.demo && trainingState.demo.active) trainingStopDemo(false);
     if (!ALL_CHAR_IDS.includes(charId)) return false;
     if (!isCharUnlockedForCurrentMode(charId, false)) {
         sfx.block();
@@ -2124,6 +2409,7 @@ function trainingSwapCharacter(charId) {
         player1 = new Fighter(charId, true);
         trainingState.confirmed = {};
         trainingState.log = null;
+        resetTrainingComboTracker(true);
         trainingPositionReset(false);
         trainingApplySelfHp(trainingState.selfHpPct, true);
         updateControllerMoveLabels(charId);
@@ -2160,19 +2446,99 @@ function trainingOnMoveStart(fighter, variant, move) {
     }
 }
 
-function trainingOnHit(attacker, defender, dmg) {
+function trainingOnHit(attacker, defender, dmg, move, hitMeta) {
     if (!isTrainingMode() || !attacker || !attacker.isP1) return;
+    const meta = hitMeta || {};
+    const ct = trainingState.comboTracker;
+    const variant = (move && move.variant) || attacker.attackVariant || attacker.attackType || 'light';
+    const moveName = (move && move.name) || (trainingState.log && trainingState.log.name) || variant;
+    const badgeKey = (typeof getMoveBadgeInfo === 'function' && move) ? getMoveBadgeInfo(move, variant).key : (meta.isSuper ? 'SUPER' : (meta.isGuardCrush ? 'BREAK' : 'HIGH'));
+    const shortCmd = TRAINING_VARIANT_SHORT_CMD[variant] || '技';
+
+    if (ct) {
+        // 本当につながったか判定（すでにコンボ継続中 かつ 相手がヒット硬直/拘束状態だった場合のみ連結）
+        const continuesCombo = !!(ct.active && (meta.wasInHitstun || meta.isSuperIntermediate));
+        if (!continuesCombo) {
+            if (ct.active) finalizeTrainingCombo('dropped');
+            // 新しいコンボ開始：カウンターも1から綺麗に再集計
+            attacker.comboCount = 1;
+            attacker.comboDamage = dmg;
+            ct.active = true;
+            ct.steps = [];
+            ct.totalHits = 0;
+            ct.totalDmg = 0;
+            ct.status = 'active';
+            ct.endReason = '';
+            ct.isNewBest = false;
+            ct.endedBySuper = false;
+            ct.endedByDown = false;
+        }
+        ct.idleDropFrames = 0;
+        ct.holdTimer = 420;
+        ct.totalHits = attacker.comboCount;
+        ct.totalDmg = attacker.comboDamage;
+        if (meta.isSuper) ct.endedBySuper = true;
+
+        // 多段超必殺の途中ヒットは同じステップにまとめて見やすく集計（それ以外は1ヒット＝1カード）
+        const prevStep = ct.steps.length > 0 ? ct.steps[ct.steps.length - 1] : null;
+        if (prevStep && meta.isSuper && prevStep.variant === 'super') {
+            prevStep.dmg += dmg;
+            prevStep.subHits = (prevStep.subHits || 1) + 1;
+        } else {
+            ct.steps.push({
+                stepNum: ct.steps.length + 1,
+                variant: variant,
+                cmd: shortCmd,
+                name: moveName,
+                dmg: dmg,
+                subHits: 1,
+                badge: badgeKey,
+                isJustLink: !!meta.isJustLink,
+                isCmd: !!meta.isCmd
+            });
+            if (ct.steps.length > 12) ct.steps.shift();
+        }
+
+        if (ct.totalHits > ct.bestHits || (ct.totalHits === ct.bestHits && ct.totalDmg > ct.bestDmg)) {
+            ct.bestHits = ct.totalHits;
+            ct.bestDmg = ct.totalDmg;
+            ct.bestSteps = ct.steps.map(s => ({ cmd: s.cmd, name: s.name, variant: s.variant }));
+            ct.isNewBest = ct.totalHits >= 2;
+        }
+    }
+
     const lg = trainingState.log;
-    if (!lg) return;
-    lg.hitDmg = dmg;
-    lg.comboHits = attacker.comboCount;
-    lg.comboTotal = attacker.comboDamage;
-    lg.timer = 260;
+    if (lg) {
+        lg.hitDmg = dmg;
+        lg.comboHits = attacker.comboCount;
+        lg.comboTotal = attacker.comboDamage;
+        lg.timer = 260;
+    }
+}
+
+function trainingOnHitResult(attacker, defender, hitResult, isSuperFinal) {
+    if (!isTrainingMode() || !attacker || !attacker.isP1) return;
+    const ct = trainingState.comboTracker;
+    if (!ct || !ct.active) return;
+    if (isSuperFinal) ct.endedBySuper = true;
+    if (hitResult === 'knockdown') ct.endedByDown = true;
+}
+
+function trainingOnBlocked(attacker, defender) {
+    if (!isTrainingMode() || !attacker || !attacker.isP1) return;
+    const ct = trainingState.comboTracker;
+    if (ct && ct.active) {
+        finalizeTrainingCombo('blocked');
+    }
+    attacker.comboCount = 0;
+    attacker.comboDamage = 0;
+    attacker.comboTimer = 0;
 }
 
 function updateTrainingMode() {
     if (!isTrainingMode() || gameState !== 'playing' || !player1 || !player2) return;
     const st = trainingState;
+    if (st.demo && st.demo.active) updateTrainingDemo();
     const p = player1, d = player2;
     roundTimer = 99;
 
@@ -2190,7 +2556,33 @@ function updateTrainingMode() {
         p.hp = targetHp; p.displayHp = targetHp; st.lastSelfHp = targetHp;
     }
 
-    const dIdle = (d.state === 'idle' || d.state === 'walk' || d.state === 'crouch') && (d.buriedTimer || 0) <= 0;
+    const dIdle = (d.state === 'idle' || d.state === 'walk' || d.state === 'crouch' || d.state === 'attack') &&
+        (d.buriedTimer || 0) <= 0 && (d.freezeTimer || 0) <= 0 && (d.timeStopTimer || 0) <= 0 && (d.dizzyTimer || 0) <= 0 && (d.zeroGravityTimer || 0) <= 0;
+
+    // コンボつながりトラッカーの終了・途切れ自動確定
+    const ct = st.comboTracker;
+    if (ct) {
+        if (ct.active) {
+            if (d.state === 'knockdown' || d.state === 'wakeup') {
+                const demoSuperPending = !!(st.demo && st.demo.active && st.demo.stepIdx < st.demo.steps.length && st.demo.steps[st.demo.stepIdx].type === 'super');
+                if (!demoSuperPending && (p.state !== 'attack' || p.attackType !== 'super')) {
+                    finalizeTrainingCombo(ct.endedBySuper ? 'super' : 'down');
+                }
+            } else if (dIdle) {
+                ct.idleDropFrames++;
+                if (ct.idleDropFrames >= 2) {
+                    finalizeTrainingCombo(ct.endedBySuper ? 'super' : (ct.endedByDown ? 'down' : 'dropped'));
+                    p.comboCount = 0;
+                    p.comboDamage = 0;
+                    p.comboTimer = 0;
+                }
+            } else {
+                ct.idleDropFrames = 0;
+            }
+        } else if (ct.holdTimer > 0) {
+            ct.holdTimer--;
+        }
+    }
 
     // 人形HP自動回復（コンボ終了後に全回復）
     if (st.autoHeal && d.hp < d.maxHp && p.comboCount === 0 && dIdle) {
@@ -2258,6 +2650,13 @@ function syncTrainingBarUI() {
     set('btn-train-super', st.superMax, 'amber');
     set('btn-train-heal', st.autoHeal);
     set('btn-train-input-hist', st.showInputHistory, 'amber');
+    set('btn-train-combo-track', st.showComboTracker, 'emerald');
+    const demoBtn = document.getElementById('btn-train-demo');
+    if (demoBtn) {
+        const dOn = !!(st.demo && st.demo.active);
+        demoBtn.className = _trainBtnCls(dOn, 'rose');
+        demoBtn.textContent = dOn ? '⏹お手本停止' : '🎬お手本再生';
+    }
     set('btn-train-guide', st.guideOpen, 'sky');
     const ch = document.getElementById('training-char-name');
     if (ch) ch.textContent = CHAR_DISPLAY_NAMES[selectedP1Id] || selectedP1Id;
@@ -2272,7 +2671,13 @@ function renderTrainingGuide() {
     if (!body) return;
     const id = (player1 && player1.id) || selectedP1Id;
     const rows = buildMoveGuide(id);
-    const head = `<div class="font-black text-amber-300 text-[11px] mb-1">📋 ${CHAR_DISPLAY_NAMES[id] || id} の技＆コンボ（出すと ✓）</div>`;
+    const sampleCombo = (id === 'ryuji')
+        ? '🔥 龍おすすめ7段：弱→弱→強(ボディ)→弱(エルボー)→↓強(すくい蹴り)→→強(飛び膝)→強(回転ソバット)→超必殺'
+        : (id === 'takeshi'
+            ? '🥊 B-PANおすすめ7段：弱→弱→強(レバー)→弱(フック)→↓強(ガゼル)→→強(デンプシー)→強(ハリケーンアッパー)→超必殺'
+            : '🔥 おすすめ多段コンボ：弱→弱→強(中継)→弱→↓＋強(浮かせ)→→＋強→強(〆) ／ 強→強(2段〆)');
+    const head = `<div class="font-black text-amber-300 text-[11px] mb-1">📋 ${CHAR_DISPLAY_NAMES[id] || id} の技＆コンボ（出すと ✓）</div>`
+        + `<div class="text-[10px] font-black text-yellow-200 bg-amber-950/70 border border-amber-400/50 rounded px-2 py-1 mb-1">${sampleCombo}</div>`;
     body.innerHTML = head + rows.map(r => {
         const ok = !!trainingState.confirmed[r.variant];
         return `<div class="flex items-center gap-1 py-0.5 border-b border-zinc-800 ${ok ? 'text-emerald-200' : 'text-zinc-300'}">`
@@ -2473,6 +2878,31 @@ function triggerSfCommandBanner(cmdMeta) {
     sfCommandBanner.timer = 78;
 }
 
+function playJustLinkSE(stepCount) {
+    if (typeof sfx === 'undefined' || !sfx || sfx.seEnabled === false) return;
+    try {
+        if (!sfx.ctx && typeof sfx.init === 'function') sfx.init();
+        const ac = sfx.ctx;
+        if (!ac) return;
+        if (ac.state === 'suspended') ac.resume();
+        const now = ac.currentTime;
+        const baseF = 740 + Math.min(6, stepCount || 0) * 110;
+        [baseF, baseF * 1.25].forEach((f, idx) => {
+            const t0 = now + idx * 0.022;
+            const o = ac.createOscillator();
+            const g = ac.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(f, t0);
+            o.frequency.exponentialRampToValueAtTime(f * 1.08, t0 + 0.09);
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(0.11, t0 + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+            o.connect(g); g.connect(ac.destination);
+            o.start(t0); o.stop(t0 + 0.12);
+        });
+    } catch (_) {}
+}
+
 function playSfCommandSE(code) {
     if (typeof sfx === 'undefined' || !sfx || sfx.seEnabled === false) return;
     try {
@@ -2617,6 +3047,10 @@ function detectStreetFighterCommand(buttonType, fighter) {
 
     if (buttonType !== 'heavy') return null;
 
+    // コンボ連携中（ヒット直後または連携猶予中）は方向付き多段コンボ（↓+強・→+強等）を優先し、波動/昇龍/竜巻への暴発を防止（SAのみ常時許可）
+    const inActiveComboChain = ((fighter.state === 'attack' && fighter.hasHit && !fighter.wasEvaded) || (fighter.chainWindowTimer || 0) > 0);
+    if (inActiveComboChain) return null;
+
     // 2. 昇龍拳コマンド（→ ↓ ↘ ＋ 強 ／ 簡易：素早い → ↓ → ＋ 強）：前タップ→下→斜め下前/前がタイトに繋がったとき発動（歩き→波動の誤爆は防止）
     const dpStrict = matchSfMotionSequence([6, 2, 3], 22, 11);
     const dpEasy = matchSfMotionSequence([6, 2, 6], 16, 9);
@@ -2701,6 +3135,9 @@ function spawnDashDustBurst(fighter, moveDir, count) {
 
 function triggerAttack(type) {
     if (gameState !== 'playing') return;
+    if (isTrainingMode() && trainingState.demo && trainingState.demo.active) {
+        trainingStopDemo(false);
+    }
     if (isOnlineActive()) {
         executeOnlineLocalAttack(type);
         return;
@@ -3252,6 +3689,13 @@ function startNextRound(roundNum) {
 function handlePlayerInput() {
     if (gameState !== 'playing') return;
     if (isOnlineActive()) return;
+    if (isTrainingMode() && trainingState.demo && trainingState.demo.active) {
+        if (keys.left || keys.right || keys.up || keys.down || keys.special || keys.guard) {
+            trainingStopDemo(false);
+        } else {
+            return;
+        }
+    }
     if (player1.state === 'hit' || player1.state === 'dizzy' || player1.state === 'ko') {
         player1.guardHold = false;
         player1.inputDown = false;

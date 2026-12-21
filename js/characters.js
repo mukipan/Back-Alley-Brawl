@@ -799,22 +799,24 @@ const WAKEUP_FRAMES = 18;             // 起き上がりモーション時間
 const WAKEUP_INVULN_FRAMES = 18;      // 起き上がり開始からの完全無敵
 const BACKROLL_FRAMES = 20;           // 後方受け身（転がり）時間＆無敵
 const DOWN_OPTION_DELAY = 6;          // ダウン後、受け身/起き攻めが選択可能になるまでの猶予
-const KNOCKDOWN_HIT_COUNT = 3;        // 連続ヒットでダウンする段数
+const KNOCKDOWN_HIT_COUNT = 7;        // 連続ヒットで自動ダウンする最大段数（鉄拳風長コンボ対応・無限防止）
 const JUST_GUARD_WINDOW = 6;          // ガード入力直後のジャストガード猶予
 const JUST_GUARD_REARM = 10;          // ガード連打によるJG乱用防止（ガード解除後の再受付）
 const JUST_GUARD_STAGGER = 22;        // JG成功時の相手よろけ時間
 
 // 技バリエーションID → ボタン(基本技タイプ)
 const MOVE_VARIANT_BASE = {
-    light: 'light', light2: 'light', light3: 'light', lowLight: 'light', airLight: 'light', wakeupAtk: 'light',
-    heavy: 'heavy', comboHeavy: 'heavy', fwdHeavy: 'heavy', lowHeavy: 'heavy', airHeavy: 'heavy',
+    light: 'light', light2: 'light', light3: 'light', lowLight: 'light', airLight: 'light', wakeupAtk: 'light', chainLight: 'light',
+    heavy: 'heavy', comboHeavy: 'heavy', fwdHeavy: 'heavy', lowHeavy: 'heavy', airHeavy: 'heavy', chainLow: 'heavy', chainFwd: 'heavy', heavy2: 'heavy', comboFinish: 'heavy',
     special: 'special', super: 'super'
 };
 const ALL_MOVE_VARIANTS = Object.keys(MOVE_VARIANT_BASE);
 
 const MOVE_VARIANT_LABELS = {
-    light: '弱', light2: '弱➔弱', light3: '弱➔弱➔弱', comboHeavy: '弱➔弱➔強',
-    heavy: '強', fwdHeavy: '前＋強', lowLight: '下＋弱', lowHeavy: '下＋強',
+    light: '弱', light2: '弱➔弱', light3: '弱➔弱➔弱', comboHeavy: '弱➔弱➔強(中継)',
+    chainLight: '連携➔弱', chainLow: '連携➔下＋強', chainFwd: '連携➔前＋強',
+    heavy: '強', heavy2: '強➔強(〆)', comboFinish: '連携➔強(〆)',
+    fwdHeavy: '前＋強', lowLight: '下＋弱', lowHeavy: '下＋強',
     airLight: '空中弱', airHeavy: '空中強', wakeupAtk: '起き上がり反撃',
     special: '崩', super: '超必殺'
 };
@@ -824,15 +826,22 @@ const HIT_LEVEL_LABELS = { high: '上段', mid: '中段', low: '下段' };
 // 連携ルート（現在の技 → 押したボタン → 派生する技）
 // ※ヒット or ガードで接触した後のみ派生可能（空振り連打では繋がらない）
 const MOVE_CHAIN_ROUTES = {
-    light:      { light: 'light2', heavy: 'heavy', super: 'super' },
-    light2:     { light: 'light3', heavy: 'comboHeavy', super: 'super' },
-    lowLight:   { heavy: 'lowHeavy', super: 'super' },
-    light3:     { super: 'super' },
-    comboHeavy: { super: 'super' },
-    heavy:      { super: 'super' },
-    fwdHeavy:   { super: 'super' },
-    wakeupAtk:  { super: 'super' }
+    light:       { light: 'light2',     downLight: 'lowLight',   heavy: 'heavy',       downHeavy: 'chainLow', fwdHeavy: 'chainFwd', super: 'super' },
+    light2:      { light: 'light3',     downLight: 'lowLight',   heavy: 'comboHeavy',  downHeavy: 'chainLow', fwdHeavy: 'chainFwd', super: 'super' },
+    lowLight:    { light: 'chainLight', heavy: 'heavy',          downHeavy: 'chainLow', fwdHeavy: 'chainFwd', super: 'super' },
+    comboHeavy:  { light: 'chainLight', downLight: 'lowLight',   heavy: 'comboFinish', downHeavy: 'chainLow', fwdHeavy: 'chainFwd', super: 'super' },
+    heavy:       { light: 'chainLight', downLight: 'lowLight',   heavy: 'heavy2',      downHeavy: 'chainLow', fwdHeavy: 'chainFwd', super: 'super' },
+    fwdHeavy:    { light: 'chainLight', heavy: 'heavy2',         downHeavy: 'chainLow', super: 'super' },
+    chainLight:  { light: 'light3',     heavy: 'comboFinish',    downHeavy: 'chainLow', fwdHeavy: 'chainFwd', super: 'super' },
+    chainLow:    { light: 'chainLight', heavy: 'comboFinish',    fwdHeavy: 'chainFwd',  super: 'super' },
+    chainFwd:    { light: 'chainLight', heavy: 'comboFinish',    downHeavy: 'chainLow', super: 'super' },
+    light3:      { super: 'super' },
+    heavy2:      { super: 'super' },
+    comboFinish: { super: 'super' },
+    wakeupAtk:   { super: 'super' }
 };
+const CHAIN_RELAY_VARIANTS = ['comboHeavy', 'chainLight', 'chainLow', 'chainFwd'];
+const CHAIN_FINISHER_VARIANTS = ['light3', 'heavy2', 'comboFinish', 'lowHeavy', 'wakeupAtk'];
 
 // ニュートラルから直接出せる技（CPU/オンラインの指定用）
 const NEUTRAL_START_VARIANTS = ['light', 'heavy', 'fwdHeavy', 'lowLight', 'lowHeavy', 'airLight', 'airHeavy', 'special', 'super'];
@@ -850,7 +859,12 @@ const MOVE_VARIANT_MODS = {
     light:      { suffix: '', dmg: 1.0, hitstunAdd: 2, hitLevel: 'high', blockstun: 11, blockRecoveryExtra: 0, guardPushMult: 1.0 },
     light2:     { suffix: '（二段目）', dmg: 0.92, startupAdd: -1, startupMin: 3, lungeMult: 1.25, lungeMin: 5.5, rangeAdd: 16, pushMult: 0.65, hitstunAdd: 3, hitLevel: 'high', blockstun: 11, blockRecoveryExtra: 2, guardPushMult: 1.0 },
     light3:     { suffix: '・三段フィニッシュ', dmg: 1.3, startupAdd: 2, activeLen: 6, recoveryAdd: 8, lungeMult: 1.55, lungeMin: 7.5, rangeAdd: 26, hitLevel: 'high', causesKnockdown: true, blockstun: 12, blockRecoveryExtra: 12, guardPushMult: 1.5, pushMult: 1.55, hitstunAdd: 5 },
-    comboHeavy: { prefix: '連携・', dmg: 1.0, startupAdd: -1, recoveryAdd: 5, lungeMult: 1.35, lungeMin: 7.0, rangeAdd: 22, hitLevel: 'mid', causesKnockdown: true, blockstun: 13, blockRecoveryExtra: 16, guardPushMult: 1.35, chipMult: 2.8 },
+    comboHeavy:  { prefix: '連携中継・', dmg: 0.94, startupAdd: -1, startupMin: 5, recoveryAdd: 3, lungeMult: 1.45, lungeMin: 8.2, rangeAdd: 24, pushMult: 0.45, hitstunAdd: 8, hitLevel: 'mid', causesKnockdown: false, blockstun: 13, blockRecoveryExtra: 12, guardPushMult: 1.15, chipMult: 2.2 },
+    chainLight:  { prefix: '連撃・', dmg: 0.88, startupAdd: -1, startupMin: 4, activeLen: 5, recoveryAdd: 1, lungeMult: 1.35, lungeMin: 7.2, rangeAdd: 20, pushMult: 0.42, hitstunAdd: 6, hitLevel: 'high', causesKnockdown: false, blockstun: 11, blockRecoveryExtra: 4, guardPushMult: 0.95 },
+    chainLow:    { prefix: 'すくい下段・', dmg: 0.86, startupAdd: -1, startupMin: 5, activeLen: 6, recoveryAdd: 3, lungeMult: 1.30, lungeMin: 7.8, rangeAdd: 22, pushMult: 0.40, hitstunAdd: 9, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, blockstun: 11, blockRecoveryExtra: 11, guardPushMult: 1.0 },
+    chainFwd:    { prefix: '追撃踏み込み・', dmg: 0.96, startupAdd: -1, startupMin: 5, activeLen: 6, recoveryAdd: 4, lungeMult: 1.85, lungeMin: 10.5, rangeAdd: 28, pushMult: 0.45, hitstunAdd: 8, hitLevel: 'mid', causesKnockdown: false, blockstun: 12, blockRecoveryExtra: 12, guardPushMult: 1.1 },
+    heavy2:      { prefix: '強連撃〆・', dmg: 1.18, startupAdd: 0, startupMin: 6, activeLen: 7, recoveryAdd: 8, lungeMult: 1.75, lungeMin: 10.2, rangeAdd: 30, pushMult: 1.45, hitstunAdd: 6, hitLevel: 'mid', causesKnockdown: true, launchVy: -9.8, blockstun: 14, blockRecoveryExtra: 16, guardPushMult: 1.45, chipMult: 2.8 },
+    comboFinish: { prefix: '連携フィニッシュ・', dmg: 1.24, startupAdd: 0, startupMin: 6, activeLen: 7, recoveryAdd: 9, lungeMult: 1.65, lungeMin: 9.5, rangeAdd: 30, pushMult: 1.50, hitstunAdd: 7, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, blockstun: 14, blockRecoveryExtra: 16, guardPushMult: 1.5, chipMult: 3.0 },
     heavy:      { suffix: '', dmg: 1.0, hitLevel: 'high', blockstun: 13, blockRecoveryExtra: 12, guardPushMult: 1.0 },
     fwdHeavy:   { prefix: '踏み込み・', dmg: 1.05, startupAdd: 2, lungeMult: 2.3, lungeMin: 11.5, rangeAdd: 32, recoveryAdd: 4, hitLevel: 'mid', blockstun: 12, blockRecoveryExtra: 16, whiffRecoveryExtra: 8, guardPushMult: 1.25 },
     lowLight:   { prefix: '下段牽制・', dmg: 0.72, startupMin: 4, activeLen: 5, recoveryAdd: 1, lungeMult: 0.55, rangeMult: 0.92, hitLevel: 'low', blockstun: 9, blockRecoveryExtra: 3, guardPushMult: 0.8 },
@@ -1074,23 +1088,33 @@ const ARCHETYPE_VARIANT_TUNING = {
 
 // 代表キャラ5体＋トリッキー型13体の固有派生技オーバーライド
 const CHAR_CUSTOM_VARIANTS = {
-    // --- 代表ストライカー：龍 ---
+    // --- 代表ストライカー：龍（鉄拳風・多段コンボ専用技フル実装） ---
     ryuji: {
-        light:      { name: '喧嘩ジャブ' },
-        light2:     { name: '喧嘩ストレート', lungeMult: 1.25, rangeAdd: 6, fxId: 'ryuji_straight' },
-        light3:     { name: '喧嘩裏拳', hitstunAdd: 4, pushMult: 1.20, causesKnockdown: true, fxId: 'ryuji_backfist' },
-        comboHeavy: { name: '回転ソバット', rangeAdd: 24, dmgMult: 1.18, pushMult: 1.35, causesKnockdown: true, fxId: 'ryuji_sobatt' },
-        lowHeavy:   { name: 'スライディング足払い', startupAdd: -1, lungeMin: 11.5, rangeAdd: 24, keepMomentum: false, hitLevel: 'low', causesKnockdown: true, fxId: 'ryuji_slide' },
-        fwdHeavy:   { name: '飛び膝蹴り', startupAdd: -1, lungeMin: 10.5, rangeAdd: 18, hopVy: -7.5, hitLevel: 'mid', dmgMult: 1.12, fxId: 'ryuji_knee' }
+        light:       { name: '喧嘩ジャブ' },
+        light2:      { name: '喧嘩ストレート', lungeMult: 1.25, rangeAdd: 6, fxId: 'ryuji_straight' },
+        light3:      { name: '喧嘩裏拳', hitstunAdd: 4, pushMult: 1.20, causesKnockdown: true, fxId: 'ryuji_backfist' },
+        comboHeavy:  { name: '喧嘩ボディブロー', rangeAdd: 24, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.45, hitstunAdd: 9, hitLevel: 'mid', causesKnockdown: false, fxId: 'ryuji_bodyhook' },
+        chainLight:  { name: '連撃エルボー', rangeAdd: 22, dmgMult: 1.02, lungeMin: 7.8, pushMult: 0.42, hitstunAdd: 7, hitLevel: 'high', causesKnockdown: false, fxId: 'ryuji_elbow' },
+        chainLow:    { name: 'すくいロー＆アッパー蹴り', rangeAdd: 24, dmgMult: 1.05, lungeMin: 8.6, pushMult: 0.40, hitstunAdd: 10, hitLevel: 'low', causesKnockdown: false, popVy: -5.6, fxId: 'ryuji_scoop' },
+        chainFwd:    { name: 'ステップ飛び膝蹴り', rangeAdd: 26, dmgMult: 1.08, lungeMin: 11.2, hopVy: -6.2, pushMult: 0.46, hitstunAdd: 9, hitLevel: 'mid', causesKnockdown: false, fxId: 'ryuji_knee' },
+        heavy2:      { name: '豪腕ラリアット', rangeAdd: 30, dmgMult: 1.20, lungeMin: 11.8, pushMult: 1.45, hitLevel: 'mid', causesKnockdown: true, launchVy: -9.8, fxId: 'ryuji_lariat' },
+        comboFinish: { name: '龍牙・回転ソバット', rangeAdd: 32, dmgMult: 1.24, lungeMin: 9.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.2, fxId: 'ryuji_sobatt' },
+        lowHeavy:    { name: 'スライディング足払い', startupAdd: -1, lungeMin: 11.5, rangeAdd: 24, keepMomentum: false, hitLevel: 'low', causesKnockdown: true, fxId: 'ryuji_slide' },
+        fwdHeavy:    { name: '飛び膝蹴り', startupAdd: -1, lungeMin: 10.5, rangeAdd: 18, hopVy: -7.5, hitLevel: 'mid', dmgMult: 1.12, fxId: 'ryuji_knee' }
     },
-    // --- 代表ストライカー：B-PAN ---
+    // --- 代表ストライカー：B-PAN（鉄拳風・高速ボクシング多段コンボ専用技フル実装） ---
     takeshi: {
-        light:      { name: 'フリッカージャブ', startupMin: 3, rangeAdd: 6 },
-        light2:     { name: 'フリッカー連撃', startupAdd: -1, rangeAdd: 10, fxId: 'takeshi_flicker2' },
-        light3:     { name: 'フリッカーフィニッシュ', startupAdd: -1, rangeAdd: 14, causesKnockdown: true, fxId: 'takeshi_flicker3' },
-        comboHeavy: { name: 'アッパー吹き飛ばし', dmgMult: 1.22, launchVy: -13.5, pushMult: 1.10, causesKnockdown: true, fxId: 'takeshi_upper' },
-        lowHeavy:   { name: 'ボディブロー崩し', startupAdd: -1, rangeAdd: 10, hitLevel: 'low', hitstunAdd: 5, causesKnockdown: true, fxId: 'takeshi_body' },
-        fwdHeavy:   { name: 'ステップイン・ストレート', lungeMin: 11.5, rangeAdd: 24, dmgMult: 1.16, hitLevel: 'mid', fxId: 'takeshi_step_straight' }
+        light:       { name: 'フリッカージャブ', startupMin: 3, rangeAdd: 6 },
+        light2:      { name: 'フリッカー連撃', startupAdd: -1, rangeAdd: 10, fxId: 'takeshi_flicker2' },
+        light3:      { name: 'フリッカーフィニッシュ', startupAdd: -1, rangeAdd: 14, causesKnockdown: true, fxId: 'takeshi_flicker3' },
+        comboHeavy:  { name: 'レバーブロー', rangeAdd: 22, dmgMult: 1.05, lungeMin: 8.6, pushMult: 0.42, hitstunAdd: 9, hitLevel: 'mid', causesKnockdown: false, fxId: 'takeshi_liver' },
+        chainLight:  { name: '高速ダッキングフック', startupAdd: -1, startupMin: 3, rangeAdd: 20, dmgMult: 1.03, lungeMin: 8.0, pushMult: 0.40, hitstunAdd: 7, hitLevel: 'high', causesKnockdown: false, fxId: 'takeshi_duck_hook' },
+        chainLow:    { name: 'ガゼルパンチ', rangeAdd: 24, dmgMult: 1.08, lungeMin: 9.2, hopVy: -4.8, pushMult: 0.40, hitstunAdd: 10, hitLevel: 'low', causesKnockdown: false, popVy: -6.0, fxId: 'takeshi_gazelle' },
+        chainFwd:    { name: 'デンプシー・ステップ連打', rangeAdd: 28, dmgMult: 1.09, lungeMin: 11.8, pushMult: 0.44, hitstunAdd: 9, hitLevel: 'mid', causesKnockdown: false, fxId: 'takeshi_dempsey' },
+        heavy2:      { name: 'スマッシュ・クロスカウンター', rangeAdd: 30, dmgMult: 1.22, lungeMin: 12.2, pushMult: 1.45, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.2, fxId: 'takeshi_cross' },
+        comboFinish: { name: 'ハリケーン・アッパー', rangeAdd: 26, dmgMult: 1.26, lungeMin: 9.5, pushMult: 1.25, hitLevel: 'mid', causesKnockdown: true, launchVy: -14.2, fxId: 'takeshi_upper' },
+        lowHeavy:    { name: 'ボディブロー崩し', startupAdd: -1, rangeAdd: 10, hitLevel: 'low', hitstunAdd: 5, causesKnockdown: true, fxId: 'takeshi_body' },
+        fwdHeavy:    { name: 'ステップイン・ストレート', lungeMin: 11.5, rangeAdd: 24, dmgMult: 1.16, hitLevel: 'mid', fxId: 'takeshi_step_straight' }
     },
     // --- 代表武器・長リーチ：零式・ムサシ ---
     musashi: {
@@ -1296,9 +1320,12 @@ function getCharacterMoveVariant(id, variant, inkBlindTimer = 0) {
         ? !!charMod.keepMomentum
         : (archMod.keepMomentum !== undefined ? !!archMod.keepMomentum : !!mod.keepMomentum);
     moveObj.hitLevel = charMod.hitLevel || archMod.hitLevel || mod.hitLevel || base.hitLevel || (baseType === 'heavy' ? 'mid' : 'high');
-    moveObj.causesKnockdown = (charMod.causesKnockdown !== undefined)
-        ? !!charMod.causesKnockdown
-        : (archMod.causesKnockdown !== undefined ? !!archMod.causesKnockdown : !!(mod.causesKnockdown));
+    moveObj.causesKnockdown = (v === 'comboHeavy')
+        ? false
+        : ((charMod.causesKnockdown !== undefined)
+            ? !!charMod.causesKnockdown
+            : (archMod.causesKnockdown !== undefined ? !!archMod.causesKnockdown : !!(mod.causesKnockdown)));
+    if (v === 'comboHeavy' && moveObj.pushback > 9) moveObj.pushback = 9;
     moveObj.blockstun = Math.max(4, (mod.blockstun || base.blockstun || 11) + (archMod.blockstunAdd || 0) + (charMod.blockstunAdd || 0));
     moveObj.blockRecoveryExtra = (mod.blockRecoveryExtra || base.blockRecoveryExtra || 0) + (archMod.blockRecoveryExtra || 0) + (charMod.blockRecoveryExtra || 0);
     moveObj.whiffRecoveryExtra = (mod.whiffRecoveryExtra || base.whiffRecoveryExtra || 0) + (archMod.whiffRecoveryExtra || 0) + (charMod.whiffRecoveryExtra || 0);
@@ -1307,8 +1334,9 @@ function getCharacterMoveVariant(id, variant, inkBlindTimer = 0) {
 
     // STEP 3 専用物理・演出パラメータ
     moveObj.fxId = charMod.fxId || null;
-    moveObj.hopVy = charMod.hopVy || 0;
-    moveObj.launchVy = charMod.launchVy || 0;
+    moveObj.hopVy = charMod.hopVy || mod.hopVy || 0;
+    moveObj.launchVy = charMod.launchVy || mod.launchVy || 0;
+    moveObj.popVy = charMod.popVy || mod.popVy || 0;
     moveObj.diveVx = charMod.diveVx || 0;
     moveObj.diveVy = charMod.diveVy || 0;
     moveObj.hoverAir = !!charMod.hoverAir;
@@ -1327,14 +1355,19 @@ function getCharacterMoveVariant(id, variant, inkBlindTimer = 0) {
 
 // ===== 練習モード：技＆コンボガイド生成 =====
 const TRAINING_GUIDE_ORDER = [
-    { variant: 'light',      cmd: '弱' },
-    { variant: 'light2',     cmd: '弱→弱' },
-    { variant: 'light3',     cmd: '弱→弱→弱（ダウン）' },
-    { variant: 'comboHeavy', cmd: '弱→弱→強' },
-    { variant: 'heavy',      cmd: '強' },
-    { variant: 'fwdHeavy',   cmd: '→＋強' },
-    { variant: 'lowLight',   cmd: '↓＋弱' },
-    { variant: 'lowHeavy',   cmd: '↓＋強' },
+    { variant: 'light',       cmd: '弱' },
+    { variant: 'light2',      cmd: '弱→弱' },
+    { variant: 'light3',      cmd: '弱→弱→弱（ダウン）' },
+    { variant: 'comboHeavy',  cmd: '弱→弱→強（中継）' },
+    { variant: 'chainLight',  cmd: '中継→弱（連撃）' },
+    { variant: 'chainLow',    cmd: '中継→↓＋強（浮かせ）' },
+    { variant: 'chainFwd',    cmd: '中継→→＋強（追撃）' },
+    { variant: 'comboFinish', cmd: '中継→強（コンボ〆）' },
+    { variant: 'heavy',       cmd: '強' },
+    { variant: 'heavy2',      cmd: '強→強（豪快〆）' },
+    { variant: 'fwdHeavy',    cmd: '→＋強' },
+    { variant: 'lowLight',    cmd: '↓＋弱' },
+    { variant: 'lowHeavy',    cmd: '↓＋強' },
     { variant: 'airLight',   cmd: 'ジャンプ中 弱' },
     { variant: 'airHeavy',   cmd: 'ジャンプ中 強' },
     { variant: 'wakeupAtk',  cmd: '起き上がり中 弱' },
