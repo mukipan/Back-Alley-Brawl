@@ -652,8 +652,11 @@
             const awak = isLeakAwakened(fighter);
             const cs = fighter.customState || (fighter.customState = { scanStage: 0, spreadTimer: 0, leakAwakened: false, leakArmorCd: 0, hackCd: 0 });
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                leakAudio.playScanBeep(moveKey === 'light3' || moveKey === 'comboHeavy');
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                leakAudio.playScanBeep(moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLow');
+                if (moveKey === 'chainFwd') leakAudio.playSpamPop();
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                if (moveKey === 'comboFinish') leakAudio.playLeakOverdrive(); else leakAudio.playSpamPop();
             } else if (moveKey === 'heavy') {
                 leakAudio.playSpamPop();
                 battleCtx.spawnCallout(awak ? '📱🔥 4WAY迷惑スパム大嵐!!' : '📱 迷惑着信＆スパム3WAY弾幕!!', fighter.x, fighter.y - 230, '#f472b6');

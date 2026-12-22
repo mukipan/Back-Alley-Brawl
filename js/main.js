@@ -530,6 +530,7 @@ let p1RoundWins = 0;
 let p2RoundWins = 0;
 let challengeContinuesUsed = 0;
 let survivalWaveTookDamage = false;
+let lastSurvivalBossId = null;
 function recordSurvivalP1Damaged() {
     if (gameMode === 'survival' && gameState === 'playing') {
         survivalWaveTookDamage = true;
@@ -581,12 +582,32 @@ let screenFlashColor = '#ffffff';
 let cameraBounceY = 0;
 let bannerMessage = '';
 let bannerTimer = 0;
+let dramaticKoState = {
+    active: false,
+    timer: 0,
+    maxTimer: 112,
+    focusX: 450,
+    focusY: 330,
+    targetZoom: 1.32,
+    currentZoom: 1.0,
+    isDramatic: false,
+    badge: 'K.O.!!',
+    moveName: '',
+    attackerName: '',
+    accentColor: '#fde047',
+    subColor: '#ef4444'
+};
 
 function resetVisualEffectsState() {
     koSlowMoFrames = 0;
     screenFlashTimer = 0;
     screenFlashMax = 1;
     cameraBounceY = 0;
+    dramaticKoState.active = false;
+    dramaticKoState.timer = 0;
+    dramaticKoState.currentZoom = 1.0;
+    dramaticKoState.isDramatic = false;
+    dramaticKoState.moveName = '';
     if (typeof impactEffects !== 'undefined') impactEffects = [];
 }
 
@@ -1110,7 +1131,7 @@ function selectRandomCharacter(side) {
             return;
         }
         let pool = gameMode === 'survival'
-            ? getSurvivalAllowedPool().filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(id))
+            ? getSurvivalAllowedPool(1).filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(id))
             : ALL_CHAR_IDS.filter(id => isCharUnlockedForCurrentMode(id, false));
         if (pool.length === 0) pool = ['takeshi'];
         const choices = pool.length > 1 ? pool.filter(id => id !== selectedP2Id) : pool;
@@ -1363,7 +1384,7 @@ function refreshCharacterCardsUI() {
     } else if (gameMode === 'survival') {
         if (titleEl) titleEl.textContent = `🔥 SURVIVAL 【最高:${bestSurvivalStreak}連勝】`;
         if (subEl) {
-            subEl.textContent = '20/30/40/50戦目にボス降臨・撃破で解放！';
+            subEl.textContent = '20〜50戦目固定ボス・30戦目〜隠し乱入・60戦目以降10戦毎ボスクラス降臨！';
             subEl.className = 'text-[10px] sm:text-xs text-zinc-300 font-bold leading-tight';
         }
         if (ladderBar) ladderBar.classList.add('hidden');
@@ -1524,12 +1545,14 @@ function refreshCharacterCardsUI() {
         const p2Name = document.getElementById('p2-name-' + id);
         const p2Desc = document.getElementById('p2-desc-' + id);
         if (p2Card && p2Role && p2Name && p2Desc) {
-            if (isPasscodeOnlyChar(id) && (gameMode === 'challenge' || gameMode === 'survival')) {
-                const matronOwned = !!(isSecretPassUnlocked || vsUnlocked[id] || challengeUnlocked[id]);
-                p2Role.textContent = matronOwned ? '⚔️ 自機専用' : '👓 SECRET';
+            if ((isPasscodeOnlyChar(id) || id === 'kinokobaa') && (gameMode === 'challenge' || gameMode === 'survival')) {
+                const specialOwned = id === 'kinokobaa'
+                    ? !!(vsUnlocked[id] || challengeUnlocked[id])
+                    : !!(isSecretPassUnlocked || vsUnlocked[id] || challengeUnlocked[id]);
+                p2Role.textContent = specialOwned ? (id === 'kinokobaa' ? '🍄 自機専用' : '⚔️ 自機専用') : (id === 'kinokobaa' ? '🍄 ミニゲーム特典' : '👓 SECRET');
                 p2Role.className = 'text-[9px] font-bold text-zinc-500';
-                p2Name.textContent = matronOwned ? meta.name : '？？？';
-                p2Desc.textContent = '敵出現なし(自機専用)';
+                p2Name.textContent = specialOwned ? meta.name : '？？？';
+                p2Desc.textContent = id === 'kinokobaa' ? '敵出現なし(ミニゲーム解放)' : '敵出現なし(自機専用)';
                 p2Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : '敵出現なし(自機専用)';
                 p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
             } else if (gameMode === 'challenge') {
@@ -1713,6 +1736,7 @@ function openMode(mode) {
     cpuDifficulty = 'normal';
     gameMode = mode;
     survivalStreak = 0;
+    lastSurvivalBossId = null;
     clearIntrusionState();
     clearLockedPreviews();
     if (mode === 'challenge') challengeContinuesUsed = 0;
@@ -1739,7 +1763,7 @@ function openMode(mode) {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (mode === 'training') {
@@ -1775,7 +1799,7 @@ function openCharacterSelect() {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (gameMode === 'training') {
@@ -1823,7 +1847,7 @@ function backToSelect() {
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -1886,7 +1910,12 @@ function selectP2(charId) {
         selectP1(charId);
         return;
     }
-    if (isPasscodeOnlyChar(charId) && (gameMode === 'challenge' || gameMode === 'survival' || (!isSecretPassUnlocked && !vsUnlocked[charId] && !challengeUnlocked[charId]))) {
+    if ((isPasscodeOnlyChar(charId) || charId === 'kinokobaa') && (gameMode === 'challenge' || gameMode === 'survival')) {
+        sfx.block();
+        showSecretToast(charId);
+        return;
+    }
+    if (isPasscodeOnlyChar(charId) && !isSecretPassUnlocked && !vsUnlocked[charId] && !challengeUnlocked[charId]) {
         sfx.block();
         showSecretToast(charId);
         return;
@@ -2672,11 +2701,85 @@ function renderTrainingGuide() {
     if (!body) return;
     const id = (player1 && player1.id) || selectedP1Id;
     const rows = buildMoveGuide(id);
-    const sampleCombo = (id === 'ryuji')
-        ? '🔥 龍おすすめ7段：弱→弱→強(ボディ)→弱(エルボー)→↓強(すくい蹴り)→→強(飛び膝)→強(回転ソバット)→超必殺'
-        : (id === 'takeshi'
-            ? '🥊 B-PANおすすめ7段：弱→弱→強(レバー)→弱(フック)→↓強(ガゼル)→→強(デンプシー)→強(ハリケーンアッパー)→超必殺'
-            : '🔥 おすすめ多段コンボ：弱→弱→強(中継)→弱→↓＋強(浮かせ)→→＋強→強(〆) ／ 強→強(2段〆)');
+    const sampleComboMap = {
+        ryuji:   '🔥 龍おすすめ7段：弱→弱→強(ボディ)→弱(エルボー)→↓強(すくい蹴り)→→強(飛び膝)→強(回転ソバット)→超必殺',
+        takeshi: '🥊 B-PANおすすめ7段：弱→弱→強(レバー)→弱(フック)→↓強(ガゼル)→→強(デンプシー)→強(ハリケーンアッパー)→超必殺',
+        aiki:    '🍲 AIKIおすすめ7段：弱→弱→強(熱々鍋)→弱(ジム連撃)→↓強(スコップすくい)→→強(サウナ熱波)→強(特盛鍋フルスイング)→超必殺',
+        musashi: '⚔️ ムサシおすすめ7段：弱→弱→強(袈裟斬り)→弱(逆手一閃)→↓強(蒼炎斬り上げ)→→強(残像連斬)→強(零式十文字斬り)→超必殺',
+        sayuri:  '💉 SAYURIおすすめ7段：弱→弱→強(点滴払い)→弱(聴診器連打)→↓強(すくい上げ)→→強(緊急突貫)→強(特大注射器〆)→超必殺',
+        hanako:  '🔪 HANAKOおすすめ7段：弱→弱→強(包丁乱舞)→弱(背後引っ掻き)→↓強(井戸すくい)→→強(TV突撃)→強(最終放送圧殺〆)→超必殺',
+        keita:   '🏇 ギャンブル兄やん7段：弱→弱→強(万馬券ボディ)→弱(高速ワンツー)→↓強(前蹄かき上げ)→→強(ギャロップ)→強(G1スタンプ〆)→超必殺',
+        ume:     '🍵 ウメ婆おすすめ7段：弱→弱→強(木杖払い)→弱(湯呑み連打)→↓強(木杖フック)→→強(爆走シルバーカー)→強(毒霧ホームラン〆)→超必殺',
+        tyrant:  '🧬 タイラントおすすめ7段：弱→弱→強(横なぎ鞭)→弱(高速長腕)→↓強(長脚すくい)→→強(鮮魚バタつき)→強(全肢クラッシュ〆)→超必殺',
+        gallo:   '🐓 Chickenlegおすすめ7段：弱→弱→強(ボディプッシュ)→弱(クチバシ連打)→↓強(デッドリフト)→→強(ランジ突貫)→強(満塁バーベル〆)→超必殺',
+        incho:   '💰 成金院長おすすめ7段：弱→弱→強(札束ビンタ)→弱(小銭ばら撒き)→↓強(黄金すくい)→→強(VIPタックル)→強(黄金高級車〆)→超必殺',
+        gensan:  '🍜 源さんおすすめ7段：弱→弱→強(ラー油浴びせ)→弱(おたま連打)→↓強(強火チャーハン)→→強(屋台突撃)→強(大炎上フランベ〆)→超必殺',
+        baby:    '🧟 ベイビーおすすめ7段：弱→弱→強(大包丁横なぎ)→弱(ハイハイ連打)→↓強(包丁すくい)→→強(チェーンソー突貫)→強(凶器ミキサー〆)→超必殺',
+        kraken:    '🗑️ クラーケンおすすめ7段：弱→弱→強(イカスミ噴射)→弱(多脚ビンタ)→↓強(深海巻き上げ)→→強(ドラム缶ローリング)→強(8本触手嵐〆)→超必殺',
+        drskull:   '🦴 Dr.スカルおすすめ7段：弱→弱→強(大腿骨薙ぎ)→弱(肋骨連打)→↓強(ボーンすくい)→→強(頭蓋突進)→強(肋骨ブーメラン〆)→超必殺',
+        totonoi:   '🧖‍♂️ トトノイ親方7段：弱→弱→強(灼熱ロウリュ)→弱(タオル連打)→↓強(熱気すくい)→→強(熱波ダッシュ)→強(極冷水風呂・昇天〆)→超必殺',
+        stretcher: '🛏️ 零号室おすすめ7段：弱→弱→強(ステンレス柵)→弱(拘束ベルト連打)→↓強(油圧ジャッキ)→→強(サイレン突貫)→強(壁激突クラッシュ〆)→超必殺',
+        bacteria:  '🦠 バクテリア7段：弱→弱→強(触手ラップ)→弱(毒針連打)→↓強(地下胞子リフト)→→強(群体突貫)→強(バイオドレイン吸収〆)→超必殺',
+        roentgen:  '🩻 Dr.レントゲン7段：弱→弱→強(X線透視パルス)→弱(盾連打)→↓強(低角スキャン)→→強(防護服タックル)→強(放射線バースト〆)→超必殺',
+        traffic:   '🚦 トラフィック7段：弱→弱→強(大盾バッシュ)→弱(止まれ連突き)→↓強(標識すくい)→→強(青信号突貫)→強(強制赤信号雷撃〆)→超必殺',
+        slotjack:  '🎰 スロット・ジャック7段：弱→弱→強(コイン散弾)→弱(メダル連射)→↓強(777噴水)→→強(レバー突撃)→強(ジャックポット大放出〆)→超必殺',
+        pulserobo: '🤖 パルス・ロボ7段：弱→弱→強(レールガン)→弱(スパーク連打)→↓強(磁気リフト)→→強(ブースター突貫)→強(360J除細動〆)→超必殺',
+        phantom:   '👻 ファントム7段：弱→弱→強(幻影波動)→弱(不可視連撃)→↓強(空間リフト)→→強(残像ワープ斬)→強(異次元崩壊〆)→超必殺',
+        doppel:    '🃏 ドッペル7段：弱→弱→強(見えない壁)→弱(影分身カード)→↓強(影すくい)→→強(二重突進斬)→強(影分身挟撃〆)→超必殺',
+        gigapump:  '💪 ギガ・パンプ7段：弱→弱→強(剛腕ラリアット)→弱(高速ポージング)→↓強(1000kg上げ)→→強(鋼鉄タックル)→強(マッスル大噴火〆)→超必殺',
+        chronos:   '🕰️ クロノス7段：弱→弱→強(振り子薙ぎ)→弱(高速秒針)→↓強(逆回転歯車)→→強(時空加速突き)→強(エターナルクロック〆)→超必殺',
+        vending:   '🥫 暴走自販機7段：弱→弱→強(熱冷連射)→弱(缶マシンガン)→↓強(氷結缶アッパー)→→強(800kg突進)→強(777大噴火〆)→超必殺',
+        locker404: '🚪 ロッカー404 7段：弱→弱→強(鉄扉スイング)→弱(紅眼引っ掻き)→↓強(遺失物すくい)→→強(ノイズ突撃)→強(404異空間封印〆)→超必殺',
+        dragon:    '🐉 ドラゴン7段：弱→弱→強(顎門噛み砕き)→弱(灼熱鉤爪)→↓強(大竜尾すくい)→→強(紅蓮翼ブレス)→強(焦土メガブレス〆)→超必殺',
+        bitbraver: '👾 ドット・ブレイバー7段：弱→弱→強(ピクセル盾)→弱(はやぶさ斬)→↓強(ピクセル斬り上げ)→→強(LV UP突撃)→強(勇者ブレード〆)→超必殺',
+        mofumofu:  '🎀 モフモフ7段：弱→弱→強(ヒップアタック)→弱(肉球ラッシュ)→↓強(綿ぼこり上げ)→→強(撮影禁止突進)→強(チャック全開〆)→超必殺',
+        kouramaru: '🐢 甲羅丸7段：弱→弱→強(甲羅スマッシュ)→弱(亀甲連打)→↓強(低空スピン)→→強(弾丸ローリング)→強(トルネード甲羅〆)→超必殺',
+        hellshred: '🎸 ヘル・シュレッド7段：弱→弱→強(ギター横薙ぎ)→弱(高速リフ)→↓強(重低音煽り)→→強(ステージダイブ)→強(アンコール爆音〆)→超必殺',
+        kurogane:  '🎖️ クロガネ7段：弱→弱→強(銃床バッシュ)→弱(CQC連撃)→↓強(手榴弾リフト)→→強(銃剣突撃)→強(戦車砲大斉射〆)→超必殺',
+        karin:     '🍜 カリン7段：弱→弱→強(おかもち払い)→弱(3分高速連打)→↓強(ママチャリウィリー)→→強(全開配達突進)→強(特盛出前完了〆)→超必殺',
+        error98:   '💻 エラー98 7段：弱→弱→強(警告ウィンドウ)→弱(高速[×]連打)→↓強(ごみ箱すくい)→→強(無限エラー突撃)→強(ブルースクリーン〆)→超必殺',
+        sachiko:   '🛍️ サチコ7段：弱→弱→強(買い物カゴ)→弱(半額シール連打)→↓強(エコバッグ上げ)→→強(特売ダッシュ)→強(全品50%OFF圧殺〆)→超必殺',
+        father:     '✝️ ヨハネ神父7段：弱→弱→強(悪魔獄炎叩き)→弱(神魔連撃)→↓強(黒炎すくい)→→強(聖十字突貫波)→強(神魔同時審判〆)→超必殺',
+        tanaka:     '💼 タナカ7段：弱→弱→強(ビジネスバッグ)→弱(徹夜タイプ連打)→↓強(未保存紙束上げ)→→強(終電突撃)→強(24:00強制退社〆)→超必殺',
+        cinemanoir: '🎞️ シネマ・ノワール7段：弱→弱→強(フィルム薙ぎ)→弱(コマ送り連打)→↓強(2秒前逆再生)→→強(スポットライト突撃)→強(THE END封印〆)→超必殺',
+        melo:       '🎤 メロ7段：弱→弱→強(ロマンス薙ぎ)→弱(高速推しコール)→↓強(サンダースネイク)→→強(ファンサ突進)→強(爆レスLIVEフィナーレ〆)→超必殺',
+        mira:       '📸 ミラ7段：弱→弱→強(リングライト)→弱(いいね連打)→↓強(ローアングル煽り)→→強(生配信ダッシュ)→強(100万再生バズ〆)→超必殺',
+        masaki:     '⚾ 剛速球・マサキ7段：弱→弱→強(165km剛速球)→弱(千本ノック)→↓強(ヘッドスライディング)→→強(盗塁突貫)→強(サヨナラ満塁弾〆)→超必殺',
+        matryona:    '🪆 マトリョーナ7段：弱→弱→強(外殻頭突き)→弱(極小プチ連打)→↓強(脱皮すくい)→→強(入れ子スピン)→強(五重マトリョーシカ〆)→超必殺',
+        drgenom:     '🩺 Dr.ゲノム7段：弱→弱→強(遺伝子注入)→弱(キメラ引っ掻き)→↓強(解剖すくい)→→強(キメラ捕食突貫)→強(完全解放オペ〆)→超必殺',
+        circusjoker: '🎪 ジョーカー7段：弱→弱→強(ハンマー中継)→弱(ピン連打)→↓強(びっくり箱)→→強(火の輪突撃)→強(ファイヤーサーカス〆)→超必殺',
+        mokugyo:       '🔔 DJ和尚7段：弱→弱→強(重低音スクラッチ)→弱(108ビート連打)→↓強(錫杖ドロップ)→→強(ターンテーブル突貫)→強(不動明王成仏〆)→超必殺',
+        puppetmaestro: '🎭 マエストロ7段：弱→弱→強(操り糸スイング)→弱(高速連噛み)→↓強(足元吊り上げ)→→強(ギニョール突貫)→強(主客逆転傀儡劇〆)→超必殺',
+        manhole:       '🕳️ マンホール7段：弱→弱→強(鉄蓋ディスク)→弱(スパナ連打)→↓強(高圧スチーム上げ)→→強(鉄蓋サーフィン)→強(蒸気ワニ大噴火〆)→超必殺',
+        roulettequeen: '🎰 クイーン7段：弱→弱→強(ロイヤル斬)→弱(トランプ連斬)→↓強(チップタワー上げ)→→強(VIP突撃)→強(ALL IN 00〆)→超必殺',
+        kanibbean:     '🦀 カニビアン7段：弱→弱→強(4本腕連撃)→弱(二丁拳銃連射)→↓強(錨すくい)→→強(大砲推進突貫)→強(沸騰全門砲撃〆)→超必殺',
+        zeta00:        '👽 ゼータ00 7段：弱→弱→強(サーチライト)→弱(プラズマ連射)→↓強(トラクターリフト)→→強(亜光速UFO突貫)→強(マザーシップ砲撃〆)→超必殺',
+        sanpachi:      '🎤 サンパチ7段：弱→弱→強(黄金ツッコミ)→弱(38高速連打)→↓強(ズッコケ跳ね上げ)→→強(舞台ダッシュ)→強(赤ランプ大オチ〆)→超必殺',
+        yamakage:      '📰 ヤマカゲ7段：弱→弱→強(山影スコップ)→弱(泥掘り返し)→↓強(KEEP OUT上げ)→→強(速報突貫)→強(山霧ストロボ封鎖〆)→超必殺',
+        unko:          '♨️ UNKO7段：弱→弱→強(修羅場ビンタ)→弱(タオル連打)→↓強(木桶すくい)→→強(修羅場突進)→強(巨大鼻ロウリュ噴射〆)→超必殺',
+        drkirameki:    '✨ Dr.キラメキ7段：弱→弱→強(ダイヤ斬)→弱(プッシャー連突き)→↓強(糸リフト上げ)→→強(キラメキ突貫)→強(黄金比レーザー〆)→超必殺',
+        maou:          '👹 魔王ラセツ7段：弱→弱→強(大金棒横薙ぎ)→弱(黒雷魔爪連打)→↓強(業火すくい)→→強(黒雷突貫)→強(獄炎黒雷メテオ〆)→超必殺',
+        azazel:        '🪽 アザゼル7段：弱→弱→強(黙示録の槍)→弱(漆黒フェザー連斬)→↓強(堕天魔陣上げ)→→強(ウイング突貫)→強(終末の審判〆)→超必殺',
+        kokuryu:       '🐉 黒龍7段：弱→弱→強(剛掌ボディ)→弱(超速黒金連打)→↓強(昇龍脚上げ)→→強(黒龍閃突貫)→強(黒金龍昇天〆)→超必殺',
+        senju:         '🙏 千手観音7段：弱→弱→強(多重掌底波)→弱(百烈掌打)→↓強(蓮華座上げ)→→強(光背突貫)→強(黄金大合掌〆)→超必殺',
+        hyakki:        '👹 百鬼夜行7段：弱→弱→強(百鬼の顎)→弱(妖魔乱舞)→↓強(逢魔すくい)→→強(万魔大行進)→強(大百鬼呑み込み〆)→超必殺',
+        amaterasu:     '☀️ アマテラス7段：弱→弱→強(日輪衝撃波)→弱(ペンライト連打)→↓強(朝焼けリフト)→→強(ステージダイブ)→強(神域アンコール〆)→超必殺',
+        drpest:        '🐦‍⬛ Dr.ペスト7段：弱→弱→強(6腕同時切開)→弱(骨鋸＆メス連撃)→↓強(疫病毒霧上げ)→→強(疫病カラス突貫)→強(緊急全摘出〆)→超必殺',
+        megamart:      '🛒 メガマート7段：弱→弱→強(定価3倍バーコード)→弱(レシート連射)→↓強(鉄カートすくい)→→強(定価死守突貫)→強(閉店大暴走〆)→超必殺',
+        bsodzero:      '💻 BSOD-ZERO 7段：弱→弱→強(砂時計ダンプ)→弱(カーソル翼連斬)→↓強(ごみ箱デフラグ)→→強(強制終了突貫)→強(完全フォーマット〆)→超必殺',
+        vulcan:        '🌋 ヴァルカン7段：弱→弱→強(溶岩ダンベル薙)→弱(黒曜石連打)→↓強(溶岩リフト)→→強(火山神ブル突貫)→強(極熱ロウリュ大噴火〆)→超必殺',
+        hakuryu:       '🐉 白龍7段：弱→弱→強(白銀掌底)→弱(超速白銀連打)→↓強(白龍昇脚)→→強(初代閃光突貫)→強(純白神龍昇天〆)→超必殺',
+        brokerleak:    '🕵️ ブローカー7段：弱→弱→強(高圧スキャン)→弱(スキミング連打)→↓強(光ファイバー上げ)→→強(スパム拡散突貫)→強(ダークウェブ公開〆)→超必殺',
+        ringmaster:    '🎩 団長7段：弱→弱→強(烈火ムチ打ち)→弱(黒革連撃)→↓強(燃える火の輪上げ)→→強(炎ライオン突貫)→強(閉園拒否フィナーレ〆)→超必殺',
+        eldorado:      '🏴‍☠️ エルドラド7段：弱→弱→強(財宝一閃)→弱(純金連斬)→↓強(金貨の津波上げ)→→強(ミミック突貫)→強(黄金郷大崩壊〆)→超必殺',
+        venus:         '🪐 ヴィーナス7段：弱→弱→強(濃硫酸スイング)→弱(衛星メテオ連打)→↓強(90気圧間欠泉)→→強(超重力コロナ突貫)→強(金星大気崩壊〆)→超必殺',
+        abyss:         '🕳️ アビス7段：弱→弱→強(ブラックホール圧殺)→弱(降着円盤連打)→↓強(反重力リフト)→→強(光速吸引突貫)→強(ゼログラビティ大崩壊〆)→超必殺',
+        helios:        '☀️ ヘリオス7段：弱→弱→強(太陽風プラズマ)→弱(超速フレア連射)→↓強(プロミネンス噴上)→→強(コロナ突貫)→強(スーパーノヴァ〆)→超必殺',
+        matron:        '👓 看護師長7段：弱→弱→強(総回診カルテ)→弱(赤ペン添削連打)→↓強(報告書突き上げ)→→強(緊急総回診突貫)→強(絶対指導インシデント嵐〆)→超必殺',
+        kinokobaa:     '🍄 キノコばぁ7段：弱→弱→強(文句具現化打)→弱(クレーム連打)→↓強(胞子ニョキ上げ)→→強(激おこ突貫)→強(わからんわ大噴火〆)→超必殺'
+    };
+    const sampleCombo = sampleComboMap[id]
+        || '🔥 おすすめ多段コンボ：弱→弱→強(中継)→弱→↓＋強(浮かせ)→→＋強→強(〆) ／ 強→強(2段〆)';
     const head = `<div class="font-black text-amber-300 text-[11px] mb-1">📋 ${CHAR_DISPLAY_NAMES[id] || id} の技＆コンボ（出すと ✓）</div>`
         + `<div class="text-[10px] font-black text-yellow-200 bg-amber-950/70 border border-amber-400/50 rounded px-2 py-1 mb-1">${sampleCombo}</div>`;
     body.innerHTML = head + rows.map(r => {
@@ -2710,7 +2813,7 @@ function launchMatchCore(keepIntrusion = false) {
     currentRound = 1;
     p1RoundWins = 0;
     p2RoundWins = 0;
-    if (gameMode === 'survival' && !keepIntrusion) survivalStreak = 0;
+    if (gameMode === 'survival' && !keepIntrusion) { survivalStreak = 0; lastSurvivalBossId = null; }
     survivalWaveTookDamage = false;
 
     if (!isOnlineActive()) {
@@ -2804,8 +2907,8 @@ function startGame() {
     if (discBtn) discBtn.classList.add('hidden');
 
     if (gameMode === 'survival') {
-        const pool = getSurvivalAllowedPool();
-        if (!vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', 'hyakki', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        const pool = getSurvivalAllowedPool(1);
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -3164,7 +3267,7 @@ function triggerAttack(type) {
     player1.startAttack(type);
 }
 
-function handleRoundEnd(roundWinner) {
+function handleRoundEnd(roundWinner, dramaticInfo = null) {
     const onlineActive = isOnlineActive();
     if (onlineActive && !isApplyingRemoteRoundEnd && roundWinner && player1 && player2) {
         sendOnlinePacket({
@@ -3177,21 +3280,103 @@ function handleRoundEnd(roundWinner) {
 
     gameState = 'ko';
     sfx.koSound();
-    koSlowMoFrames = 36;
-    hitStopFrames = Math.max(hitStopFrames, 6);
-    shakeTime = Math.max(shakeTime, 24);
-    shakeMag = Math.max(shakeMag, 16);
-    if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#ffffff', 16);
+
     const koLoser = (roundWinner && roundWinner.isP1) ? player2 : player1;
+    const dInfo = dramaticInfo || {};
+    let dBadge = 'K.O.!!';
+    let dAccent = '#fde047';
+    let dSub = '#ef4444';
+    let dZoom = 1.28;
+    let dDramatic = false;
+    let dSlow = 42;
+    let dStop = 7;
+
+    if (dInfo.isSuperKill) {
+        dDramatic = true;
+        dBadge = '⚡ SUPER DRAMATIC FINISH!! ⚡';
+        dAccent = '#fde047';
+        dSub = '#ec4899';
+        dZoom = 1.52;
+        dSlow = 64;
+        dStop = 11;
+    } else if (dInfo.isWallBounceKill) {
+        dDramatic = true;
+        dBadge = '🧱 WALL COMBO DRAMATIC FINISH!!';
+        dAccent = '#fb923c';
+        dSub = '#ef4444';
+        dZoom = 1.50;
+        dSlow = 60;
+        dStop = 10;
+    } else if (dInfo.isComboFinishKill) {
+        dDramatic = true;
+        dBadge = '🔥 7-HIT DRAMATIC FINISH!! 🔥';
+        dAccent = '#38bdf8';
+        dSub = '#facc15';
+        dZoom = 1.48;
+        dSlow = 58;
+        dStop = 10;
+    } else if (dInfo.isComebackKill) {
+        dDramatic = true;
+        dBadge = '💥 COMEBACK DRAMATIC FINISH!! 💥';
+        dAccent = '#f43f5e';
+        dSub = '#fde047';
+        dZoom = 1.48;
+        dSlow = 58;
+        dStop = 10;
+    } else if (dInfo.isCounterKill) {
+        dDramatic = true;
+        dBadge = '⚔️ COUNTER DRAMATIC FINISH!! ⚔️';
+        dAccent = '#fde047';
+        dSub = '#f97316';
+        dZoom = 1.44;
+        dSlow = 52;
+        dStop = 9;
+    }
+
+    const focusRawX = (koLoser && roundWinner)
+        ? (koLoser.x * 0.65 + roundWinner.x * 0.35)
+        : (typeof dInfo.hitX === 'number' ? dInfo.hitX : V_WIDTH * 0.5);
+    const focusRawY = koLoser
+        ? Math.min(GROUND_Y - 82, Math.max(150, koLoser.y - 102))
+        : (typeof dInfo.hitY === 'number' ? dInfo.hitY : GROUND_Y - 110);
+
+    dramaticKoState.active = true;
+    dramaticKoState.maxTimer = dDramatic ? 118 : 84;
+    dramaticKoState.timer = dramaticKoState.maxTimer;
+    dramaticKoState.focusX = Math.max(150, Math.min(V_WIDTH - 150, focusRawX));
+    dramaticKoState.focusY = Math.max(150, Math.min(GROUND_Y - 72, focusRawY));
+    dramaticKoState.targetZoom = dZoom;
+    dramaticKoState.currentZoom = 1.06;
+    dramaticKoState.isDramatic = dDramatic;
+    dramaticKoState.badge = dBadge;
+    dramaticKoState.moveName = dInfo.moveName || '';
+    dramaticKoState.attackerName = dInfo.attackerName || (roundWinner ? roundWinner.name : '');
+    dramaticKoState.accentColor = dAccent;
+    dramaticKoState.subColor = dSub;
+
+    koSlowMoFrames = dSlow;
+    hitStopFrames = Math.max(hitStopFrames, dStop);
+    shakeTime = Math.max(shakeTime, dDramatic ? 30 : 24);
+    shakeMag = Math.max(shakeMag, dDramatic ? 20 : 16);
+    if (dDramatic && typeof sfx !== 'undefined' && typeof sfx.superFlash === 'function') {
+        sfx.superFlash();
+    }
+    if (typeof triggerScreenFlash === 'function') triggerScreenFlash(dDramatic ? dAccent : '#ffffff', dDramatic ? 20 : 16);
     if (koLoser) {
         if (typeof spawnImpactRing === 'function') {
-            spawnImpactRing(koLoser.x, koLoser.y - 95, '#ffffff', '#fde047', 165, 7, 22);
-            spawnImpactRing(koLoser.x, koLoser.y - 95, '#ef4444', '#fb923c', 120, 5, 18);
+            spawnImpactRing(koLoser.x, koLoser.y - 95, '#ffffff', dAccent, dDramatic ? 210 : 165, dDramatic ? 9 : 7, 26);
+            spawnImpactRing(koLoser.x, koLoser.y - 95, dSub, '#fb923c', dDramatic ? 155 : 120, 6, 22);
+            if (dDramatic) {
+                spawnImpactRing(koLoser.x, koLoser.y - 95, dAccent, '#ffffff', 110, 4.5, 18);
+            }
+        }
+        if (dDramatic && typeof spawnCounterCross === 'function') {
+            spawnCounterCross(koLoser.x, koLoser.y - 95, dAccent, 125);
         }
         if (typeof renderer3D !== 'undefined' && renderer3D.spawnEvent) {
             renderer3D.spawnEvent('ko', koLoser.x, koLoser.y - 95, roundWinner ? roundWinner.facing : 1);
         }
-        spawnHitSparks(koLoser.x, koLoser.y - 95, '#fde047', 22);
+        spawnHitSparks(koLoser.x, koLoser.y - 95, dAccent, dDramatic ? 34 : 22);
     }
 
     if (roundWinner.isP1 && player1.hp >= player1.maxHp) {
@@ -3248,7 +3433,8 @@ function handleRoundEnd(roundWinner) {
         const defeatedVenusInSurvival  = (roundWinner.isP1 && player2.id === 'venus'  && currentWave >= 30);
         const defeatedAbyssInSurvival  = (roundWinner.isP1 && player2.id === 'abyss'  && currentWave >= 40);
         const defeatedHeliosInSurvival = (roundWinner.isP1 && player2.id === 'helios' && currentWave >= 50);
-        const heliosNoDamageWin = (roundWinner.isP1 && player2.id === 'helios' && !survivalWaveTookDamage);
+        const defeatedHighBossInSurvival = (roundWinner.isP1 && currentWave >= 60 && currentWave % 10 === 0);
+        const heliosNoDamageWin = (roundWinner.isP1 && player2.id === 'helios' && !survivalWaveTookDamage && (currentWave === 50 || !vsUnlocked.hyakki));
         const prevBestStreak = bestSurvivalStreak;
 
         if (roundWinner.isP1) {
@@ -3318,6 +3504,14 @@ function handleRoundEnd(roundWinner) {
                     bannerMessage = '☀️ 50戦目ヘリオス撃破!! (+2000 BP)\n🔓『ヘリオス』プレイアブル解放!!';
                     bannerTimer = 230;
                 }
+            }
+
+            if (defeatedHighBossInSurvival) {
+                sfx.superFlash();
+                awardBP(500, `${currentWave}戦目ボスクラス撃破ボーナス`);
+                bannerMessage = `👑 ${currentWave}戦目・ボスクラス『${player2.name}』撃破!! (+${bonusBp + 500} BP)
+体力回復 ➔ さらなる強敵へ！`;
+                bannerTimer = 195;
             }
 
             if (heliosNoDamageWin) {
@@ -3585,15 +3779,56 @@ function startNextSurvivalOpponent() {
     const keepHp = Math.min(player1.maxHp, player1.hp + Math.floor(player1.maxHp * 0.28));
     const keepMeter = player1.meter;
 
-    const pool = getSurvivalAllowedPool();
     const nextWaveNumber = survivalStreak + 1;
+    const pool = getSurvivalAllowedPool(nextWaveNumber);
+    const prevCpuId = player2 ? player2.id : selectedP2Id;
     let nextCpuId;
+    let isHighBossWave = false;
+    let isIntrusionWave = false;
 
-    if (nextWaveNumber === 20) nextCpuId = 'maou';
-    else if (nextWaveNumber === 30) nextCpuId = 'venus';
-    else if (nextWaveNumber === 40) nextCpuId = 'abyss';
-    else if (nextWaveNumber === 50) nextCpuId = 'helios';
-    else nextCpuId = pool[Math.floor(Math.random() * pool.length)];
+    if (nextWaveNumber === 20) {
+        nextCpuId = 'maou';
+        lastSurvivalBossId = 'maou';
+    } else if (nextWaveNumber === 30) {
+        nextCpuId = 'venus';
+        lastSurvivalBossId = 'venus';
+    } else if (nextWaveNumber === 40) {
+        nextCpuId = 'abyss';
+        lastSurvivalBossId = 'abyss';
+    } else if (nextWaveNumber === 50) {
+        nextCpuId = 'helios';
+        lastSurvivalBossId = 'helios';
+    } else if (nextWaveNumber >= 60 && nextWaveNumber % 10 === 0) {
+        // 60・70・80・90戦目以降：ボスクラスの敵が連続被りなしで降臨！（看護師長・キノコばぁ除外）
+        const bossPool = (typeof getSurvivalBossPool === 'function')
+            ? getSurvivalBossPool()
+            : ['maou', 'venus', 'abyss', 'helios'];
+        const candidates = bossPool.length > 1
+            ? bossPool.filter(cid => cid !== lastSurvivalBossId && cid !== prevCpuId)
+            : bossPool;
+        const pickList = candidates.length > 0 ? candidates : bossPool;
+        nextCpuId = pickList[Math.floor(Math.random() * pickList.length)];
+        lastSurvivalBossId = nextCpuId;
+        isHighBossWave = true;
+    } else if (nextWaveNumber >= 31) {
+        // 30戦目以降（31戦目〜）：隠し乱入キャラが通常ウェーブへ合流！（約45%で乱入刺客が出現）
+        const intrPool = (typeof getSurvivalIntrusionPool === 'function') ? getSurvivalIntrusionPool() : [];
+        const useIntrusion = intrPool.length > 0 && Math.random() < 0.45;
+        const srcPool = useIntrusion ? intrPool : pool;
+        const candidates = srcPool.length > 1 ? srcPool.filter(cid => cid !== prevCpuId) : srcPool;
+        const pickList = candidates.length > 0 ? candidates : srcPool;
+        nextCpuId = pickList[Math.floor(Math.random() * pickList.length)];
+        isIntrusionWave = intrPool.includes(nextCpuId);
+    } else {
+        const candidates = pool.length > 1 ? pool.filter(cid => cid !== prevCpuId) : pool;
+        const pickList = candidates.length > 0 ? candidates : pool;
+        nextCpuId = pickList[Math.floor(Math.random() * pickList.length)];
+    }
+
+    // 最終安全ガード：看護師長とキノコばぁはサバイバルの敵として絶対に出現させない
+    if ((typeof isSurvivalExcludedEnemy === 'function' && isSurvivalExcludedEnemy(nextCpuId)) || nextCpuId === 'matron' || nextCpuId === 'kinokobaa') {
+        nextCpuId = 'takeshi';
+    }
 
     selectedP2Id = nextCpuId;
     player1.reset(240, 1);
@@ -3620,22 +3855,34 @@ function startNextSurvivalOpponent() {
     if (typeof resetVisualEffectsState === 'function') resetVisualEffectsState();
     gameState = 'playing';
 
-    if (nextCpuId === 'helios') {
+    if (nextWaveNumber === 50 && nextCpuId === 'helios') {
         bannerMessage = '☀️ 50戦目・究極恒星『ヘリオス』降臨!!\n※ノーダメージ勝利で究極隠し大ボス『百鬼夜行』出現!!';
         bannerTimer = 160;
         sfx.heliosFlareSound();
-    } else if (nextCpuId === 'abyss') {
+    } else if (nextWaveNumber === 40 && nextCpuId === 'abyss') {
         bannerMessage = '🕳️ 40戦目・暗黒天体『アビス』降臨!!\n撃破すればプレイアブル解放!!';
         bannerTimer = 150;
         sfx.abyssGravitySound();
-    } else if (nextCpuId === 'venus') {
+    } else if (nextWaveNumber === 30 && nextCpuId === 'venus') {
         bannerMessage = '🪐 30戦目・超強敵『ヴィーナス』降臨!!\n撃破すればプレイアブル解放!!';
         bannerTimer = 140;
         sfx.venusSound();
-    } else if (nextCpuId === 'maou') {
+    } else if (nextWaveNumber === 20 && nextCpuId === 'maou') {
         bannerMessage = '👹 20戦目・宿命の決戦『魔王ラセツ』降臨!!\n勝利すれば20連勝達成＆魔王解放!!';
         bannerTimer = 140;
         sfx.demonRoar();
+    } else if (isHighBossWave) {
+        bannerMessage = `👑 第${nextWaveNumber}戦・ボスクラス強敵『${player2.name}』降臨!!\n撃破で高難度ボスボーナス(+500 BP)!!`;
+        bannerTimer = 150;
+        if (nextCpuId === 'helios' && typeof sfx.heliosFlareSound === 'function') sfx.heliosFlareSound();
+        else if (nextCpuId === 'abyss' && typeof sfx.abyssGravitySound === 'function') sfx.abyssGravitySound();
+        else if (nextCpuId === 'venus' && typeof sfx.venusSound === 'function') sfx.venusSound();
+        else if (typeof sfx.demonRoar === 'function') sfx.demonRoar();
+        else sfx.superFlash();
+    } else if (isIntrusionWave) {
+        bannerMessage = `🚨 第${nextWaveNumber}戦・隠し乱入刺客『${player2.name}』襲来!!`;
+        bannerTimer = 105;
+        sfx.superFlash();
     } else {
         bannerMessage = `🔥 第${nextWaveNumber}戦 VS ${player2.name}!!`;
         bannerTimer = 85;
@@ -4286,14 +4533,36 @@ function stepSimulation() {
     const scene2dMode = getScene2dMode();
     if (updateScene2dStaging(scene2dMode)) return;
 
+    if (dramaticKoState && dramaticKoState.active) {
+        if (dramaticKoState.timer > 0) {
+            dramaticKoState.timer--;
+            const elapsed = dramaticKoState.maxTimer - dramaticKoState.timer;
+            if (elapsed <= 14) {
+                const tIn = elapsed / 14;
+                const easeOut = 1 - Math.pow(1 - tIn, 3);
+                dramaticKoState.currentZoom = 1.0 + (dramaticKoState.targetZoom - 1.0) * easeOut;
+            } else if (dramaticKoState.timer <= 28) {
+                const tOut = dramaticKoState.timer / 28;
+                const easeBack = tOut * tOut * (3 - 2 * tOut);
+                dramaticKoState.currentZoom = 1.0 + (dramaticKoState.targetZoom - 1.0) * easeBack;
+            } else {
+                dramaticKoState.currentZoom = dramaticKoState.targetZoom;
+            }
+        } else {
+            dramaticKoState.active = false;
+            dramaticKoState.currentZoom = 1.0;
+        }
+    }
+
     const isKoSlowFrame = (gameState === 'ko' && koSlowMoFrames > 0);
     if (isKoSlowFrame) koSlowMoFrames--;
+    const allowKoStep = !isKoSlowFrame || (koSlowMoFrames > 26 ? (koSlowMoFrames % 4 === 0) : (koSlowMoFrames % 2 === 0));
 
     if (superFreezeFrames > 0) {
         superFreezeFrames--;
     } else if (hitStopFrames > 0) {
         hitStopFrames--;
-    } else if (!isKoSlowFrame || (koSlowMoFrames % 3 === 0)) {
+    } else if (allowKoStep) {
         if (gameState === 'playing') {
             if (gameMode === 'challenge' && player1 && player1.hp < player1.maxHp) {
                 recordChallengeP1Damaged();
@@ -4396,6 +4665,7 @@ function gameLoop(now = performance.now()) {
 
         if (gameState === 'playing' || gameState === 'ko') {
             drawSuperFreezeOverlay(ctx);
+            if (typeof drawDramaticKoOverlay === 'function') drawDramaticKoOverlay(ctx);
             if (typeof drawCalloutsOnly === 'function') drawCalloutsOnly(ctx);
             else drawParticlesAndCallouts(ctx);
 
@@ -4566,6 +4836,15 @@ function gameLoop(now = performance.now()) {
             ctx.scale(2.05, 2.05);
             ctx.translate(-450, -(GROUND_Y - 150));
         }
+    } else if (gameState === 'ko' && dramaticKoState && dramaticKoState.active && dramaticKoState.currentZoom > 1.005) {
+        const dz = dramaticKoState.currentZoom;
+        const halfW = (V_WIDTH * 0.5) / dz;
+        const halfH = (V_HEIGHT * 0.5) / dz;
+        const fx = Math.max(halfW, Math.min(V_WIDTH - halfW, dramaticKoState.focusX));
+        const fy = Math.max(halfH, Math.min(V_HEIGHT - halfH, dramaticKoState.focusY));
+        ctx.translate(V_WIDTH * 0.5, V_HEIGHT * 0.5);
+        ctx.scale(dz, dz);
+        ctx.translate(-fx, -fy);
     }
 
     if (typeof drawBattleStage === 'function') drawBattleStage(ctx, selectedStage, camX, camY, superDark);
@@ -4588,6 +4867,7 @@ function gameLoop(now = performance.now()) {
     }
 
     drawSuperFreezeOverlay(ctx);
+    if (typeof drawDramaticKoOverlay === 'function') drawDramaticKoOverlay(ctx);
 
     if (screenFlashTimer > 0) {
         ctx.save();

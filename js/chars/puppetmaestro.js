@@ -753,8 +753,12 @@
             const dir = fighter.facing || 1;
             const rev = isRoleReversed(fighter);
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                puppetAudio.playWoodClack(moveKey === 'light3' || moveKey === 'comboHeavy');
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                puppetAudio.playWoodClack(moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainFwd');
+                if (moveKey === 'chainLow' || moveKey === 'comboHeavy') puppetAudio.playStringTwang();
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                puppetAudio.playWoodClack(true);
+                puppetAudio.playStringTwang();
             } else if (moveKey === 'heavy') {
                 puppetAudio.playWoodClack(true);
                 puppetAudio.playStringTwang();

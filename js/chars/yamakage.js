@@ -799,8 +799,13 @@
             const awak = isFogAwakened(fighter);
             const cs = fighter.customState || (fighter.customState = { fogAwakened: false, trapRestrainCd: 0 });
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                yamakageAudio.playShovelClang(moveKey === 'light3' || moveKey === 'comboHeavy');
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                yamakageAudio.playShovelClang(moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainFwd');
+                if (moveKey === 'chainLow') yamakageAudio.playTapeSnap();
+                if (moveKey === 'chainFwd') yamakageAudio.playNewsChime();
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                yamakageAudio.playShovelClang(true);
+                if (moveKey === 'comboFinish') yamakageAudio.playFogSiren(); else yamakageAudio.playMudSplash();
             } else if (moveKey === 'heavy') {
                 // 強：土砂投げ飛ばし（覚醒時は2連投！）
                 yamakageAudio.playMudSplash();

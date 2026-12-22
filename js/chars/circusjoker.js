@@ -594,8 +594,10 @@
             const awak = isPsychoAwakened(fighter);
             const cs = fighter.customState || (fighter.customState = { psychoAwakened: false, lastRollLabel: '🎲 READY' });
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                jokerAudio.playHonk(moveKey === 'light3' ? 740 : 540);
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                jokerAudio.playHonk(moveKey === 'light3' || moveKey === 'chainFwd' ? 740 : (moveKey === 'chainLow' ? 660 : 540));
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                jokerAudio.playPopBlast(true);
             } else if (moveKey === 'heavy') {
                 const picked = rollChaosItem(awak);
                 const meta = {

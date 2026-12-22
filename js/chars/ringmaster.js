@@ -790,8 +790,12 @@
             const awak = isRingAwakened(fighter);
             const cs = fighter.customState || (fighter.customState = { ringAwakened: false, ringArmorCd: 0, hoopBoostBuffTimer: 0 });
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
                 ringAudio.playWhipCrack(moveKey === 'light3' || moveKey === 'comboHeavy');
+                if (moveKey === 'chainLow') ringAudio.playFireWhoosh(false);
+                if (moveKey === 'chainFwd') ringAudio.playLionRoar(false);
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                if (moveKey === 'comboFinish') ringAudio.playGrandFanfare(); else ringAudio.playElephantTrumpet();
             } else if (moveKey === 'heavy') {
                 // 強：炎のライオン・飛びかかり（火の輪を通過すると紅蓮ビッグライオンへ1.35倍進化!!）
                 ringAudio.playLionRoar(false);

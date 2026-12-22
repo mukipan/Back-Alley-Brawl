@@ -786,8 +786,12 @@
             const isBlackFast = (cs.rouletteTimer > 0 && cs.rouletteColor === 'black');
             const allInMult = cs.allInReady ? 1.30 : 1.0;
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                queenAudio.playCardSlice(moveKey === 'light3' || moveKey === 'comboHeavy');
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                queenAudio.playCardSlice(moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainFwd');
+                if (moveKey === 'chainLow' || moveKey === 'chainLight') queenAudio.playChipClink();
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                queenAudio.playCardSlice(true);
+                if (moveKey === 'comboFinish') queenAudio.playJackpotBell(); else queenAudio.playRouletteSpin();
             } else if (moveKey === 'heavy') {
                 // 強：往復ブーメラン・ルーレット盤投げ（行き＋帰りの最大2ヒット！）＋ルーレット色抽選！
                 const rCol = spinFateRoulette(fighter, battleCtx);

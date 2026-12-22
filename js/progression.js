@@ -419,6 +419,25 @@ function loadGameProgress() {
     if (bestSurvivalStreak >= 40) { challengeUnlocked.abyss  = true; vsUnlocked.abyss  = true; }
     if (bestSurvivalStreak >= 50) { challengeUnlocked.helios = true; vsUnlocked.helios = true; }
 
+    // ミニゲーム『路地裏ラン』全3ステージ条件達成(👑)による No.75『キノコばぁ』自動解放同期
+    try {
+        let mgKinokoUnlocked = (localStorage.getItem('back_alley_run_kinokobaa_unlocked_v1') === '1');
+        if (!mgKinokoUnlocked) {
+            const rawMg = localStorage.getItem('back_alley_run_minigame_v1');
+            if (rawMg) {
+                const parsedMg = JSON.parse(rawMg);
+                if (parsedMg && Array.isArray(parsedMg.crownCleared) && parsedMg.crownCleared.length >= 3 &&
+                    parsedMg.crownCleared[0] && parsedMg.crownCleared[1] && parsedMg.crownCleared[2]) {
+                    mgKinokoUnlocked = true;
+                }
+            }
+        }
+        if (mgKinokoUnlocked) {
+            challengeUnlocked.kinokobaa = true;
+            vsUnlocked.kinokobaa = true;
+        }
+    } catch (e) {}
+
     if (isSecretPassUnlocked) {
         let hasFullPassStorage = false;
         try { hasFullPassStorage = localStorage.getItem(SECRET_STORAGE_KEY) === '1'; } catch (e) {}
@@ -1016,7 +1035,35 @@ function showSecretToast(charId = null) {
     secretToastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
 }
 
-function getSurvivalAllowedPool() {
+const SURVIVAL_EXCLUDED_ENEMY_IDS = new Set(['matron', 'kinokobaa']);
+const SURVIVAL_BOSS_CLASS_IDS = [
+    'maou', 'azazel', 'kokuryu', 'senju', 'hyakki',
+    'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado',
+    'venus', 'abyss', 'helios'
+];
+const SURVIVAL_INTRUSION_ENEMY_IDS = [
+    'aiki', 'bitbraver', 'mofumofu', 'musashi', 'kouramaru', 'hellshred', 'kurogane', 'karin',
+    'error98', 'sachiko', 'father', 'tanaka', 'cinemanoir', 'melo', 'mira',
+    'masaki', 'matryona', 'drgenom', 'circusjoker', 'mokugyo', 'puppetmaestro',
+    'manhole', 'roulettequeen', 'kanibbean', 'zeta00'
+];
+
+function isSurvivalExcludedEnemy(id) {
+    return SURVIVAL_EXCLUDED_ENEMY_IDS.has(id);
+}
+
+function getSurvivalBossPool() {
+    const allIds = (typeof ALL_CHAR_IDS !== 'undefined' && Array.isArray(ALL_CHAR_IDS)) ? ALL_CHAR_IDS : SURVIVAL_BOSS_CLASS_IDS;
+    const pool = SURVIVAL_BOSS_CLASS_IDS.filter(cid => !isSurvivalExcludedEnemy(cid) && allIds.includes(cid));
+    return pool.length > 0 ? pool : ['maou', 'venus', 'abyss', 'helios'];
+}
+
+function getSurvivalIntrusionPool() {
+    const allIds = (typeof ALL_CHAR_IDS !== 'undefined' && Array.isArray(ALL_CHAR_IDS)) ? ALL_CHAR_IDS : SURVIVAL_INTRUSION_ENEMY_IDS;
+    return SURVIVAL_INTRUSION_ENEMY_IDS.filter(cid => !isSurvivalExcludedEnemy(cid) && allIds.includes(cid));
+}
+
+function getSurvivalAllowedPool(waveNumber = 1) {
     let maxUnlockedIdx = INCHO_ORDER_IDX;
     for (let i = 0; i < SURVIVAL_NORMAL_ORDER.length; i++) {
         const cid = SURVIVAL_NORMAL_ORDER[i];
@@ -1024,12 +1071,23 @@ function getSurvivalAllowedPool() {
             if (i > maxUnlockedIdx) maxUnlockedIdx = i;
         }
     }
-    return SURVIVAL_NORMAL_ORDER.slice(0, maxUnlockedIdx + 1).filter(cid => {
-        if (isIntrusionCharId(cid)) {
-            return !!(vsUnlocked[cid] || challengeUnlocked[cid]);
+    const normalPool = SURVIVAL_NORMAL_ORDER.slice(0, maxUnlockedIdx + 1).filter(cid => {
+        if (isSurvivalExcludedEnemy(cid)) return false;
+        if (isIntrusionCharId(cid) || (typeof isHiddenIntrusionChar === 'function' && isHiddenIntrusionChar(cid))) {
+            return false;
         }
         return true;
     });
+    const basePool = normalPool.length > 0 ? normalPool : ['takeshi'];
+    if (waveNumber >= 30) {
+        const merged = basePool.slice();
+        const intr = getSurvivalIntrusionPool();
+        for (let i = 0; i < intr.length; i++) {
+            if (!merged.includes(intr[i])) merged.push(intr[i]);
+        }
+        return merged;
+    }
+    return basePool;
 }
 
 function updateTitleUnlockStatus() {

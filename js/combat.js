@@ -95,6 +95,13 @@ class Fighter {
         this.slotFeverTimer = 0;
         this.venusBombQueued = false;
 
+        // STEP 3: 壁バウンド＆ドラマチックKO連動
+        this.wallBounceUsed = false;
+        this.wallBounceArmed = false;
+        this.wallBounceTimer = 0;
+        this.wallBounceGraceHits = 0;
+        this.lastHitWasCounter = false;
+
         // STEP 2: 読み合いバトルシステム
         this.attackVariant = null;        // 実行中の技バリエーションID（light2 / lowHeavy など）
         this.attackSerial = this.attackSerial || 0; // 技を出すたびに増える通し番号（CPUの反応用）
@@ -554,6 +561,10 @@ class Fighter {
     // 起き上がり開始（'stand' = その場起き / 'roll' = 後方受け身）
     startWakeup(type = 'stand', awayDir = null) {
         this.state = 'wakeup';
+        this.wallBounceUsed = false;
+        this.wallBounceArmed = false;
+        this.wallBounceTimer = 0;
+        this.wallBounceGraceHits = 0;
         this.wakeupType = type;
         this.knockdownTimer = 0;
         if (type === 'roll') {
@@ -1215,9 +1226,15 @@ class Fighter {
             if (this.dizzyTimer <= 0) this.state = 'idle';
         } else if (this.state === 'hit') {
             this.stateTimer--;
-            this.vx *= 0.82;
+            this.vx *= (this.wallBounceTimer > 0 && !this.isGrounded) ? 0.94 : 0.82;
             if (this.stateTimer <= 0 && this.isGrounded) {
                 this.state = this.hp <= 0 ? 'ko' : 'idle';
+                if (this.state === 'idle') {
+                    this.wallBounceUsed = false;
+                    this.wallBounceArmed = false;
+                    this.wallBounceTimer = 0;
+                    this.wallBounceGraceHits = 0;
+                }
             }
         } else if (this.state === 'knockdown') {
             this.vx *= this.isGrounded ? 0.78 : 0.95;
@@ -1466,6 +1483,7 @@ class Fighter {
             this.isFlying = false;
             if (wasAirborne && (this.state === 'knockdown' || this.state === 'ko') && !this.knockdownLanded) {
                 this.knockdownLanded = true;
+                this.wallBounceArmed = false;
                 if (typeof sfx.knockdownThud === 'function') sfx.knockdownThud();
                 if (typeof spawnLandingDust === 'function') spawnLandingDust(this.x, GROUND_Y);
                 if (typeof triggerCameraBounce === 'function') triggerCameraBounce(7);
@@ -1485,6 +1503,58 @@ class Fighter {
 
         if (!Number.isFinite(this.x)) this.x = this.isP1 ? 240 : 660;
         if (!Number.isFinite(this.y)) { this.y = GROUND_Y; this.vy = 0; }
+        if ((this.wallBounceTimer || 0) > 0) this.wallBounceTimer--;
+        if ((this.state === 'idle' || this.state === 'walk' || this.state === 'crouch' || this.state === 'guard') && this.isGrounded && (this.consecutiveHits || 0) === 0) {
+            this.wallBounceUsed = false;
+            this.wallBounceArmed = false;
+            this.wallBounceGraceHits = 0;
+        }
+
+        // 壁バウンド（鉄拳風ウォールバウンド：1コンボにつき1回、画面端激突で跳ね返り追撃チャンス！）
+        const wbHitLeft  = (this.x <= STAGE_LEFT + 4 && this.vx <= -7.5);
+        const wbHitRight = (this.x >= STAGE_RIGHT - 4 && this.vx >= 7.5);
+        if ((wbHitLeft || wbHitRight) && this.wallBounceArmed && !this.wallBounceUsed && this.state !== 'ko' && (this.state === 'knockdown' || this.state === 'hit') && this.id !== 'matron' && (this.hp > 0 || gameMode === 'training')) {
+            const wallSide = wbHitLeft ? -1 : 1;
+            const wallX = wbHitLeft ? STAGE_LEFT : STAGE_RIGHT;
+            const impactY = Math.min(GROUND_Y - 56, Math.max(120, this.y - 88));
+            this.x = wbHitLeft ? (STAGE_LEFT + 6) : (STAGE_RIGHT - 6);
+            this.wallBounceUsed = true;
+            this.wallBounceArmed = false;
+            this.wallBounceTimer = 46;
+            this.wallBounceGraceHits = 2;
+            this.state = 'hit';
+            this.stateTimer = 44;
+            this.knockdownTimer = 0;
+            this.knockdownElapsed = 0;
+            this.knockdownLanded = false;
+            this.wakeupTimer = 0;
+            this.invincibleTimer = 0;
+            this.vx = -wallSide * 5.8;
+            this.vy = -11.2;
+            if (this.y >= GROUND_Y - 2) this.y = GROUND_Y - 4;
+
+            hitStopFrames = Math.max(hitStopFrames, 6);
+            shakeTime = Math.max(shakeTime, 13);
+            shakeMag = Math.max(shakeMag, 11);
+            if (typeof triggerCameraBounce === 'function') triggerCameraBounce(6);
+            if (typeof triggerScreenFlash === 'function') triggerScreenFlash('#fb923c', 6);
+            if (typeof sfx !== 'undefined') {
+                if (typeof sfx.knockdownThud === 'function') sfx.knockdownThud();
+                if (typeof sfx.hitHeavy === 'function') sfx.hitHeavy();
+            }
+            if (typeof spawnWallBounceFX === 'function') spawnWallBounceFX(wallX, impactY, wallSide);
+            if (typeof spawnHitSparks === 'function') {
+                spawnHitSparks(wallX, impactY, '#fde047', 18);
+                spawnHitSparks(wallX, impactY, '#fb923c', 14);
+            }
+            if (typeof spawnCallout === 'function') {
+                spawnCallout('🧱 WALL BOUNCE!! (追撃チャンス!)', Math.max(160, Math.min(V_WIDTH - 160, wallX - wallSide * 85)), impactY - 68, '#fde047');
+            }
+            if (typeof renderer3D !== 'undefined' && renderer3D.spawnEvent) {
+                renderer3D.spawnEvent('hit_heavy', wallX, impactY, -wallSide);
+            }
+        }
+
         if (this.x < STAGE_LEFT) this.x = STAGE_LEFT;
         if (this.x > STAGE_RIGHT) this.x = STAGE_RIGHT;
 
@@ -2284,6 +2354,7 @@ function resolveHit(attacker, defender, move) {
     }
 
     const isCounterHit = defender.isVulnerableToCounter && !move.isGuardBreak;
+    defender.lastHitWasCounter = !!isCounterHit;
 
     const xrayMult = (defender.xrayExposedTimer || 0) > 0 ? 1.35 : 1.0;
     const auraDebuffEnabled = (gameMode !== 'vs');
@@ -2723,12 +2794,31 @@ function resolveHit(attacker, defender, move) {
     ));
 
     let hitResult = 'hit';
-    if (!armored && defender.hp > 0 && !gimmickImmobilized && !modifiedMove.isSuperIntermediate) {
+    const aliveOrTraining = (defender.hp > 0 || gameMode === 'training');
+    const inWallChase = (defender.wallBounceTimer || 0) > 0 && (defender.wallBounceGraceHits || 0) > 0;
+    const isWallEnderMove = !!(modifiedMove.isSuper || modifiedMove.isGuardBreak || modifiedMove.causesKnockdown);
+    if (!armored && aliveOrTraining && !gimmickImmobilized && !modifiedMove.isSuperIntermediate) {
+        if (gameMode === 'training' && defender.hp <= 0) defender.hp = 1;
         const reachedChainCap = ((attacker && attacker.chainStepCount) || 0) >= 6 || defender.consecutiveHits >= KNOCKDOWN_HIT_COUNT;
-        if (modifiedMove.causesKnockdown || reachedChainCap) {
-            defender.vx = attacker.facing * Math.max(12, modifiedMove.pushback);
+        if (inWallChase && !isWallEnderMove) {
+            // 壁バウンド追撃中：最大2発まで浮かせを維持して超必殺や強〆へ繋げる！
+            defender.wallBounceGraceHits = Math.max(0, (defender.wallBounceGraceHits || 0) - 1);
+            defender.vy = Math.min(defender.vy, -6.4);
+            defender.vx = attacker.facing * Math.min(5.2, Math.max(2.4, (modifiedMove.pushback || 8) * 0.35));
+            defender.stateTimer = Math.max(defender.stateTimer, 36);
+            defender.wallBounceTimer = Math.max(defender.wallBounceTimer || 0, 28);
+        } else if (modifiedMove.causesKnockdown || reachedChainCap) {
+            const strongWallCarry = !!(
+                !defender.wallBounceUsed &&
+                !modifiedMove.isSuper &&
+                (modifiedMove.causesKnockdown || modifiedMove.variant === 'comboFinish' || modifiedMove.variant === 'heavy2' || (modifiedMove.damage || 0) >= 95 || reachedChainCap)
+            );
+            defender.vx = attacker.facing * Math.max(strongWallCarry ? 15.8 : 12, modifiedMove.pushback || 12);
             defender.vy = modifiedMove.launchVy || -9.2;
             defender.enterKnockdown(attacker, false);
+            if (strongWallCarry) {
+                defender.wallBounceArmed = true;
+            }
             hitResult = 'knockdown';
         } else if (modifiedMove.popVy && modifiedMove.popVy < 0) {
             defender.vy = modifiedMove.popVy;
@@ -2807,13 +2897,31 @@ function checkKO(attacker, defender, move = null) {
         defender.vy = -10;
         defender.vx = attacker ? attacker.facing * 12 : 0;
         const isSuperKill = !!((move && (move.isSuper || move.key === 'super')) || (typeof isAnySuperHit !== 'undefined' && isAnySuperHit) || (attacker && attacker.attackType === 'super'));
+        const mvVariant = (move && move.variant) || (attacker && attacker.attackVariant) || '';
+        const isComboFinishKill = (mvVariant === 'comboFinish' || mvVariant === 'heavy2' || (attacker && (attacker.chainStepCount || 0) >= 5));
+        const isWallBounceKill = ((defender.wallBounceTimer || 0) > 0);
+        const isCounterKill = !!defender.lastHitWasCounter;
+        const isComebackKill = !!(attacker && attacker.maxHp > 0 && attacker.hp > 0 && (attacker.hp / attacker.maxHp) <= 0.25);
+        const curMoveRef = (attacker && typeof attacker.getCurrentMove === 'function') ? attacker.getCurrentMove() : null;
+        const finishMoveName = (move && move.name) || (curMoveRef && curMoveRef.name) || '';
         if (attacker && attacker.isP1 && isSuperKill) {
             lifetimeStats.superFinishes++;
         }
         if (typeof recordChallengeRoundFinish === 'function') {
             recordChallengeRoundFinish(!!(attacker && attacker.isP1 && isSuperKill));
         }
-        handleRoundEnd(attacker);
+        handleRoundEnd(attacker, {
+            isSuperKill,
+            isComboFinishKill,
+            isWallBounceKill,
+            isCounterKill,
+            isComebackKill,
+            moveName: finishMoveName,
+            variant: mvVariant,
+            hitX: defender.x,
+            hitY: Math.min(GROUND_Y - 72, Math.max(140, defender.y - 96)),
+            attackerName: attacker ? attacker.name : ''
+        });
     }
 }
 

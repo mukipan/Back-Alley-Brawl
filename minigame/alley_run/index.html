@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BACK ALLEY RUN!! - 路地裏アクションミニゲーム</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #140e18; color: #fff;
+            font-family: 'Noto Sans JP', system-ui, sans-serif;
+            touch-action: none;
+        }
+        #game-shell {
+            position: relative; width: 100vw; height: 100dvh;
+            display: flex; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 35%, #2a1c30 0%, #0d0912 100%);
+            overflow: hidden;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%; height: 100%;
+            object-fit: contain;
+            image-rendering: auto;
+        }
+        #top-util-bar {
+            position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+            z-index: 25; display: flex; align-items: center; gap: 6px;
+            pointer-events: auto;
+        }
+        .util-btn {
+            background: rgba(16, 12, 22, 0.72);
+            border: 1.5px solid rgba(255, 220, 140, 0.45);
+            color: #fef3c7; border-radius: 999px;
+            padding: 4px 10px; font-size: 11px; font-weight: 900;
+            cursor: pointer; backdrop-filter: blur(6px);
+            display: inline-flex; align-items: center; gap: 4px;
+            transition: transform 0.1s, background 0.15s;
+            white-space: nowrap;
+        }
+        .util-btn:hover { background: rgba(42, 28, 52, 0.88); border-color: #fbbf24; }
+        .util-btn:active { transform: scale(0.94); }
+        .util-btn.back-home { border-color: rgba(248, 113, 113, 0.65); color: #fecaca; }
+
+        #touch-controls {
+            position: absolute; inset: 0; z-index: 20;
+            pointer-events: none;
+            display: flex; justify-content: space-between; align-items: flex-end;
+            padding: 0 max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+        }
+        #touch-controls.hidden-pad { display: none !important; }
+
+        .dpad-wrap {
+            pointer-events: auto;
+            position: relative; width: 144px; height: 144px;
+            display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr;
+            gap: 2px;
+            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45));
+        }
+        .dpad-btn {
+            background: rgba(255, 255, 255, 0.24);
+            border: 2px solid rgba(255, 255, 255, 0.55);
+            color: rgba(255, 255, 255, 0.92);
+            font-size: 18px; font-weight: 900;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; backdrop-filter: blur(4px);
+            transition: background 0.08s, transform 0.08s;
+        }
+        .dpad-btn.active {
+            background: rgba(251, 191, 36, 0.55);
+            border-color: #fde047; transform: scale(0.95);
+        }
+        .dpad-up    { grid-column: 2; grid-row: 1; border-radius: 12px 12px 4px 4px; }
+        .dpad-left  { grid-column: 1; grid-row: 2; border-radius: 12px 4px 4px 12px; }
+        .dpad-center{ grid-column: 2; grid-row: 2; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.32); border-radius: 4px; pointer-events: none; }
+        .dpad-right { grid-column: 3; grid-row: 2; border-radius: 4px 12px 12px 4px; }
+        .dpad-down  { grid-column: 2; grid-row: 3; border-radius: 4px 4px 12px 12px; }
+
+        .action-wrap {
+            pointer-events: auto;
+            display: flex; align-items: flex-end; gap: 14px;
+            padding-bottom: 6px;
+        }
+        .act-btn {
+            width: 72px; height: 72px; border-radius: 999px;
+            background: rgba(255, 255, 255, 0.24);
+            border: 3px solid rgba(255, 255, 255, 0.65);
+            color: #fff; font-weight: 900;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; backdrop-filter: blur(5px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 2px 6px rgba(255,255,255,0.35);
+            transition: transform 0.08s, background 0.08s;
+        }
+        .act-btn.jump-btn {
+            width: 78px; height: 78px; margin-bottom: 18px;
+            background: rgba(56, 189, 248, 0.30); border-color: rgba(186, 230, 253, 0.85);
+        }
+        .act-btn.punch-btn {
+            background: rgba(251, 146, 60, 0.34); border-color: rgba(254, 215, 170, 0.88);
+        }
+        .act-btn.active {
+            transform: scale(0.91);
+            background: rgba(251, 191, 36, 0.68);
+            border-color: #fef08a;
+        }
+        .act-icon { font-size: 24px; line-height: 1; }
+        .act-label { font-size: 10px; letter-spacing: 0.04em; margin-top: 2px; text-shadow: 0 1px 3px #000; }
+
+        @media (max-width: 640px) {
+            .dpad-wrap { width: 126px; height: 126px; }
+            .act-btn { width: 64px; height: 64px; }
+            .act-btn.jump-btn { width: 70px; height: 70px; margin-bottom: 12px; }
+        }
+
+        .overlay-backdrop {
+            position: absolute; inset: 0; z-index: 40;
+            background: rgba(12, 8, 18, 0.78);
+            backdrop-filter: blur(6px);
+            display: flex; align-items: center; justify-content: center;
+            padding: 12px;
+        }
+        .overlay-backdrop.hidden { display: none !important; }
+        .panel-card {
+            width: 100%; max-width: 620px; max-height: 94dvh; overflow-y: auto;
+            background: linear-gradient(165deg, rgba(38, 22, 34, 0.96) 0%, rgba(18, 13, 24, 0.98) 100%);
+            border: 2.5px solid #f59e0b;
+            border-radius: 20px; padding: 18px 20px;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7), 0 0 28px rgba(245, 158, 11, 0.22);
+        }
+        .title-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            border-bottom: 1.5px solid rgba(251, 191, 36, 0.3); padding-bottom: 10px; margin-bottom: 12px;
+        }
+        .title-logo {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(22px, 4.4vw, 32px); line-height: 1.05;
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #ef4444 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 0 rgba(0,0,0,0.85));
+        }
+        .granny-badge {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(244, 63, 94, 0.16); border: 1.5px solid rgba(251, 113, 133, 0.65);
+            border-radius: 14px; padding: 5px 10px; flex-shrink: 0;
+        }
+        .granny-badge img {
+            width: 44px; height: 38px; object-fit: contain;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.65));
+        }
+        .section-lbl {
+            font-size: 11px; font-weight: 900; color: #fcd34d; letter-spacing: 0.08em;
+            margin: 10px 0 6px; text-transform: uppercase;
+        }
+        .choice-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        }
+        .choice-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px; padding: 8px 6px;
+            color: #f4f4f5; text-align: center; cursor: pointer;
+            transition: all 0.14s;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .choice-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(251, 191, 36, 0.6); }
+        .choice-btn.selected {
+            background: linear-gradient(160deg, rgba(245, 158, 11, 0.32), rgba(239, 68, 68, 0.25));
+            border-color: #fde047;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+        }
+        .runner-portrait {
+            width: 52px; height: 52px; border-radius: 10px;
+            background: rgba(9, 10, 18, 0.65);
+            margin-bottom: 4px; display: block;
+        }
+        .choice-title { font-size: 13px; font-weight: 900; margin-top: 2px; }
+        .choice-sub { font-size: 10px; color: #d4d4d8; margin-top: 2px; line-height: 1.25; }
+        .controls-hint {
+            margin-top: 12px; padding: 8px 10px; border-radius: 12px;
+            background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255,255,255,0.12);
+            font-size: 11px; color: #e4e4e7; line-height: 1.5;
+        }
+        .primary-cta {
+            width: 100%; margin-top: 14px; padding: 13px 16px;
+            border: 2px solid #fef08a; border-radius: 16px;
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #ef4444 100%);
+            color: #fff; font-size: 17px; font-weight: 900; letter-spacing: 0.06em;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.65);
+            cursor: pointer; box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .primary-cta:hover { filter: brightness(1.08); }
+        .primary-cta:active { transform: scale(0.98); }
+
+        .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+        .sec-btn {
+            flex: 1; padding: 10px 12px; border-radius: 12px;
+            background: rgba(39, 39, 42, 0.9); border: 1.5px solid rgba(161, 161, 170, 0.5);
+            color: #f4f4f5; font-size: 13px; font-weight: 900; cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+        .sec-btn:hover { background: rgba(63, 63, 70, 0.95); }
+        .sec-btn:active { transform: scale(0.97); }
+        .stat-box {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0;
+        }
+        .stat-item {
+            background: rgba(0,0,0,0.38); border: 1px solid rgba(251,191,36,0.3);
+            border-radius: 12px; padding: 8px 10px; text-align: center;
+        }
+        .stat-val { font-size: 19px; font-weight: 900; color: #fde047; }
+        .stat-lbl { font-size: 10px; color: #d4d4d8; font-weight: 700; }
+        .bp-sync-pill {
+            text-align: center; padding: 8px 12px; border-radius: 12px;
+            background: rgba(16, 185, 129, 0.18); border: 1.5px solid rgba(52, 211, 153, 0.65);
+            color: #a7f3d0; font-size: 12px; font-weight: 900;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-shell">
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <div id="top-util-bar">
+            <button type="button" id="btn-back-home" class="util-btn back-home" onclick="goBackToMainGame()">🏠 本編へ戻る</button>
+            <button type="button" id="btn-toggle-bgm" class="util-btn" onclick="toggleMinigameBgm()">🎵 BGM ON</button>
+            <button type="button" id="btn-toggle-pad" class="util-btn" onclick="toggleTouchPad()">🎮 パッド</button>
+            <button type="button" id="btn-open-menu" class="util-btn" onclick="openMinigameTitle()">📋 メニュー</button>
+        </div>
+
+        <div id="touch-controls">
+            <div class="dpad-wrap">
+                <button type="button" class="dpad-btn dpad-up" id="pad-up" aria-label="Jump">▲</button>
+                <button type="button" class="dpad-btn dpad-left" id="pad-left" aria-label="Left">◀</button>
+                <div class="dpad-center"></div>
+                <button type="button" class="dpad-btn dpad-right" id="pad-right" aria-label="Right">▶</button>
+                <button type="button" class="dpad-btn dpad-down" id="pad-down" aria-label="Crouch">▼</button>
+            </div>
+            <div class="action-wrap">
+                <button type="button" class="act-btn punch-btn" id="pad-punch" aria-label="Punch">
+                    <span class="act-icon">👊</span>
+                    <span class="act-label">パンチ</span>
+                </button>
+                <button type="button" class="act-btn jump-btn" id="pad-jump" aria-label="Jump">
+                    <span class="act-icon">⬆</span>
+                    <span class="act-label">ジャンプ</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="title-overlay" class="overlay-backdrop">
+            <div class="panel-card">
+                <div class="title-header">
+                    <div>
+                        <div style="font-size:10px;font-weight:900;color:#fca5a5;letter-spacing:0.12em;">BACK ALLEY BRAWL MINI-GAME</div>
+                        <div class="title-logo">BACK ALLEY RUN!!</div>
+                        <div style="font-size:11px;color:#fde68a;font-weight:700;margin-top:2px;">本編キャラ総出演！スタートからゴールを目指せ！</div>
+                    </div>
+                    <div class="granny-badge">
+                        <img id="title-granny-face" alt="キノコばぁ">
+                        <div>
+                            <div style="font-size:11px;font-weight:900;color:#fda4af;">名物ザコ敵</div>
+                            <div style="font-size:12px;font-weight:900;color:#fff;">キノコばぁ</div>
+                            <div style="font-size:9px;color:#fecdd3;">踏んでペチャンコ！</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-lbl">1. 操作キャラ選択（本編ビジュアル完全連動！）</div>
+                <div class="choice-grid" id="char-choice-grid">
+                    <button type="button" class="choice-btn selected" data-char="ryuji" onclick="selectRunner('ryuji')">
+                        <canvas class="runner-portrait" id="portrait-ryuji" width="64" height="64"></canvas>
+                        <div class="choice-title">龍（RYUJI）</div>
+                        <div class="choice-sub">バランス型・豪快パンチ</div>
+                    </button>
+                    <button type="button" class="choice-btn" data-char="aiki" onclick="selectRunner('aiki')">
+                        <canvas class="runner-portrait" id="portrait-aiki" width="64" height="64"></canvas>
+                        <div class="choice-title">AIKI</div>
+                        <div class="choice-sub">高ジャンプ・被弾で出目金!?</div>
+                    </button>
+                    <button type="button" class="choice-btn" data-char="bitbraver" onclick="selectRunner('bitbraver')">
+                        <canvas class="runner-portrait" id="portrait-bitbraver" width="64" height="64"></canvas>
+                        <div class="choice-title">ドットブレイバー</div>
+                        <div class="choice-sub">高速ラン・勇者ブレード</div>
+                    </button>
+                </div>
+
+                <div class="section-lbl" id="kinoko-unlock-banner">👑 キノコばぁ本編解放チャレンジ：0/3 達成（全3ステージ条件クリアで解放 ／ 1🪙＝10BP）</div>
+                <div class="choice-grid" id="stage-choice-grid">
+                    <button type="button" class="choice-btn selected" data-stage="0" onclick="selectStage(0)">
+                        <div style="font-size:18px;">🌆</div>
+                        <div class="choice-title">1-1 夕暮れの路地裏</div>
+                        <div class="choice-sub" id="stage-clear-0">キノコばぁ＆甲羅丸＆ゼータ00</div>
+                    </button>
+                    <button type="button" class="choice-btn" data-stage="1" onclick="selectStage(1)">
+                        <div style="font-size:18px;">🏮</div>
+                        <div class="choice-title">1-2 ネオン商店街</div>
+                        <div class="choice-sub" id="stage-clear-1">動く足場＆メガマート＆マンホール</div>
+                    </button>
+                    <button type="button" class="choice-btn" data-stage="2" onclick="selectStage(2)">
+                        <div style="font-size:18px;">🌙</div>
+                        <div class="choice-title">1-3 深夜の決戦路地</div>
+                        <div class="choice-sub" id="stage-clear-2">怒りばぁ軍団＆魔王ラセツ</div>
+                    </button>
+                </div>
+
+                <div class="controls-hint">
+                    <div><b>PC操作：</b> <b>← → / A D</b> 移動 ／ <b>↑ / W / Space</b> ジャンプ（2段可！） ／ <b>Z / J / Shift</b> パンチ</div>
+                    <div><b>ルール：</b> <b>1コイン＝10BP</b>で本編強化ポイントへ加算！ 敵に当たるとコインを落とすので注意！（数秒なら拾い直し可）</div>
+                </div>
+
+                <button type="button" class="primary-cta" onclick="startSelectedStage()">🏃 スタートから出撃する！ ▶</button>
+                <div class="btn-row">
+                    <button type="button" class="sec-btn" onclick="goBackToMainGame()">🏠 本編（格闘モード）へ戻る</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-overlay" class="overlay-backdrop hidden">
+            <div class="panel-card" style="max-width:480px;text-align:center;">
+                <div id="res-kicker" style="font-size:12px;font-weight:900;color:#fde047;letter-spacing:0.12em;">STAGE CLEAR!!</div>
+                <div id="res-title" class="title-logo" style="margin:4px 0 8px;">ゴール到達!!</div>
+                <div id="res-sub" style="font-size:12px;color:#e4e4e7;font-weight:700;">見事に路地裏を駆け抜けた！</div>
+
+                <div class="stat-box">
+                    <div class="stat-item"><div class="stat-val" id="res-score">0</div><div class="stat-lbl">SCORE</div></div>
+                    <div class="stat-item"><div class="stat-val" id="res-coins">0</div><div class="stat-lbl">コイン / 撃破</div></div>
+                    <div class="stat-item"><div class="stat-val" id="res-time-bonus">+0</div><div class="stat-lbl">タイム＆ポール報酬</div></div>
+                    <div class="stat-item"><div class="stat-val" id="res-bp-gain">+0 BP</div><div class="stat-lbl">獲得BP</div></div>
+                </div>
+
+                <div id="res-bp-sync" class="bp-sync-pill">✨ 本編セーブデータのBPに加算しました！</div>
+
+                <button type="button" id="res-primary-btn" class="primary-cta" onclick="handleResultPrimary()">▶ 次のステージへ進む</button>
+                <div class="btn-row">
+                    <button type="button" class="sec-btn" onclick="retryCurrentStage()">🔁 もう1回挑戦</button>
+                    <button type="button" class="sec-btn" onclick="openMinigameTitle()">📋 ステージ選択</button>
+                    <button type="button" class="sec-btn" onclick="goBackToMainGame()">🏠 本編へ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightweight read-only compatibility shim so main game renderers run cleanly without altering main game JS -->
+    <script>
+        (function() {
+            window.gameState = 'playing';
+            window.gameMode = 'vs';
+            window.frameCounter = 0;
+            window.player1 = null;
+            window.player2 = null;
+            window.equippedAuraId = 'none';
+            window.AURA_CATALOG = {};
+            window.superFreezeFrames = 0;
+            window.superFreezeMax = 24;
+            window.superAttacker = null;
+            window.shakeTime = 0;
+            window.shakeMag = 0;
+            window.survivalStreak = 0;
+            window.challengeStageIndex = 0;
+            window.challengeUnlocked = {};
+            window.vsUnlocked = {};
+            window.charUpgrades = {};
+            window.intrusionState = { active: false, charId: null };
+            window.isOnlineActive = function() { return false; };
+            window.isChallengeLoop2Active = function() { return false; };
+            window.isIntrusionCharId = function() { return false; };
+            window.getActiveChallengeStageIndex = function() { return 0; };
+            window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+            window.buildCharacterSelectDOM = function() {};
+            window.refreshCharacterCardsUI = function() {};
+            window.updateTitleUnlockStatus = function() {};
+            window.resolveHit = function() {};
+            window.checkKO = function() {};
+            window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+                get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+            });
+        })();
+    </script>
+
+    <!-- Reuse Main Game Character Visual Engine (Read-Only) -->
+    <script src="../../js/characters.js?v=2d104"></script>
+    <script src="../../js/char-registry.js?v=2d104"></script>
+    <script src="../../js/renderer.js?v=2d104"></script>
+    <script src="../../js/chars/bitbraver.js?v=2d104"></script>
+    <script src="../../js/chars/kouramaru.js?v=2d104"></script>
+    <script src="../../js/chars/manhole.js?v=2d104"></script>
+    <script src="../../js/chars/megamart.js?v=2d104"></script>
+    <script src="../../js/chars/zeta00.js?v=2d104"></script>
+
+    <!-- Minigame Assets & Engine -->
+    <script src="sprites.js?v=2"></script>
+    <script src="game.js?v=4"></script>
+</body>
+</html>

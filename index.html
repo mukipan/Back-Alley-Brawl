@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="css/style.css?v=2d74">
+    <link rel="stylesheet" href="css/style.css?v=2d104">
 </head>
 <body class="flex flex-col h-screen w-screen bg-zinc-950 select-none overflow-hidden" data-ctrl-size="md" data-ctrl-opacity="mid">
     <canvas id="gameCanvas3D" class="hidden fixed inset-0 w-full h-full block z-0 pointer-events-none"></canvas>
@@ -232,19 +232,23 @@
                     </div>
                 </main>
 
-                <!-- 下部ドック（3ボタン横並び） -->
-                <footer class="home-bottom-dock grid grid-cols-3 gap-2 sm:gap-2.5 flex-shrink-0">
-                    <button type="button" id="btn-home-dojo" onclick="openProgressionModal('shop')" class="py-2.5 sm:py-3 px-2 rounded-2xl bg-gradient-to-b from-amber-500/25 to-zinc-950/95 hover:from-amber-500/35 border border-amber-400/75 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+                <!-- 下部ドック（4ボタン横並び：ミニゲーム独立起動ボタン追加） -->
+                <footer class="home-bottom-dock grid grid-cols-4 gap-1.5 sm:gap-2.5 flex-shrink-0">
+                    <button type="button" id="btn-home-dojo" onclick="openProgressionModal('shop')" class="py-2.5 sm:py-3 px-1.5 sm:px-2 rounded-2xl bg-gradient-to-b from-amber-500/25 to-zinc-950/95 hover:from-amber-500/35 border border-amber-400/75 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
                         <span class="text-lg sm:text-xl leading-none">💪</span>
-                        <span class="text-[11px] sm:text-xs font-black text-amber-300 whitespace-nowrap">道場・強化</span>
+                        <span class="text-[10px] sm:text-xs font-black text-amber-300 whitespace-nowrap">道場・強化</span>
                     </button>
-                    <button type="button" id="btn-home-encyclopedia" onclick="openEncyclopediaModal()" class="py-2.5 sm:py-3 px-2 rounded-2xl bg-zinc-900/95 hover:bg-zinc-800 border border-sky-500/60 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+                    <button type="button" id="btn-home-encyclopedia" onclick="openEncyclopediaModal()" class="py-2.5 sm:py-3 px-1.5 sm:px-2 rounded-2xl bg-zinc-900/95 hover:bg-zinc-800 border border-sky-500/60 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
                         <span class="text-lg sm:text-xl leading-none">📖</span>
-                        <span class="text-[11px] sm:text-xs font-black text-sky-300 whitespace-nowrap">キャラ図鑑</span>
+                        <span class="text-[10px] sm:text-xs font-black text-sky-300 whitespace-nowrap">キャラ図鑑</span>
                     </button>
-                    <button type="button" id="btn-home-rumor" onclick="openRumorBoardModal()" class="py-2.5 sm:py-3 px-2 rounded-2xl bg-zinc-900/95 hover:bg-zinc-800 border border-rose-500/60 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
+                    <button type="button" id="btn-home-rumor" onclick="openRumorBoardModal()" class="py-2.5 sm:py-3 px-1.5 sm:px-2 rounded-2xl bg-zinc-900/95 hover:bg-zinc-800 border border-rose-500/60 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5">
                         <span class="text-lg sm:text-xl leading-none">🚨</span>
-                        <span class="text-[11px] sm:text-xs font-black text-rose-300 whitespace-nowrap">噂ボード</span>
+                        <span class="text-[10px] sm:text-xs font-black text-rose-300 whitespace-nowrap">噂ボード</span>
+                    </button>
+                    <button type="button" id="btn-home-minigame" onclick="window.location.href='minigame/alley_run/index.html'" class="py-2.5 sm:py-3 px-1.5 sm:px-2 rounded-2xl bg-gradient-to-b from-fuchsia-600/35 to-zinc-950/95 hover:from-fuchsia-500/45 border border-fuchsia-400/80 text-center shadow-lg active:scale-95 transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 relative">
+                        <span class="text-lg sm:text-xl leading-none">🍄</span>
+                        <span class="text-[10px] sm:text-xs font-black text-fuchsia-200 whitespace-nowrap">路地裏ラン</span>
                     </button>
                 </footer>
             </div>
@@ -1025,58 +1029,59 @@
 
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-    <script src="js/audio.js?v=2d74"></script>
-    <script src="js/characters.js?v=2d74"></script>
-    <script src="js/char-registry.js?v=2d74"></script>
-    <script src="js/progression.js?v=2d74"></script>
-    <script src="js/renderer.js?v=2d74"></script>
-    <script src="js/renderer3d.js?v=2d74"></script>
-    <script src="js/combat.js?v=2d74"></script>
-    <script src="js/online.js?v=2d74"></script>
+    <script src="js/audio.js?v=2d104"></script>
+    <script src="js/characters.js?v=2d104"></script>
+    <script src="js/char-registry.js?v=2d104"></script>
+    <script src="js/progression.js?v=2d104"></script>
+    <script src="js/renderer.js?v=2d104"></script>
+    <script src="js/renderer3d.js?v=2d104"></script>
+    <script src="js/combat.js?v=2d104"></script>
+    <script src="js/online.js?v=2d104"></script>
     <!-- ▼ 新プレイアブルキャラ追加（1キャラ＝1行追加 / _template.js は読み込まない） ▼ -->
-    <script src="js/chars/locker404.js?v=2d74"></script>
-    <script src="js/chars/azazel.js?v=2d74"></script>
-    <script src="js/chars/kurogane.js?v=2d74"></script>
-    <script src="js/chars/bitbraver.js?v=2d74"></script>
-    <script src="js/chars/hellshred.js?v=2d74"></script>
-    <script src="js/chars/error98.js?v=2d74"></script>
-    <script src="js/chars/cinemanoir.js?v=2d74"></script>
-    <script src="js/chars/mofumofu.js?v=2d74"></script>
-    <script src="js/chars/kouramaru.js?v=2d74"></script>
-    <script src="js/chars/karin.js?v=2d74"></script>
-    <script src="js/chars/sachiko.js?v=2d74"></script>
-    <script src="js/chars/tanaka.js?v=2d74"></script>
-    <script src="js/chars/melo.js?v=2d74"></script>
-    <script src="js/chars/mira.js?v=2d74"></script>
-    <script src="js/chars/kokuryu.js?v=2d74"></script>
-    <script src="js/chars/masaki.js?v=2d74"></script>
-    <script src="js/chars/drgenom.js?v=2d74"></script>
-    <script src="js/chars/matryona.js?v=2d74"></script>
-    <script src="js/chars/mokugyo.js?v=2d74"></script>
-    <script src="js/chars/manhole.js?v=2d74"></script>
-    <script src="js/chars/kanibbean.js?v=2d74"></script>
-    <script src="js/chars/zeta00.js?v=2d74"></script>
-    <script src="js/chars/senju.js?v=2d74"></script>
-    <script src="js/chars/amaterasu.js?v=2d74"></script>
-    <script src="js/chars/hyakki.js?v=2d74"></script>
-    <script src="js/chars/drpest.js?v=2d74"></script>
-    <script src="js/chars/megamart.js?v=2d74"></script>
-    <script src="js/chars/bsodzero.js?v=2d74"></script>
-    <script src="js/chars/vulcan.js?v=2d74"></script>
-    <script src="js/chars/hakuryu.js?v=2d74"></script>
-    <script src="js/chars/sanpachi.js?v=2d74"></script>
-    <script src="js/chars/yamakage.js?v=2d74"></script>
-    <script src="js/chars/circusjoker.js?v=2d74"></script>
-    <script src="js/chars/puppetmaestro.js?v=2d74"></script>
-    <script src="js/chars/roulettequeen.js?v=2d74"></script>
-    <script src="js/chars/unko.js?v=2d74"></script>
-    <script src="js/chars/drkirameki.js?v=2d74"></script>
-    <script src="js/chars/brokerleak.js?v=2d74"></script>
-    <script src="js/chars/ringmaster.js?v=2d74"></script>
-    <script src="js/chars/eldorado.js?v=2d74"></script>
-    <script src="js/banter.js?v=2d74"></script>
-    <script src="js/codex.js?v=2d74"></script>
-    <script src="js/scenario.js?v=2d74"></script>
-    <script src="js/main.js?v=2d74"></script>
+    <script src="js/chars/locker404.js?v=2d104"></script>
+    <script src="js/chars/azazel.js?v=2d104"></script>
+    <script src="js/chars/kurogane.js?v=2d104"></script>
+    <script src="js/chars/bitbraver.js?v=2d104"></script>
+    <script src="js/chars/hellshred.js?v=2d104"></script>
+    <script src="js/chars/error98.js?v=2d104"></script>
+    <script src="js/chars/cinemanoir.js?v=2d104"></script>
+    <script src="js/chars/mofumofu.js?v=2d104"></script>
+    <script src="js/chars/kouramaru.js?v=2d104"></script>
+    <script src="js/chars/karin.js?v=2d104"></script>
+    <script src="js/chars/sachiko.js?v=2d104"></script>
+    <script src="js/chars/tanaka.js?v=2d104"></script>
+    <script src="js/chars/melo.js?v=2d104"></script>
+    <script src="js/chars/mira.js?v=2d104"></script>
+    <script src="js/chars/kokuryu.js?v=2d104"></script>
+    <script src="js/chars/masaki.js?v=2d104"></script>
+    <script src="js/chars/drgenom.js?v=2d104"></script>
+    <script src="js/chars/matryona.js?v=2d104"></script>
+    <script src="js/chars/mokugyo.js?v=2d104"></script>
+    <script src="js/chars/manhole.js?v=2d104"></script>
+    <script src="js/chars/kanibbean.js?v=2d104"></script>
+    <script src="js/chars/zeta00.js?v=2d104"></script>
+    <script src="js/chars/senju.js?v=2d104"></script>
+    <script src="js/chars/amaterasu.js?v=2d104"></script>
+    <script src="js/chars/hyakki.js?v=2d104"></script>
+    <script src="js/chars/drpest.js?v=2d104"></script>
+    <script src="js/chars/megamart.js?v=2d104"></script>
+    <script src="js/chars/bsodzero.js?v=2d104"></script>
+    <script src="js/chars/vulcan.js?v=2d104"></script>
+    <script src="js/chars/hakuryu.js?v=2d104"></script>
+    <script src="js/chars/sanpachi.js?v=2d104"></script>
+    <script src="js/chars/yamakage.js?v=2d104"></script>
+    <script src="js/chars/circusjoker.js?v=2d104"></script>
+    <script src="js/chars/puppetmaestro.js?v=2d104"></script>
+    <script src="js/chars/roulettequeen.js?v=2d104"></script>
+    <script src="js/chars/unko.js?v=2d104"></script>
+    <script src="js/chars/drkirameki.js?v=2d104"></script>
+    <script src="js/chars/brokerleak.js?v=2d104"></script>
+    <script src="js/chars/ringmaster.js?v=2d104"></script>
+    <script src="js/chars/eldorado.js?v=2d104"></script>
+    <script src="js/chars/kinokobaa.js?v=2d104"></script>
+    <script src="js/banter.js?v=2d104"></script>
+    <script src="js/codex.js?v=2d104"></script>
+    <script src="js/scenario.js?v=2d104"></script>
+    <script src="js/main.js?v=2d104"></script>
 </body>
 </html>

@@ -750,17 +750,20 @@
         };
         const aikiStoryOrder = ['sanpachi', 'yamakage', 'unko', 'drkirameki'];
         const isAikiStoryChar = (cid) => aikiStoryOrder.includes(cid);
-        // ボス軍団の並び順：魔王→アザゼル / 黒龍→千手観音 / 百鬼夜行 / シナリオボス第1〜7弾(白龍→ブローカー) / 天体3ボス(ヴィーナス→アビス→ヘリオス) / 最後尾に看護師長
+        const isSpecialTailChar = (cid) => cid === 'kinokobaa';
+        // ボス軍団の並び順：魔王→アザゼル / 黒龍→千手観音 / 百鬼夜行 / シナリオボス第1〜9弾 / 天体3ボス(ヴィーナス→アビス→ヘリオス) / 最後尾にキノコばぁ→看護師長
         const bossOrder = [
             'maou', 'azazel',
             'kokuryu', 'senju',
             'hyakki',
             'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado',
             'venus', 'abyss', 'helios',
+            'kinokobaa',
             'matron'
         ];
         const bossPinnedIds = new Set(bossOrder);
         const isBoss = (cid) => {
+            if (cid === 'kinokobaa') return false;
             if (bossPinnedIds.has(cid)) return true;
             const reg = _registered[cid];
             if (reg && reg.type === 'boss' && !isIntrusion(cid)) return true;
@@ -776,7 +779,7 @@
                 const cid = CHALLENGE_LADDER[i];
                 if (cid === 'maou') break;
                 if (cid === 'dragon') continue;
-                if (!isIntrusion(cid) && !isPassOnly(cid) && !isBoss(cid) && !isAikiStoryChar(cid)) {
+                if (!isIntrusion(cid) && !isPassOnly(cid) && !isBoss(cid) && !isAikiStoryChar(cid) && !isSpecialTailChar(cid)) {
                     addIfPresent(cid);
                 }
             }
@@ -785,7 +788,7 @@
 
         for (let i = 0; i < currentIds.length; i++) {
             const cid = currentIds[i];
-            if (cid === 'dragon' || isBoss(cid) || isIntrusion(cid) || isPassOnly(cid) || isAikiStoryChar(cid)) continue;
+            if (cid === 'dragon' || isBoss(cid) || isIntrusion(cid) || isPassOnly(cid) || isAikiStoryChar(cid) || isSpecialTailChar(cid)) continue;
             addIfPresent(cid);
         }
         addIfPresent('dragon');
@@ -802,11 +805,11 @@
         for (let j = 0; j < aikiStoryOrder.length; j++) addIfPresent(aikiStoryOrder[j]);
         for (let i = 0; i < currentIds.length; i++) {
             const cid = currentIds[i];
-            if (isIntrusion(cid) && !bossPinnedIds.has(cid)) addIfPresent(cid);
+            if (isIntrusion(cid) && !bossPinnedIds.has(cid) && !isSpecialTailChar(cid)) addIfPresent(cid);
         }
 
-        // 4. ボス軍団を最後尾に集結！（最後尾はヴィーナス→アビス→ヘリオス→看護師長で終了）
-        const finalTail = new Set(['venus', 'abyss', 'helios', 'matron']);
+        // 4. ボス軍団を最後尾に集結！（最後尾はヴィーナス→アビス→ヘリオス→キノコばぁ→看護師長で終了）
+        const finalTail = new Set(['venus', 'abyss', 'helios', 'kinokobaa', 'matron']);
         for (let i = 0; i < bossOrder.length; i++) {
             if (!finalTail.has(bossOrder[i])) addIfPresent(bossOrder[i]);
         }
@@ -814,10 +817,11 @@
             const cid = currentIds[i];
             if (isBoss(cid) && !isPassOnly(cid) && !finalTail.has(cid)) addIfPresent(cid);
         }
-        // 最後尾固定：ヴィーナス → アビス → ヘリオス → 看護師長
+        // 最後尾固定：ヴィーナス → アビス → ヘリオス → キノコばぁ → 看護師長
         addIfPresent('venus');
         addIfPresent('abyss');
         addIfPresent('helios');
+        addIfPresent('kinokobaa');
         addIfPresent('matron');
         for (let i = 0; i < currentIds.length; i++) addIfPresent(currentIds[i]);
 
@@ -882,7 +886,7 @@
             };
         }
         if (typeof CHAR_CUSTOM_VARIANTS !== 'undefined') {
-            CHAR_CUSTOM_VARIANTS[id] = Object.assign({}, normDef.variantMoves);
+            CHAR_CUSTOM_VARIANTS[id] = Object.assign({}, normDef.variantMoves, CHAR_CUSTOM_VARIANTS[id] || {});
         }
         if (typeof CHAR_UNLOCK_REQ_DIFF !== 'undefined' && normDef.unlockedByDefault) {
             CHAR_UNLOCK_REQ_DIFF[id] = 1;
@@ -1197,6 +1201,375 @@
 
             if (normDef.drawBody) {
                 ctx.save();
+                if (pose === 'attack') {
+                    const av = state.attackVariant || '';
+                    const af = state.attackFrame || 0;
+                    const act = (af >= 4 && af <= 17);
+                    if (fighter.id === 'kouramaru' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // 甲羅丸：高速甲羅ローリング／トルネード回転モーション
+                        ctx.translate(act ? 14 : 4, -64);
+                        ctx.rotate(af * (av === 'comboFinish' ? 0.72 : 0.56));
+                        ctx.translate(0, 64);
+                    } else if (fighter.id === 'mofumofu' && av === 'comboHeavy') {
+                        // モフモフ：ご当地ヒップアタック（クルッと振り向き体当たり！）
+                        ctx.translate(act ? 14 : -4, act ? -10 : 0);
+                        ctx.rotate(act ? -0.22 : 0.08);
+                    } else if (fighter.id === 'hellshred' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // ヘル・シュレッド：ヘッドバンギング突撃／ロックスター反りデスボイス！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 18 : 2, -6 + Math.sin(af * 1.6) * 5);
+                            ctx.rotate(0.24 + Math.sin(af * 1.6) * 0.12);
+                        } else {
+                            ctx.translate(act ? 10 : -6, act ? -10 : 0);
+                            ctx.rotate(act ? -0.24 : 0.14);
+                        }
+                    } else if (fighter.id === 'kurogane' && (av === 'heavy2' || av === 'comboFinish')) {
+                        // クロガネ：重火器・戦車砲の反動キックバック！
+                        ctx.translate(act ? -8 : 10, act ? -4 : 0);
+                        ctx.rotate(act ? -0.14 : 0.10);
+                    } else if (fighter.id === 'karin' && (av === 'chainLow' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // カリン：ママチャリウィリー跳ね上げ＆前傾全開ペダル爆走！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 8 : 0, act ? -14 : 8);
+                            ctx.rotate(act ? -0.24 : 0.10);
+                        } else {
+                            ctx.translate(act ? 20 : 4, -4);
+                            ctx.rotate(0.22);
+                        }
+                    } else if (fighter.id === 'error98' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // エラー98：フリーズノイズ振動＆画面異常ステップ！
+                        ctx.translate((act ? 14 : 2) + ((af % 2 === 0) ? 5 : -5), act ? -6 : 0);
+                        ctx.rotate(act ? 0.12 : -0.06);
+                    } else if (fighter.id === 'sachiko' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // サチコ：タイムセール開店ダッシュ前傾突貫！
+                        ctx.translate(act ? 18 : 4, act ? -4 : 0);
+                        ctx.rotate(0.22);
+                    } else if (fighter.id === 'tanaka' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // タナカ：終電駆け込み前傾ダッシュ＆24:00ブチギレ震え覚醒！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -4);
+                            ctx.rotate(0.26);
+                        } else {
+                            ctx.translate((act ? 14 : -4) + ((af % 2 === 0) ? 3 : -3), act ? -12 : 0);
+                            ctx.rotate(act ? -0.14 : 0.12);
+                        }
+                    } else if (fighter.id === 'cinemanoir' && (av === 'chainLow' || av === 'comboFinish')) {
+                        // シネマ・ノワール：逆再生コマ送り＆銀幕の紳士フィナーレ！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 10 : -8, act ? -14 : 8);
+                            ctx.rotate(act ? -0.16 : 0.14);
+                        } else {
+                            ctx.translate(act ? 12 : -6, act ? -8 : 0);
+                            ctx.rotate(act ? -0.12 : 0.08);
+                        }
+                    } else if (fighter.id === 'melo' && (av === 'chainLow' || av === 'comboFinish')) {
+                        // メロ：軽快アイドルステップ＆スタージャンプフィナーレ！
+                        const hopM = act ? -16 : 4;
+                        ctx.translate(act ? 14 : 0, hopM);
+                        ctx.rotate(av === 'comboFinish' ? (act ? -0.16 : 0.10) : (act ? -0.12 : 0.12));
+                    } else if (fighter.id === 'mira' && (av === 'chainLow' || av === 'comboFinish')) {
+                        // ミラ：映えローアングルしゃがみ＆バズ拡散ジャンプポーズ！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 10 : 0, act ? -10 : 14);
+                            ctx.rotate(act ? -0.14 : 0.16);
+                        } else {
+                            ctx.translate(act ? 12 : -4, act ? -18 : 2);
+                            ctx.rotate(act ? -0.14 : 0.08);
+                        }
+                    } else if (fighter.id === 'masaki' && (av === 'chainLow' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // マサキ：ヘッドスライディング低空突進＆フルスイング振り抜き！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 18 : 2, act ? 10 : 16);
+                            ctx.rotate(act ? 0.34 : 0.18);
+                        } else if (av === 'chainFwd') {
+                            ctx.translate(act ? 22 : 4, -2);
+                            ctx.rotate(0.28);
+                        } else {
+                            ctx.translate(act ? 16 : -10, act ? -10 : 0);
+                            ctx.rotate(act ? 0.24 : -0.22);
+                        }
+                    } else if (fighter.id === 'matryona' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // マトリョーナ：入れ子スピン回転＆脱皮大行進ホップ！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 14 : 2, -56);
+                            ctx.rotate(af * 0.52);
+                            ctx.translate(0, 56);
+                        } else {
+                            ctx.translate(act ? 14 : -4, act ? -16 + Math.sin(af * 1.4) * 6 : 2);
+                            ctx.rotate(act ? 0.14 : -0.10);
+                        }
+                    } else if (fighter.id === 'drgenom' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // Dr.ゲノム：キメラ突貫の狂気前傾＆完全解放の反り笑い！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 18 : 2, -4);
+                            ctx.rotate(0.24);
+                        } else {
+                            ctx.translate((act ? 12 : -6) + ((af % 2 === 0) ? 2 : -2), act ? -10 : 0);
+                            ctx.rotate(act ? -0.18 : 0.12);
+                        }
+                    } else if (fighter.id === 'circusjoker' && (av === 'chainLow' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // サーカス・ジョーカー：びっくり箱バネ跳ね＆玉乗りロケット突撃＆ファイヤー大跳躍！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 8 : 0, act ? -22 : 10);
+                            ctx.rotate(act ? -0.14 : 0.12);
+                        } else if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -8);
+                            ctx.rotate(0.26);
+                        } else {
+                            ctx.translate(act ? 14 : -6, act ? -18 : 0);
+                            ctx.rotate(act ? 0.18 : -0.16);
+                        }
+                    } else if (fighter.id === 'mokugyo' && (av === 'chainLight' || av === 'heavy2' || av === 'comboFinish')) {
+                        // DJ和尚：ノリノリビートバウンス＆除夜の鐘・不動明王ドロップ！
+                        if (av === 'chainLight') {
+                            ctx.translate(act ? 8 : 0, Math.sin(af * 1.9) * 6);
+                            ctx.rotate(Math.sin(af * 1.9) * 0.10);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 12 : -4, act ? 4 : -18);
+                            ctx.rotate(act ? 0.22 : -0.16);
+                        } else {
+                            ctx.translate(act ? 14 : -4, act ? -14 : 2);
+                            ctx.rotate(act ? -0.14 : 0.10);
+                        }
+                    } else if (fighter.id === 'puppetmaestro' && (av === 'chainLow' || av === 'comboFinish')) {
+                        // パペット・マエストロ：糸引き吊り上げ＆不気味な傀儡指揮モーション！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 6 : -4, act ? -14 : 6);
+                            ctx.rotate(act ? -0.14 : 0.10);
+                        } else {
+                            ctx.translate(act ? 10 : -6, Math.sin(af * 1.3) * 5 - 6);
+                            ctx.rotate(act ? -0.18 : 0.12);
+                        }
+                    } else if (fighter.id === 'manhole' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // マンホールジャック：鉄蓋サーフィン突貫＆重厚マンホール落とし！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -8);
+                            ctx.rotate(0.24);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 14 : -4, act ? 6 : -20);
+                            ctx.rotate(act ? 0.26 : -0.18);
+                        } else {
+                            ctx.translate((act ? 14 : -4) + ((af % 2 === 0) ? 2 : -2), act ? -12 : 0);
+                            ctx.rotate(act ? 0.16 : -0.12);
+                        }
+                    } else if (fighter.id === 'roulettequeen' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // ルーレット・クイーン：優雅なVIPステップ＆大回転ジャックポット！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 18 : 2, act ? -10 : 0);
+                            ctx.rotate(0.20);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 12 : -4, -64);
+                            ctx.rotate(af * 0.44);
+                            ctx.translate(0, 64);
+                        } else {
+                            ctx.translate(act ? 12 : -6, act ? -16 : 2);
+                            ctx.rotate(act ? -0.16 : 0.10);
+                        }
+                    } else if (fighter.id === 'kanibbean' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // カニビアン：大砲推進ダッシュ＆沸騰キャプテン反動砲撃！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -6);
+                            ctx.rotate(0.24);
+                        } else {
+                            ctx.translate(act ? -6 : 12, act ? -10 : 0);
+                            ctx.rotate(act ? -0.18 : 0.12);
+                        }
+                    } else if (fighter.id === 'zeta00' && (av === 'chainLow' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // ゼータ00：無重力浮遊＆亜光速UFO前傾ダッシュ！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 22 : 4, -12);
+                            ctx.rotate(0.26);
+                        } else {
+                            ctx.translate(act ? 8 : -2, -16 + Math.sin(af * 0.9) * 5);
+                            ctx.rotate(act ? -0.10 : 0.06);
+                        }
+                    } else if (fighter.id === 'sanpachi' && (av === 'chainLow' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // サンパチ：ズッコケ跳ね上げ＆舞台ダッシュ＆渾身大オチ振り抜き！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 10 : -4, act ? -14 : 12);
+                            ctx.rotate(act ? -0.20 : 0.24);
+                        } else if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -4);
+                            ctx.rotate(0.24);
+                        } else {
+                            ctx.translate(act ? 16 : -8, act ? -10 : 0);
+                            ctx.rotate(act ? 0.22 : -0.18);
+                        }
+                    } else if (fighter.id === 'yamakage' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // ヤマカゲ：ニュース速報ノイズ振動＆山霧ストロボ前傾封鎖！
+                        ctx.translate((act ? 16 : 2) + ((af % 2 === 0) ? 4 : -4), act ? -6 : 0);
+                        ctx.rotate(av === 'chainFwd' ? 0.22 : (act ? 0.14 : -0.12));
+                    } else if (fighter.id === 'unko' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // UNKO：修羅場ブチギレ突進＆巨大鼻ロウリュ大反り噴射！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -4);
+                            ctx.rotate(0.26);
+                        } else {
+                            ctx.translate((act ? 14 : -8) + ((af % 2 === 0) ? 2 : -2), act ? -10 : 2);
+                            ctx.rotate(act ? 0.20 : -0.22);
+                        }
+                    } else if (fighter.id === 'drkirameki' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // Dr.キラメキ：華麗なるナルシスト・キラメキステップ＆黄金比照射ポーズ！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 18 : 2, act ? -12 : 0);
+                            ctx.rotate(0.18);
+                        } else {
+                            ctx.translate(act ? 10 : -6, act ? -14 : 0);
+                            ctx.rotate(act ? -0.18 : 0.10);
+                        }
+                    } else if (fighter.id === 'azazel' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // アザゼル：堕天使の浮遊急降下＆終末の審判降臨ポーズ！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 22 : 4, -18);
+                            ctx.rotate(0.28);
+                        } else {
+                            ctx.translate(act ? 12 : -4, act ? -22 : -8);
+                            ctx.rotate(act ? -0.14 : 0.10);
+                        }
+                    } else if (fighter.id === 'kokuryu' && (av === 'chainLow' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // 黒龍：昇龍脚打ち上げ＆黒龍閃ステップ＆龍神昇天アッパー！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 10 : 0, act ? -18 : 10);
+                            ctx.rotate(act ? -0.22 : 0.14);
+                        } else if (av === 'chainFwd') {
+                            ctx.translate(act ? 22 : 4, -4);
+                            ctx.rotate(0.24);
+                        } else {
+                            ctx.translate(act ? 16 : -6, act ? -20 : 2);
+                            ctx.rotate(act ? -0.18 : 0.14);
+                        }
+                    } else if (fighter.id === 'senju' && (av === 'chainLight' || av === 'heavy2' || av === 'comboFinish')) {
+                        // 千手観音：不動の威厳・微振動＆黄金大合掌の神域浮揚！
+                        if (av === 'chainLight') {
+                            ctx.translate(act ? 8 : 0, Math.sin(af * 2.2) * 3);
+                        } else {
+                            ctx.translate(act ? 10 : -4, act ? -14 : 0);
+                            ctx.rotate(act ? 0.08 : -0.06);
+                        }
+                    } else if (fighter.id === 'hyakki' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // 百鬼夜行：怨念のうねり大行進＆逢魔が時震動！
+                        ctx.translate((act ? 18 : 2) + ((af % 2 === 0) ? 4 : -4), act ? -10 : 0);
+                        ctx.rotate(av === 'chainFwd' ? 0.22 : (act ? -0.12 : 0.10));
+                    } else if (fighter.id === 'amaterasu' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // アマテラス：太陽神ステージダイブ＆高天原アンコール大跳躍！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, act ? -14 : 0);
+                            ctx.rotate(0.24);
+                        } else {
+                            ctx.translate(act ? 12 : -6, act ? -22 : 2);
+                            ctx.rotate(act ? -0.16 : 0.10);
+                        }
+                    } else if (fighter.id === 'drpest' && (av === 'chainLight' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // Dr.ペスト：6本アーム高速揺れ＆疫病カラス突貫＆トリアージ全摘出威圧！
+                        if (av === 'chainLight') {
+                            ctx.translate(act ? 10 : 0, Math.sin(af * 2.1) * 4);
+                        } else if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -8);
+                            ctx.rotate(0.22);
+                        } else {
+                            ctx.translate(act ? 14 : -6, act ? -14 : 0);
+                            ctx.rotate(act ? -0.12 : 0.08);
+                        }
+                    } else if (fighter.id === 'megamart' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // メガマート：鉄カート装甲ブル突貫＆自動ドアプレス＆閉店大暴走震動！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -4);
+                            ctx.rotate(0.18);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 14 : -4, act ? 4 : -16);
+                            ctx.rotate(act ? 0.16 : -0.12);
+                        } else {
+                            ctx.translate((act ? 16 : -2) + ((af % 2 === 0) ? 4 : -4), act ? -10 : 2);
+                            ctx.rotate(act ? 0.12 : -0.10);
+                        }
+                    } else if (fighter.id === 'bsodzero' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // BSOD-ZERO：電脳グリッチ振動＆FATAL EXCEPTION神域浮揚！
+                        ctx.translate((act ? 16 : -2) + ((af % 2 === 0) ? 5 : -5), act ? -18 : -4);
+                        ctx.rotate(av === 'chainFwd' ? 0.20 : -0.12);
+                    } else if (fighter.id === 'vulcan' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // ヴァルカン：火山神ブル突貫＆1000トン溶岩落とし＆大噴火震動！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -4);
+                            ctx.rotate(0.22);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 14 : -4, act ? 6 : -18);
+                            ctx.rotate(act ? 0.20 : -0.14);
+                        } else {
+                            ctx.translate((act ? 14 : -4) + ((af % 2 === 0) ? 3 : -3), act ? -14 : 2);
+                            ctx.rotate(act ? -0.14 : 0.12);
+                        }
+                    } else if (fighter.id === 'hakuryu' && (av === 'chainLow' || av === 'chainFwd' || av === 'comboFinish')) {
+                        // 白龍：白龍昇脚＆初代閃光ステップ＆純白神龍昇天アッパー！
+                        if (av === 'chainLow') {
+                            ctx.translate(act ? 10 : 0, act ? -18 : 10);
+                            ctx.rotate(act ? -0.22 : 0.14);
+                        } else if (av === 'chainFwd') {
+                            ctx.translate(act ? 24 : 4, -4);
+                            ctx.rotate(0.24);
+                        } else {
+                            ctx.translate(act ? 16 : -6, act ? -22 : 2);
+                            ctx.rotate(act ? -0.18 : 0.14);
+                        }
+                    } else if (fighter.id === 'brokerleak' && (av === 'chainFwd' || av === 'comboFinish')) {
+                        // ブローカー・リーク：スパム拡散ノイズ振動＆ダークウェブ完全公開！
+                        ctx.translate((act ? 16 : -2) + ((af % 2 === 0) ? 4 : -4), act ? -12 : 0);
+                        ctx.rotate(av === 'chainFwd' ? 0.20 : -0.10);
+                    } else if (fighter.id === 'ringmaster' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // リングマスター：火の輪くぐり突貫＆空中ブランコ急降下＆地獄団長指揮！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -8);
+                            ctx.rotate(0.24);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 16 : -6, act ? 6 : -24);
+                            ctx.rotate(act ? 0.24 : -0.18);
+                        } else {
+                            ctx.translate(act ? 12 : -6, act ? -16 : 0);
+                            ctx.rotate(act ? -0.16 : 0.12);
+                        }
+                    } else if (fighter.id === 'eldorado' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // エルドラド：ミミック海賊突貫＆黄金キャノン反動＆黄金郷完全顕現！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 20 : 4, -4);
+                            ctx.rotate(0.22);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? -8 : 10, act ? -4 : 0);
+                            ctx.rotate(act ? -0.14 : 0.10);
+                        } else {
+                            ctx.translate(act ? 14 : -4, act ? -16 : 2);
+                            ctx.rotate(act ? -0.14 : 0.10);
+                        }
+                    } else if (fighter.id === 'kinokobaa' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // キノコばぁ：激おこよちよち突貫＆特大文句スタンプ＆胞子噴火！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 22 : 4, act ? -6 : 0);
+                            ctx.rotate(0.22);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 14 : -4, act ? 4 : -14);
+                            ctx.rotate(act ? 0.18 : -0.12);
+                        } else {
+                            ctx.translate((act ? 14 : -4) + ((af % 2 === 0) ? 4 : -4), act ? -14 : 2);
+                            ctx.rotate(act ? -0.14 : 0.10);
+                        }
+                    } else if (av === 'comboHeavy') {
+                        ctx.translate(act ? 10 : -4, 0);
+                        ctx.rotate(act ? 0.12 : -0.06);
+                    } else if (av === 'chainLight') {
+                        ctx.translate(act ? (8 + Math.sin(af * 1.8) * 6) : 0, 0);
+                        ctx.rotate(0.08);
+                    } else if (av === 'chainLow') {
+                        ctx.translate(act ? 8 : 0, act ? -12 : 12);
+                        ctx.rotate(act ? -0.10 : 0.14);
+                    } else if (av === 'chainFwd') {
+                        ctx.translate(act ? 16 : 2, -4);
+                        ctx.rotate(0.18);
+                    } else if (av === 'heavy2') {
+                        ctx.translate(act ? 12 : -6, act ? 2 : -18);
+                        ctx.rotate(act ? 0.20 : -0.14);
+                    } else if (av === 'comboFinish') {
+                        ctx.translate(act ? 16 : -6, act ? -8 : 2);
+                        ctx.rotate(act ? 0.16 : -0.10);
+                    }
+                }
                 normDef.drawBody(ctx, fighter, state);
                 ctx.restore();
                 if (faceDrawnCount === 0 && normDef.autoAttachFace && pose !== 'ko') {

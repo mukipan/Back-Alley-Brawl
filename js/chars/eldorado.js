@@ -801,9 +801,11 @@
             const awak = isGoldAwakened(fighter);
             const stacks = getTreasureStacks(fighter);
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                if (moveKey === 'light2') goldAudio.playMimicChomp();
-                else goldAudio.playGoldCoins(moveKey === 'light3' ? 4 : 2);
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                if (moveKey === 'light2' || moveKey === 'chainFwd') goldAudio.playMimicChomp();
+                else goldAudio.playGoldCoins(moveKey === 'light3' || moveKey === 'chainLow' ? 4 : 2);
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                if (moveKey === 'comboFinish') goldAudio.playElDoradoFanfare(); else goldAudio.playCannonBoom(awak);
             } else if (moveKey === 'heavy') {
                 // 強：黄金キャノン・大砲一斉射撃（通常2連・覚醒3連斉射＆着弾で金貨ドロップ！）
                 goldAudio.playCannonBoom(awak);

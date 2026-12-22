@@ -924,10 +924,16 @@
                 cs.whiffCheckPending = true;
             }
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                sanpachiAudio.playHarisenSlap(moveKey === 'light3' || moveKey === 'comboHeavy');
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                sanpachiAudio.playHarisenSlap(moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainFwd');
                 if (moveKey === 'light3') {
                     battleCtx.spawnCallout('👋 なんでやねん!!', fighter.x, fighter.y - 205, '#facc15');
+                }
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                sanpachiAudio.playHarisenSlap(true);
+                if (moveKey === 'comboFinish') {
+                    sanpachiAudio.playAudienceLaugh();
+                    battleCtx.spawnCallout('😂 黄金ハリセン大オチ!!', fighter.x, fighter.y - 215, '#fde047');
                 }
             } else if (moveKey === 'heavy') {
                 sanpachiAudio.playHarisenSlap(true);

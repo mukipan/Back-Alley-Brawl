@@ -90,6 +90,7 @@
             ringmaster: '🎩🔥 閉園拒否・地獄の団長モード',
             roulettequeen: '👑🎰 VIP女帝モード覚醒',
             eldorado: '👑💰 黄金郷完全顕現覚醒',
+            kinokobaa: '🍄💢 激おこクレーマー大暴走',
             tanaka: '🔥 24:00 有給覚醒',
             kouramaru: '🐢 甲羅大破（露出）'
         };
@@ -191,6 +192,9 @@
         } else if (id === 'eldorado') {
             cs.goldAwakened = true;
             cs.treasureStacks = 5;
+        } else if (id === 'kinokobaa') {
+            cs.kinokoAwakened = true;
+            cs.mutterText = 'ほんま勘弁してぇな💢';
         }
     }
 

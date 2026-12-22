@@ -1116,115 +1116,893 @@ const CHAR_CUSTOM_VARIANTS = {
         lowHeavy:    { name: 'ボディブロー崩し', startupAdd: -1, rangeAdd: 10, hitLevel: 'low', hitstunAdd: 5, causesKnockdown: true, fxId: 'takeshi_body' },
         fwdHeavy:    { name: 'ステップイン・ストレート', lungeMin: 11.5, rangeAdd: 24, dmgMult: 1.16, hitLevel: 'mid', fxId: 'takeshi_step_straight' }
     },
-    // --- 代表武器・長リーチ：零式・ムサシ ---
+    // --- 代表武器・長リーチ：零式・ムサシ（鉄拳風・二刀連斬7段コンボフル実装） ---
     musashi: {
-        light:      { name: '二刀連斬・一の太刀', rangeAdd: 10 },
-        light2:     { name: '二刀連斬・二の太刀', rangeAdd: 18, dmgMult: 1.08, fxId: 'musashi_dual2' },
-        light3:     { name: '二刀交差斬り', rangeAdd: 28, dmgMult: 1.18, pushMult: 1.25, causesKnockdown: true, fxId: 'musashi_cross' },
-        fwdHeavy:   { name: '疾風居合突進', startupAdd: -2, lungeMin: 15.0, rangeAdd: 42, dmgMult: 1.20, hitLevel: 'mid', fxId: 'musashi_iai' },
-        lowHeavy:   { name: '低空薙ぎ払い', rangeAdd: 30, hitLevel: 'low', causesKnockdown: true, fxId: 'musashi_low_sweep' }
+        light:       { name: '二刀連斬・一の太刀', rangeAdd: 10 },
+        light2:      { name: '二刀連斬・二の太刀', rangeAdd: 18, dmgMult: 1.08, fxId: 'musashi_dual2' },
+        light3:      { name: '二刀交差斬り', rangeAdd: 28, dmgMult: 1.18, pushMult: 1.25, causesKnockdown: true, fxId: 'musashi_cross' },
+        comboHeavy:  { name: '二刀・袈裟斬り', rangeAdd: 30, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'musashi_kesa' },
+        chainLight:  { name: '迅雷・逆手一閃', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.32, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'musashi_hilt_slash' },
+        chainLow:    { name: '蒼炎・下段斬り上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.4, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'musashi_rising_slash' },
+        chainFwd:    { name: '零式・残像踏み込み連斬', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'musashi_phantom_rush' },
+        heavy2:      { name: '一閃・真紅居合抜き', rangeAdd: 42, dmgMult: 1.22, lungeMin: 13.5, pushMult: 1.40, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.0, fxId: 'musashi_crimson_iai' },
+        comboFinish: { name: '秘剣・零式十文字斬り', rangeAdd: 40, dmgMult: 1.28, lungeMin: 10.5, pushMult: 1.45, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.2, fxId: 'musashi_x_finish' },
+        fwdHeavy:    { name: '疾風居合突進', startupAdd: -2, lungeMin: 15.0, rangeAdd: 42, dmgMult: 1.20, hitLevel: 'mid', fxId: 'musashi_iai' },
+        lowHeavy:    { name: '低空薙ぎ払い', rangeAdd: 30, hitLevel: 'low', causesKnockdown: true, fxId: 'musashi_low_sweep' }
     },
-    // --- 代表ボス：ヨハネ神父 ---
+    // --- 初期ヒロインナース：SAYURI（鉄拳風・聴診器＆点滴棒7段コンボフル実装） ---
+    sayuri: {
+        light:       { name: '聴診器ウィップ', rangeAdd: 10 },
+        light2:      { name: '聴診器・二連スナップ', rangeAdd: 16, dmgMult: 1.04, fxId: 'sayuri_whip_snap' },
+        light3:      { name: '聴診器クラック〆', rangeAdd: 24, dmgMult: 1.16, causesKnockdown: true, fxId: 'sayuri_whip_snap' },
+        comboHeavy:  { name: '点滴棒・横払いスイング', rangeAdd: 30, dmgMult: 1.05, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'sayuri_pole_sweep' },
+        chainLight:  { name: '聴診器・引き戻し連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.02, lungeMin: 8.2, pushMult: 0.28, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'sayuri_whip_snap' },
+        chainLow:    { name: '点滴スタンド・すくい上げ', rangeAdd: 32, dmgMult: 1.07, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -4.9, fxId: 'sayuri_pole_lift' },
+        chainFwd:    { name: '緊急コール・点滴突貫', rangeAdd: 36, dmgMult: 1.09, lungeMin: 12.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'sayuri_dash_thrust' },
+        heavy2:      { name: '点滴棒・脳天叩き割り', rangeAdd: 34, dmgMult: 1.20, lungeMin: 10.8, pushMult: 1.40, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.0, fxId: 'sayuri_pole_slam' },
+        comboFinish: { name: '特大注射器・強制鎮静〆', rangeAdd: 38, dmgMult: 1.26, lungeMin: 11.4, pushMult: 1.45, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.8, fxId: 'sayuri_syringe_finish' }
+    },
+    // --- No.38 悪魔憑神父：ヨハネ神父（鉄拳風・背後の悪魔＆天上の神 7段コンボフル実装） ---
     father: {
-        comboHeavy: { name: '背後の悪魔・叩きつけ', rangeAdd: 36, dmgMult: 1.22, causesKnockdown: true, fxId: 'father_demon_smash' },
-        fwdHeavy:   { name: '聖十字の衝撃波', rangeAdd: 55, dmgMult: 1.15, hitLevel: 'mid', fxId: 'father_holy_wave' },
-        lowHeavy:   { name: '贖罪の闇なぎ払い', rangeAdd: 24, hitLevel: 'low', causesKnockdown: true, fxId: 'father_demon_smash' }
+        light:       { name: '魔神の黒爪引き裂き', rangeAdd: 10 },
+        light2:      { name: '魔神の黒爪・二重裂き', rangeAdd: 18, dmgMult: 1.05, fxId: 'father_demon_claw' },
+        light3:      { name: '魔神の黒爪・断罪クロス裂き〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'father_demon_claw' },
+        comboHeavy:  { name: '背後の悪魔・獄炎叩きつけ', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, isDemonHellfire: true, fxId: 'father_demon_smash' },
+        chainLight:  { name: '聖書＆魔爪・神魔高速連撃', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'father_demon_claw' },
+        chainLow:    { name: '贖罪の黒炎・地獄すくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, isDemonHellfire: false, fxId: 'father_hell_lift' },
+        chainFwd:    { name: '天上の光・聖十字突貫波', rangeAdd: 48, dmgMult: 1.10, lungeMin: 12.6, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, isDemonHellfire: false, fxId: 'father_holy_wave' },
+        heavy2:      { name: '魔王獄炎・紅蓮ギロチンなぎ払い〆', rangeAdd: 42, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, isDemonHellfire: true, fxId: 'father_hellfire_slam' },
+        comboFinish: { name: '神魔同時裁き・天罰と魔爪の審判〆', rangeAdd: 48, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, isDemonHellfire: true, fxId: 'father_god_demon_finish' },
+        fwdHeavy:    { name: '聖十字の衝撃波', rangeAdd: 55, dmgMult: 1.15, hitLevel: 'mid', fxId: 'father_holy_wave' },
+        lowHeavy:    { name: '贖罪の闇なぎ払い', rangeAdd: 24, hitLevel: 'low', causesKnockdown: true, fxId: 'father_demon_smash' }
     },
     // --- 代表ボス：ドラゴン ---
+    // --- No.27 天翔ける古龍：ドラゴン（鉄拳風・鉤爪＆顎門＆大竜尾＆紅蓮ブレス 7段コンボフル実装） ---
     dragon: {
-        airLight:   { name: '急降下爪斬り', startupMin: 5, rangeAdd: 25, diveVx: 9.5, diveVy: 11.0, keepMomentum: true, hitLevel: 'mid', fxId: 'dragon_dive_claw' },
-        airHeavy:   { name: '空中ブレス', startupMin: 7, rangeAdd: 95, dmgMult: 1.20, hoverAir: true, hitLevel: 'mid', causesKnockdown: true, fxId: 'dragon_air_breath' },
-        lowHeavy:   { name: '尻尾なぎ払いダウン', rangeAdd: 45, dmgMult: 1.15, hitLevel: 'low', causesKnockdown: true, fxId: 'dragon_tail_sweep' },
-        fwdHeavy:   { name: '紅蓮突進クラッシュ', rangeAdd: 38, dmgMult: 1.15, hitLevel: 'mid', fxId: 'dragon_air_breath' }
+        light:       { name: '古龍の鉤爪裂き＆高速噛みつき', rangeAdd: 10 },
+        light2:      { name: '古龍の二連鉤爪', rangeAdd: 18, dmgMult: 1.05, fxId: 'dragon_claw_combo' },
+        light3:      { name: '古龍・裂空クロス鉤爪〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'dragon_claw_combo' },
+        airLight:    { name: '急降下爪斬り', startupMin: 5, rangeAdd: 25, diveVx: 9.5, diveVy: 11.0, keepMomentum: true, hitLevel: 'mid', fxId: 'dragon_dive_claw' },
+        airHeavy:    { name: '空中ブレス', startupMin: 7, rangeAdd: 95, dmgMult: 1.20, hoverAir: true, hitLevel: 'mid', causesKnockdown: true, fxId: 'dragon_air_breath' },
+        lowHeavy:    { name: '尻尾なぎ払いダウン', rangeAdd: 45, dmgMult: 1.15, hitLevel: 'low', causesKnockdown: true, fxId: 'dragon_tail_sweep' },
+        fwdHeavy:    { name: '紅蓮突進クラッシュ', rangeAdd: 38, dmgMult: 1.15, hitLevel: 'mid', fxId: 'dragon_air_breath' },
+        comboHeavy:  { name: '顎門・ドラゴンクランチ噛み砕き', rangeAdd: 34, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'dragon_crunch_relay' },
+        chainLight:  { name: '灼熱鉤爪・高速乱れ裂き', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'dragon_claw_combo' },
+        chainLow:    { name: '剛尾・大竜尾すくい上げ', rangeAdd: 38, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'dragon_tail_lift' },
+        chainFwd:    { name: '紅蓮翼・低空ブレス突進', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'dragon_wing_rush' },
+        heavy2:      { name: '古龍の激昂・爆炎メテオスタンプ〆', rangeAdd: 42, dmgMult: 1.23, lungeMin: 11.4, hopVy: -4.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'dragon_meteor_slam' },
+        comboFinish: { name: '焦土紅蓮・古龍メガブレス〆', rangeAdd: 48, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'dragon_mega_breath' }
     },
 
     // --- トリッキー・設置・状態異常型 (13体) の固有技名＆変則モーション ---
+    // --- No.04 怨霊少女：HANAKO（鉄拳風・念動包丁＆呪いTV 7段コンボフル実装） ---
     hanako: {
-        lowLight:   { name: '足元包丁投げ', rangeAdd: 16, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '包丁連斬スウィープ', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: '呪いの包丁ダッシュ', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: '怨念・包丁乱舞', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: '念動・血濡れ包丁飛来', rangeAdd: 10 },
+        light2:      { name: '念動・二連包丁斬り', rangeAdd: 16, dmgMult: 1.04, fxId: 'hanako_knife_flurry' },
+        light3:      { name: '呪いの三連包丁〆', rangeAdd: 24, dmgMult: 1.16, causesKnockdown: true, fxId: 'hanako_knife_flurry' },
+        lowLight:    { name: '足元包丁投げ', rangeAdd: 16, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '包丁連斬スウィープ', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: '呪いの包丁ダッシュ', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: '怨念・包丁乱舞', rangeAdd: 30, dmgMult: 1.06, lungeMin: 8.8, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'hanako_knife_flurry' },
+        chainLight:  { name: '背後霊・高速引っ掻き', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.4, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'hanako_claw_scratch' },
+        chainLow:    { name: '井戸底・怨霊すくい上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'hanako_well_lift' },
+        chainFwd:    { name: '砂嵐・ブラウン管TV突撃', rangeAdd: 36, dmgMult: 1.10, lungeMin: 12.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'hanako_tv_rush' },
+        heavy2:      { name: 'ポルターガイスト・包丁雨〆', rangeAdd: 36, dmgMult: 1.22, lungeMin: 10.8, pushMult: 1.40, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.4, fxId: 'hanako_knife_rain' },
+        comboFinish: { name: '呪いの最終放送・TV圧殺〆', rangeAdd: 40, dmgMult: 1.28, lungeMin: 11.2, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.0, fxId: 'hanako_tv_crush' }
     },
+    // --- No.05 富士ケンタウロス：ギャンブル兄やん（鉄拳風・拳＆競走馬蹄 7段コンボフル実装） ---
+    keita: {
+        light:       { name: 'グローブ＆前蹄ジャブ', rangeAdd: 8 },
+        light2:      { name: '一点買い・左フック', rangeAdd: 16, dmgMult: 1.04, fxId: 'keita_onetwo' },
+        light3:      { name: '大穴ブロー〆', rangeAdd: 24, dmgMult: 1.16, causesKnockdown: true, fxId: 'keita_allin_straight' },
+        comboHeavy:  { name: '万馬券ボディ・左フック', rangeAdd: 28, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'keita_body_hook' },
+        chainLight:  { name: '一点買い・高速ワンツー', startupAdd: -1, startupMin: 3, rangeAdd: 26, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.32, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'keita_onetwo' },
+        chainLow:    { name: '大穴・前蹄かき上げ', rangeAdd: 30, dmgMult: 1.08, lungeMin: 9.4, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'keita_hoof_scoop' },
+        chainFwd:    { name: '最終直線・ギャロップ突進', rangeAdd: 36, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'keita_gallop_rush' },
+        heavy2:      { name: '単勝オールイン・大砲ストレート〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 12.6, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.2, fxId: 'keita_allin_straight' },
+        comboFinish: { name: 'G1ゴール板・ウイニングスタンプ〆', rangeAdd: 38, dmgMult: 1.28, lungeMin: 11.4, hopVy: -4.2, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.2, fxId: 'keita_winning_stamp' }
+    },
+    // --- No.06 路地裏の生き字引：ウメ婆（鉄拳風・湯呑み＆木杖＆シルバーカー 7段コンボフル実装） ---
+    ume: {
+        light:       { name: '湯呑みコップ殴打', rangeAdd: 8 },
+        light2:      { name: '熱々番茶・二連湯呑み', rangeAdd: 16, dmgMult: 1.04, fxId: 'ume_tea_splash' },
+        light3:      { name: '年季の湯呑みクラッシュ〆', rangeAdd: 24, dmgMult: 1.15, causesKnockdown: true, fxId: 'ume_tea_splash' },
+        comboHeavy:  { name: '年季の木杖・横薙ぎ払い', rangeAdd: 30, dmgMult: 1.05, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'ume_cane_sweep' },
+        chainLight:  { name: '熱々番茶・湯呑み連打', startupAdd: -1, startupMin: 3, rangeAdd: 26, dmgMult: 1.03, lungeMin: 8.4, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'ume_tea_splash' },
+        chainLow:    { name: '木杖フック・すね引っ掛け上げ', rangeAdd: 30, dmgMult: 1.07, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -4.9, fxId: 'ume_cane_hook' },
+        chainFwd:    { name: '爆走シルバーカー・歩行器アタック', rangeAdd: 36, dmgMult: 1.10, lungeMin: 12.6, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'ume_walker_rush' },
+        heavy2:      { name: '昭和の喝！・脳天木杖落とし〆', rangeAdd: 34, dmgMult: 1.20, lungeMin: 10.8, pushMult: 1.40, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.2, fxId: 'ume_cane_slam' },
+        comboFinish: { name: '極上毒霧・フルスイング杖〆', rangeAdd: 38, dmgMult: 1.27, lungeMin: 11.2, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.0, fxId: 'ume_poison_homerun' }
+    },
+    // --- No.10 屋台大将：鉄鍋の源さん（鉄拳風・中華鍋＆おたま＆激辛フランベ 7段コンボフル実装） ---
     gensan: {
-        lowLight:   { name: '足元ラー油こぼし', rangeAdd: 14, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '焦がしラー油すくい', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: '激辛ラーメン突撃', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: '地獄の熱々ラー油浴びせ', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: 'おたま連打＆熱々スープ浴びせ', rangeAdd: 8 },
+        light2:      { name: 'おたま・二連すくい打ち', rangeAdd: 16, dmgMult: 1.04, fxId: 'gensan_ladle_flurry' },
+        light3:      { name: '熱々ラー油スープ浴びせ〆', rangeAdd: 24, dmgMult: 1.16, causesKnockdown: true, fxId: 'gensan_chili_splash' },
+        lowLight:    { name: '足元ラー油こぼし', rangeAdd: 14, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '焦がしラー油すくい', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: '激辛ラーメン突撃', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: '地獄の熱々ラー油浴びせ', rangeAdd: 30, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'gensan_chili_splash' },
+        chainLight:  { name: '鉄おたま・高速かき混ぜ連打', startupAdd: -1, startupMin: 3, rangeAdd: 26, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'gensan_ladle_flurry' },
+        chainLow:    { name: '中華鍋・強火チャーハン煽り上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'gensan_wok_toss' },
+        chainFwd:    { name: '激辛ラーメン・屋台全力突撃', rangeAdd: 36, dmgMult: 1.10, lungeMin: 12.6, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'gensan_ramen_rush' },
+        heavy2:      { name: '赤熱中華鍋・豪快かち割り〆', rangeAdd: 36, dmgMult: 1.22, lungeMin: 11.2, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.4, fxId: 'gensan_wok_slam' },
+        comboFinish: { name: '秘伝激辛・大炎上フランベ〆', rangeAdd: 42, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'gensan_flambe_finish' }
     },
+    // --- No.11 怪力幼屍：ベイビーゾンビ（鉄拳風・トゲガラガラ＆大包丁＆チェーンソー 7段コンボフル実装） ---
+    baby: {
+        light:       { name: '怪力幼屍・トゲ鉄球ガラガラ高速連打', startupMin: 3, rangeAdd: 8 },
+        light2:      { name: 'トゲ鉄球・だだっ子連打', startupAdd: -1, startupMin: 3, rangeAdd: 16, dmgMult: 1.04, fxId: 'baby_rattle_rush' },
+        light3:      { name: 'トゲ鉄球・泣き叫びフルスイング〆', rangeAdd: 24, dmgMult: 1.16, causesKnockdown: true, fxId: 'baby_rattle_rush' },
+        comboHeavy:  { name: '大肉切り包丁・横なぎ断ち', rangeAdd: 30, dmgMult: 1.06, lungeMin: 9.6, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'baby_cleaver_sweep' },
+        chainLight:  { name: 'トゲ鉄球・ハイハイ高速連打', startupAdd: -1, startupMin: 3, rangeAdd: 26, dmgMult: 1.03, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'baby_rattle_rush' },
+        chainLow:    { name: 'おむつスライディング・包丁すくい上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.6, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'baby_cleaver_lift' },
+        chainFwd:    { name: '暴走チェーンソー・よちよち突貫', rangeAdd: 36, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'baby_saw_charge' },
+        heavy2:      { name: '怪力ジャンプ・ギロチン大包丁〆', rangeAdd: 36, dmgMult: 1.22, lungeMin: 11.4, hopVy: -4.2, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.4, fxId: 'baby_guillotine_drop' },
+        comboFinish: { name: '凶器ミキサー・チェーンソー大暴走〆', rangeAdd: 40, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'baby_mixer_finish' }
+    },
+    // --- No.12 廃缶タコ：ダスト・クラーケン（鉄拳風・吸盤触手＆ドラム缶＆イカスミ 7段コンボフル実装） ---
     kraken: {
-        lowLight:   { name: 'イカスミ足払い', rangeAdd: 16, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '深海触手スウィープ', rangeAdd: 20, hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: '吸盤触手ラリアット', rangeAdd: 22, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: 'クラーケン墨噴射', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: '吸盤タコ触手ウィップ', rangeAdd: 10 },
+        light2:      { name: '吸盤タコ触手・二連ムチ', rangeAdd: 18, dmgMult: 1.04, fxId: 'kraken_tentacle_whip' },
+        light3:      { name: '吸盤タコ触手・絞め上げ弾き〆', rangeAdd: 28, dmgMult: 1.16, causesKnockdown: true, fxId: 'kraken_tentacle_whip' },
+        lowLight:    { name: 'イカスミ足払い', rangeAdd: 16, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '深海触手スウィープ', rangeAdd: 20, hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: '吸盤触手ラリアット', rangeAdd: 22, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: 'クラーケン・高圧イカスミ噴射', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'kraken_ink_jet' },
+        chainLight:  { name: '多脚触手・高速ビンタ連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.4, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'kraken_tentacle_whip' },
+        chainLow:    { name: '深海触手・足元巻き上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'kraken_tentacle_lift' },
+        chainFwd:    { name: 'ドラム缶ローリング・暴走タックル', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'kraken_can_roll' },
+        heavy2:      { name: '廃缶プレス・全力叩き潰し〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, hopVy: -4.2, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'kraken_can_press' },
+        comboFinish: { name: '深海の大王・8本触手＆イカスミ嵐〆', rangeAdd: 42, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'kraken_abyss_storm' }
     },
+    // --- No.13 骸骨標本：Dr.スカル（鉄拳風・頭蓋骨＆大腿骨＆肋骨ブーメラン 7段コンボフル実装） ---
     drskull: {
-        lowLight:   { name: 'ローリングボーン', rangeAdd: 18, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '骸骨すね砕き', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: '頭蓋突進タックル', lungeMin: 12.5, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: 'スカルブーメラン〆', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: '頭蓋骨ヘッドショット投げ', rangeAdd: 10 },
+        light2:      { name: '頭蓋骨・二連スカルショット', rangeAdd: 18, dmgMult: 1.04, fxId: 'drskull_skull_shot' },
+        light3:      { name: '頭蓋骨・急所クラッシュ〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'drskull_skull_shot' },
+        lowLight:    { name: 'ローリングボーン', rangeAdd: 18, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '骸骨すね砕き', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: '頭蓋突進タックル', lungeMin: 12.5, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: '大腿骨・横薙ぎボーンクラブ', rangeAdd: 30, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'drskull_club_sweep' },
+        chainLight:  { name: '肋骨・高速カチャカチャ連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'drskull_rib_flurry' },
+        chainLow:    { name: '骸骨すね砕き・ボーンすくい上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'drskull_bone_lift' },
+        chainFwd:    { name: '頭蓋突進・スカルヘッドバット', rangeAdd: 36, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'drskull_head_rush' },
+        heavy2:      { name: '大腿骨・全力脳天かち割り〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.4, fxId: 'drskull_club_slam' },
+        comboFinish: { name: '解剖学・肋骨ブーメラン大交差〆', rangeAdd: 42, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'drskull_rib_storm' }
     },
+    // --- No.14 炎の熱波師：トトノイ親方（鉄拳風・熱波アウフグース＆水風呂昇天 7段コンボフル実装） ---
+    totonoi: {
+        light:       { name: '熱波アウフグース旋風', rangeAdd: 8, isSaunaHeat: true },
+        light2:      { name: '熱波タオル・二連旋風', rangeAdd: 16, dmgMult: 1.04, isSaunaHeat: true, fxId: 'totonoi_towel_spin' },
+        light3:      { name: '熱波タオル・爆風フィニッシュ〆', rangeAdd: 24, dmgMult: 1.16, causesKnockdown: true, isSaunaHeat: true, fxId: 'totonoi_towel_spin' },
+        comboHeavy:  { name: '灼熱ロウリュ・蒸気スイング', rangeAdd: 30, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, isSaunaHeat: true, fxId: 'totonoi_steam_wave' },
+        chainLight:  { name: 'アウフグース・高速タオル連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, isSaunaHeat: true, fxId: 'totonoi_towel_spin' },
+        chainLow:    { name: 'サウナストーン・熱気すくい上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, isSaunaHeat: true, fxId: 'totonoi_stone_lift' },
+        chainFwd:    { name: '熱波師ダッシュ・灼熱トルネード', rangeAdd: 36, dmgMult: 1.10, lungeMin: 12.6, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, isSaunaHeat: true, fxId: 'totonoi_heat_rush' },
+        heavy2:      { name: '100℃ロウリュ・極熱蒸気爆発〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, isSaunaHeat: true, fxId: 'totonoi_loyly_burst' },
+        comboFinish: { name: '極冷・水風呂バケツ＆ととのい昇天〆', rangeAdd: 42, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.0, isSaunaHeat: false, isColdBath: true, fxId: 'totonoi_cold_finish' }
+    },
+    // --- No.15 呪搬送台：零号室（鉄拳風・キャスター＆油圧ジャッキ＆拘束ベルト壁激突 7段コンボフル実装） ---
     stretcher: {
-        lowLight:   { name: '車輪ひき逃げ', lungeMin: 8.5, fxId: 'tricky_prop' },
-        lowHeavy:   { name: 'ストレッチャー足刈り', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: '暴走緊急搬送', lungeMin: 13.5, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: '病棟激突クラッシュ', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: 'キャスター車輪スピンひき逃げ', rangeAdd: 8 },
+        light2:      { name: 'キャスター・二連暴走スピン', rangeAdd: 16, dmgMult: 1.04, fxId: 'stretcher_wheel_spin' },
+        light3:      { name: 'キャスター・急ブレーキ弾き〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'stretcher_wheel_spin' },
+        lowLight:    { name: '車輪ひき逃げ', lungeMin: 8.5, fxId: 'tricky_prop' },
+        lowHeavy:    { name: 'ストレッチャー足刈り', hitLevel: 'low', causesKnockdown: true, isWallTransport: false, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: '暴走緊急搬送', lungeMin: 13.5, hitLevel: 'mid', isWallTransport: true, fxId: 'tricky_prop' },
+        comboHeavy:  { name: '病棟激突・ステンレス柵払い', rangeAdd: 30, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, isWallTransport: false, fxId: 'stretcher_rail_sweep' },
+        chainLight:  { name: '拘束ベルト・高速ムチ連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'stretcher_belt_flurry' },
+        chainLow:    { name: 'ストレッチャー・油圧ジャッキ跳ね上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, isWallTransport: false, fxId: 'stretcher_jack_lift' },
+        chainFwd:    { name: '暴走緊急搬送・サイレン突貫', rangeAdd: 36, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, isWallTransport: false, fxId: 'stretcher_siren_rush' },
+        heavy2:      { name: 'ステンレス柵・ギロチン壁クラッシュ〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.4, isWallTransport: true, fxId: 'stretcher_guillotine_slam' },
+        comboFinish: { name: '緊急搬送・拘束ベルト壁激突クラッシュ〆', rangeAdd: 42, dmgMult: 1.28, lungeMin: 12.2, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.2, isWallTransport: true, fxId: 'stretcher_wall_crash' }
     },
+    // --- No.16 増殖菌塊：バクテリア（鉄拳風・伸縮鞭毛＆胞子ドリル＆生命吸収 7段コンボフル実装） ---
     bacteria: {
-        lowLight:   { name: '胞子スキャッター', rangeAdd: 16, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '変異粘液スウィープ', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: 'バイオハザード突進', hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: '致死性パンデミック〆', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: 'バクテリア鞭毛・伸縮触手ラッシュ', rangeAdd: 10 },
+        light2:      { name: '鞭毛触手・二重毒針突き', rangeAdd: 18, dmgMult: 1.04, fxId: 'bacteria_stinger_rush' },
+        light3:      { name: '鞭毛触手・感染スティング〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'bacteria_stinger_rush' },
+        lowLight:    { name: '胞子スキャッター', rangeAdd: 16, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '変異粘液スウィープ', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: 'バイオハザード突進', hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: '群体増殖・捕食触手ラップ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 8.8, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'bacteria_drill_wrap' },
+        chainLight:  { name: '鞭毛スパイク・高速毒針連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.4, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'bacteria_stinger_rush' },
+        chainLow:    { name: '変異粘液・地下胞子リフト', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'bacteria_slime_lift' },
+        chainFwd:    { name: 'バイオハザード・群体コロニー突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.6, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'bacteria_colony_rush' },
+        heavy2:      { name: '致死性パンデミック・胞子大破裂〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.2, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'bacteria_spore_burst' },
+        comboFinish: { name: '寄生触手・生命吸収バイオドレイン〆', rangeAdd: 42, dmgMult: 1.26, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.0, isDrain: true, fxId: 'bacteria_drain_finish' }
     },
+    // --- No.17 放射線医：Dr.レントゲン（鉄拳風・シャウカステン盾＆X線透視スキャン 7段コンボフル実装） ---
     roentgen: {
-        lowLight:   { name: '低周波X線照射', rangeAdd: 20, fxId: 'tricky_prop' },
-        lowHeavy:   { name: 'スキャン足払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: 'レントゲン閃光突進', rangeAdd: 26, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: '高線量放射線バースト', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: 'シャウカステン盾バッシュ', rangeAdd: 8 },
+        light2:      { name: 'シャウカステン・二連プレート打', rangeAdd: 16, dmgMult: 1.04, fxId: 'roentgen_plate_bash' },
+        light3:      { name: '高圧フィルム・反射フラッシュ〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'roentgen_plate_bash' },
+        lowLight:    { name: '低周波X線照射', rangeAdd: 20, fxId: 'tricky_prop' },
+        lowHeavy:    { name: 'スキャン足払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: 'レントゲン閃光突進', rangeAdd: 26, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: '高電圧・X線スキャンパルス', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, isXrayFlash: true, fxId: 'roentgen_scan_pulse' },
+        chainLight:  { name: 'シャウカステン・高速盾連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'roentgen_plate_bash' },
+        chainLow:    { name: '低角度スキャン・X線跳ね上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, isXrayFlash: false, fxId: 'roentgen_low_scan' },
+        chainFwd:    { name: 'レントゲン閃光・防護服タックル', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.6, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, isXrayFlash: false, fxId: 'roentgen_flash_rush' },
+        heavy2:      { name: '高線量・レントゲン収束キャノン〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.4, isXrayFlash: true, fxId: 'roentgen_focus_cannon' },
+        comboFinish: { name: '全身透視・高線量放射線バースト〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, isXrayFlash: true, fxId: 'roentgen_rad_burst' }
     },
+    // --- No.18 信号怪人：トラフィック（鉄拳風・止まれ標識槍＆ガードレール大盾＆赤信号雷撃 7段コンボフル実装） ---
+    traffic: {
+        light:       { name: '止まれ標識スピア突き', rangeAdd: 10 },
+        light2:      { name: '止まれ標識・二連スピア', rangeAdd: 18, dmgMult: 1.04, fxId: 'traffic_spear_flurry' },
+        light3:      { name: '一時停止・標識なぎ払い〆', rangeAdd: 28, dmgMult: 1.16, causesKnockdown: true, fxId: 'traffic_spear_flurry' },
+        comboHeavy:  { name: 'ガードレール大盾・横薙ぎバッシュ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'traffic_shield_bash' },
+        chainLight:  { name: '止まれ標識・高速スピア連突き', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'traffic_spear_flurry' },
+        chainLow:    { name: '標識ポール・足元すくい跳ね上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'traffic_pole_lift' },
+        chainFwd:    { name: '青信号全開・ガードレール突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'traffic_green_rush' },
+        heavy2:      { name: '一時停止無視・標識スピア叩き割り〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'traffic_spear_slam' },
+        comboFinish: { name: '強制赤信号・違反取締り雷撃〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'traffic_red_bolt' }
+    },
+    // --- No.19 カジノ機：スロット・ジャック（鉄拳風・メダル散弾＆巨大レバー＆777大放出 7段コンボフル実装） ---
     slotjack: {
-        lowLight:   { name: '小銭バラマキ', rangeAdd: 18, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '777ジャックポット払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: 'レバーオン突撃', hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: 'ゴールドラッシュ散弾', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: 'メダルマシンガン射出', rangeAdd: 8 },
+        light2:      { name: 'メダルバースト・二連射', rangeAdd: 16, dmgMult: 1.04, fxId: 'slotjack_medal_burst' },
+        light3:      { name: 'ミリオンコイン・高速掃射〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'slotjack_medal_burst' },
+        lowLight:    { name: '小銭バラマキ', rangeAdd: 18, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '777ジャックポット払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: 'レバーオン突撃', hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: 'ゴールドラッシュ・コイン散弾', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'slotjack_coin_spread' },
+        chainLight:  { name: '高速ベット・メダルマシンガン連射', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'slotjack_medal_burst' },
+        chainLow:    { name: '777ジャックポット・下段コイン噴水', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'slotjack_coin_geyser' },
+        chainFwd:    { name: 'レバーオン・フルスピード突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'slotjack_lever_rush' },
+        heavy2:      { name: '巨大スロットレバー・大抽選かち割り〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'slotjack_lever_slam' },
+        comboFinish: { name: '777フィーバー・ジャックポット大放出〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'slotjack_jackpot_finish' }
     },
+    // --- No.20 医療メカ：パルス・ロボ（鉄拳風・スタンパドル＆超磁力＆360J除細動 7段コンボフル実装） ---
     pulserobo: {
-        lowLight:   { name: '磁力パルス放電', rangeAdd: 16, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '磁気レールスウィープ', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: '電磁ブースター突進', lungeMin: 12.5, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: 'レールガン衝撃波', rangeAdd: 22, causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: 'スタンパドル・電撃連打', rangeAdd: 8 },
+        light2:      { name: 'スタンパドル・二連チャージ', rangeAdd: 16, dmgMult: 1.04, fxId: 'pulserobo_spark_flurry' },
+        light3:      { name: '高圧パルス・電撃ブロー〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'pulserobo_spark_flurry' },
+        lowLight:    { name: '磁力パルス放電', rangeAdd: 16, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '磁気レールスウィープ', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: '電磁ブースター突進', lungeMin: 12.5, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: '電磁レールガン・パルス衝撃波', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'pulserobo_rail_pulse' },
+        chainLight:  { name: 'スタンパドル・高速スパーク連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'pulserobo_spark_flurry' },
+        chainLow:    { name: '超磁力・磁気リフトアッパー', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'pulserobo_mag_lift' },
+        chainFwd:    { name: '電磁ブースター・緊急搬送突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'pulserobo_booster_rush' },
+        heavy2:      { name: '高圧マグネット・超電磁アッパー〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.2, fxId: 'pulserobo_mag_upper' },
+        comboFinish: { name: '360J除細動・ハイボルテージ大放電〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'pulserobo_defib_finish' }
     },
+    // --- No.21 透明怪異：ファントム（鉄拳風・不可視霊波＆空間リフト＆異次元斬り 7段コンボフル実装） ---
     phantom: {
-        lowLight:   { name: '幻影カードスライス', rangeAdd: 18, fxId: 'tricky_prop' },
-        lowHeavy:   { name: 'シルクハットトリック', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: 'ミステリアスワープ斬り', lungeMin: 13.0, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: 'ファントムイリュージョン', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: '不可視・霊波パルス', rangeAdd: 10 },
+        light2:      { name: '霊波・二重残像パルス', rangeAdd: 18, dmgMult: 1.04, fxId: 'phantom_ghost_flurry' },
+        light3:      { name: '幻影ショック・空間斬り〆', rangeAdd: 28, dmgMult: 1.16, causesKnockdown: true, fxId: 'phantom_ghost_flurry' },
+        lowLight:    { name: '幻影カードスライス', rangeAdd: 18, fxId: 'tricky_prop' },
+        lowHeavy:    { name: 'シルクハットトリック', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: 'ミステリアスワープ斬り', lungeMin: 13.0, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: 'ファントム・イリュージョン波動', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'phantom_illusion_wave' },
+        chainLight:  { name: '不可視連撃・高速霊波スラッシュ', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'phantom_ghost_flurry' },
+        chainLow:    { name: 'シルクハット・足元空間リフト', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'phantom_rift_lift' },
+        chainFwd:    { name: 'ミステリアス・残像ワープ斬り', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'phantom_warp_slash' },
+        heavy2:      { name: '真空・極大霊波ギロチン〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'phantom_vacuum_blade' },
+        comboFinish: { name: '異次元崩壊・ファントムディメンション〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'phantom_dim_finish' }
     },
+    // --- No.22 影道化師：ドッペル（鉄拳風・影分身＆パントマイム壁＆カミソリトランプ 7段コンボフル実装） ---
     doppel: {
-        lowLight:   { name: '影分身ローキック', rangeAdd: 14, fxId: 'tricky_prop' },
-        lowHeavy:   { name: 'ミラージュ足払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: 'ドッペルミラー突進', lungeMin: 12.5, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: '影分身挟撃フィニッシュ', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: 'カミソリトランプ・シャドウ2連射', rangeAdd: 10 },
+        light2:      { name: '影分身・交差トランプ連射', rangeAdd: 18, dmgMult: 1.04, fxId: 'doppel_card_flurry' },
+        light3:      { name: 'カミソリトランプ・3連スラッシュ〆', rangeAdd: 28, dmgMult: 1.16, causesKnockdown: true, fxId: 'doppel_card_flurry' },
+        lowLight:    { name: '影分身ローキック', rangeAdd: 14, fxId: 'tricky_prop' },
+        lowHeavy:    { name: 'ミラージュ足払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: 'ドッペルミラー突進', lungeMin: 12.5, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: 'パントマイム・見えない壁押し込み', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'doppel_mime_wall' },
+        chainLight:  { name: '影分身・同時カード連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'doppel_card_flurry' },
+        chainLow:    { name: 'ミラージュ・影すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'doppel_shadow_lift' },
+        chainFwd:    { name: 'ドッペルミラー・二重突進斬り', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'doppel_mirror_rush' },
+        heavy2:      { name: '見えない壁・ガラス大粉砕〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'doppel_wall_shatter' },
+        comboFinish: { name: '影分身挟撃・ミラーフィニッシュ〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'doppel_twin_finish' }
     },
+    // --- No.23 超ビルダー：ギガ・パンプ（鉄拳風・マッスルポージング＆剛腕＆1000kgダンベル 7段コンボフル実装） ---
+    gigapump: {
+        light:       { name: 'マッスル・ダブルバイセップス衝撃波', rangeAdd: 8 },
+        light2:      { name: 'サイドチェスト・剛腕フック', rangeAdd: 16, dmgMult: 1.04, fxId: 'gigapump_flex_wave' },
+        light3:      { name: 'モストマスキュラー・大胸筋衝撃〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'gigapump_flex_wave' },
+        comboHeavy:  { name: 'プロテインシェイカー・剛腕ラリアット', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'gigapump_lariat' },
+        chainLight:  { name: 'マッスルポージング・高速連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'gigapump_flex_wave' },
+        chainLow:    { name: '1000kgダンベル・デッドリフト上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'gigapump_dumbbell_lift' },
+        chainFwd:    { name: 'フルパンプ・鋼鉄ショルダータックル', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'gigapump_shoulder_rush' },
+        heavy2:      { name: 'ギガハンマー・両腕ダブルスレッジ〆', rangeAdd: 38, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'gigapump_double_slam' },
+        comboFinish: { name: '1000kgダンベル・マッスル大噴火〆', rangeAdd: 44, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'gigapump_eruption_finish' }
+    },
+    // --- No.24 古時計：クロノス（鉄拳風・秒針フェンシング＆黄金振り子＆時空歯車 7段コンボフル実装） ---
+    chronos: {
+        light:       { name: '秒針・高速フェンシング突き', rangeAdd: 10 },
+        light2:      { name: '分針＆秒針・二重針刺突', rangeAdd: 18, dmgMult: 1.04, fxId: 'chronos_needle_rush' },
+        light3:      { name: '12時の一閃・クロッククロス〆', rangeAdd: 28, dmgMult: 1.16, causesKnockdown: true, fxId: 'chronos_needle_rush' },
+        comboHeavy:  { name: '黄金ギロチン振り子・横薙ぎ', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'chronos_pendulum_sweep' },
+        chainLight:  { name: '加速時計・高速秒針連突き', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'chronos_needle_rush' },
+        chainLow:    { name: '逆回転歯車・時間巻き戻し上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'chronos_gear_lift' },
+        chainFwd:    { name: '時空加速・クロノスダッシュ突き', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'chronos_time_rush' },
+        heavy2:      { name: '大振り子・ギロチン断罪落とし〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'chronos_guillotine_drop' },
+        comboFinish: { name: '時空歯車・エターナルクロック崩壊〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'chronos_clock_finish' }
+    },
+    // --- No.25 自販機怪獣：暴走自販機（鉄拳風・熱冷缶＆800kgプレス＆777大噴火 7段コンボフル実装） ---
     vending: {
-        lowLight:   { name: '低速スチール缶射出', rangeAdd: 20, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '取り出し口ショック', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: 'お釣りなし暴走突進', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: 'ホット＆コールド一斉射出', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: '空き缶マシンガン連射', rangeAdd: 10 },
+        light2:      { name: 'スチール缶・二連高速射出', rangeAdd: 18, dmgMult: 1.04, fxId: 'vending_can_flurry' },
+        light3:      { name: 'お釣り爆発・空き缶バースト〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'vending_can_flurry' },
+        lowLight:    { name: '低速スチール缶射出', rangeAdd: 20, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '取り出し口ショック', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: 'お釣りなし暴走突進', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: 'ホット＆コールド・熱冷交互連射', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, isThermalCan: true, fxId: 'vending_thermal_shot' },
+        chainLight:  { name: '取り出し口・高速缶マシンガン', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'vending_can_flurry' },
+        chainLow:    { name: '取り出し口・氷結缶アッパー射出', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, isThermalCan: true, fxId: 'vending_ice_lift' },
+        chainFwd:    { name: 'お釣りなし・800kg暴走突進', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, isThermalCan: false, fxId: 'vending_body_rush' },
+        heavy2:      { name: '重量800kg・自販機プレス叩き潰し〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, hopVy: -4.2, pushMult: 1.45, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, isThermalCan: true, fxId: 'vending_press_slam' },
+        comboFinish: { name: '当たり777・熱冷爆裂缶大噴火〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, isThermalCan: true, fxId: 'vending_777_eruption' }
     },
+    // --- No.26 開かずの怪異：ロッカー404（鉄拳風・404鉄扉＆スリット紅眼＆異空間封印 7段コンボフル実装） ---
+    locker404: {
+        light2:      { name: '404鉄扉・二連挟み打ち', rangeAdd: 16, dmgMult: 1.04, fxId: 'locker404_door_snap' },
+        light3:      { name: '強制エラー・404ドア叩き〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'locker404_door_snap' },
+        comboHeavy:  { name: '鉄扉フルオープン・暗黒手首スイング', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'locker404_door_swing' },
+        chainLight:  { name: 'スリット覗き・紅眼高速引っ掻き', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'locker404_slit_claw' },
+        chainLow:    { name: '404番底・遺失物すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'locker404_lost_lift' },
+        chainFwd:    { name: '404 Not Found・ノイズ転送突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'locker404_glitch_rush' },
+        heavy2:      { name: '開かずの鉄扉・強制ギロチン閉鎖〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'locker404_door_guillotine' },
+        comboFinish: { name: '404番収納・異空間ロッカー封印〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'locker404_void_seal' }
+    },
+    // --- No.29 8bit勇者：ドット・ブレイバー（鉄拳風・ドットソード＆ピクセル盾＆8bit魔法 7段コンボフル実装） ---
+    bitbraver: {
+        light2:      { name: 'ドットソード・二連斬り', rangeAdd: 16, dmgMult: 1.04, fxId: 'bitbraver_pixel_slash' },
+        light3:      { name: 'かいしんの いちげき！〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'bitbraver_pixel_slash' },
+        comboHeavy:  { name: 'ピクセルシールド・バッシュ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'bitbraver_shield_bash' },
+        chainLight:  { name: '8bit連撃・はやぶさドット斬り', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'bitbraver_pixel_slash' },
+        chainLow:    { name: 'ドットソード・下段ピクセル斬り上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'bitbraver_pixel_lift' },
+        chainFwd:    { name: 'レベルアップ・ドットダッシュ突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'bitbraver_dash_thrust' },
+        heavy2:      { name: '8bitギガデイン・ピクセル落雷〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'bitbraver_8bit_bolt' },
+        comboFinish: { name: '伝説のカセット・8bit勇者ブレード〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'bitbraver_hero_finish' }
+    },
+    // --- No.30 ご当地着ぐるみ：モフモフ（鉄拳風・もふもふ体当たり＆激怒突進＆暗黒チャック 7段コンボフル実装） ---
+    mofumofu: {
+        light2:      { name: 'もふもふパンチ・二連ぺちぺち', rangeAdd: 16, dmgMult: 1.04, fxId: 'mofumofu_fluff_rush' },
+        light3:      { name: 'ゆるキャラの鉄拳・もふもふブロー〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'mofumofu_fluff_rush' },
+        comboHeavy:  { name: 'もふもふ・ご当地ヒップアタック', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'mofumofu_hip_bump' },
+        chainLight:  { name: 'ふわふわ連打・高速肉球ラッシュ', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'mofumofu_fluff_rush' },
+        chainLow:    { name: '綿ぼこり・下段もふもふ跳ね上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'mofumofu_fluff_lift' },
+        chainFwd:    { name: '撮影禁止ッ!!・激怒もふもふ突進', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'mofumofu_rage_rush' },
+        heavy2:      { name: '背中を見るなッ!!・暗黒チャック斬撃〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'mofumofu_zipper_slash' },
+        comboFinish: { name: 'チャック全開・謎の中身解放クラッシュ〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'mofumofu_zipper_finish' }
+    },
+    // --- No.32 鉄壁の亀戦士：甲羅丸（鉄拳風・亀甲剛拳＆高速甲羅スピン＆トルネード甲羅 7段コンボフル実装） ---
+    kouramaru: {
+        light2:      { name: '亀甲拳・二連ナックル', rangeAdd: 16, dmgMult: 1.04, fxId: 'kouramaru_knuckle_combo' },
+        light3:      { name: '鉄壁の亀甲・剛拳ブロー〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'kouramaru_knuckle_combo' },
+        comboHeavy:  { name: '亀甲甲羅・ショルダースマッシュ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'kouramaru_shell_bash' },
+        chainLight:  { name: '重甲連撃・高速亀甲パンチ', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'kouramaru_knuckle_combo' },
+        chainLow:    { name: '低空甲羅スピン・足元跳ね上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'kouramaru_spin_lift' },
+        chainFwd:    { name: '高速甲羅ローリング・弾丸突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'kouramaru_shell_roll' },
+        heavy2:      { name: '亀甲落とし・ダイビング甲羅プレス〆', rangeAdd: 38, dmgMult: 1.23, lungeMin: 11.4, hopVy: -4.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'kouramaru_shell_press' },
+        comboFinish: { name: '鉄壁無双・超回転トルネード甲羅〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 12.0, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'kouramaru_tornado_finish' }
+    },
+    // --- No.33 爆音メタラー：ヘル・シュレッド（鉄拳風・爆音ギターリフ＆アンプ爆砕＆デスボイス 7段コンボフル実装） ---
+    hellshred: {
+        light2:      { name: '爆音リフ・二連ピック弾き', rangeAdd: 16, dmgMult: 1.04, fxId: 'hellshred_riff_slash' },
+        light3:      { name: '地獄のチョーキング・衝撃〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'hellshred_riff_slash' },
+        comboHeavy:  { name: 'エレキギター・横薙ぎクラッシュ', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'hellshred_guitar_swing' },
+        chainLight:  { name: '超速タッピング・高速リフ連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'hellshred_riff_slash' },
+        chainLow:    { name: '低音ベース・アースクエイク煽り', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'hellshred_bass_lift' },
+        chainFwd:    { name: 'ヘッドバンギング・爆音ステージダイブ', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'hellshred_stage_dive' },
+        heavy2:      { name: 'ギター粉砕・アンプ大爆発叩き割り〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'hellshred_guitar_smash' },
+        comboFinish: { name: 'デスボイス・地獄のアンコール爆音〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.5, fxId: 'hellshred_encore_finish' }
+    },
+    // --- No.34 鬼軍曹：クロガネ（鉄拳風・CQC＆閃光手榴弾＆銃剣突撃＆戦車砲斉射 7段コンボフル実装） ---
+    kurogane: {
+        light2:      { name: '軍隊格闘・二連タックルナイフ', rangeAdd: 16, dmgMult: 1.04, fxId: 'kurogane_cqc_slash' },
+        light3:      { name: '鬼軍曹・根性叩き直しエルボー〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'kurogane_cqc_slash' },
+        comboHeavy:  { name: 'ライフル銃床・制圧ボディバッシュ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'kurogane_rifle_bash' },
+        chainLight:  { name: 'CQC近接戦・高速コンバット連撃', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'kurogane_cqc_slash' },
+        chainLow:    { name: '閃光手榴弾・足元起爆リフト', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'kurogane_grenade_lift' },
+        chainFwd:    { name: '戦場突貫・銃剣バヨネット突撃', rangeAdd: 40, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'kurogane_bayonet_rush' },
+        heavy2:      { name: '制圧射撃・バズーカ直撃砲撃〆', rangeAdd: 42, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'kurogane_bazooka_blast' },
+        comboFinish: { name: '全火力一点集中・戦車砲大斉射〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'kurogane_artillery_finish' }
+    },
+    // --- No.35 3分厳守の出前娘：カリン（鉄拳風・おかもち＆ママチャリウィリー＆爆走配達 7段コンボフル実装） ---
+    karin: {
+        light2:      { name: 'おかもち・二連スピード運び', rangeAdd: 16, dmgMult: 1.04, fxId: 'karin_tray_flurry' },
+        light3:      { name: 'へいお待ち!!・おかもちアタック〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'karin_tray_flurry' },
+        comboHeavy:  { name: '熱々ラーメン・おかもち横払い', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'karin_okamoji_swing' },
+        chainLight:  { name: 'レンゲ＆箸・3分厳守の高速連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'karin_tray_flurry' },
+        chainLow:    { name: 'ママチャリ前輪・ウィリー跳ね上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.4, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'karin_wheelie_lift' },
+        chainFwd:    { name: '配達料タダ!!・ママチャリ全開突進', rangeAdd: 40, dmgMult: 1.10, lungeMin: 13.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'karin_bike_dash' },
+        heavy2:      { name: '急ブレーキ・おかもちドリフト叩きつけ〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.6, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'karin_drift_slam' },
+        comboFinish: { name: '特盛出前完了!!・ママチャリ爆走フィニッシュ〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 12.2, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'karin_delivery_finish' }
+    },
+    // --- No.36 暴走レトロOS：エラー98（鉄拳風・警告ダイアログ＆未保存削除＆ブルースクリーン 7段コンボフル実装） ---
+    error98: {
+        light2:      { name: 'ウィンドウ複製・二連ポップアップ', rangeAdd: 16, dmgMult: 1.04, fxId: 'error98_popup_slash' },
+        light3:      { name: '応答なし・警告ダイアログ連打〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'error98_popup_slash' },
+        comboHeavy:  { name: 'エラーウィンドウ・強制クラッシュ押し', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'error98_dialog_bash' },
+        chainLight:  { name: '連続警告音・高速[×]ボタン連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'error98_popup_slash' },
+        chainLow:    { name: '未保存データ削除・ごみ箱すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'error98_trash_lift' },
+        chainFwd:    { name: '無限エラー増殖・フリーズ突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'error98_cascade_rush' },
+        heavy2:      { name: '重大な例外・真っ赤な致命的エラー〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'error98_fatal_slam' },
+        comboFinish: { name: 'ブルースクリーン・強制シャットダウン〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'error98_bsod_finish' }
+    },
+    // --- No.37 タイムセール主婦：サチコ（鉄拳風・特売長ネギ＆買い物カゴ＆半額シール 7段コンボフル実装） ---
+    sachiko: {
+        light2:      { name: '特売長ネギ・二連チョップ', rangeAdd: 16, dmgMult: 1.04, fxId: 'sachiko_leek_flurry' },
+        light3:      { name: '長ネギ一閃・タイムセール勝ち取り〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'sachiko_leek_flurry' },
+        comboHeavy:  { name: '山盛り買い物カゴ・ボディスマッシュ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'sachiko_basket_bash' },
+        chainLight:  { name: '半額シール・高速ぺたぺた連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'sachiko_sticker_rush' },
+        chainLow:    { name: 'エコバッグ・特売パックすくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'sachiko_bag_lift' },
+        chainFwd:    { name: '開店ダッシュ・ショッピングカート突進', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'sachiko_cart_rush' },
+        heavy2:      { name: '定価3倍許さない!!・特大買い物カゴ落とし〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'sachiko_basket_slam' },
+        comboFinish: { name: '全品50%OFF!!・極大『半額』シール圧殺〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'sachiko_halfprice_finish' }
+    },
+    // --- No.39 社畜サラリーマン：タナカ（鉄拳風・名刺＆ビジネスバッグ＆終電＆有給覚醒 7段コンボフル実装） ---
+    tanaka: {
+        light2:      { name: '名刺カッター・二連スラッシュ', rangeAdd: 16, dmgMult: 1.04, fxId: 'tanaka_card_slash' },
+        light3:      { name: '定時退社願望・革靴キック〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'tanaka_card_slash' },
+        comboHeavy:  { name: 'ビジネスバッグ・重役スマッシュ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'tanaka_bag_smash' },
+        chainLight:  { name: '徹夜キーボード・高速タイプ連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'tanaka_key_flurry' },
+        chainLow:    { name: '未保存エクセル・紙束すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'tanaka_paper_lift' },
+        chainFwd:    { name: '23:55終電・駆け込み乗車突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'tanaka_train_rush' },
+        heavy2:      { name: 'サービス残業拒否・有給申請スタンプ〆', rangeAdd: 38, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'tanaka_paidleave_slam' },
+        comboFinish: { name: '24:00有給覚醒・強制退社ブチギレ〆', rangeAdd: 44, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'tanaka_overtime_finish' }
+    },
+    // --- No.40 無声映画の怪人：シネマ・ノワール（鉄拳風・フィルム帯＆カチンコ＆逆再生＆THE END 7段コンボフル実装） ---
+    cinemanoir: {
+        light2:      { name: 'フィルムテープ・二連ムチ斬り', rangeAdd: 18, dmgMult: 1.04, fxId: 'cinemanoir_film_whip' },
+        light3:      { name: 'カット!!・カチンコ挟み撃ち〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'cinemanoir_clapper_slam' },
+        comboHeavy:  { name: 'モノクロ銀幕・フィルムロール薙ぎ', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'cinemanoir_reel_sweep' },
+        chainLight:  { name: '早送りコマ送り・残像ステップ連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'cinemanoir_film_whip' },
+        chainLow:    { name: '2秒前逆再生・リワインドすくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'cinemanoir_rewind_lift' },
+        chainFwd:    { name: 'スポットライト・名場面クローズアップ突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'cinemanoir_spotlight_rush' },
+        heavy2:      { name: 'NGテイク!!・巨大カチンコ断罪〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'cinemanoir_clapper_slam' },
+        comboFinish: { name: '完(THE END)・モノクロ終幕フィルム封印〆', rangeAdd: 46, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'cinemanoir_theend_finish' }
+    },
+    // --- No.41 爆レスLIVEアイドル：メロ（鉄拳風・極太サイリウム＆オタ芸＆爆レスLIVE 7段コンボフル実装） ---
+    melo: {
+        light2:      { name: '極太サイリウム・二連キラキラ振り', rangeAdd: 16, dmgMult: 1.04, fxId: 'melo_glowstick_flurry' },
+        light3:      { name: 'アイドルウィンク・ハート爆レス〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'melo_glowstick_flurry' },
+        comboHeavy:  { name: 'オタ芸・ロマンス横薙ぎサイリウム', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'melo_romance_swing' },
+        chainLight:  { name: '超高速推しコール・サイリウム連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'melo_glowstick_flurry' },
+        chainLow:    { name: 'サンダースネイク・極太ペンライト上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'melo_snake_lift' },
+        chainFwd:    { name: 'ファンサ全開・爆レスステージ突進', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'melo_fanservice_rush' },
+        heavy2:      { name: '神コール!!・極太サイリウムX字斬り〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'melo_cross_glow' },
+        comboFinish: { name: '満員御礼☆・爆レスLIVEスーパーフィナーレ〆', rangeAdd: 46, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'melo_live_finish' }
+    },
+    // --- No.42 バズ姫インフルエンサー：ミラ（鉄拳風・自撮り棒＆いいね連射＆無加工晒し＆100万再生バズ 7段コンボフル実装） ---
+    mira: {
+        light2:      { name: '自撮り棒・二連映えスナップ', rangeAdd: 16, dmgMult: 1.04, fxId: 'mira_selfie_snap' },
+        light3:      { name: '盛れフィルター・ハート爆撃〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'mira_selfie_snap' },
+        comboHeavy:  { name: 'リングライト・超輝度フラッシュ打ち', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'mira_ringlight_flash' },
+        chainLight:  { name: 'いいね♡連打・高速タップラッシュ', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'mira_like_barrage' },
+        chainLow:    { name: '縦長スマホ・ローアングル煽り撮り', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'mira_angle_lift' },
+        chainFwd:    { name: 'コラボ生配信・突撃インタビューダッシュ', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'mira_live_rush' },
+        heavy2:      { name: '無加工リアル撮影!!・強制フィルター解除〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'mira_unfiltered_slam' },
+        comboFinish: { name: '100万再生バズ爆発!!・トレンド1位フィニッシュ〆', rangeAdd: 46, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'mira_viral_finish' }
+    },
+    // --- No.43 泥だらけの高校球児：剛速球・マサキ（鉄拳風・165km/h剛速球＆ヘッドスライディング＆満塁ホームラン 7段コンボフル実装） ---
+    masaki: {
+        light2:      { name: '金属バット・二連バント打ち', rangeAdd: 16, dmgMult: 1.04, fxId: 'masaki_bat_combo' },
+        light3:      { name: 'ライナー強襲・クリーンヒット〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'masaki_bat_combo' },
+        comboHeavy:  { name: '165km/h・渾身剛速球ストレート', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'masaki_fastball_shot' },
+        chainLight:  { name: '千本ノック・高速素振り連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'masaki_bat_combo' },
+        chainLow:    { name: '甲子園の土・ヘッドスライディング上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.6, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'masaki_slide_lift' },
+        chainFwd:    { name: '盗塁ダッシュ・全力ベース突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'masaki_steal_rush' },
+        heavy2:      { name: '場外弾!!・特大フルスイングかち割り〆', rangeAdd: 42, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'masaki_bat_crush' },
+        comboFinish: { name: '九回裏ツーアウト満塁!!・サヨナラ逆転ホームラン〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 12.0, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'masaki_homerun_finish' }
+    },
+    // --- No.44 入れ子怪人：マトリョーナ（鉄拳風・外殻脱皮＆極小ドール連撃＆5連マトリョーシカ行進 7段コンボフル実装） ---
+    matryona: {
+        light2:      { name: 'パカッと開閉・二連外殻アタック', rangeAdd: 16, dmgMult: 1.04, fxId: 'matryona_shell_pop' },
+        light3:      { name: '入れ子トリック・外殻挟み打ち〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'matryona_shell_pop' },
+        comboHeavy:  { name: '特大外殻・パカッと頭突きクラッシュ', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'matryona_shell_bash' },
+        chainLight:  { name: '極小ドール・超高速プチ連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'matryona_mini_flurry' },
+        chainLow:    { name: '脱皮ジャンプ・下段入れ子すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'matryona_molt_lift' },
+        chainFwd:    { name: '高速ローリング・入れ子スピン突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'matryona_doll_spin' },
+        heavy2:      { name: '大外殻ドロップ・マトリョーシカ封印〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'matryona_shell_drop' },
+        comboFinish: { name: '五重入れ子解放!!・マトリョーシカ大行進〆', rangeAdd: 46, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'matryona_parade_finish' }
+    },
+    // --- No.45 闇医者：Dr.ゲノム（鉄拳風・闇メス＆変異アンプル＆キメラ0号 7段コンボフル実装） ---
+    drgenom: {
+        light2:      { name: '闇メス・二連切開', rangeAdd: 16, dmgMult: 1.04, fxId: 'drgenom_scalpel_flurry' },
+        light3:      { name: '麻酔なしオペ・十字切開〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'drgenom_scalpel_flurry' },
+        comboHeavy:  { name: '変異アンプル・遺伝子注入打ち', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'drgenom_dna_inject' },
+        chainLight:  { name: 'キメラ0号・高速野獣引っ掻き', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'drgenom_chimera_claw' },
+        chainLow:    { name: '解剖テーブル・標本すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'drgenom_table_lift' },
+        chainFwd:    { name: 'キメラ0号突貫・暴走捕食ダッシュ', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'drgenom_chimera_rush' },
+        heavy2:      { name: '極太試験管・変異劇薬クラッシュ〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.6, fxId: 'drgenom_serum_slam' },
+        comboFinish: { name: '狂気MAX!!・キメラ0号完全解放オペ〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'drgenom_chimera_finish' }
+    },
+    // --- No.46 玉乗り道化師：サーカス・ジョーカー（鉄拳風・ジャグリング＆びっくり箱＆火の輪＆ファイヤーサーカス 7段コンボフル実装） ---
+    circusjoker: {
+        light2:      { name: 'ジャグリングピン二連', rangeAdd: 16, dmgMult: 1.04, fxId: 'circusjoker_pin_flurry' },
+        light3:      { name: '特大ピエロハンマー〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'circusjoker_hammer_relay' },
+        comboHeavy:  { name: 'サーカス・クラッシュ（ハンマー中継）', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'circusjoker_hammer_relay' },
+        chainLight:  { name: 'ジャグリングピン・高速クルクル連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'circusjoker_pin_flurry' },
+        chainLow:    { name: 'びっくり箱・バネ飛び出しアッパー', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'circusjoker_jackbox_lift' },
+        chainFwd:    { name: '玉乗りロケット・火の輪くぐり突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'circusjoker_firehoop_rush' },
+        heavy2:      { name: 'カオスランダム・導火線ボム大炸裂〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'circusjoker_bomb_slam' },
+        comboFinish: { name: '笑顔崩壊・ファイヤーサーカス大爆破〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'circusjoker_firecircus_finish' }
+    },
+    // --- No.47 ファンキー僧侶：DJ和尚（鉄拳風・爆音木魚ビート＆除夜の鐘ドロップ＆不動明王顕現 7段コンボフル実装） ---
+    mokugyo: {
+        light2:      { name: '木魚ビート・二連ポクポク打', rangeAdd: 16, dmgMult: 1.04, fxId: 'mokugyo_beat_flurry' },
+        light3:      { name: 'ファンキー読経・音波チョップ〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'mokugyo_beat_flurry' },
+        comboHeavy:  { name: '爆音木魚・重低音スクラッチ打ち', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'mokugyo_scratch_wave' },
+        chainLight:  { name: '煩悩浄化・高速108ビート連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'mokugyo_beat_flurry' },
+        chainLow:    { name: '錫杖DJ・煩悩すくい上げドロップ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'mokugyo_staff_lift' },
+        chainFwd:    { name: '爆音読経・ターンテーブル突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'mokugyo_turntable_rush' },
+        heavy2:      { name: '除夜の鐘ドロップ・108連打重低音〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'mokugyo_bell_drop' },
+        comboFinish: { name: '不動明王顕現!!・紅蓮成仏ファイナルドロップ〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'mokugyo_myoo_finish' }
+    },
+    // --- No.48 呪いの人形師：パペット・マエストロ（鉄拳風・操り糸＆木彫りギニョール＆主客逆転 7段コンボフル実装） ---
+    puppetmaestro: {
+        light2:      { name: '木彫りビンタ二連', rangeAdd: 16, dmgMult: 1.04, fxId: 'puppetmaestro_wood_flurry' },
+        light3:      { name: 'クロスバー叩きつけ〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'puppetmaestro_crossbar_slam' },
+        comboHeavy:  { name: '人形劇・操り糸スイング中継', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'puppetmaestro_string_sweep' },
+        chainLight:  { name: 'ギニョール・高速カタカタ連噛み', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.03, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'puppetmaestro_wood_flurry' },
+        chainLow:    { name: '操り糸・足元吊り上げリフト', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'puppetmaestro_string_lift' },
+        chainFwd:    { name: '腹話術・ギニョール突貫ダッシュ', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'puppetmaestro_doll_rush' },
+        heavy2:      { name: 'クロスバー・呪いの断頭台落とし〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'puppetmaestro_crossbar_slam' },
+        comboFinish: { name: '主客逆転!!・呪いの木偶大傀儡劇〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'puppetmaestro_cursed_finish' }
+    },
+    // --- No.49 地下配管工：マンホールジャック（鉄拳風・鉄マンホール蓋＆高圧蒸気＆下水道ワニ 7段コンボフル実装） ---
+    manhole: {
+        light2:      { name: '鉄マンホール・二連シールド打ち', rangeAdd: 16, dmgMult: 1.04, fxId: 'manhole_wrench_rush' },
+        light3:      { name: '地下配管工・モンキーレンチ強打〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'manhole_lid_swing' },
+        comboHeavy:  { name: '鉄マンホール蓋・横薙ぎディスク', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'manhole_lid_swing' },
+        chainLight:  { name: '配管スパナ・高速ボルト締め連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'manhole_wrench_rush' },
+        chainLow:    { name: '地下蒸気配管・高圧スチーム噴射上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'manhole_steam_lift' },
+        chainFwd:    { name: '鉄蓋サーフィン・下水道突貫ダッシュ', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'manhole_surf_rush' },
+        heavy2:      { name: 'マンホール落とし・鉄蓋ギロチン封印〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'manhole_lid_slam' },
+        comboFinish: { name: '蒸気暴発＆下水道ワニ!!・噛み砕き大噴火〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'manhole_gator_finish' }
+    },
+    // --- No.50 カジノ女帝：ルーレット・クイーン（鉄拳風・トランプ斬＆カジノチップ＆VIPルーレット 7段コンボフル実装） ---
+    roulettequeen: {
+        light2:      { name: 'カジノチップ連弾', rangeAdd: 16, dmgMult: 1.04, fxId: 'roulettequeen_chip_flurry' },
+        light3:      { name: 'ルーレットエッジ斬り上げ〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'roulettequeen_edge_sweep' },
+        comboHeavy:  { name: 'ロイヤル・フラッシュ中継斬', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'roulettequeen_edge_sweep' },
+        chainLight:  { name: 'ダイヤ＆スペード・高速トランプ連斬', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'roulettequeen_chip_flurry' },
+        chainLow:    { name: 'カジノチップ・足元タワー跳ね上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'roulettequeen_chip_lift' },
+        chainFwd:    { name: '赤か黒か!!・VIPヒールステップ突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'roulettequeen_vip_rush' },
+        heavy2:      { name: '運命のルーレット盤・大回転エッジ斬〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'roulettequeen_wheel_slam' },
+        comboFinish: { name: 'ALL IN 00!!・VIP女帝ジャックポット〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'roulettequeen_allin_finish' }
+    },
+    // --- No.51 紅海賊団の大船長：カニビアン（鉄拳風・4本腕カトラス＆ハサミ＆二丁拳銃＆沸騰大砲 7段コンボフル実装） ---
+    kanibbean: {
+        light2:      { name: 'カトラス二連斬り', rangeAdd: 16, dmgMult: 1.04, fxId: 'kanibbean_flintlock_rush' },
+        light3:      { name: '紅海賊・大ハサミ挟み撃ち〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'kanibbean_claw_crush' },
+        comboHeavy:  { name: '4本腕・カトラス＆ハサミ連撃中継', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'kanibbean_claw_crush' },
+        chainLight:  { name: '二丁フリントロック・高速連射', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'kanibbean_flintlock_rush' },
+        chainLow:    { name: '海賊錨フック・甲板すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'kanibbean_anchor_lift' },
+        chainFwd:    { name: '紅海賊団・大砲推進突貫ダッシュ', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'kanibbean_cannon_rush' },
+        heavy2:      { name: '大ハサミ・純金も断つ真っ二つ斬り〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'kanibbean_claw_guillotine' },
+        comboFinish: { name: '沸騰キャプテン覚醒!!・大砲全門一斉砲撃〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'kanibbean_boiled_finish' }
+    },
+    // --- No.52 観測者グレイ：ゼータ00（鉄拳風・サーチライト＆トラクタービーム＆マザーシップ襲来 7段コンボフル実装） ---
+    zeta00: {
+        light2:      { name: 'エイリアン・二連プラズマ光線', rangeAdd: 16, dmgMult: 1.04, fxId: 'zeta00_plasma_flurry' },
+        light3:      { name: '強制観測・サーチライト照射〆', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'zeta00_searchlight_pulse' },
+        comboHeavy:  { name: 'UFOサーチライト・照準ロック衝撃波', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'zeta00_searchlight_pulse' },
+        chainLight:  { name: '宇宙通信・高速プラズマ連射', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'zeta00_plasma_flurry' },
+        chainLow:    { name: 'トラクタービーム・無重力吸引リフト', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'zeta00_tractor_lift' },
+        chainFwd:    { name: '未確認飛行物体・亜光速UFO突貫', rangeAdd: 40, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'zeta00_ufo_rush' },
+        heavy2:      { name: '検体回収・アブダクション落下落とし〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'zeta00_abduct_drop' },
+        comboFinish: { name: '臨界観測!!・マザーシップ軌道砲撃〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'zeta00_mothership_finish' }
+    },
+    // --- No.53 路地裏の漫才師：サンパチ（鉄拳風・38マイク＆極太ハリセン＆客席爆笑＆赤ランプ覚醒 7段コンボフル実装） ---
+    sanpachi: {
+        light2:      { name: 'なんでやねん連撃', rangeAdd: 16, dmgMult: 1.04, fxId: 'sanpachi_tsukkomi_flurry' },
+        light3:      { name: 'どつきハリセン・フィニッシュ', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'sanpachi_harisen_relay' },
+        comboHeavy:  { name: '黄金ツッコミ・スマッシュ中継', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'sanpachi_harisen_relay' },
+        chainLight:  { name: '38マイク前・高速ボケ＆ツッコミ連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'sanpachi_tsukkomi_flurry' },
+        chainLow:    { name: 'ズッコケ転倒・足元ハリセン跳ね上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'sanpachi_zukkoke_lift' },
+        chainFwd:    { name: '出囃子全開!!・舞台袖からダッシュツッコミ', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'sanpachi_stage_rush' },
+        heavy2:      { name: '極太ハリセン・渾身どつきかち割り〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'sanpachi_harisen_slam' },
+        comboFinish: { name: '客席総立ち爆笑!!・黄金ハリセン＆赤ランプ大オチ〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'sanpachi_redlamp_finish' }
+    },
+    // --- No.54 山影の旧友：ヤマカゲ（鉄拳風・鉄スコップ＆KEEP OUT規制線＆山霧ストロボ 7段コンボフル実装） ---
+    yamakage: {
+        light2:      { name: '泥はね払い', rangeAdd: 16, dmgMult: 1.04, fxId: 'yamakage_mud_slash' },
+        light3:      { name: '背後の一振り', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'yamakage_shovel_relay' },
+        comboHeavy:  { name: '山影スコップ・横薙ぎ中継', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'yamakage_shovel_relay' },
+        chainLight:  { name: '泥スコップ・高速掘り返し連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'yamakage_mud_slash' },
+        chainLow:    { name: 'KEEP OUT規制線・足元テープすくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'yamakage_tape_lift' },
+        chainFwd:    { name: 'ニュース速報!!・モザイク山霧突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'yamakage_news_rush' },
+        heavy2:      { name: '土砂崩れ・鉄スコップ大かち割り〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'yamakage_landslide_slam' },
+        comboFinish: { name: 'モザイク崩壊!!・山霧ストロボ封鎖〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'yamakage_fog_finish' }
+    },
+    // --- No.55 サウナ元カノ：UNKO（鉄拳風・業務用タオル＆横流し木桶＆激怒鼻息ロウリュ 7段コンボフル実装） ---
+    unko: {
+        light2:      { name: '往復タオル鞭', rangeAdd: 16, dmgMult: 1.04, fxId: 'unko_towel_flurry' },
+        light3:      { name: '既読無視ブチギレ裏拳', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'unko_slap_relay' },
+        comboHeavy:  { name: '修羅場ビンタ・連続往復中継', rangeAdd: 32, dmgMult: 1.06, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'unko_slap_relay' },
+        chainLight:  { name: '業務用タオル・超高速シバき連打', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'unko_towel_flurry' },
+        chainLow:    { name: '横流し木桶＆シャンプー・足元すくい上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'unko_bucket_lift' },
+        chainFwd:    { name: '密告電話ブチギレ!!・修羅場ダッシュ突進', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'unko_shuraba_rush' },
+        heavy2:      { name: 'デカ目プレッシャー・全力木桶スマッシュ〆', rangeAdd: 40, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'unko_bucket_slam' },
+        comboFinish: { name: '巨大鼻MAX!!・激怒鼻息ロウリュ大噴射〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'unko_steam_finish' }
+    },
+    // --- No.56 カリスマ美容執刀医：Dr.キラメキ（鉄拳風・二重プッシャー＆糸リフト＆黄金比レーザー 7段コンボフル実装） ---
+    drkirameki: {
+        light2:      { name: '黄金比マーキング', rangeAdd: 16, dmgMult: 1.04, fxId: 'drkirameki_pusher_flurry' },
+        light3:      { name: '華麗なる抜糸スラッシュ', rangeAdd: 26, dmgMult: 1.17, causesKnockdown: true, fxId: 'drkirameki_diamond_relay' },
+        comboHeavy:  { name: 'ダイヤモンド・リフト中継斬', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'drkirameki_diamond_relay' },
+        chainLight:  { name: '二重プッシャー・超速黄金比連突き', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'drkirameki_pusher_flurry' },
+        chainLow:    { name: '糸リフトワイヤー・下段引き上げリフト', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'drkirameki_wire_lift' },
+        chainFwd:    { name: 'カリスマ執刀・キラメキステップ突貫', rangeAdd: 38, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'drkirameki_sparkle_rush' },
+        heavy2:      { name: '術後ダウンタイム・美容レーザー直撃〆', rangeAdd: 42, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.46, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.8, fxId: 'drkirameki_laser_slam' },
+        comboFinish: { name: '黄金比オーバードーズ!!・特大美容レーザー照射〆', rangeAdd: 46, dmgMult: 1.29, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, fxId: 'drkirameki_golden_finish' }
+    },
+    // --- No.57 獄炎黒雷の魔王：魔王ラセツ（鉄拳風・黒雷魔爪＆大金棒＆獄炎メテオ 7段コンボフル実装） ---
+    maou: {
+        light:       { name: '魔爪・黒雷裂き', rangeAdd: 10 },
+        light2:      { name: '魔爪・二重黒雷裂き', rangeAdd: 18, dmgMult: 1.05, fxId: 'maou_claw_lightning' },
+        light3:      { name: '魔王の鉄爪・黒雷クロス〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'maou_claw_lightning' },
+        comboHeavy:  { name: '鬼神・大金棒横薙ぎ', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'maou_kanabo_sweep' },
+        chainLight:  { name: '黒雷魔爪・高速引き裂き連打', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'maou_claw_lightning' },
+        chainLow:    { name: '奈落の業火・大金棒すくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'maou_hellfire_lift' },
+        chainFwd:    { name: '魔王覇気・黒雷突貫クラッシュ', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'maou_thunder_rush' },
+        heavy2:      { name: '鬼神・大金棒天地粉砕〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'maou_kanabo_crush' },
+        comboFinish: { name: '魔王降臨・獄炎黒雷メテオ〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'maou_meteor_finish' }
+    },
+    // --- No.58 終末の堕天使：アザゼル（鉄拳風・漆黒の翼＆黙示録の槍＆終末の審判 7段コンボフル実装） ---
+    azazel: {
+        light2:      { name: '堕天の翼・二連黒羽斬', rangeAdd: 18, dmgMult: 1.05, fxId: 'azazel_feather_flurry' },
+        light3:      { name: '終末の翼・断罪クロス〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'azazel_feather_flurry' },
+        comboHeavy:  { name: '黙示録の槍・横薙ぎ一閃', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'azazel_spear_sweep' },
+        chainLight:  { name: '漆黒の羽根・高速フェザー連斬', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'azazel_feather_flurry' },
+        chainLow:    { name: '堕天の魔陣・終末すくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'azazel_abyss_lift' },
+        chainFwd:    { name: '堕天使強襲・漆黒ウイング突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'azazel_wing_rush' },
+        heavy2:      { name: '黙示録の裁き・断罪の槍落とし〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'azazel_judgment_slam' },
+        comboFinish: { name: '終末の審判!!・堕天の黙示録大崩壊〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'azazel_apocalypse_finish' }
+    },
+    // --- No.59 先代帝王：黒龍（鉄拳風・伝説の黒金剛拳＆昇龍脚＆龍神覚醒 7段コンボフル実装） ---
+    kokuryu: {
+        light2:      { name: '黒龍拳・二連剛拳', rangeAdd: 16, dmgMult: 1.05, fxId: 'kokuryu_fist_flurry' },
+        light3:      { name: '先代帝王・黒金裏拳〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'kokuryu_fist_flurry' },
+        comboHeavy:  { name: '黒龍・剛掌ボディブロー', rangeAdd: 34, dmgMult: 1.07, lungeMin: 9.6, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'kokuryu_body_blow' },
+        chainLight:  { name: '伝説の拳・超速黒金連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'kokuryu_fist_flurry' },
+        chainLow:    { name: '昇龍脚・黒金アッパー蹴り上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.4, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'kokuryu_dragon_lift' },
+        chainFwd:    { name: '黒龍閃・残像ステップ突貫', rangeAdd: 40, dmgMult: 1.10, lungeMin: 13.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'kokuryu_flash_rush' },
+        heavy2:      { name: '路地裏の頂点・黒金覇王ラリアット〆', rangeAdd: 42, dmgMult: 1.24, lungeMin: 11.8, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'kokuryu_king_lariat' },
+        comboFinish: { name: '龍神覚醒!!・黒金龍昇天フィニッシュ〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 12.0, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'kokuryu_dragon_finish' }
+    },
+    // --- No.60 慈悲の巨像：千手観音（鉄拳風・黄金千手＆蓮華座＆阿修羅開眼＆大合掌 7段コンボフル実装） ---
+    senju: {
+        light2:      { name: '千手連掌・二連浄化', rangeAdd: 18, dmgMult: 1.05, fxId: 'senju_thousand_palms' },
+        light3:      { name: '慈悲の掌底・仏光弾き〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'senju_palm_wave' },
+        comboHeavy:  { name: '黄金千手・多重掌底波', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'senju_palm_wave' },
+        chainLight:  { name: '千本の手・超速百烈掌打', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'senju_thousand_palms' },
+        chainLow:    { name: '蓮華座・極楽浄土すくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'senju_lotus_lift' },
+        chainFwd:    { name: '不動の慈悲・黄金光背突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'senju_halo_rush' },
+        heavy2:      { name: '阿修羅開眼・紅蓮千手叩き潰し〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'senju_asura_slam' },
+        comboFinish: { name: '慈悲と法力の極致・黄金大合掌クラッシュ〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'senju_clap_finish' }
+    },
+    // --- No.61 万魔の集合体：百鬼夜行（鉄拳風・百鬼の顎＆妖魔乱舞＆逢魔が時 7段コンボフル実装） ---
+    hyakki: {
+        light2:      { name: '百鬼の爪・二連怨嗟裂き', rangeAdd: 18, dmgMult: 1.05, fxId: 'hyakki_yokai_flurry' },
+        light3:      { name: '妖魔の咆哮・怨念弾き〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'hyakki_jaw_crush' },
+        comboHeavy:  { name: '百鬼の顎・怨念噛み砕き', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'hyakki_jaw_crush' },
+        chainLight:  { name: '百の怪異・高速妖魔乱舞', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'hyakki_yokai_flurry' },
+        chainLow:    { name: '逢魔が時・闇底すくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'hyakki_ouma_lift' },
+        chainFwd:    { name: '百鬼夜行・万魔大行進突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'hyakki_parade_rush' },
+        heavy2:      { name: '大妖魔・紅月怨念ギロチン〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'hyakki_moon_slam' },
+        comboFinish: { name: '逢魔が時・大百鬼夜行総呑み込み〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'hyakki_eclipse_finish' }
+    },
+    // --- No.62 降臨太陽神：アマテラス（鉄拳風・高天原アリーナ＆極太ペンライト＆天岩戸アンコール 7段コンボフル実装） ---
+    amaterasu: {
+        light2:      { name: '神域マイク・二連シャウト', rangeAdd: 16, dmgMult: 1.05, fxId: 'amaterasu_penlight_flurry' },
+        light3:      { name: '太陽神ウィンク・爆光コール〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'amaterasu_sun_wave' },
+        comboHeavy:  { name: '高天原アリーナ・日輪スピーカー衝撃波', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'amaterasu_sun_wave' },
+        chainLight:  { name: '神域コール・極太ペンライト連打', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'amaterasu_penlight_flurry' },
+        chainLow:    { name: '朝焼けスポット・天照リフトアップ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'amaterasu_sunrise_lift' },
+        chainFwd:    { name: '太陽神フェス・ステージダイブ突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'amaterasu_stage_rush' },
+        heavy2:      { name: '天岩戸オープン・爆光アンコール直撃〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'amaterasu_iwato_slam' },
+        comboFinish: { name: '高天原スーパーライブ!!・神域日輪アンコール〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'amaterasu_encore_finish' }
+    },
+    // --- No.63 終末執刀医：Dr.ペスト（鉄拳風・疫病カラス＆骨鋸＆6本手術アーム＆トリアージオペ 7段コンボフル実装） ---
+    drpest: {
+        light2:      { name: '禁忌執刀・二連骨鋸斬り', rangeAdd: 18, dmgMult: 1.05, fxId: 'drpest_bonesaw_flurry' },
+        light3:      { name: 'ペストマスク・疫病カラス襲撃〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'drpest_crow_wave' },
+        comboHeavy:  { name: '6本手術アーム・同時切開スイング', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'drpest_crow_wave' },
+        chainLight:  { name: '6本アーム・高速骨鋸＆メス連撃', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'drpest_bonesaw_flurry' },
+        chainLow:    { name: 'コード・ブラック・疫病毒霧すくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'drpest_plague_lift' },
+        chainFwd:    { name: '疫病カラス群・全病棟封鎖突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'drpest_quarantine_rush' },
+        heavy2:      { name: '禁忌の骨鋸・緊急開腹ギロチン〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'drpest_surgery_slam' },
+        comboFinish: { name: 'トリアージ・オペ!!・6腕吸収＆緊急全摘出〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'drpest_triage_finish' }
+    },
+    // --- No.64 超巨大レジロボ：メガマート（鉄拳風・定価3倍バーコード砲＆鉄カート装甲＆自動ドアプレス 7段コンボフル実装） ---
+    megamart: {
+        light2:      { name: 'POSスキャナー・二連ピッ読み取り', rangeAdd: 18, dmgMult: 1.05, fxId: 'megamart_scan_flurry' },
+        light3:      { name: '割引禁止!!・レジスター強打〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'megamart_barcode_wave' },
+        comboHeavy:  { name: '定価3倍・バーコード砲スキャン波', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'megamart_barcode_wave' },
+        chainLight:  { name: '高速強制精算・レシート連続射出', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'megamart_scan_flurry' },
+        chainLow:    { name: '棚卸し作業・鉄カートすくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'megamart_cart_lift' },
+        chainFwd:    { name: '鉄カート装甲・定価死守ブル突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'megamart_closing_rush' },
+        heavy2:      { name: '自動ドアプレス・強制精算挟み潰し〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'megamart_door_press' },
+        comboFinish: { name: '棚卸し・閉店大暴走!!・全品定価3倍精算〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'megamart_shutdown_finish' }
+    },
+    // --- No.65 終末の電脳神：BSOD-ZERO（鉄拳風・巨大カーソル翼＆永遠の砂時計＆完全フォーマット 7段コンボフル実装） ---
+    bsodzero: {
+        light2:      { name: '巨大カーソル翼・二連クリック斬', rangeAdd: 18, dmgMult: 1.05, fxId: 'bsodzero_cursor_flurry' },
+        light3:      { name: '応答ナシ・強制タスクキル〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'bsodzero_dump_wave' },
+        comboHeavy:  { name: '永遠の砂時計・メモリダンプ衝撃波', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'bsodzero_dump_wave' },
+        chainLight:  { name: 'カーソル翼・超速ドラッグ＆ドロップ連斬', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'bsodzero_cursor_flurry' },
+        chainLow:    { name: 'ごみ箱強制移動・下段デフラグ上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'bsodzero_trash_lift' },
+        chainFwd:    { name: 'カーネル保護・システム強制終了突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'bsodzero_panic_rush' },
+        heavy2:      { name: '互換性エラー・ごみ箱完全削除プレス〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'bsodzero_format_slam' },
+        comboFinish: { name: 'FATAL EXCEPTION 0x00!!・世界完全フォーマット〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'bsodzero_fatal_finish' }
+    },
+    // --- No.66 灼熱の筋肉火山神：ヴァルカン（鉄拳風・黒曜石マッスル＆1000トン溶岩ダンベル＆極熱ロウリュ大噴火 7段コンボフル実装） ---
+    vulcan: {
+        light2:      { name: '黒曜石ナックル・二連マグマ打', rangeAdd: 18, dmgMult: 1.05, fxId: 'vulcan_magma_flurry' },
+        light3:      { name: '灼熱パンプ・溶岩ブロー〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'vulcan_obsidian_wave' },
+        comboHeavy:  { name: '1000トン溶岩ダンベル・横薙ぎ中継', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'vulcan_obsidian_wave' },
+        chainLight:  { name: '黒曜石マッスル・超速溶岩連打', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'vulcan_magma_flurry' },
+        chainLow:    { name: 'マグマ源泉・溶岩デッドリフト上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'vulcan_lava_lift' },
+        chainFwd:    { name: '1万年のパンプアップ・火山神ブル突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'vulcan_volcano_rush' },
+        heavy2:      { name: '1000トン溶岩ダンベル・火口粉砕落とし〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'vulcan_dumbbell_slam' },
+        comboFinish: { name: '極熱ロウリュ大噴火!!・マグマ源泉スーパーノヴァ〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'vulcan_eruption_finish' }
+    },
+    // --- No.67 始まりの路地裏伝説：白龍（鉄拳風・白銀掌底＆白銀の見切り＆純白神龍昇天 7段コンボフル実装） ---
+    hakuryu: {
+        light2:      { name: '初代番長・白銀二連拳', rangeAdd: 18, dmgMult: 1.05, fxId: 'hakuryu_silver_flurry' },
+        light3:      { name: '白銀掌底・覇気弾き〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'hakuryu_palm_wave' },
+        comboHeavy:  { name: '白銀掌底・路地裏伝説ボディ打ち', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.6, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'hakuryu_palm_wave' },
+        chainLight:  { name: '折れぬ拳・超速白銀連打', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'hakuryu_silver_flurry' },
+        chainLow:    { name: '白龍昇脚・純白アッパー蹴り上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.4, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'hakuryu_dragon_lift' },
+        chainFwd:    { name: '白銀の見切り・初代閃光ステップ突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'hakuryu_flash_rush' },
+        heavy2:      { name: '始まりの伝説・白銀覇王ストレート〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.8, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'hakuryu_legend_straight' },
+        comboFinish: { name: '真・白龍覇王覚醒!!・純白神龍昇天フィニッシュ〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 12.0, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'hakuryu_white_finish' }
+    },
+    // --- No.68 闇店舗の個人情報怪人：ブローカー・リーク（鉄拳風・データスキャン＆光ファイバー＆ダークウェブ完全公開 7段コンボフル実装） ---
+    brokerleak: {
+        light2:      { name: 'カードリーダー叩き', rangeAdd: 18, dmgMult: 1.05, fxId: 'brokerleak_scan_flurry' },
+        light3:      { name: '強制契約フィニッシュ', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'brokerleak_data_wave' },
+        comboHeavy:  { name: '情報抜取・高圧スキャンクラッシュ中継', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'brokerleak_data_wave' },
+        chainLight:  { name: '闇キャッチ・超速カードスキミング連打', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'brokerleak_scan_flurry' },
+        chainLow:    { name: '光ファイバー拘束・個人情報すくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'brokerleak_fiber_lift' },
+        chainFwd:    { name: '迷惑着信＆スパム通知・拡散突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'brokerleak_spam_rush' },
+        heavy2:      { name: '強制サブスク・闇店舗データ圧殺〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'brokerleak_contract_slam' },
+        comboFinish: { name: 'ダークウェブ完全公開!!・個人情報大流出〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'brokerleak_darkweb_finish' }
+    },
+    // --- No.69 闇のサーカス団長：団長・リングマスター（鉄拳風・調教ムチ＆燃える火の輪＆炎のライオン＆猛獣大行進 7段コンボフル実装） ---
+    ringmaster: {
+        light2:      { name: '交差ムチ斬り', rangeAdd: 18, dmgMult: 1.05, fxId: 'ringmaster_whip_flurry' },
+        light3:      { name: '火花ムチ・フィニッシュ', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'ringmaster_flame_whip' },
+        comboHeavy:  { name: '猛獣調教・烈火ムチ打ち中継', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'ringmaster_flame_whip' },
+        chainLight:  { name: '黒革ムチ・超速しなり連撃', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'ringmaster_whip_flurry' },
+        chainLow:    { name: '燃える火の輪・足元リング跳ね上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'ringmaster_hoop_lift' },
+        chainFwd:    { name: '炎のライオン・火の輪くぐり突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'ringmaster_lion_rush' },
+        heavy2:      { name: '空中ブランコ・地獄の団長急降下〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.6, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'ringmaster_trapeze_slam' },
+        comboFinish: { name: '閉園拒否!!・地獄の猛獣大行進フィナーレ〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 12.0, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'ringmaster_circus_finish' }
+    },
+    // --- No.70 財宝の黄金海賊王：黄金海賊王・エルドラド（鉄拳風・純金アンカー＆宝箱ミミック＆金貨津波＆黄金郷顕現 7段コンボフル実装） ---
+    eldorado: {
+        light2:      { name: '宝箱ミミック噛みつき', rangeAdd: 18, dmgMult: 1.05, fxId: 'eldorado_anchor_flurry' },
+        light3:      { name: '黄金フック叩きつけ〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'eldorado_treasure_wave' },
+        comboHeavy:  { name: 'エルドラド・財宝一閃中継', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'eldorado_treasure_wave' },
+        chainLight:  { name: '純金カットラス・高速財宝連斬', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'eldorado_anchor_flurry' },
+        chainLow:    { name: '金貨の津波・ザクザクすくい上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'eldorado_coin_lift' },
+        chainFwd:    { name: '宝箱ミミック・丸呑み海賊突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'eldorado_mimic_rush' },
+        heavy2:      { name: '黄金キャノン・3連純金砲撃〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'eldorado_cannon_slam' },
+        comboFinish: { name: '黄金郷完全顕現!!・エルドラド大財宝崩壊〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'eldorado_gold_finish' }
+    },
+    // --- No.71 灼熱の金星：ヴィーナス（鉄拳風・超重力体当たり＆濃硫酸蒸気＆超高圧大気＆惑星激突 7段コンボフル実装） ---
+    venus: {
+        light:       { name: '超重力・金星体当たり', rangeAdd: 10 },
+        light2:      { name: '超重力・二連オービット衝突', rangeAdd: 18, dmgMult: 1.05, fxId: 'venus_orbit_flurry' },
+        light3:      { name: '金星重力・大気弾き飛ばし〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'venus_acid_wave' },
+        comboHeavy:  { name: '濃硫酸の蒸気・高圧大気スイング', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'venus_acid_wave' },
+        chainLight:  { name: '金星衛星・超速メテオ連打', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'venus_orbit_flurry' },
+        chainLow:    { name: '90気圧・濃硫酸間欠泉リフト', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'venus_sulfuric_lift' },
+        chainFwd:    { name: '温室効果暴走・超重力コロナ突貫', rangeAdd: 42, dmgMult: 1.10, lungeMin: 13.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'venus_gravity_rush' },
+        heavy2:      { name: '小惑星落下・超高圧プラネットプレス〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.6, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'venus_planet_drop' },
+        comboFinish: { name: '金星大気崩壊!!・濃硫酸プラネットノヴァ〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 12.0, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'venus_nova_finish' }
+    },
+    // --- No.72 暗黒天体：アビス（鉄拳風・事象の地平線＆降着円盤＆無重力浮遊＆特異点崩壊 7段コンボフル実装） ---
+    abyss: {
+        light:       { name: '事象の地平線・重力波パルス', rangeAdd: 10 },
+        light2:      { name: '重力レンズ・二連パルス波', rangeAdd: 18, dmgMult: 1.05, fxId: 'abyss_pulse_flurry' },
+        light3:      { name: '事象の地平線・空間弾き〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'abyss_horizon_wave' },
+        comboHeavy:  { name: '空間歪曲・ブラックホール圧殺中継', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'abyss_horizon_wave' },
+        chainLight:  { name: '降着円盤・超速ダークマター連打', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'abyss_pulse_flurry' },
+        chainLow:    { name: '重力井戸・反重力すくい上げリフト', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'abyss_well_lift' },
+        chainFwd:    { name: 'ダークホライズン・光速吸引突貫', rangeAdd: 44, dmgMult: 1.10, lungeMin: 13.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'abyss_void_rush' },
+        heavy2:      { name: 'ブラックホール・空間崩壊プレス〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.6, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'abyss_collapse_slam' },
+        comboFinish: { name: '特異点・ゼログラビティ大崩壊〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 12.0, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.6, isZeroGravity: true, fxId: 'abyss_singularity_finish' }
+    },
+    // --- No.73 恒星太陽：ヘリオス（鉄拳風・コロナフレア＆太陽風プラズマ＆プロミネンス＆超新星 7段コンボフル実装） ---
+    helios: {
+        light:       { name: 'コロナフレア放射', rangeAdd: 10, isSolarFlare: true },
+        light2:      { name: 'コロナ・二連プラズマ閃光', rangeAdd: 18, dmgMult: 1.05, isSolarFlare: true, fxId: 'helios_corona_flurry' },
+        light3:      { name: '紅炎プロミネンス・焼き払い〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, isSolarFlare: true, fxId: 'helios_plasma_wave' },
+        comboHeavy:  { name: '太陽風プラズマ・灼熱衝撃波中継', rangeAdd: 36, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, isSolarFlare: true, fxId: 'helios_plasma_wave' },
+        chainLight:  { name: '恒星コロナ・超速フレア連射', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, isSolarFlare: true, fxId: 'helios_corona_flurry' },
+        chainLow:    { name: '太陽黒点・プロミネンス噴き上げ', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, isSolarFlare: true, fxId: 'helios_prominence_lift' },
+        chainFwd:    { name: 'ソーラーストーム・恒星コロナ突貫', rangeAdd: 44, dmgMult: 1.10, lungeMin: 13.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, isSolarFlare: true, fxId: 'helios_storm_rush' },
+        heavy2:      { name: '巨大プロミネンス・灼熱紅炎落とし〆', rangeAdd: 44, dmgMult: 1.24, lungeMin: 11.6, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.2, isSolarFlare: true, fxId: 'helios_flare_slam' },
+        comboFinish: { name: '超新星爆発!!・スーパーノヴァ・ヘリオス〆', rangeAdd: 48, dmgMult: 1.30, lungeMin: 12.0, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, isSolarFlare: true, fxId: 'helios_supernova_finish' }
+    },
+    // --- No.74 総看護師長：看護師長（鉄拳風・赤ペン査定＆総回診カルテ＆絶対指導＆インシデント嵐 7段コンボフル実装） ---
+    matron: {
+        light:       { name: '赤ペン査定ビシッ', rangeAdd: 10 },
+        light2:      { name: '赤ペン査定・二連チェック', rangeAdd: 18, dmgMult: 1.05, fxId: 'matron_redpen_flurry' },
+        light3:      { name: '看護規定違反!!・赤ペン斬り〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'matron_chart_wave' },
+        comboHeavy:  { name: '総回診カルテ・厳格バインダー打ち', rangeAdd: 34, dmgMult: 1.07, lungeMin: 9.4, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'matron_chart_wave' },
+        chainLight:  { name: '赤ペン添削・超速ダメ出し連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.04, lungeMin: 8.8, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'matron_redpen_flurry' },
+        chainLow:    { name: 'インシデント報告書・足元突き上げ', rangeAdd: 34, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'matron_report_lift' },
+        chainFwd:    { name: '緊急総回診・病棟巡回突貫ダッシュ', rangeAdd: 40, dmgMult: 1.10, lungeMin: 13.2, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'matron_rounds_rush' },
+        heavy2:      { name: '師長の絶対指導・始末書スタンプ叩き〆', rangeAdd: 42, dmgMult: 1.24, lungeMin: 11.4, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'matron_guidance_slam' },
+        comboFinish: { name: '絶対指導喝破!!・臨時総回診インシデント嵐〆', rangeAdd: 46, dmgMult: 1.30, lungeMin: 11.8, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'matron_incident_finish' }
+    },
+    // --- No.75 激おこ胞子クレーマー：キノコばぁ（鉄拳風・関西弁文句具現化＆胞子増殖 7段コンボフル実装） ---
+    kinokobaa: {
+        light2:      { name: '「そんなん知らんし！」袋ビンタ', rangeAdd: 18, dmgMult: 1.04, fxId: 'kinokobaa_complaint_flurry' },
+        light3:      { name: '「そんなんわからんわ！💢」突き放し〆', rangeAdd: 26, dmgMult: 1.15, causesKnockdown: true, fxId: 'kinokobaa_angry_wave' },
+        comboHeavy:  { name: '「それ私がしなあかんの？💢」文句具現化打ち', rangeAdd: 34, dmgMult: 1.05, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'kinokobaa_angry_wave' },
+        chainLight:  { name: '「聞いてへんわ！💢」超速クレーム連打', startupAdd: -1, startupMin: 3, rangeAdd: 30, dmgMult: 1.02, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'kinokobaa_complaint_flurry' },
+        chainLow:    { name: 'エノキ胞子・足元ニョキ上げリフト', rangeAdd: 34, dmgMult: 1.05, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.2, fxId: 'kinokobaa_spore_lift' },
+        chainFwd:    { name: '「はぁ、なんでなん？💢」激おこよちよち突貫', rangeAdd: 40, dmgMult: 1.08, lungeMin: 13.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'kinokobaa_nag_rush' },
+        heavy2:      { name: '「そんなん知らんし！」特大文句ぶつけ〆', rangeAdd: 42, dmgMult: 1.20, lungeMin: 11.2, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'kinokobaa_bubble_slam' },
+        comboFinish: { name: '「そんなんわからんわ！💢」大クレーム＆胞子噴火〆', rangeAdd: 46, dmgMult: 1.26, lungeMin: 11.6, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'kinokobaa_swarm_finish' }
+    },
+    // --- No.07 生物兵器：タイラント（鉄拳風・伸縮長肢＆鮮魚バタつき 7段コンボフル実装） ---
+    tyrant: {
+        light:       { name: '異形長腕・鳳凰鞭拳', rangeAdd: 10 },
+        light2:      { name: '伸縮長腕・二重鞭拳', rangeAdd: 18, dmgMult: 1.05, fxId: 'tyrant_whip2' },
+        light3:      { name: '異形長腕・引き裂き〆', rangeAdd: 28, dmgMult: 1.18, causesKnockdown: true, fxId: 'tyrant_whip2' },
+        comboHeavy:  { name: '長腕・横なぎ鞭打ち', rangeAdd: 34, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'tyrant_whip_sweep' },
+        chainLight:  { name: '伸縮・高速ツッコミ連打', startupAdd: -1, startupMin: 3, rangeAdd: 32, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'tyrant_whip2' },
+        chainLow:    { name: '怪鳥長脚・低空すくい蹴り', rangeAdd: 36, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.0, fxId: 'tyrant_leg_scoop' },
+        chainFwd:    { name: '鮮魚ビチビチ・低空バタつき突撃', rangeAdd: 38, dmgMult: 1.10, lungeMin: 12.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'tyrant_fish_dash' },
+        heavy2:      { name: '怪鳥・超伸縮ギロチン踵落とし〆', rangeAdd: 40, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.4, fxId: 'tyrant_guillotine_kick' },
+        comboFinish: { name: '暴走生物兵器・全肢同時クラッシュ〆', rangeAdd: 42, dmgMult: 1.28, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'tyrant_all_limb_crash' }
+    },
+    // --- No.08 筋肉鶏：Chickenleg（鉄拳風・クチバシ＆200kgバーベル 7段コンボフル実装） ---
+    gallo: {
+        light:       { name: 'クチバシ連突き', rangeAdd: 8 },
+        light2:      { name: '鶏冠・高速クチバシ二連', rangeAdd: 16, dmgMult: 1.04, fxId: 'gallo_peck_rush' },
+        light3:      { name: '必殺クチバシ・ドリル突き〆', rangeAdd: 24, dmgMult: 1.16, causesKnockdown: true, fxId: 'gallo_peck_rush' },
+        comboHeavy:  { name: '200kgバーベル・ボディプッシュ', rangeAdd: 30, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'gallo_barbell_push' },
+        chainLight:  { name: '高速クチバシ・マシンガン連突き', startupAdd: -1, startupMin: 3, rangeAdd: 26, dmgMult: 1.03, lungeMin: 8.6, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'gallo_peck_rush' },
+        chainLow:    { name: 'デッドリフト・バーベルすくい上げ', rangeAdd: 32, dmgMult: 1.08, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.1, fxId: 'gallo_deadlift_lift' },
+        chainFwd:    { name: 'ランジスクワット・バーベル突貫', rangeAdd: 36, dmgMult: 1.10, lungeMin: 12.6, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'gallo_barbell_rush' },
+        heavy2:      { name: '限界突破・オーバーヘッド叩きつけ〆', rangeAdd: 38, dmgMult: 1.23, lungeMin: 11.4, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'gallo_barbell_slam' },
+        comboFinish: { name: '筋肉鶏王・バーベル満塁フルスイング〆', rangeAdd: 40, dmgMult: 1.28, lungeMin: 11.6, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.4, fxId: 'gallo_barbell_homerun' }
+    },
+    // --- No.09 悪徳院長：成金院長（鉄拳風・小銭＆1000万札束＆黄金高級車 7段コンボフル実装） ---
     incho: {
-        lowLight:   { name: '診療報酬コイン投げ', rangeAdd: 18, fxId: 'tricky_prop' },
-        lowHeavy:   { name: '黄金カルテ足払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: 'VIP札束タックル', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
-        comboHeavy: { name: '成金バブル大盤振る舞い', causesKnockdown: true, fxId: 'tricky_prop' }
+        light:       { name: '小銭マシンガン投げ', rangeAdd: 10 },
+        light2:      { name: '診療報酬・500円玉連射', rangeAdd: 18, dmgMult: 1.04, fxId: 'incho_coin_spray' },
+        light3:      { name: '自由診療・高額請求コイン〆', rangeAdd: 26, dmgMult: 1.16, causesKnockdown: true, fxId: 'incho_coin_spray' },
+        lowLight:    { name: '診療報酬コイン投げ', rangeAdd: 18, fxId: 'tricky_prop' },
+        lowHeavy:    { name: '黄金カルテ足払い', hitLevel: 'low', causesKnockdown: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: 'VIP札束タックル', lungeMin: 12.0, hitLevel: 'mid', fxId: 'tricky_prop' },
+        comboHeavy:  { name: '成金バブル・1000万札束ビンタ', rangeAdd: 30, dmgMult: 1.06, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'incho_wad_slap' },
+        chainLight:  { name: '小銭ばら撒き・高速チップ投げ', startupAdd: -1, startupMin: 3, rangeAdd: 28, dmgMult: 1.03, lungeMin: 8.4, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'incho_coin_spray' },
+        chainLow:    { name: '黄金カルテ・足元すくい上げ', rangeAdd: 32, dmgMult: 1.07, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -4.9, fxId: 'incho_gold_lift' },
+        chainFwd:    { name: 'VIP札束・成金タックル突進', rangeAdd: 36, dmgMult: 1.10, lungeMin: 12.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'incho_vip_tackle' },
+        heavy2:      { name: '現金一括・札束タワー圧殺〆', rangeAdd: 36, dmgMult: 1.22, lungeMin: 11.0, pushMult: 1.44, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.2, fxId: 'incho_cash_slam' },
+        comboFinish: { name: 'VIP黄金高級車・フルスロットル〆', rangeAdd: 42, dmgMult: 1.28, lungeMin: 12.0, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.2, fxId: 'incho_gold_car_finish' }
     },
+    // --- 病棟の後輩エース：AIKI（鉄拳風・鍋＆ジム＆サウナ熱波7段コンボフル実装） ---
     aiki: {
-        light2:     { name: 'ステップ・ソバット', lungeMult: 1.22, rangeAdd: 10 },
-        light3:     { name: 'マッシュ・スピンキック', rangeAdd: 18, causesKnockdown: true },
-        lowLight:   { name: '悪友スコップ砂かけ', rangeAdd: 18, hitLevel: 'low', fxId: 'tricky_prop' },
-        lowHeavy:   { name: '悪友召喚・穴掘り生き埋め', startupAdd: 2, activeLen: 8, recoveryAdd: 8, lungeMin: 1.5, lungeMult: 0.25, rangeAdd: 28, hitLevel: 'low', causesKnockdown: false, isPitfallBury: true, fxId: 'tricky_prop' },
-        fwdHeavy:   { name: '急ぎ電話・サウナ店長熱波撃', startupAdd: 1, lungeMin: 2.0, lungeMult: 0.35, rangeAdd: 42, dmgMult: 1.08, hitLevel: 'mid', causesKnockdown: true, isSaunaSummon: true, fxId: 'tricky_prop' },
-        comboHeavy: { name: '熱々ハンバーグ鍋スマッシュ', rangeAdd: 20, dmgMult: 1.12, hitLevel: 'mid', causesKnockdown: true, isStewPotSplash: true, fxId: 'tricky_prop' },
-        airHeavy:   { name: '空中・煮込みハンバーグ鍋投げ', rangeAdd: 20, hitLevel: 'mid' }
+        light2:      { name: 'ステップ・ソバット', lungeMult: 1.22, rangeAdd: 10 },
+        light3:      { name: 'マッシュ・スピンキック', rangeAdd: 18, causesKnockdown: true },
+        lowLight:    { name: '悪友スコップ砂かけ', rangeAdd: 18, hitLevel: 'low', fxId: 'tricky_prop' },
+        lowHeavy:    { name: '悪友召喚・穴掘り生き埋め', startupAdd: 2, activeLen: 8, recoveryAdd: 8, lungeMin: 1.5, lungeMult: 0.25, rangeAdd: 28, hitLevel: 'low', causesKnockdown: false, isPitfallBury: true, fxId: 'tricky_prop' },
+        fwdHeavy:    { name: '急ぎ電話・サウナ店長熱波撃', startupAdd: 1, lungeMin: 2.0, lungeMult: 0.35, rangeAdd: 42, dmgMult: 1.08, hitLevel: 'mid', causesKnockdown: true, isSaunaSummon: true, fxId: 'tricky_prop' },
+        comboHeavy:  { name: '熱々ハンバーグ鍋スマッシュ', rangeAdd: 28, dmgMult: 1.08, lungeMin: 9.0, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, isStewPotSplash: true, fxId: 'aiki_pot_smash' },
+        chainLight:  { name: 'ジム仕込み・高速ワンツー', startupAdd: -1, startupMin: 3, rangeAdd: 26, dmgMult: 1.04, lungeMin: 8.6, pushMult: 0.32, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'aiki_gym_combo' },
+        chainLow:    { name: '悪友スコップ・土煙すくい上げ', rangeAdd: 30, dmgMult: 1.07, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -4.9, fxId: 'aiki_scoop_lift' },
+        chainFwd:    { name: 'サウナ熱波・タオル旋風撃', rangeAdd: 34, dmgMult: 1.10, lungeMin: 12.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'aiki_sauna_wave' },
+        heavy2:      { name: '出目金プレッシャー・渾身ハイキック', rangeAdd: 34, dmgMult: 1.22, lungeMin: 11.4, pushMult: 1.40, hitLevel: 'mid', causesKnockdown: true, launchVy: -10.5, fxId: 'aiki_eye_kick' },
+        comboFinish: { name: '特盛ハンバーグ鍋・全力フルスイング〆', rangeAdd: 36, dmgMult: 1.28, lungeMin: 10.6, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.0, isStewPotSplash: true, fxId: 'aiki_pot_finish' },
+        airHeavy:    { name: '空中・煮込みハンバーグ鍋投げ', rangeAdd: 20, hitLevel: 'mid' }
     }
 };
 
@@ -1348,6 +2126,15 @@ function getCharacterMoveVariant(id, variant, inkBlindTimer = 0) {
     moveObj.isPitfallBury = !!charMod.isPitfallBury;
     moveObj.isSaunaSummon = !!(charMod.isSaunaSummon || base.isSaunaSummon);
     moveObj.isStewPotSplash = !!charMod.isStewPotSplash;
+    if (charMod.isWallTransport !== undefined) moveObj.isWallTransport = !!charMod.isWallTransport;
+    if (charMod.isSaunaHeat !== undefined) moveObj.isSaunaHeat = !!charMod.isSaunaHeat;
+    if (charMod.isColdBath !== undefined) moveObj.isColdBath = !!charMod.isColdBath;
+    if (charMod.isDrain !== undefined) moveObj.isDrain = !!charMod.isDrain;
+    if (charMod.isXrayFlash !== undefined) moveObj.isXrayFlash = !!charMod.isXrayFlash;
+    if (charMod.isThermalCan !== undefined) moveObj.isThermalCan = !!charMod.isThermalCan;
+    if (charMod.isDemonHellfire !== undefined) moveObj.isDemonHellfire = !!charMod.isDemonHellfire;
+    if (charMod.isZeroGravity !== undefined) moveObj.isZeroGravity = !!charMod.isZeroGravity;
+    if (charMod.isSolarFlare !== undefined) moveObj.isSolarFlare = !!charMod.isSolarFlare;
 
     return moveObj;
 }

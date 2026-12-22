@@ -661,8 +661,12 @@
             const dir = fighter.facing || 1;
             const awak = isGoldenAwakened(fighter);
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                kiramekiAudio.playSparkleChime(moveKey === 'light3' || moveKey === 'comboHeavy');
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                kiramekiAudio.playSparkleChime(moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainFwd');
+                if (moveKey === 'chainLow') kiramekiAudio.playWirePull();
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                kiramekiAudio.playBeautyLaser();
+                if (moveKey === 'comboFinish') kiramekiAudio.playSparkleChime(true);
             } else if (moveKey === 'heavy') {
                 kiramekiAudio.playBeautyLaser();
                 battleCtx.spawnCallout(awak ? '✨ 2連・美容レーザー照射!!' : '✨ 美容レーザー・フラッシュ照射!!', fighter.x, fighter.y - 210, '#fde047');

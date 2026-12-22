@@ -88,6 +88,44 @@ function spawnHitSparks(x, y, color, count = 14) {
     }
 }
 
+function spawnWallBounceFX(wallX, impactY, wallSide = 1) {
+    if (impactEffects.length > 36) impactEffects.splice(0, impactEffects.length - 36);
+    impactEffects.push({
+        kind: 'wallCrack',
+        x: wallX,
+        y: impactY,
+        side: wallSide,
+        life: 36,
+        maxLife: 36
+    });
+    impactEffects.push({
+        kind: 'wallWave',
+        x: wallX,
+        y: impactY,
+        side: wallSide,
+        life: 18,
+        maxLife: 18
+    });
+    if (typeof spawnImpactRing === 'function') {
+        spawnImpactRing(wallX, impactY, '#fde047', '#fb923c', 112, 6, 16);
+    }
+    // 壁砕け破片＆火花パーティクル（内側へ飛散）
+    for (let i = 0; i < 16; i++) {
+        const ang = (i / 16 - 0.5) * Math.PI * 0.92;
+        const spd = 4.5 + (i % 5) * 2.1;
+        pushParticle({
+            x: wallX - wallSide * 4,
+            y: impactY + ((i % 3) - 1) * 14,
+            vx: -wallSide * Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 3.6,
+            color: (i % 3 === 0) ? '#fef08a' : ((i % 2 === 0) ? '#fb923c' : '#cbd5e1'),
+            size: (i % 4 === 0) ? 5.6 : 3.8,
+            life: 18 + (i % 5) * 3,
+            maxLife: 32
+        });
+    }
+}
+
 function spawnImpactRing(x, y, color = '#38bdf8', subColor = '#ffffff', maxR = 95, lineWidth = 5, life = 14) {
     pushImpactEffect({ kind: 'ring', x, y, color, subColor, maxR, lineWidth, life, maxLife: life });
 }
@@ -4390,14 +4428,63 @@ function drawTyrant_body(ctx) {
         ctx.translate(0, 110);
     } else if (this.state === 'attack') {
         const f = this.attackFrame;
+        const vrT = this.attackVariant || this.attackType || '';
         if (this.attackType === 'light') {
-            const ext = (f >= 3 && f <= 10) ? 1 : 0.25;
-            torsoLean = 0.24 * ext;
-            rElbowX = 56 + ext * 44; rElbowY = -194;
-            rHandX = 76 + ext * 102; rHandY = -172;
+            const ext = (f >= 3 && f <= 11) ? 1 : 0.25;
+            if (vrT === 'chainLight') {
+                // 伸縮・高速ツッコミ連打（両長腕交互ラッシュ！）
+                const alt = (f % 4 < 2) ? 1 : -1;
+                torsoLean = 0.34 * ext;
+                rElbowX = 58 + ext * 48; rElbowY = -190 + alt * 12;
+                rHandX = 82 + ext * 114; rHandY = -168 + alt * 16;
+                lElbowX = 36 + ext * 42; lElbowY = -178 - alt * 12;
+                lHandX = 64 + ext * 96;  lHandY = -152 - alt * 16;
+            } else {
+                torsoLean = 0.24 * ext;
+                rElbowX = 56 + ext * 44; rElbowY = -194;
+                rHandX = 76 + ext * 102; rHandY = -172;
+            }
         } else if (this.attackType === 'heavy') {
-            const active = (f >= 6 && f <= 15);
-            if (active) {
+            const active = (f >= 5 && f <= 17);
+            if (vrT === 'comboHeavy') {
+                // 長腕・横なぎ鞭打ち（左長腕を大きく前に振り抜く！）
+                torsoLean = active ? 0.36 : -0.18;
+                lElbowX = active ? 66 : -54; lElbowY = -172;
+                lHandX = active ? 186 : -94; lHandY = -148;
+                rElbowX = -22; rElbowY = -200; rHandX = -52; rHandY = -178;
+            } else if (vrT === 'chainLow') {
+                // 怪鳥長脚・低空すくい蹴り（地面スレスレから上へ蹴り上げ！）
+                hipY = active ? -104 : -84;
+                torsoLean = active ? -0.34 : 0.22;
+                rKneeX = active ? 76 : 36; rKneeY = active ? -92 : -44;
+                rFootX = active ? 178 : 72; rFootY = active ? -128 : -10;
+            } else if (vrT === 'chainFwd') {
+                // 鮮魚ビチビチ・低空バタつき突撃（体を前傾うねらせて突貫！）
+                const wiggle = Math.sin(f * 1.55);
+                hipY = -98 - Math.abs(wiggle) * 18;
+                torsoLean = 0.52 + wiggle * 0.24;
+                rElbowX = 68; rElbowY = -148 + wiggle * 28;
+                rHandX = 166; rHandY = -126 - wiggle * 24;
+                lElbowX = 34; lElbowY = -162 - wiggle * 22;
+                lHandX = 128; lHandY = -144 + wiggle * 24;
+                rKneeX = 54; rKneeY = -88; rFootX = 132; rFootY = -72;
+            } else if (vrT === 'heavy2') {
+                // 怪鳥・超伸縮ギロチン踵落とし〆（天高く伸ばして叩き落とす！）
+                torsoLean = active ? 0.30 : -0.34;
+                rKneeX = active ? 82 : 24; rKneeY = active ? -126 : -214;
+                rFootX = active ? 196 : 64; rFootY = active ? -48 : -278;
+                rHandX = 88; rHandY = -172;
+            } else if (vrT === 'comboFinish') {
+                // 暴走生物兵器・全肢同時クラッシュ〆（両腕＋長脚フル伸縮！）
+                hipY = active ? -136 : -112;
+                torsoLean = active ? 0.16 : -0.26;
+                rElbowX = active ? 78 : -14; rElbowY = -214;
+                rHandX = active ? 204 : 20;  rHandY = -196;
+                lElbowX = active ? 68 : -54; lElbowY = -168;
+                lHandX = active ? 188 : -86; lHandY = -142;
+                rKneeX = active ? 84 : 32;   rKneeY = -118;
+                rFootX = active ? 198 : 54;  rFootY = -96;
+            } else if (active) {
                 torsoLean = -0.22;
                 rKneeX = 74; rKneeY = -142;
                 rFootX = 188; rFootY = -148;
@@ -4569,18 +4656,54 @@ function drawIncho_body(ctx) {
         ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 88);
     } else if (this.state === 'attack') {
         const f = this.attackFrame;
+        const vrI = this.attackVariant || this.attackType || '';
         if (this.attackType === 'light') {
             showCoinThrow = true;
-            const ext = (f >= 3 && f <= 10) ? 1 : 0.25;
-            torsoLean = 0.22 * ext;
-            rHandX = 42 + ext * 44; rHandY = -138;
+            const ext = (f >= 3 && f <= 11) ? 1 : 0.25;
+            torsoLean = (vrI === 'chainLight' ? 0.34 : 0.22) * ext;
+            rHandX = 42 + ext * (vrI === 'chainLight' ? 56 : 44);
+            rHandY = vrI === 'chainLight' ? -130 : -138;
+            if (vrI === 'chainLight') { lHandX = 18 + ext * 38; lHandY = -124; }
         } else if (this.attackType === 'heavy') {
-            showMoneySlap = true;
-            const active = (f >= 7 && f <= 16);
-            torsoLean = active ? 0.38 : -0.18;
-            rHandX = active ? 82 : 12;
-            rHandY = active ? -128 : -156;
-            wadAngle = active ? 0.85 : -0.75;
+            const active = (f >= 5 && f <= 17);
+            if (vrI === 'comboFinish') {
+                // VIP黄金高級車・フルスロットル〆（黄金高級車を瞬間召喚！）
+                showLuxuryCar = true;
+                showMoneySlap = true;
+                torsoLean = 0.32;
+                rHandX = 72; rHandY = -146;
+                wadAngle = 0.45;
+            } else if (vrI === 'chainLow') {
+                // 黄金カルテ・足元すくい上げ
+                showMoneySlap = true;
+                hipY = active ? -82 : -62;
+                torsoLean = active ? -0.18 : 0.32;
+                rHandX = active ? 86 : 24;
+                rHandY = active ? -168 : -74;
+                wadAngle = active ? -0.85 : 1.35;
+            } else if (vrI === 'chainFwd') {
+                // VIP札束・成金タックル突進
+                showMoneySlap = true;
+                showCoinThrow = active;
+                hipY = -82;
+                torsoLean = 0.46;
+                rHandX = active ? 98 : 34; rHandY = -124;
+                lHandX = active ? 62 : 12; lHandY = -128;
+                wadAngle = 0.25;
+            } else if (vrI === 'heavy2') {
+                // 現金一括・札束タワー圧殺〆
+                showMoneySlap = true;
+                torsoLean = active ? 0.48 : -0.28;
+                rHandX = active ? 92 : 4;
+                rHandY = active ? -98 : -178;
+                wadAngle = active ? 1.45 : -1.05;
+            } else {
+                showMoneySlap = true;
+                torsoLean = active ? 0.38 : -0.18;
+                rHandX = active ? 82 : 12;
+                rHandY = active ? -128 : -156;
+                wadAngle = active ? 0.85 : -0.75;
+            }
         } else if (this.attackType === 'special' || this.attackType === 'super') {
             showLuxuryCar = true;
             torsoLean = 0.26;
@@ -4798,21 +4921,69 @@ function drawBaby_body(ctx) {
         ctx.translate(0, 45);
     } else if (this.state === 'attack') {
         const f = this.attackFrame;
+        const vrB = this.attackVariant || this.attackType || '';
         if (this.attackType === 'light') {
             showRattleFlurry = true;
-            const ext = (f >= 2 && f <= 9) ? 1 : 0.3;
-            torsoLean = 0.32 * ext;
-            lHandX = 26 + ext * 44;
-            lHandY = -68 + Math.sin(f * 2.2) * 14;
-            rattleAngle = 1.15 + Math.sin(f * 2.2) * 0.55;
+            const ext = (f >= 2 && f <= 10) ? 1 : 0.3;
+            if (vrB === 'chainLight') {
+                // トゲ鉄球・ハイハイ高速連打
+                hipY = -34;
+                torsoLean = 0.48 * ext;
+                lHandX = 32 + ext * 54;
+                lHandY = -56 + Math.sin(f * 2.6) * 16;
+                rHandX = 24 + ext * 36;
+                rHandY = -54 - Math.sin(f * 2.6) * 12;
+                rattleAngle = 1.35 + Math.sin(f * 2.6) * 0.7;
+            } else {
+                torsoLean = 0.32 * ext;
+                lHandX = 26 + ext * 44;
+                lHandY = -68 + Math.sin(f * 2.2) * 14;
+                rattleAngle = 1.15 + Math.sin(f * 2.2) * 0.55;
+            }
         } else if (this.attackType === 'heavy') {
-            showCleaverJump = true;
-            const active = (f >= 5 && f <= 15);
-            bounceY = active ? -36 * Math.sin(((f - 4) / 12) * Math.PI) : -12;
-            torsoLean = active ? 0.42 : -0.25;
-            rHandX = active ? 58 : -6;
-            rHandY = (active ? -58 : -96) + bounceY;
-            cleaverAngle = active ? 1.42 : -0.85;
+            const active = (f >= 5 && f <= 16);
+            if (vrB === 'comboHeavy') {
+                // 大肉切り包丁・横なぎ断ち
+                showCleaverJump = true;
+                torsoLean = active ? 0.46 : -0.22;
+                rHandX = active ? 68 : -8;
+                rHandY = -62;
+                cleaverAngle = active ? 0.25 : -1.25;
+            } else if (vrB === 'chainLow') {
+                // おむつスライディング・包丁すくい上げ
+                showCleaverJump = true;
+                hipY = active ? -48 : -28;
+                torsoLean = active ? -0.26 : 0.44;
+                rHandX = active ? 64 : 18;
+                rHandY = active ? -96 : -32;
+                cleaverAngle = active ? -0.95 : 1.55;
+            } else if (vrB === 'chainFwd' || vrB === 'comboFinish') {
+                // 暴走チェーンソー・よちよち突貫 ／ 凶器ミキサー・チェーンソー大暴走〆
+                showChainsawRush = true;
+                const isFinB = (vrB === 'comboFinish');
+                const wave = Math.sin(f * (isFinB ? 2.0 : 1.5));
+                bounceY = -Math.abs(Math.sin(f * 0.7)) * (isFinB ? 34 : 16);
+                torsoLean = isFinB ? 0.44 : 0.38;
+                rHandX = 56 + wave * (isFinB ? 28 : 16);
+                rHandY = -60 + bounceY + Math.cos(f * 1.8) * 12;
+                lHandX = 40 - wave * 18;
+                lHandY = -58 + bounceY;
+            } else if (vrB === 'heavy2') {
+                // 怪力ジャンプ・ギロチン大包丁〆
+                showCleaverJump = true;
+                bounceY = active ? -46 * Math.sin(((f - 4) / 13) * Math.PI) : -14;
+                torsoLean = active ? 0.52 : -0.34;
+                rHandX = active ? 68 : -10;
+                rHandY = (active ? -48 : -108) + bounceY;
+                cleaverAngle = active ? 1.65 : -1.05;
+            } else {
+                showCleaverJump = true;
+                bounceY = active ? -36 * Math.sin(((f - 4) / 12) * Math.PI) : -12;
+                torsoLean = active ? 0.42 : -0.25;
+                rHandX = active ? 58 : -6;
+                rHandY = (active ? -58 : -96) + bounceY;
+                cleaverAngle = active ? 1.42 : -0.85;
+            }
         } else if (this.attackType === 'special' || this.attackType === 'super') {
             showChainsawRush = true;
             const wave = Math.sin(f * 1.65);
@@ -5068,27 +5239,58 @@ function resolveDragonBodyPose(fighter) {
                 rHandX = 28; rHandY = -114;
                 lHandX = 14; lHandY = -110;
             }
-        } else if (vr === 'lowHeavy') {
-            torsoLean = -0.24;
-            hipY = -74;
-            jawOpen = 0.65;
-            rHandX = 18; rHandY = -110;
+        } else if (vr === 'lowHeavy' || vr === 'chainLow') {
+            const actD = (f >= 4 && f <= 17);
+            torsoLean = (vr === 'chainLow' && actD) ? -0.34 : -0.24;
+            hipY = (vr === 'chainLow' && actD) ? -104 : -74;
+            jawOpen = 0.85;
+            rHandX = actD ? 68 : 18; rHandY = actD ? -156 : -110;
+        } else if (vr === 'chainFwd') {
+            // 紅蓮翼・低空ブレス突進（前傾しながら紅蓮ブレス放射！）
+            torsoLean = 0.46;
+            headTilt = -0.18;
+            jawOpen = (f >= 4 && f <= 19) ? 1.18 : 0.62;
+            showFireBreath = (f >= 4 && f <= 20);
+            breathKind = 'rush';
+            rHandX = 68; rHandY = -114;
+            lHandX = 46; lHandY = -110;
+        } else if (vr === 'comboFinish') {
+            // 焦土紅蓮・古龍メガブレス〆（全身を大きく反らして特大紅蓮ブレス！）
+            torsoLean = f < 5 ? -0.24 : 0.42;
+            headTilt = f < 5 ? -0.12 : -0.20;
+            jawOpen = f < 5 ? 0.8 : 1.35;
+            showFireBreath = (f >= 4 && f <= 24);
+            breathKind = 'super';
+            rHandX = 62; rHandY = -126;
+            lHandX = 42; lHandY = -120;
+        } else if (vr === 'heavy2') {
+            // 古龍の激昂・爆炎メテオスタンプ〆
+            const actH2 = (f >= 6 && f <= 17);
+            hipY = actH2 ? -86 : -122;
+            torsoLean = actH2 ? 0.50 : -0.28;
+            jawOpen = actH2 ? 1.15 : 0.85;
+            rHandX = actH2 ? 84 : 20; rHandY = actH2 ? -88 : -168;
+            lHandX = actH2 ? 68 : 8;  lHandY = actH2 ? -84 : -162;
         } else if (fighter.attackType === 'light') {
             showClawSlash = true;
-            const ext = (f >= 3 && f <= 10) ? 1 : 0.3;
-            torsoLean = 0.32 * ext;
-            jawOpen = 0.78 * ext;
-            rHandX = 44 + ext * 52;
-            rHandY = -134 + Math.sin(f * 1.6) * 12;
+            const ext = (f >= 3 && f <= 11) ? 1 : 0.3;
+            torsoLean = (vr === 'chainLight' ? 0.42 : 0.32) * ext;
+            jawOpen = 0.85 * ext;
+            rHandX = 44 + ext * (vr === 'chainLight' ? 64 : 52);
+            rHandY = -134 + Math.sin(f * 1.9) * 16;
+            if (vr === 'chainLight') {
+                lHandX = 34 + ext * 52;
+                lHandY = -120 - Math.sin(f * 1.9) * 14;
+            }
         } else if (fighter.attackType === 'heavy') {
             showCrunchBite = true;
-            const windup = f < 8;
-            const snap = (f >= 8 && f <= 16);
-            torsoLean = windup ? -0.15 : (snap ? 0.46 : 0.22);
+            const windup = f < 6;
+            const snap = (f >= 6 && f <= 16);
+            torsoLean = windup ? -0.15 : (snap ? 0.48 : 0.22);
             jawOpen = windup ? 1.25 : (snap ? 0.12 : 0.45);
-            rHandX = snap ? 74 : 22;
+            rHandX = snap ? 78 : 22;
             rHandY = snap ? -118 : -148;
-            lHandX = snap ? 58 : 12;
+            lHandX = snap ? 62 : 12;
             lHandY = snap ? -112 : -142;
         } else if (fighter.attackType === 'special' || fighter.attackType === 'super') {
             if (f < 11 && fighter.attackType === 'special') {
@@ -5734,23 +5936,24 @@ function drawBacteria_body(ctx) {
     // 4. Extending Predatory Bio-Tentacles for Attacks & Life-Drain! (攻撃時に伸びる触手とHP吸収エフェクト)
     if (this.state === 'attack') {
         const f = this.attackFrame;
+        const vrBa = this.attackVariant || this.attackType || '';
         if (this.attackType === 'light') {
-            // 【弱】鞭毛触手ラッシュ：3本の鋭いバイオ触手が前方へ高速伸縮！
+            // 【弱／連撃】鞭毛触手ラッシュ：鋭いバイオ触手が高速伸縮！（chainLightは5本同時！）
             const ext = Math.sin(Math.min(1, f / 10) * Math.PI);
-            const reach = 35 + ext * 155;
-            [-22, 0, 22].forEach((offsetY, i) => {
+            const reach = 35 + ext * (vrBa === 'chainLight' ? 185 : 155);
+            const offsets = (vrBa === 'chainLight') ? [-34, -17, 0, 17, 34] : [-22, 0, 22];
+            offsets.forEach((offsetY, i) => {
                 const startY = -78 + offsetY;
                 const endX = reach;
-                const endY = startY + Math.sin(f * 1.4 + i * 2) * 18;
-                ctx.strokeStyle = i === 1 ? '#a3e635' : '#10b981';
-                ctx.lineWidth = 9 - i * 1.5;
+                const endY = startY + Math.sin(f * 1.6 + i * 1.8) * 18;
+                ctx.strokeStyle = (i % 2 === 1) ? '#a3e635' : '#10b981';
+                ctx.lineWidth = Math.max(4.5, 9 - (i % 3) * 1.5);
                 ctx.lineCap = 'round';
                 ctx.beginPath();
                 ctx.moveTo(15, startY);
-                ctx.quadraticCurveTo(reach * 0.5, startY - 18 + i * 14, endX, endY);
+                ctx.quadraticCurveTo(reach * 0.5, startY - 18 + i * 10, endX, endY);
                 ctx.stroke();
 
-                // Barbed viral stinger tip
                 ctx.fillStyle = '#f43f5e';
                 ctx.beginPath();
                 ctx.moveTo(endX + 12, endY);
@@ -5760,29 +5963,77 @@ function drawBacteria_body(ctx) {
                 ctx.fill();
             });
         } else if (this.attackType === 'heavy') {
-            // 【強】捕食触手ドリル穿ち：太い複数触手がらせん状に絡みつきながら長距離を貫く！
-            const active = (f >= 6 && f <= 18);
-            const reach = active ? 215 : 75;
-            for (let i = 0; i < 4; i++) {
-                const spiral = Math.sin(f * 0.9 + i * 1.57) * 24;
-                ctx.strokeStyle = (i % 2 === 0) ? '#84cc16' : '#a855f7';
-                ctx.lineWidth = 12 - i * 1.5;
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.moveTo(18, -76);
-                ctx.bezierCurveTo(
-                    reach * 0.35, -76 + spiral,
-                    reach * 0.7,  -76 - spiral,
-                    reach,        -76 + spiral * 0.35
-                );
-                ctx.stroke();
-            }
-            // Viral spore burst at tip
-            if (active) {
-                ctx.fillStyle = 'rgba(163, 230, 53, 0.85)';
-                ctx.beginPath();
-                ctx.arc(reach, -76, 18 + (f % 4) * 4, 0, Math.PI * 2);
-                ctx.fill();
+            const active = (f >= 5 && f <= 18);
+            if (vrBa === 'chainLow') {
+                // 変異粘液・地下胞子リフト（地面のバイオ粘膜から3本触手＆胞子が上へ噴出！）
+                const hLift = active ? 132 : 34;
+                for (let i = 0; i < 3; i++) {
+                    const bx = 68 + i * 36;
+                    ctx.strokeStyle = (i === 1) ? '#a855f7' : '#84cc16';
+                    ctx.lineWidth = 10;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(bx, -6);
+                    ctx.quadraticCurveTo(bx - 16 + i * 14, -hLift * 0.5, bx + 12, -hLift);
+                    ctx.stroke();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath(); ctx.arc(bx + 12, -hLift, 8, 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (vrBa === 'comboFinish') {
+                // 寄生触手・生命吸収バイオドレイン〆（6本触手＋緑の生命吸収粒子！）
+                const reach = active ? 235 : 85;
+                for (let i = 0; i < 6; i++) {
+                    const sy = -112 + i * 16;
+                    const wave = Math.sin(f * 1.1 + i * 1.2) * 20;
+                    ctx.strokeStyle = (i % 2 === 0) ? '#4ade80' : '#a855f7';
+                    ctx.lineWidth = 9 - (i % 3) * 1.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(18, sy);
+                    ctx.quadraticCurveTo(reach * 0.5, sy + wave, reach, -78 + (i - 2.5) * 14);
+                    ctx.stroke();
+                }
+                if (active) {
+                    ctx.fillStyle = '#4ade80';
+                    for (let p = 0; p < 6; p++) {
+                        const orbX = reach - ((f * 12 + p * 34) % reach);
+                        ctx.beginPath(); ctx.arc(orbX, -78 + Math.sin(p * 2 + f) * 22, 6.5, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+            } else if (vrBa === 'heavy2') {
+                // 致死性パンデミック・胞子大破裂〆
+                const rad = active ? 52 + (f % 5) * 12 : 24;
+                const spG = ctx.createRadialGradient(135, -82, 8, 135, -82, rad);
+                spG.addColorStop(0, '#fef08a');
+                spG.addColorStop(0.5, 'rgba(168, 85, 247, 0.85)');
+                spG.addColorStop(1, 'rgba(16, 185, 129, 0)');
+                ctx.fillStyle = spG;
+                ctx.beginPath(); ctx.arc(135, -82, rad, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 10;
+                ctx.beginPath(); ctx.moveTo(20, -82); ctx.lineTo(135, -82); ctx.stroke();
+            } else {
+                // 【強／中継／突貫】捕食触手ドリル穿ち
+                const reach = active ? (vrBa === 'chainFwd' ? 235 : 215) : 75;
+                for (let i = 0; i < 4; i++) {
+                    const spiral = Math.sin(f * 0.95 + i * 1.57) * (vrBa === 'chainFwd' ? 30 : 24);
+                    ctx.strokeStyle = (i % 2 === 0) ? '#84cc16' : '#a855f7';
+                    ctx.lineWidth = 12 - i * 1.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(18, -76);
+                    ctx.bezierCurveTo(
+                        reach * 0.35, -76 + spiral,
+                        reach * 0.7,  -76 - spiral,
+                        reach,        -76 + spiral * 0.35
+                    );
+                    ctx.stroke();
+                }
+                if (active) {
+                    ctx.fillStyle = 'rgba(163, 230, 53, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(reach, -76, 18 + (f % 4) * 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
         } else if (this.attackType === 'special' || this.attackType === 'super') {
             // 【崩・超必殺】寄生触手・生命吸収ドレイン：無数の吸盤付き触手が伸びて敵の体力を吸い取る！
@@ -5861,14 +6112,44 @@ function drawMaou_body(ctx) {
         ctx.translate(0, 95);
     } else if (this.state === 'attack') {
         const f = this.attackFrame;
+        const vrM = this.attackVariant || this.attackType || '';
         if (this.attackType === 'light') {
-            const ext = (f >= 3 && f <= 10) ? 1 : 0.25;
-            torsoLean = 0.25 * ext;
-            lHandX = 32 + ext * 48; lHandY = -136;
-            rHandX = 42 + ext * 32; rHandY = -142;
+            const ext = (f >= 3 && f <= 11) ? 1 : 0.25;
+            torsoLean = (vrM === 'chainLight' ? 0.36 : 0.25) * ext;
+            lHandX = 32 + ext * (vrM === 'chainLight' ? 60 : 48);
+            lHandY = -136 + (vrM === 'chainLight' ? Math.sin(f * 2.0) * 14 : 0);
+            rHandX = 42 + ext * (vrM === 'chainLight' ? 46 : 32);
+            rHandY = -142 - (vrM === 'chainLight' ? Math.sin(f * 2.0) * 14 : 0);
         } else if (this.attackType === 'heavy') {
-            const active = (f >= 7 && f <= 16);
-            if (active) {
+            const active = (f >= 5 && f <= 17);
+            if (vrM === 'chainLow') {
+                // 奈落の業火・大金棒すくい上げ（低く構えて上へ豪快に跳ね上げ！）
+                hipY = active ? -104 : -78;
+                torsoLean = active ? -0.20 : 0.34;
+                rHandX = active ? 68 : 22;
+                rHandY = active ? -168 : -84;
+                kanaboAngle = active ? 0.42 : 1.98;
+            } else if (vrM === 'chainFwd') {
+                // 魔王覇気・黒雷突貫クラッシュ（大金棒を水平に突き出して突貫！）
+                hipY = -92;
+                torsoLean = 0.44;
+                rHandX = active ? 76 : 26;
+                rHandY = -124;
+                kanaboAngle = 1.56;
+            } else if (vrM === 'heavy2') {
+                // 鬼神・大金棒天地粉砕〆（天高く振り上げて真下へ叩き落とす！）
+                torsoLean = active ? 0.48 : -0.34;
+                rHandX = active ? 72 : -4;
+                rHandY = active ? -96 : -184;
+                kanaboAngle = active ? 1.88 : -0.95;
+            } else if (vrM === 'comboFinish') {
+                // 魔王降臨・獄炎黒雷メテオ〆（両腕全開＋大金棒フルスイング！）
+                hipY = active ? -108 : -94;
+                torsoLean = active ? 0.42 : -0.28;
+                lHandX = active ? 58 : -32; lHandY = active ? -148 : -154;
+                rHandX = active ? 74 : 4;   rHandY = active ? -118 : -174;
+                kanaboAngle = active ? 1.52 : -0.82;
+            } else if (active) {
                 torsoLean = 0.38;
                 rHandX = 62; rHandY = -112;
                 kanaboAngle = 1.48;
@@ -6040,15 +6321,37 @@ function drawGallo_body(ctx) {
         ctx.translate(0, 95);
     }
 
+    const vrG = this.attackVariant || this.attackType || '';
     if (this.state === 'attack') {
         const f = this.attackFrame;
         beakOpen = 0.95;
         if (this.attackType === 'light') {
-            const ext = (f >= 4 && f <= 11) ? 1 : 0.2;
-            torsoLean = 0.26 * ext;
+            const ext = (f >= 3 && f <= 11) ? 1 : 0.2;
+            torsoLean = (vrG === 'chainLight' ? 0.44 : 0.26) * ext;
+            if (vrG === 'chainLight') hipY = -84;
         } else if (this.attackType === 'heavy') {
-            const active = (f >= 8 && f <= 18);
-            torsoLean = active ? 0.36 : -0.18;
+            const active = (f >= 6 && f <= 18);
+            if (vrG === 'chainLow') {
+                // デッドリフト・バーベルすくい上げ
+                hipY = active ? -102 : -52;
+                torsoLean = active ? -0.18 : 0.44;
+            } else if (vrG === 'chainFwd') {
+                // ランジスクワット・バーベル突貫
+                hipY = -68;
+                torsoLean = 0.42;
+                rFootX = 52; lFootX = -42;
+            } else if (vrG === 'heavy2') {
+                // オーバーヘッドプレス叩きつけ〆
+                hipY = active ? -76 : -106;
+                torsoLean = active ? 0.44 : -0.22;
+            } else if (vrG === 'comboFinish') {
+                // バーベル満塁フルスイング〆
+                hipY = active ? -96 : -84;
+                torsoLean = active ? 0.48 : -0.34;
+                rFootX = active ? 48 : 24; lFootX = -34;
+            } else {
+                torsoLean = active ? 0.36 : -0.18;
+            }
         } else if (this.attackType === 'special') {
             if (f < 15) {
                 hipY = -56;
@@ -6088,11 +6391,43 @@ function drawGallo_body(ctx) {
             rHandX = shoulderCenterX + 34 + ext * 58;
             rHandY = shoulderCenterY + 2;
         } else if (this.attackType === 'heavy') {
-            const active = (f >= 8 && f <= 18);
-            barbellX = active ? shoulderCenterX + 46 : shoulderCenterX - 14;
-            barbellY = active ? shoulderCenterY + 6 : shoulderCenterY - 14;
-            barbellAngle = active ? 0.38 : -0.32;
-            barbellFlex = active ? -0.5 : 0.6;
+            const active = (f >= 6 && f <= 18);
+            if (vrG === 'comboHeavy') {
+                // 200kgバーベル・ボディプッシュ（前方へ水平突き出し！）
+                barbellX = active ? shoulderCenterX + 58 : shoulderCenterX - 4;
+                barbellY = shoulderCenterY + 12;
+                barbellAngle = 0.08;
+                barbellFlex = active ? -0.6 : 0.5;
+            } else if (vrG === 'chainLow') {
+                // デッドリフト・バーベルすくい上げ（地面から上へ跳ね上げ！）
+                barbellX = active ? shoulderCenterX + 50 : shoulderCenterX + 12;
+                barbellY = active ? shoulderCenterY - 34 : -26;
+                barbellAngle = active ? -0.45 : 0.22;
+                barbellFlex = active ? -0.8 : 0.9;
+            } else if (vrG === 'chainFwd') {
+                // ランジスクワット・バーベル突貫（前傾肩担ぎ突進！）
+                barbellX = shoulderCenterX + 26;
+                barbellY = shoulderCenterY - 6;
+                barbellAngle = 0.24;
+                barbellFlex = 0.95;
+            } else if (vrG === 'heavy2') {
+                // オーバーヘッドプレス叩きつけ〆（頭上から真下へ振り下ろし！）
+                barbellX = active ? shoulderCenterX + 62 : shoulderCenterX - 6;
+                barbellY = active ? shoulderCenterY + 34 : shoulderCenterY - 62;
+                barbellAngle = active ? 0.65 : -0.20;
+                barbellFlex = active ? -0.9 : 0.85;
+            } else if (vrG === 'comboFinish') {
+                // 筋肉鶏王・バーベル満塁フルスイング〆（大きく振り抜く！）
+                barbellX = active ? shoulderCenterX + 76 : shoulderCenterX - 32;
+                barbellY = active ? shoulderCenterY - 8 : shoulderCenterY - 18;
+                barbellAngle = active ? 0.14 : -0.58;
+                barbellFlex = active ? -1.0 : 0.85;
+            } else {
+                barbellX = active ? shoulderCenterX + 46 : shoulderCenterX - 14;
+                barbellY = active ? shoulderCenterY + 6 : shoulderCenterY - 14;
+                barbellAngle = active ? 0.38 : -0.32;
+                barbellFlex = active ? -0.5 : 0.6;
+            }
             lHandX = barbellX - Math.cos(barbellAngle) * 36;
             lHandY = barbellY - Math.sin(barbellAngle) * 36;
             rHandX = barbellX + Math.cos(barbellAngle) * 36;
@@ -6306,14 +6641,58 @@ function drawSayuri_body(ctx) {
         ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95);
     } else if (this.state === 'attack') {
         const f = this.attackFrame;
+        const vr = this.attackVariant || this.attackType;
         if (this.attackType === 'light') {
             showStethoscopeWhip = true;
-            const ext = (f >= 4 && f <= 13) ? 1 : 0.25;
-            torsoLean = 0.24 * ext;
-            rHandX = 48 + ext * 32; rHandY = -146;
+            const ext = (f >= 3 && f <= 13) ? 1 : 0.25;
+            if (vr === 'chainLight') {
+                // 聴診器・引き戻し連打（鋭く前傾スナップ！）
+                hipY = -92; torsoLean = 0.36 * ext;
+                rHandX = 56 + ext * 38; rHandY = -136;
+                lHandX = 12; lHandY = -132;
+            } else {
+                torsoLean = 0.24 * ext;
+                rHandX = 48 + ext * 32; rHandY = -146;
+            }
         } else if (this.attackType === 'heavy') {
-            const active = (f >= 8 && f <= 19);
-            if (active) {
+            const active = (f >= 6 && f <= 19);
+            if (vr === 'comboFinish') {
+                // 特大注射器・強制鎮静フィニッシュ！
+                showSyringe = true;
+                syringeScale = 1.42;
+                if (active) {
+                    torsoLean = 0.44;
+                    rHandX = 76; rHandY = -136;
+                    syringeX = 96; syringeY = -136; syringeAng = 0.02;
+                } else {
+                    torsoLean = -0.22;
+                    rHandX = 14; rHandY = -138;
+                    syringeX = 26; syringeY = -138; syringeAng = -0.14;
+                }
+            } else if (vr === 'chainLow') {
+                // 点滴スタンド・すくい上げ（低姿勢から上へ跳ね上げ！）
+                hipY = active ? -84 : -64;
+                torsoLean = active ? -0.18 : 0.32;
+                rHandX = active ? 66 : 32; rHandY = active ? -156 : -88;
+                lHandX = active ? 42 : 16; lHandY = active ? -134 : -96;
+                poleX = active ? 82 : 34; poleY = active ? -150 : -80;
+                poleAngle = active ? 0.55 : 1.75; poleSwing = active ? 1.6 : 0.4;
+            } else if (vr === 'chainFwd') {
+                // 緊急コール・点滴突貫（前傾ステップ突き！）
+                hipY = -88;
+                torsoLean = active ? 0.46 : -0.10;
+                rHandX = active ? 82 : 18; rHandY = -128;
+                lHandX = active ? 44 : 6;  lHandY = -124;
+                poleX = active ? 96 : 26; poleY = -126;
+                poleAngle = 1.55; poleSwing = active ? 2.0 : 0.3;
+            } else if (vr === 'heavy2') {
+                // 点滴棒・脳天叩き割り（大きく振りかぶって真下へ叩きつけ！）
+                torsoLean = active ? 0.48 : -0.34;
+                rHandX = active ? 72 : -8; rHandY = active ? -112 : -178;
+                lHandX = active ? 44 : -18; lHandY = active ? -116 : -172;
+                poleX = active ? 86 : -12; poleY = active ? -104 : -184;
+                poleAngle = active ? 1.85 : -0.45; poleSwing = active ? 2.2 : 0.2;
+            } else if (active) {
                 torsoLean = 0.38;
                 rHandX = 64; rHandY = -132;
                 lHandX = 42; lHandY = -126;
@@ -6473,11 +6852,33 @@ function drawHanako_body(ctx) {
     let lHandX = 24, lHandY = -118 + hoverY + Math.sin(t * 0.12) * 4;
     let rHandX = 44, rHandY = -124 + hoverY + Math.cos(t * 0.12) * 4;
 
+    const vrH = this.attackVariant || this.attackType || '';
     if (this.state === 'ko') {
         ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95);
     } else if (this.state === 'attack') {
-        torsoLean = 0.3;
-        rHandX = 68; rHandY = -142 + hoverY;
+        const f = this.attackFrame;
+        const active = (f >= 4 && f <= 16);
+        if (vrH === 'chainLight') {
+            torsoLean = 0.42; hipX += 10;
+            rHandX = 86; rHandY = -132 + hoverY;
+            lHandX = 62; lHandY = -114 + hoverY;
+        } else if (vrH === 'chainLow') {
+            hipY = active ? -114 + hoverY : -68 + hoverY;
+            torsoLean = active ? -0.22 : 0.34;
+            rHandX = 64; rHandY = active ? -168 + hoverY : -74 + hoverY;
+            lHandX = 48; lHandY = active ? -154 + hoverY : -82 + hoverY;
+        } else if (vrH === 'chainFwd' || vrH === 'comboFinish') {
+            torsoLean = 0.38;
+            rHandX = 76; rHandY = -148 + hoverY;
+            lHandX = 56; lHandY = -136 + hoverY;
+        } else if (vrH === 'heavy2') {
+            torsoLean = -0.18;
+            rHandX = 48; rHandY = -176 + hoverY;
+            lHandX = 24; lHandY = -172 + hoverY;
+        } else {
+            torsoLean = 0.3;
+            rHandX = 68; rHandY = -142 + hoverY;
+        }
     }
 
     const cosT = Math.cos(torsoLean);
@@ -6545,12 +6946,28 @@ function drawHanako_body(ctx) {
     drawPoltergeistKnife(ctx, -28, -148 + hoverY + Math.sin(t * 0.15) * 9, 0.15, 0.78);
     if (this.state === 'attack') {
         const f = this.attackFrame;
-        if (this.attackType === 'light') {
+        const prog = Math.min(1, f / 13);
+        if (vrH === 'comboHeavy' || vrH === 'heavy2') {
+            const cnt = vrH === 'heavy2' ? 4 : 3;
+            for (let k = 0; k < cnt; k++) {
+                const kx = vrH === 'heavy2' ? (58 + k * 34) : (56 + prog * 115 + k * 18);
+                const ky = vrH === 'heavy2' ? (-210 + prog * 165 - k * 14) : (-156 + k * 28 + Math.sin(f * 0.6 + k) * 12);
+                const kang = vrH === 'heavy2' ? 1.48 : (0.12 * (k - 1));
+                drawPoltergeistKnife(ctx, kx, ky, kang, 1.05);
+            }
+        } else if (vrH === 'chainLow') {
+            drawPoltergeistKnife(ctx, 74 + prog * 46, -24 - prog * 118, -1.25, 1.15);
+            drawPoltergeistKnife(ctx, 104 + prog * 46, -12 - prog * 102, -1.35, 1.0);
+        } else if (vrH === 'comboFinish') {
+            drawPoltergeistTV(ctx, 42 + prog * 128, -172 + prog * 46, prog * 0.45, 1.45, t);
+            drawPoltergeistKnife(ctx, 64 + prog * 115, -182 + prog * 24, 0.25, 1.0);
+        } else if (vrH === 'chainFwd') {
+            drawPoltergeistTV(ctx, 56 + prog * 135, -126, prog * 0.25, 1.18, t);
+        } else if (this.attackType === 'light') {
             const reach = Math.min(1, f / 10) * 125;
             drawPoltergeistKnife(ctx, rHandX + 18 + reach, rHandY - 10, 0.08, 1.05);
             drawPoltergeistKnife(ctx, rHandX + reach * 0.78, rHandY + 14, -0.12, 0.9);
         } else {
-            const prog = Math.min(1, f / 14);
             drawPoltergeistTV(ctx, 48 + prog * 112, -165 + prog * 42, prog * 0.65, 1.12, t);
         }
     }
@@ -6585,11 +7002,58 @@ function drawKeita_body(ctx) {
         ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95);
     } else if (this.state === 'attack') {
         const f = this.attackFrame;
-        torsoLean = 0.28;
-        rHandX = 76; rHandY = -138;
-        if (this.attackType === 'heavy') {
-            flFootX = 56; flFootY = -42;
-            frFootX = 76; frFootY = -56;
+        const vrK = this.attackVariant || this.attackType || '';
+        const active = (f >= 4 && f <= 17);
+        if (vrK === 'chainLight') {
+            torsoLean = 0.34;
+            rHandX = active ? 92 : 42; rHandY = -142;
+            lHandX = active ? 78 : 56; lHandY = -126;
+            flFootX = 24; frFootX = 44;
+        } else if (vrK === 'comboHeavy') {
+            // 万馬券ボディ・左フック
+            hipY = active ? -74 : -84;
+            torsoLean = active ? 0.44 : -0.12;
+            lHandX = active ? 104 : 20; lHandY = active ? -102 : -122;
+            rHandX = 24; rHandY = -132;
+            flFootX = 22; frFootX = 48;
+        } else if (vrK === 'chainLow') {
+            // 大穴・前蹄かき上げ（競走馬の前脚で足元から跳ね上げ！）
+            hipY = active ? -96 : -78;
+            torsoLean = active ? -0.16 : 0.22;
+            flFootX = active ? 86 : 24; flFootY = active ? -76 : -8;
+            frFootX = active ? 108 : 36; frFootY = active ? -94 : -8;
+            rHandX = 56; rHandY = -148; lHandX = 36; lHandY = -144;
+        } else if (vrK === 'chainFwd') {
+            // 最終直線・ギャロップ突進（4脚フル疾走＋右ストレート！）
+            const gal = Math.sin(f * 1.2) * 26;
+            hipY = -82; torsoLean = 0.46;
+            flFootX = 42 + gal; flFootY = -28;
+            frFootX = 68 - gal; frFootY = -36;
+            blFootX = -68 - gal * 0.7; brFootX = -32 + gal * 0.7;
+            rHandX = active ? 114 : 38; rHandY = -132;
+            lHandX = 52; lHandY = -144;
+        } else if (vrK === 'heavy2') {
+            // 単勝オールイン・大砲ストレート〆
+            hipY = -84; torsoLean = active ? 0.52 : -0.22;
+            rHandX = active ? 128 : -8; rHandY = -134;
+            lHandX = active ? 10 : 62; lHandY = -138;
+            flFootX = 46; flFootY = -18; frFootX = 72; frFootY = -24;
+        } else if (vrK === 'comboFinish') {
+            // G1ゴール板・ウイニングスタンプ〆（豪快な前脚立ち＆両前蹄叩き潰し！）
+            hipY = active ? -112 : -124;
+            rearHipY = -86;
+            torsoLean = active ? 0.36 : -0.28;
+            flFootX = active ? 76 : 38; flFootY = active ? -34 : -88;
+            frFootX = active ? 98 : 54; frFootY = active ? -24 : -102;
+            rHandX = active ? 98 : 48; rHandY = active ? -188 : -168;
+            lHandX = active ? 66 : 32; lHandY = active ? -172 : -160;
+        } else {
+            torsoLean = 0.28;
+            rHandX = 76; rHandY = -138;
+            if (this.attackType === 'heavy') {
+                flFootX = 56; flFootY = -42;
+                frFootX = 76; frFootY = -56;
+            }
         }
     }
 
@@ -6732,18 +7196,60 @@ function drawUme_body(ctx) {
         ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 80);
     } else if (this.state === 'attack') {
         const f = this.attackFrame;
+        const vrU = this.attackVariant || this.attackType || '';
         if (this.attackType === 'light') {
             showCupWeapon = true;
-            const ext = (f >= 3 && f <= 8) ? 1 : 0.25;
-            torsoLean = 0.28 + ext * 0.14;
-            rHandX = 32 + ext * 62; rHandY = -114 + ext * 8;
+            const ext = (f >= 3 && f <= 10) ? 1 : 0.25;
+            if (vrU === 'chainLight') {
+                const wave = Math.sin(f * 1.4) * 14;
+                torsoLean = 0.36;
+                rHandX = 36 + ext * 68; rHandY = -112 + wave;
+                lHandX = 24 + ext * 38; lHandY = -102 - wave;
+            } else {
+                torsoLean = 0.28 + ext * 0.14;
+                rHandX = 32 + ext * 62; rHandY = -114 + ext * 8;
+            }
         } else if (this.attackType === 'heavy') {
-            showCaneWeapon = true;
-            const active = (f >= 6 && f <= 13);
-            torsoLean = active ? 0.42 : 0.05;
-            rHandX = active ? 68 : 8;
-            rHandY = active ? -106 : -148;
-            caneAngle = active ? 1.38 : -0.65;
+            const active = (f >= 5 && f <= 17);
+            if (vrU === 'chainFwd') {
+                // 爆走シルバーカー・歩行器アタック！
+                walkerX = active ? 84 : 44;
+                walkerTilt = active ? -0.18 : 0;
+                wheelRot += f * 0.65;
+                torsoLean = 0.48;
+                lHandX = walkerX - 10; lHandY = -82;
+                rHandX = walkerX - 2;  rHandY = -80;
+            } else if (vrU === 'chainLow') {
+                // 木杖フック・すね引っ掛け上げ！
+                showCaneWeapon = true;
+                hipY = active ? -72 : -60;
+                torsoLean = active ? 0.08 : 0.42;
+                rHandX = active ? 68 : 26;
+                rHandY = active ? -136 : -68;
+                caneAngle = active ? 0.45 : 1.95;
+            } else if (vrU === 'heavy2') {
+                // 昭和の喝！・脳天木杖落とし〆
+                showCaneWeapon = true;
+                torsoLean = active ? 0.52 : -0.12;
+                rHandX = active ? 76 : 2;
+                rHandY = active ? -88 : -162;
+                caneAngle = active ? 1.82 : -0.85;
+            } else if (vrU === 'comboFinish') {
+                // 極上毒霧・フルスイング杖〆
+                showCaneWeapon = true;
+                mouthOpen = active ? 1.0 : 0.3;
+                showPoisonBreath = active;
+                torsoLean = active ? 0.46 : -0.05;
+                rHandX = active ? 82 : 6;
+                rHandY = active ? -108 : -150;
+                caneAngle = active ? 1.48 : -0.75;
+            } else {
+                showCaneWeapon = true;
+                torsoLean = active ? 0.42 : 0.05;
+                rHandX = active ? 68 : 8;
+                rHandY = active ? -106 : -148;
+                caneAngle = active ? 1.38 : -0.65;
+            }
         } else if (this.attackType === 'special') {
             mouthOpen = f < 10 ? 0.4 : 1.0;
             showPoisonBreath = f >= 10;
@@ -7629,9 +8135,20 @@ function drawPhantom_body(ctx) {
         ctx.save();
         if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
         else if (this.state === 'crouch') { ctx.translate(0, 22); ctx.scale(1.08, 0.78); }
+        var vrPh = this.attackVariant || this.attackType || '';
+        var afPh = this.attackFrame || 0;
         var sway = Math.sin(t * 0.12) * 6;
-        ctx.translate(0, floatY);
-        ctx.rotate(this.state === 'attack' ? 0.22 : 0.05);
+        var extraXPh = (this.state === 'attack' && vrPh === 'chainFwd') ? Math.sin(afPh * 0.8) * 14 : 0;
+        var extraYPh = (this.state === 'attack' && vrPh === 'chainLow') ? (afPh >= 5 ? -26 : 18) : 0;
+        ctx.translate(extraXPh, floatY + extraYPh);
+        var phRot = 0.05;
+        if (this.state === 'attack') {
+            if (vrPh === 'chainFwd') phRot = 0.42;
+            else if (vrPh === 'chainLow') phRot = (afPh >= 5) ? -0.18 : 0.28;
+            else if (vrPh === 'comboFinish') phRot = Math.sin(afPh * 0.9) * 0.26;
+            else phRot = 0.22;
+        }
+        ctx.rotate(phRot);
         var cloakGrad = ctx.createLinearGradient(-32, -135, 36, 0);
         cloakGrad.addColorStop(0, '#ffffff');
         cloakGrad.addColorStop(0.5, '#f1f5f9');
@@ -7724,34 +8241,58 @@ function drawChronos_body(ctx) {
     ctx.fillRect(-18, -96, 36, 72);
     ctx.strokeRect(-18, -96, 36, 72);
 
+    var vrCh = this.attackVariant || this.attackType || '';
+    var afCh = this.attackFrame || 0;
+    var activeCh = (this.state === 'attack' && afCh >= 4 && afCh <= 17);
     var pendAng = Math.sin(t * 0.14) * 0.35;
     var pendLen = 58;
     if (this.state === 'attack' && this.attackType === 'heavy') {
-        pendAng = -1.15;
-        pendLen = 135;
+        if (vrCh === 'comboHeavy') {
+            pendAng = activeCh ? -1.45 : 0.65;
+            pendLen = 148;
+        } else if (vrCh === 'chainLow') {
+            pendAng = activeCh ? -2.05 : -0.35;
+            pendLen = 135;
+        } else if (vrCh === 'chainFwd') {
+            pendAng = -1.55;
+            pendLen = 158;
+        } else if (vrCh === 'heavy2') {
+            pendAng = activeCh ? -0.78 : -2.65;
+            pendLen = 156;
+        } else if (vrCh === 'comboFinish') {
+            pendAng = -1.55 + Math.sin(afCh * 0.9) * 0.85;
+            pendLen = 164;
+        } else {
+            pendAng = -1.15;
+            pendLen = 135;
+        }
     }
     ctx.save();
     ctx.translate(0, -94);
     ctx.rotate(pendAng);
-    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = (vrCh === 'heavy2' || vrCh === 'comboFinish') ? 5 : 3.5;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, pendLen); ctx.stroke();
     ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, pendLen, this.state === 'attack' ? 22 : 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, pendLen, (vrCh === 'comboFinish' || vrCh === 'heavy2') ? 28 : (this.state === 'attack' ? 22 : 13), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
 
     if (this.state === 'attack') {
         var f = this.attackFrame;
-        if (this.attackType === 'light') {
-            var needleReach = 45 + Math.sin(Math.min(1, f / 10) * Math.PI) * 145;
-            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5;
+        if (this.attackType === 'light' || vrCh === 'chainFwd') {
+            var needleReach = 45 + Math.sin(Math.min(1, f / 10) * Math.PI) * (vrCh === 'chainLight' || vrCh === 'chainFwd' ? 185 : 145);
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.5;
             ctx.beginPath(); ctx.moveTo(15, -125); ctx.lineTo(needleReach, -110); ctx.stroke();
-            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.5;
-            ctx.beginPath(); ctx.moveTo(15, -115); ctx.lineTo(needleReach * 0.85, -95); ctx.stroke();
-        } else if (this.attackType === 'special' || this.attackType === 'super') {
-            var r = 35 + f * 7;
-            ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(95, -95, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.moveTo(15, -115); ctx.lineTo(needleReach * 0.88, -95); ctx.stroke();
+            if (vrCh === 'chainLight' || vrCh === 'chainFwd') {
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.8;
+                ctx.beginPath(); ctx.moveTo(15, -104); ctx.lineTo(needleReach * 0.95, -122); ctx.stroke();
+            }
+        } else if (this.attackType === 'special' || this.attackType === 'super' || vrCh === 'comboFinish' || vrCh === 'chainLow') {
+            var r = (vrCh === 'chainLow') ? (26 + f * 4) : (35 + f * 6.5);
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
+            ctx.lineWidth = (vrCh === 'comboFinish') ? 5.5 : 4;
+            ctx.beginPath(); ctx.arc(95, vrCh === 'chainLow' ? -58 : -95, r, 0, Math.PI * 2); ctx.stroke();
         }
     }
 
@@ -7825,26 +8366,58 @@ function drawPulseRobo_body(ctx) {
     ctx.fillRect(-3, -72, 6, 20);
     ctx.fillRect(-10, -65, 20, 6);
 
+    var vrPr = this.attackVariant || this.attackType || '';
+    var afPr = this.attackFrame || 0;
+    var activePr = (this.state === 'attack' && afPr >= 4 && afPr <= 17);
+    if (this.state === 'attack' && vrPr === 'chainFwd') {
+        // 電磁ブースター噴射炎（背面）
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(-26, -68); ctx.lineTo(-78 - (afPr % 3) * 14, -56); ctx.lineTo(-26, -42);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(-26, -62); ctx.lineTo(-56 - (afPr % 3) * 8, -56); ctx.lineTo(-26, -48);
+        ctx.closePath(); ctx.fill();
+    }
     var rHandX = 44, rHandY = -74;
     if (this.state === 'attack') {
-        rHandX = 95 + Math.sin(this.attackFrame * 0.8) * 35;
-        rHandY = -82;
+        if (vrPr === 'chainLow') {
+            rHandX = activePr ? 96 : 38;
+            rHandY = activePr ? -136 : -28;
+        } else if (vrPr === 'heavy2') {
+            rHandX = activePr ? 84 : 32;
+            rHandY = activePr ? -168 : -44;
+        } else if (vrPr === 'chainFwd') {
+            rHandX = activePr ? 116 : 58;
+            rHandY = -72;
+        } else if (vrPr === 'comboFinish') {
+            rHandX = 108 + Math.sin(afPr * 1.4) * 18;
+            rHandY = -88;
+        } else {
+            rHandX = 95 + Math.sin(afPr * (vrPr === 'chainLight' ? 1.5 : 0.8)) * 35;
+            rHandY = -82;
+        }
     }
     drawRoundedLimb(ctx, 16, -78, rHandX, rHandY, 10, 8, '#94a3b8', '#334155');
 
-    ctx.fillStyle = '#0ea5e9';
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = (vrPr === 'comboFinish') ? '#facc15' : '#0ea5e9';
+    ctx.strokeStyle = (vrPr === 'comboFinish') ? '#ef4444' : '#facc15';
+    ctx.lineWidth = (vrPr === 'comboFinish') ? 2.8 : 2;
     ctx.beginPath(); ctx.roundRect(rHandX - 4, rHandY - 14, 16, 28, 4); ctx.fill(); ctx.stroke();
 
     if (this.state === 'attack') {
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(rHandX + 12, rHandY - 10);
-        ctx.lineTo(rHandX + 45, rHandY + (t % 2 === 0 ? 18 : -18));
-        ctx.lineTo(rHandX + 85, rHandY);
-        ctx.stroke();
+        var boltCnt = (vrPr === 'comboFinish' || this.attackType === 'super') ? 3 : 1;
+        for (var bi = 0; bi < boltCnt; bi++) {
+            var yOff = (bi - (boltCnt - 1) * 0.5) * 24;
+            ctx.strokeStyle = (bi === 1) ? '#38bdf8' : '#fde047';
+            ctx.lineWidth = (vrPr === 'comboFinish') ? 4.5 : 3.5;
+            ctx.beginPath();
+            ctx.moveTo(rHandX + 12, rHandY - 8 + yOff);
+            ctx.lineTo(rHandX + 48, rHandY + ((t + bi) % 2 === 0 ? 20 : -20) + yOff);
+            ctx.lineTo(rHandX + (vrPr === 'comboFinish' ? 128 : 88), rHandY + yOff);
+            ctx.stroke();
+        }
     }
 
     drawPulseRoboHead(ctx, 0, -96, 1.08, this.state === 'hit', this.state === 'attack');
@@ -7883,11 +8456,27 @@ function drawVending_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
-    var bodyX = 0, bodyY = 0;
-    if (this.state === 'attack' && this.attackType === 'special') {
-        bodyY = -Math.abs(Math.sin(this.attackFrame * 0.2)) * 35;
+    var vrVn = this.attackVariant || this.attackType || '';
+    var afVn = this.attackFrame || 0;
+    var activeVn = (this.state === 'attack' && afVn >= 4 && afVn <= 17);
+    var bodyX = 0, bodyY = 0, bodyTilt = 0;
+    if (this.state === 'attack') {
+        if (this.attackType === 'special' || vrVn === 'heavy2') {
+            bodyY = -Math.abs(Math.sin(afVn * 0.22)) * (vrVn === 'heavy2' ? 52 : 35);
+            bodyTilt = (vrVn === 'heavy2' && activeVn) ? 0.16 : 0;
+        } else if (vrVn === 'chainFwd') {
+            bodyX = activeVn ? 16 : 4;
+            bodyTilt = 0.22;
+        } else if (vrVn === 'chainLow') {
+            bodyY = activeVn ? -12 : 8;
+            bodyTilt = activeVn ? -0.12 : 0.12;
+        } else if (vrVn === 'comboFinish') {
+            bodyY = -Math.abs(Math.sin(afVn * 0.7)) * 18;
+            bodyX = Math.sin(afVn * 2.1) * 4;
+        }
     }
     ctx.translate(bodyX, bodyY);
+    if (bodyTilt) ctx.rotate(bodyTilt);
 
     var vGrad = ctx.createLinearGradient(-34, -138, 34, 0);
     vGrad.addColorStop(0, '#ef4444');
@@ -7916,17 +8505,21 @@ function drawVending_body(ctx) {
         ctx.fill();
     }
 
-    var armX = this.state === 'attack' ? 88 : 42;
-    drawRoundedLimb(ctx, 22, -78, armX, -72, 12, 10, '#64748b', '#1e293b');
+    var armX = this.state === 'attack' ? (vrVn === 'chainFwd' ? 104 : 88) : 42;
+    var armY = (this.state === 'attack' && vrVn === 'chainLow') ? (activeVn ? -116 : -34) : -72;
+    drawRoundedLimb(ctx, 22, -78, armX, armY, 12, 10, '#64748b', '#1e293b');
 
     if (this.state === 'attack') {
         var f = this.attackFrame;
-        for (var k = 0; k < 2; k++) {
-            var canX = 48 + f * 11 - k * 35;
-            var canY = -75 + (k === 0 ? -12 : 12);
-            ctx.fillStyle = k === 0 ? '#38bdf8' : '#f97316';
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
+        var canN = (vrVn === 'comboFinish' || this.attackType === 'super') ? 6 : (vrVn === 'chainLight' || vrVn === 'comboHeavy' ? 4 : 2);
+        for (var k = 0; k < canN; k++) {
+            var canX = (vrVn === 'chainLow') ? (54 + k * 24 + f * 5) : (48 + f * 11 - k * 24);
+            var canY = (vrVn === 'chainLow')
+                ? (-22 - f * 9 - k * 14)
+                : (-75 + ((k % 3) - 1) * 18 + Math.sin(f * 0.8 + k) * 10);
+            ctx.fillStyle = (vrVn === 'chainLow' || k % 2 === 0) ? '#38bdf8' : '#f97316';
+            ctx.strokeStyle = (vrVn === 'comboFinish') ? '#fef08a' : '#ffffff';
+            ctx.lineWidth = (vrVn === 'comboFinish') ? 2.2 : 1.5;
             ctx.beginPath(); ctx.roundRect(canX, canY, 22, 13, 3); ctx.fill(); ctx.stroke();
         }
     }
@@ -7983,16 +8576,46 @@ function drawDoppel_body(ctx) {
         ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.roundRect(-20, -132, 40, 56, 10); ctx.fill(); ctx.stroke();
 
+        var vrDp = self.attackVariant || self.attackType || '';
+        var afDp = self.attackFrame || 0;
+        var activeDp = (self.state === 'attack' && afDp >= 4 && afDp <= 17);
         var handX = self.state === 'attack' ? 98 : 38;
-        drawRoundedLimb(ctx, 12, -122, handX, -116, 9, 7, suitCol, trimCol);
+        var handY = -116;
+        if (self.state === 'attack') {
+            if (vrDp === 'chainLow') {
+                handX = activeDp ? 92 : 34;
+                handY = activeDp ? -156 : -56;
+            } else if (vrDp === 'comboHeavy' || vrDp === 'heavy2') {
+                handX = activeDp ? 104 : 52;
+                handY = -112;
+            } else if (vrDp === 'chainFwd' || vrDp === 'comboFinish') {
+                handX = activeDp ? 114 : 44;
+                handY = -124;
+            }
+        }
+        drawRoundedLimb(ctx, 12, -122, handX, handY, 9, 7, suitCol, trimCol);
 
         if (self.state === 'attack') {
-            var cardX = handX + 18 + (self.attackFrame * 8);
-            ctx.fillStyle = isShadow ? '#a855f7' : '#ffffff';
-            ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 1.5;
-            ctx.fillRect(cardX, -122, 18, 12);
-            ctx.strokeRect(cardX, -122, 18, 12);
+            if (vrDp === 'comboHeavy' || vrDp === 'heavy2') {
+                // パントマイム・見えない壁（半透明ネオンガラス壁！）
+                var wallX = handX + 12 + (vrDp === 'heavy2' ? afDp * 4 : afDp * 2);
+                ctx.fillStyle = isShadow ? 'rgba(168, 85, 247, 0.28)' : 'rgba(224, 231, 255, 0.34)';
+                ctx.strokeStyle = (vrDp === 'heavy2') ? '#f43f5e' : '#c084fc';
+                ctx.lineWidth = 2.6;
+                ctx.fillRect(wallX, -172, 12, 134);
+                ctx.strokeRect(wallX, -172, 12, 134);
+            } else {
+                var cardCnt = (vrDp === 'chainLight' || vrDp === 'comboFinish') ? 3 : 1;
+                for (var ci = 0; ci < cardCnt; ci++) {
+                    var cardX = handX + 18 + (afDp * 8) + ci * 20;
+                    var cardY = handY - 6 + (ci - (cardCnt - 1) * 0.5) * 18;
+                    ctx.fillStyle = isShadow ? '#a855f7' : '#ffffff';
+                    ctx.strokeStyle = '#dc2626';
+                    ctx.lineWidth = 1.5;
+                    ctx.fillRect(cardX, cardY, 18, 12);
+                    ctx.strokeRect(cardX, cardY, 18, 12);
+                }
+            }
         }
 
         drawDoppelHead(ctx, 0, -124, 1.0, self.state === 'hit', self.state === 'attack', isShadow);
@@ -8006,8 +8629,15 @@ function drawDoppel_body(ctx) {
         return;
     }
 
-    var shadowOffsetX = this.state === 'attack' ? 36 : -34 + Math.sin(t * 0.15) * 6;
-    renderMimeBody(shadowOffsetX, -6, true);
+    var vrDpTop = this.attackVariant || this.attackType || '';
+    var shadowOffsetX = this.state === 'attack'
+        ? (vrDpTop === 'comboFinish' ? 88 : (vrDpTop === 'chainFwd' || vrDpTop === 'chainLight' ? 56 : 36))
+        : (-34 + Math.sin(t * 0.15) * 6);
+    var shadowOffsetY = (this.state === 'attack' && vrDpTop === 'chainLow') ? -18 : -6;
+    if (this.state === 'attack' && vrDpTop === 'comboFinish') {
+        renderMimeBody(-46, -10, true);
+    }
+    renderMimeBody(shadowOffsetX, shadowOffsetY, true);
     renderMimeBody(0, 0, false);
 }
 
@@ -8074,10 +8704,50 @@ function drawGigaPump_body(ctx) {
     ctx.fillStyle = '#dc2626';
     ctx.beginPath(); ctx.roundRect(-21, -92, 42, 16, 4); ctx.fill(); ctx.stroke();
 
+    var vrGp = this.attackVariant || this.attackType || '';
+    var afGp = this.attackFrame || 0;
+    var activeGp = (this.state === 'attack' && afGp >= 4 && afGp <= 17);
+    var lHandXGp = -46, lHandYGp = -162;
     var rHandX = this.state === 'attack' ? 88 : 42;
     var rHandY = this.state === 'attack' ? -136 : -158;
-    drawRoundedLimb(ctx, -28, -142, -46, -162, 15, 13, bronze2, outline);
+    if (this.state === 'attack') {
+        if (vrGp === 'chainLight') {
+            var flx = Math.sin(afGp * 1.8) * 14;
+            lHandXGp = -42 + flx; lHandYGp = -168 - flx * 0.4;
+            rHandX = 72 - flx;    rHandY = -162 + flx * 0.4;
+        } else if (vrGp === 'comboHeavy') {
+            rHandX = activeGp ? 108 : -24; rHandY = -134;
+            lHandXGp = activeGp ? -32 : 34; lHandYGp = -142;
+        } else if (vrGp === 'chainLow') {
+            lHandXGp = activeGp ? 54 : 10; lHandYGp = activeGp ? -168 : -54;
+            rHandX = activeGp ? 78 : 28;   rHandY = activeGp ? -174 : -50;
+        } else if (vrGp === 'chainFwd') {
+            lHandXGp = -18; lHandYGp = -126;
+            rHandX = activeGp ? 68 : 24; rHandY = -122;
+        } else if (vrGp === 'heavy2') {
+            lHandXGp = activeGp ? 82 : -14; lHandYGp = activeGp ? -86 : -206;
+            rHandX = activeGp ? 96 : 12;    rHandY = activeGp ? -82 : -208;
+        } else if (vrGp === 'comboFinish') {
+            lHandXGp = activeGp ? 72 : -22; lHandYGp = activeGp ? -182 : -186;
+            rHandX = activeGp ? 98 : 26;    rHandY = activeGp ? -188 : -190;
+        }
+    }
+    drawRoundedLimb(ctx, -28, -142, lHandXGp, lHandYGp, 15, 13, bronze2, outline);
     drawRoundedLimb(ctx, 28, -142, rHandX, rHandY, 16, 14, bronze1, outline);
+    if (this.state === 'attack' && (vrGp === 'chainLow' || vrGp === 'comboFinish')) {
+        // 1000kg巨大ダンベル描画！
+        ctx.save();
+        ctx.translate(rHandX + 6, rHandY - 6);
+        ctx.rotate(vrGp === 'comboFinish' ? (activeGp ? 0.35 : -0.25) : -0.15);
+        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+        ctx.fillRect(-34, -4, 68, 8);
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.roundRect(-44, -22, 16, 44, 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(28, -22, 16, 44, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef08a'; ctx.font = '900 8px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('1000kg', 0, -10);
+        ctx.restore();
+    }
 
     if (hpRatio <= 0.5) {
         ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
@@ -8135,17 +8805,46 @@ function drawVenus_body(ctx) {
     ctx.save();
     ctx.scale(1.88, 1.88);
     var centerX = 0, centerY = -88 + floatY, planetRadius = 48;
+    var vrVe = this.attackVariant || this.attackType || '';
     if (this.state === 'crouch') centerY = -66;
     else if (this.state === 'ko') centerY = -44;
     else if (this.state === 'attack') {
         var f = this.attackFrame;
         if (this.attackType === 'light') {
-            centerX = Math.sin(Math.min(1, f / 12) * Math.PI) * 44;
+            centerX = Math.sin(Math.min(1, f / 12) * Math.PI) * (vrVe === 'chainLight' ? 58 : 44);
+            if (vrVe === 'chainLight') {
+                // 金星衛星・超速メテオ連打（周囲を公転する2つの小型衛星！）
+                for (var sat = 0; sat < 2; sat++) {
+                    var sang = f * 0.65 + sat * Math.PI;
+                    drawVenusPlanetCore(ctx, centerX + Math.cos(sang) * 66, centerY + Math.sin(sang) * 32, 13, t * 2, false, true);
+                }
+            }
         } else if (this.attackType === 'heavy') {
             var prog = Math.min(1, f / 18);
-            ctx.strokeStyle = 'rgba(254, 249, 195, 0.92)';
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.ellipse(38 + prog * 55, centerY, (35 + prog * 115) * 0.85, 50, 0, 0, Math.PI * 2); ctx.stroke();
+            if (vrVe === 'chainLow') {
+                // 90気圧・濃硫酸間欠泉リフト（低く沈み込んで上へ浮上！）
+                centerY = (f >= 5 && f <= 16) ? (-112 + floatY) : -60;
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.90)'; ctx.lineWidth = 4.5;
+                ctx.beginPath(); ctx.ellipse(42 + prog * 28, -28 - prog * 68, 34 + prog * 26, 16, 0, 0, Math.PI * 2); ctx.stroke();
+            } else if (vrVe === 'chainFwd') {
+                // 温室効果暴走・超重力コロナ突貫（高速前傾突撃＆熱気リング！）
+                centerX = Math.sin(Math.min(1, f / 16) * Math.PI) * 72;
+                ctx.strokeStyle = 'rgba(251, 146, 60, 0.92)'; ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.arc(centerX, centerY, planetRadius + 16 + prog * 18, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            } else if (vrVe === 'heavy2' || vrVe === 'comboFinish') {
+                // 小惑星落下プレス ／ 金星大気崩壊プラネットノヴァ〆（衛星落下＋極大コロナ膨張！）
+                var dropP = Math.min(1, f / 20);
+                drawVenusPlanetCore(ctx, -12 + 122 * dropP, -225 + 185 * dropP, vrVe === 'comboFinish' ? 34 : 26, t * 2.5, false, true);
+                if (vrVe === 'comboFinish') {
+                    planetRadius = 48 + Math.sin(dropP * Math.PI) * 14;
+                    ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)'; ctx.lineWidth = 5;
+                    ctx.beginPath(); ctx.arc(centerX, centerY, planetRadius + 18 + dropP * 32, 0, Math.PI * 2); ctx.stroke();
+                }
+            } else {
+                ctx.strokeStyle = 'rgba(254, 249, 195, 0.92)';
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.ellipse(38 + prog * 55, centerY, (35 + prog * 115) * 0.85, 50, 0, 0, Math.PI * 2); ctx.stroke();
+            }
         } else if (this.attackType === 'special' || this.attackType === 'super') {
             var dropProg = Math.min(1, f / 24);
             drawVenusPlanetCore(ctx, -20 + 135 * dropProg, -240 + 204 * dropProg, 36, t * 2, false, true);
@@ -8228,8 +8927,27 @@ function drawGensan_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
+    var vrGe = this.attackVariant || this.attackType || '';
+    var afGe = this.attackFrame || 0;
+    var activeGe = (this.state === 'attack' && afGe >= 4 && afGe <= 17);
     var hipY = (this.state === 'crouch') ? -68 : -92 + breath * 0.5;
     var torsoLean = (this.state === 'attack') ? 0.28 : 0.08;
+    if (this.state === 'attack') {
+        if (vrGe === 'chainLow') {
+            hipY = activeGe ? -86 : -66;
+            torsoLean = activeGe ? -0.22 : 0.34;
+        } else if (vrGe === 'chainFwd') {
+            hipY = -84;
+            torsoLean = 0.44;
+        } else if (vrGe === 'heavy2') {
+            torsoLean = activeGe ? 0.46 : -0.32;
+        } else if (vrGe === 'comboFinish') {
+            hipY = activeGe ? -98 : -84;
+            torsoLean = activeGe ? 0.40 : -0.24;
+        } else if (vrGe === 'chainLight') {
+            torsoLean = 0.34;
+        }
+    }
     var walkSwing = (this.state === 'walk') ? Math.sin(t * 0.3) * 24 : 0;
 
     ctx.save();
@@ -8259,8 +8977,8 @@ function drawGensan_body(ctx) {
     ctx.fillRect(-26 + walkSwing, -10, 22, 10);
     ctx.fillRect(12 - walkSwing, -10, 22, 10);
 
-    var lHandX = this.state === 'attack' && this.attackType === 'light' ? 78 : -18;
-    var lHandY = hipY - 38;
+    var lHandX = (this.state === 'attack' && (this.attackType === 'light' || vrGe === 'comboHeavy')) ? (vrGe === 'chainLight' ? 86 + Math.sin(afGe * 1.8) * 14 : 78) : -18;
+    var lHandY = (this.state === 'attack' && vrGe === 'chainLight') ? (hipY - 40 + Math.cos(afGe * 1.8) * 14) : (hipY - 38);
     drawRoundedLimb(ctx, -12, hipY - 52, lHandX, lHandY, 12, 10, '#d4956a', '#7c4728');
     ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.moveTo(lHandX, lHandY); ctx.lineTo(lHandX + 26, lHandY - 12); ctx.stroke();
@@ -8285,11 +9003,30 @@ function drawGensan_body(ctx) {
 
     var rHandX = (this.state === 'attack') ? 76 : 36;
     var rHandY = (this.state === 'attack') ? hipY - 46 : hipY - 36;
+    if (this.state === 'attack') {
+        if (vrGe === 'chainLow') {
+            rHandX = activeGe ? 88 : 26;
+            rHandY = activeGe ? hipY - 76 : hipY + 12;
+        } else if (vrGe === 'chainFwd') {
+            rHandX = activeGe ? 96 : 34;
+            rHandY = hipY - 36;
+        } else if (vrGe === 'heavy2') {
+            rHandX = activeGe ? 94 : -4;
+            rHandY = activeGe ? hipY - 10 : hipY - 88;
+        } else if (vrGe === 'comboFinish') {
+            rHandX = activeGe ? 98 : 12;
+            rHandY = activeGe ? hipY - 56 : hipY - 42;
+        }
+    }
     drawRoundedLimb(ctx, 12, hipY - 50, rHandX, rHandY, 13, 11, '#eab68e', '#7c4728');
 
     ctx.save();
     ctx.translate(rHandX + 12, rHandY);
-    if (this.state === 'attack') ctx.rotate(Math.sin(this.attackFrame * 0.6) * 0.5);
+    if (this.state === 'attack') {
+        if (vrGe === 'chainLow') ctx.rotate(activeGe ? -0.95 : 0.65);
+        else if (vrGe === 'heavy2') ctx.rotate(activeGe ? 1.15 : -0.95);
+        else ctx.rotate(Math.sin(this.attackFrame * 0.6) * 0.5);
+    }
     ctx.fillStyle = '#78350f';
     ctx.fillRect(-16, -3, 18, 6);
     var wokGrad = ctx.createRadialGradient(16, 0, 4, 16, 0, 28);
@@ -8305,7 +9042,7 @@ function drawGensan_body(ctx) {
     ctx.fill(); ctx.stroke();
 
     if (this.state === 'attack') {
-        var fLen = (this.attackType === 'special' || this.attackType === 'super') ? 135 : 68;
+        var fLen = (this.attackType === 'special' || this.attackType === 'super' || vrGe === 'comboFinish') ? 148 : ((vrGe === 'comboHeavy' || vrGe === 'chainLow' || vrGe === 'chainFwd') ? 96 : 68);
         var fGrad = ctx.createLinearGradient(16, 0, 16 + fLen, -35);
         fGrad.addColorStop(0, '#fef08a');
         fGrad.addColorStop(0.5, '#f97316');
@@ -8450,30 +9187,58 @@ function drawDrSkull_body(ctx) {
         ctx.stroke();
     }
 
-    var headOffsetX = (this.state === 'attack' && this.attackType === 'light') ? 45 + Math.sin(Math.min(1, this.attackFrame / 10) * Math.PI) * 115 : 2;
-    var headOffsetY = (this.state === 'attack' && this.attackType === 'light') ? hipY - 48 : hipY - 64;
-    drawDrSkullHead(ctx, headOffsetX, headOffsetY, 1.0, this.state === 'hit', this.state === 'attack');
+    var vrSk = this.attackVariant || this.attackType || '';
+    var afSk = this.attackFrame || 0;
+    var activeSk = (this.state === 'attack' && afSk >= 4 && afSk <= 17);
+    var headOffsetX = 2;
+    var headOffsetY = hipY - 64;
+    if (this.state === 'attack') {
+        if (this.attackType === 'light' || vrSk === 'chainFwd') {
+            var hReach = (vrSk === 'chainFwd') ? 132 : (vrSk === 'chainLight' ? 98 : 115);
+            headOffsetX = 42 + Math.sin(Math.min(1, afSk / 10) * Math.PI) * hReach;
+            headOffsetY = (vrSk === 'chainFwd') ? (hipY - 38) : (hipY - 48);
+        } else if (vrSk === 'chainLow') {
+            headOffsetX = 12; headOffsetY = hipY - 42;
+        }
+    }
+    drawDrSkullHead(ctx, headOffsetX, headOffsetY, vrSk === 'chainFwd' ? 1.18 : 1.0, this.state === 'hit', this.state === 'attack');
 
     var rHandX = (this.state === 'attack') ? 74 : 32;
     var rHandY = hipY - 42;
+    if (this.state === 'attack') {
+        if (vrSk === 'chainLow') {
+            rHandX = activeSk ? 82 : 24;
+            rHandY = activeSk ? hipY - 72 : hipY + 14;
+        } else if (vrSk === 'heavy2') {
+            rHandX = activeSk ? 88 : 6;
+            rHandY = activeSk ? hipY - 12 : hipY - 88;
+        } else if (vrSk === 'chainLight') {
+            rHandX = 78 + Math.sin(afSk * 2.0) * 18;
+            rHandY = hipY - 42 + Math.cos(afSk * 2.0) * 14;
+        }
+    }
     drawRoundedLimb(ctx, 12, hipY - 54, rHandX, rHandY, 6, 4.5, '#f8fafc', '#475569');
 
     if (this.state === 'attack' && this.attackType !== 'light') {
         var f = this.attackFrame;
-        if (this.attackType === 'heavy') {
-            drawRoundedLimb(ctx, rHandX, rHandY, rHandX + 68, rHandY - 18, 8, 12, '#fef9c3', '#475569');
-        } else {
-            for (var b = 0; b < 3; b++) {
-                var bx = 48 + f * 9 + b * 28;
-                var by = hipY - 44 + Math.sin(f * 0.6 + b) * 26;
+        if (vrSk === 'comboFinish' || this.attackType === 'special' || this.attackType === 'super') {
+            var ribCnt = (vrSk === 'comboFinish' || this.attackType === 'super') ? 4 : 3;
+            for (var b = 0; b < ribCnt; b++) {
+                var bx = 48 + f * 9 + b * 26;
+                var by = hipY - 48 + Math.sin(f * 0.7 + b * 1.4) * 32;
                 ctx.save();
                 ctx.translate(bx, by);
-                ctx.rotate(f * 0.7 + b);
-                ctx.strokeStyle = '#22d3ee';
-                ctx.lineWidth = 5;
-                ctx.beginPath(); ctx.arc(0, 0, 18, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+                ctx.rotate(f * 0.8 + b);
+                ctx.strokeStyle = (b % 2 === 0) ? '#22d3ee' : '#fef08a';
+                ctx.lineWidth = 5.5;
+                ctx.beginPath(); ctx.arc(0, 0, 20, -Math.PI * 0.65, Math.PI * 0.65); ctx.stroke();
                 ctx.restore();
             }
+        } else if (this.attackType === 'heavy') {
+            var tipX = rHandX + (vrSk === 'comboHeavy' ? 84 : (vrSk === 'chainLow' ? 68 : (vrSk === 'heavy2' ? 76 : 68)));
+            var tipY = (vrSk === 'chainLow') ? (activeSk ? rHandY - 58 : rHandY + 34)
+                : ((vrSk === 'heavy2') ? (activeSk ? rHandY + 52 : rHandY - 62) : (rHandY - 18));
+            drawRoundedLimb(ctx, rHandX, rHandY, tipX, tipY, 8, 12.5, '#fef9c3', '#475569');
         }
     }
 
@@ -8538,8 +9303,17 @@ function drawStretcher_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 85); }
 
+    var vrSt = this.attackVariant || this.attackType || '';
+    var afSt = this.attackFrame || 0;
+    var activeSt = (this.state === 'attack' && afSt >= 4 && afSt <= 17);
     var bedY = (this.state === 'crouch') ? -42 : -64 + vibe;
-    var wheelRot = this.x * 0.15;
+    if (this.state === 'attack') {
+        if (vrSt === 'chainLow') bedY = activeSt ? -102 : -44;
+        else if (vrSt === 'chainFwd') bedY = -58;
+        else if (vrSt === 'heavy2') bedY = activeSt ? -54 : -92;
+        else if (vrSt === 'comboFinish') bedY = activeSt ? -72 : -58;
+    }
+    var wheelRot = this.x * 0.15 + ((this.state === 'attack' && (vrSt === 'chainFwd' || vrSt === 'comboFinish')) ? afSt * 0.55 : 0);
 
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 4.5;
@@ -8584,25 +9358,33 @@ function drawStretcher_body(ctx) {
 
     drawStretcherHead(ctx, 32, bedY - 14 + arch * 0.4, 0.96, this.state === 'hit', this.state === 'attack');
 
-    var railLift = (this.state === 'attack' && this.attackType === 'heavy') ? -28 : 0;
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 3.5;
+    var railLift = 0;
+    if (this.state === 'attack' && this.attackType === 'heavy') {
+        if (vrSt === 'heavy2') railLift = activeSt ? 6 : -44;
+        else if (vrSt === 'chainLow') railLift = activeSt ? -36 : 0;
+        else railLift = -28;
+    }
+    ctx.strokeStyle = (vrSt === 'comboFinish' || vrSt === 'chainFwd') ? ((afSt % 4 < 2) ? '#ef4444' : '#38bdf8') : '#e2e8f0';
+    ctx.lineWidth = (vrSt === 'heavy2' || vrSt === 'comboFinish') ? 4.5 : 3.5;
     ctx.beginPath();
     ctx.roundRect(-38, bedY - 28 + railLift, 76, 16, 4);
     ctx.stroke();
 
     if (this.state === 'attack') {
         var f = this.attackFrame;
-        var beltReach = 55 + Math.min(1, f / 12) * 165;
+        var beltReach = 55 + Math.min(1, f / 11) * ((vrSt === 'comboFinish' || vrSt === 'chainLight') ? 195 : 165);
+        var beltRows = (vrSt === 'comboFinish' || vrSt === 'chainLight') ? [-20, -4, 12] : [-12, 4];
         ctx.strokeStyle = '#18181b';
-        ctx.lineWidth = 6;
-        [-12, 4].forEach(function(by, idx) {
-            var tipY = bedY - 18 + by + Math.sin(f * 0.8 + idx) * 16;
+        ctx.lineWidth = (vrSt === 'comboFinish') ? 7.5 : 6;
+        beltRows.forEach(function(by, idx) {
+            var tipY = (vrSt === 'chainLow')
+                ? (bedY - 18 - Math.min(1, f / 10) * 96 + idx * 14)
+                : (bedY - 18 + by + Math.sin(f * 0.95 + idx * 1.4) * 18);
             ctx.beginPath();
             ctx.moveTo(48, bedY - 18);
             ctx.quadraticCurveTo(48 + beltReach * 0.5, tipY - 18, 48 + beltReach, tipY);
             ctx.stroke();
-            ctx.fillStyle = '#fbbf24';
+            ctx.fillStyle = (vrSt === 'comboFinish' && idx === 1) ? '#ef4444' : '#fbbf24';
             ctx.fillRect(48 + beltReach - 4, tipY - 5, 10, 10);
         });
     }
@@ -8676,17 +9458,30 @@ function drawTraffic_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
+    var vrTr = this.attackVariant || this.attackType || '';
+    var afTr = this.attackFrame || 0;
+    var activeTr = (this.state === 'attack' && afTr >= 4 && afTr <= 17);
+    if (this.state === 'attack' && vrTr === 'comboFinish') curMode = 'red';
+    else if (this.state === 'attack' && vrTr === 'chainFwd') curMode = 'green';
     var hipY = (this.state === 'crouch') ? -70 : -96 + Math.sin(t * 0.1) * 2;
+    if (this.state === 'attack') {
+        if (vrTr === 'chainLow') hipY = activeTr ? -88 : -68;
+        else if (vrTr === 'chainFwd') hipY = -84;
+    }
     var walkSwing = (this.state === 'walk') ? Math.sin(t * 0.28) * 22 : 0;
 
     drawRoundedLimb(ctx, -11, hipY, -18 + walkSwing, -6, 13, 10, '#334155', '#0f172a');
     drawRoundedLimb(ctx, 11, hipY, 20 - walkSwing, -6, 13, 10, '#475569', '#0f172a');
 
-    drawRoundedLimb(ctx, -16, hipY - 54, -32, hipY - 34, 12, 10, '#475569', '#0f172a');
+    var shieldAtk = (this.state === 'attack' && (vrTr === 'comboHeavy' || vrTr === 'chainFwd'));
+    var lHandXTr = shieldAtk ? (activeTr ? 68 : 24) : -32;
+    var lHandYTr = hipY - 34;
+    drawRoundedLimb(ctx, -16, hipY - 54, lHandXTr, lHandYTr, 12, 10, '#475569', '#0f172a');
+    var gdX = shieldAtk ? (lHandXTr - 2) : -42;
     ctx.fillStyle = '#e2e8f0';
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(-42, hipY - 62, 16, 56, 4); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = (vrTr === 'chainFwd') ? '#10b981' : '#475569';
+    ctx.lineWidth = shieldAtk ? 2.8 : 2;
+    ctx.beginPath(); ctx.roundRect(gdX, hipY - 62, 18, 58, 4); ctx.fill(); ctx.stroke();
 
     ctx.fillStyle = '#1e293b';
     ctx.strokeStyle = '#94a3b8';
@@ -8707,11 +9502,29 @@ function drawTraffic_body(ctx) {
 
     var rHandX = (this.state === 'attack') ? 82 : 34;
     var rHandY = hipY - 44;
+    var spearAng = (this.state === 'attack') ? 1.35 : 0.15;
+    if (this.state === 'attack') {
+        if (vrTr === 'chainLight') {
+            rHandX = 88 + Math.sin(afTr * 2.2) * 18;
+            rHandY = hipY - 46 + Math.cos(afTr * 2.2) * 10;
+            spearAng = 1.52;
+        } else if (vrTr === 'chainLow') {
+            rHandX = activeTr ? 82 : 28;
+            rHandY = activeTr ? hipY - 68 : hipY + 14;
+            spearAng = activeTr ? 0.55 : 2.15;
+        } else if (vrTr === 'heavy2') {
+            rHandX = activeTr ? 88 : 12;
+            rHandY = activeTr ? hipY - 12 : hipY - 86;
+            spearAng = activeTr ? 2.05 : -0.55;
+        } else if (vrTr === 'comboFinish') {
+            rHandX = 48; rHandY = hipY - 76;
+            spearAng = 0.08;
+        }
+    }
     drawRoundedLimb(ctx, 16, hipY - 54, rHandX, rHandY, 12, 10, '#64748b', '#0f172a');
 
     ctx.save();
     ctx.translate(rHandX, rHandY);
-    var spearAng = (this.state === 'attack') ? 1.35 : 0.15;
     ctx.rotate(spearAng);
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 4.5;
@@ -8729,14 +9542,17 @@ function drawTraffic_body(ctx) {
     ctx.fillText('止まれ', 0, -70);
     ctx.restore();
 
-    if (this.state === 'attack' && (this.attackType === 'special' || this.attackType === 'super')) {
+    if (this.state === 'attack' && (this.attackType === 'special' || this.attackType === 'super' || vrTr === 'comboFinish')) {
         ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 4;
+        ctx.lineWidth = (vrTr === 'comboFinish' || this.attackType === 'super') ? 6 : 4;
         ctx.beginPath();
-        ctx.moveTo(95, -220);
-        ctx.lineTo(80, -140);
-        ctx.lineTo(110, -90);
-        ctx.lineTo(90, 0);
+        ctx.moveTo(105, -240);
+        ctx.lineTo(84, -150);
+        ctx.lineTo(122, -92);
+        ctx.lineTo(96, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.5;
         ctx.stroke();
     }
 
@@ -8794,17 +9610,43 @@ function drawAbyss_body(ctx) {
     ctx.save();
     ctx.scale(1.92, 1.92);
     var centerX = 0, centerY = -90 + floatY, coreRadius = 46;
+    var vrAb = this.attackVariant || this.attackType || '';
     if (this.state === 'crouch') centerY = -66;
     else if (this.state === 'ko') centerY = -44;
     else if (this.state === 'attack') {
         var f = this.attackFrame;
         if (this.attackType === 'light') {
-            centerX = Math.sin(Math.min(1, f / 11) * Math.PI) * 46;
+            centerX = Math.sin(Math.min(1, f / 11) * Math.PI) * (vrAb === 'chainLight' ? 60 : 46);
+            if (vrAb === 'chainLight') {
+                // 降着円盤・超速ダークマター連打（高速回転する紫黒リング！）
+                ctx.strokeStyle = 'rgba(232, 121, 249, 0.92)'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.ellipse(centerX + 26, centerY, 64, 18, Math.sin(f * 0.7) * 0.45, 0, Math.PI * 2); ctx.stroke();
+            }
         } else if (this.attackType === 'heavy') {
             var prog = Math.min(1, f / 17);
-            ctx.strokeStyle = 'rgba(232, 121, 249, 0.9)';
-            ctx.lineWidth = 4.5;
-            ctx.beginPath(); ctx.arc(52 + prog * 58, centerY, 24 + prog * 68, 0, Math.PI * 2); ctx.stroke();
+            if (vrAb === 'chainLow') {
+                // 重力井戸・反重力すくい上げリフト
+                centerY = (f >= 5 && f <= 16) ? (-116 + floatY) : -60;
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.90)'; ctx.lineWidth = 4.5;
+                ctx.beginPath(); ctx.ellipse(46 + prog * 28, -26 - prog * 74, 38 + prog * 24, 14, 0, 0, Math.PI * 2); ctx.stroke();
+            } else if (vrAb === 'chainFwd') {
+                // ダークホライズン・光速吸引突貫
+                centerX = Math.sin(Math.min(1, f / 16) * Math.PI) * 76;
+                ctx.strokeStyle = 'rgba(192, 38, 211, 0.92)'; ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.arc(centerX, centerY, coreRadius + 16 + prog * 22, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+            } else if (vrAb === 'heavy2' || vrAb === 'comboFinish') {
+                // 空間崩壊プレス ／ 特異点ゼログラビティ大崩壊〆
+                var sPullR = Math.max(10, 126 - f * 5.2);
+                coreRadius = 46 + (vrAb === 'comboFinish' ? Math.sin(prog * Math.PI) * 14 : 6);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.92)'; ctx.lineWidth = 4.5;
+                ctx.beginPath(); ctx.arc(64, centerY, sPullR, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = 'rgba(232, 121, 249, 0.95)'; ctx.lineWidth = 5.5;
+                ctx.beginPath(); ctx.arc(64, centerY, 26 + prog * 72, 0, Math.PI * 2); ctx.stroke();
+            } else {
+                ctx.strokeStyle = 'rgba(232, 121, 249, 0.9)';
+                ctx.lineWidth = 4.5;
+                ctx.beginPath(); ctx.arc(52 + prog * 58, centerY, 24 + prog * 68, 0, Math.PI * 2); ctx.stroke();
+            }
         } else if (this.attackType === 'special' || this.attackType === 'super') {
             var pullR = Math.max(12, 145 - f * 4.5);
             ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
@@ -8862,7 +9704,19 @@ function drawKraken_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 85); }
 
-    var isHiding = (this.state === 'crouch');
+    var vrKr = this.attackVariant || this.attackType || '';
+    var afKr = this.attackFrame || 0;
+    var isCanRoll = (this.state === 'attack' && vrKr === 'chainFwd');
+    var isCanPress = (this.state === 'attack' && vrKr === 'heavy2');
+    if (isCanRoll) {
+        ctx.translate(0, -38);
+        ctx.rotate(afKr * 0.48);
+        ctx.translate(0, 38);
+    } else if (isCanPress) {
+        var pressLift = (afKr >= 5 && afKr <= 16) ? -Math.sin(((afKr - 4) / 13) * Math.PI) * 58 : -10;
+        ctx.translate(0, pressLift);
+    }
+    var isHiding = (this.state === 'crouch' || isCanRoll);
 
     // 背面のうねる吸盤付きタコ触手群（しゃがみ引きこもり時は缶の中に収納）
     if (!isHiding) {
@@ -8936,22 +9790,28 @@ function drawKraken_body(ctx) {
 
     if (this.state === 'attack') {
         var f = this.attackFrame;
-        var reach = 55 + Math.sin(Math.min(1, f / 12) * Math.PI) * 165;
-        for (var k = 0; k < 3; k++) {
-            var sy = -62 + k * 16;
-            var ey = sy + Math.sin(f * 0.9 + k) * 24;
-            ctx.strokeStyle = k === 1 ? '#db2777' : '#9333ea';
-            ctx.lineWidth = 11 - k * 2;
-            ctx.beginPath();
-            ctx.moveTo(22, sy);
-            ctx.quadraticCurveTo(22 + reach * 0.5, sy - 22, 22 + reach, ey);
-            ctx.stroke();
+        var reach = 55 + Math.sin(Math.min(1, f / 12) * Math.PI) * ((vrKr === 'comboFinish' || vrKr === 'chainLight') ? 195 : 165);
+        var tentCount = (vrKr === 'comboFinish') ? 6 : (vrKr === 'chainLight' ? 4 : 3);
+        if (!isCanRoll) {
+            for (var k = 0; k < tentCount; k++) {
+                var sy = -68 + (k % 4) * 15;
+                var ey = (vrKr === 'chainLow')
+                    ? (-12 - Math.min(1, f / 10) * 124 + k * 14)
+                    : (sy + Math.sin(f * 0.95 + k * 1.2) * 26);
+                ctx.strokeStyle = (k % 2 === 1) ? '#db2777' : '#9333ea';
+                ctx.lineWidth = Math.max(5, 11 - (k % 3) * 2);
+                ctx.beginPath();
+                ctx.moveTo(22, sy);
+                ctx.quadraticCurveTo(22 + reach * 0.5, vrKr === 'chainLow' ? -18 : (sy - 24), 22 + reach, ey);
+                ctx.stroke();
+            }
         }
-        if (this.attackType === 'special' || this.attackType === 'super') {
+        if (this.attackType === 'special' || this.attackType === 'super' || vrKr === 'comboHeavy' || vrKr === 'comboFinish') {
+            var inkN = (vrKr === 'comboFinish' || this.attackType === 'super') ? 8 : 5;
             ctx.fillStyle = 'rgba(9, 10, 15, 0.88)';
-            for (var m = 0; m < 6; m++) {
-                var ix = 40 + f * 9 + m * 22;
-                var iy = -58 + Math.sin(f + m) * 24;
+            for (var m = 0; m < inkN; m++) {
+                var ix = 40 + f * 9 + m * 20;
+                var iy = -64 + Math.sin(f + m * 1.3) * 28;
                 ctx.beginPath(); ctx.arc(ix, iy, 12 + (m % 3) * 5, 0, Math.PI * 2); ctx.fill();
             }
         }
@@ -9018,7 +9878,15 @@ function drawTotonoi_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
+    var vrTo = this.attackVariant || this.attackType || '';
+    var afTo = this.attackFrame || 0;
+    var activeTo = (this.state === 'attack' && afTo >= 4 && afTo <= 17);
     var hipY = (this.state === 'crouch') ? -68 : -94 + breath * 0.5;
+    if (this.state === 'attack') {
+        if (vrTo === 'chainLow') hipY = activeTo ? -96 : -66;
+        else if (vrTo === 'chainFwd') hipY = -86;
+        else if (vrTo === 'heavy2' || vrTo === 'comboFinish') hipY = activeTo ? -102 : -84;
+    }
     var walkSwing = (this.state === 'walk') ? Math.sin(t * 0.3) * 24 : 0;
 
     ctx.fillStyle = '#27272a';
@@ -9060,31 +9928,52 @@ function drawTotonoi_body(ctx) {
 
     var rHandX = (this.state === 'attack') ? 76 : 36;
     var rHandY = hipY - 48;
+    if (this.state === 'attack') {
+        if (vrTo === 'chainLow') {
+            rHandX = activeTo ? 84 : 26;
+            rHandY = activeTo ? hipY - 76 : hipY + 14;
+        } else if (vrTo === 'chainFwd') {
+            rHandX = activeTo ? 96 : 32;
+            rHandY = hipY - 42;
+        } else if (vrTo === 'heavy2') {
+            rHandX = activeTo ? 90 : 12;
+            rHandY = activeTo ? hipY - 18 : hipY - 86;
+        } else if (vrTo === 'comboFinish') {
+            rHandX = activeTo ? 94 : 18;
+            rHandY = hipY - 46;
+        } else if (vrTo === 'chainLight') {
+            rHandX = 82 + Math.sin(afTo * 1.8) * 16;
+            rHandY = hipY - 48 + Math.cos(afTo * 1.8) * 12;
+        }
+    }
     drawRoundedLimb(ctx, 14, hipY - 52, rHandX, rHandY, 13, 10, skin1, outline);
 
     if (this.state === 'attack') {
         var f = this.attackFrame;
-        if (this.attackType === 'special') {
-            var waterGrad = ctx.createLinearGradient(rHandX, rHandY, rHandX + 165, rHandY + 20);
+        if (this.attackType === 'special' || vrTo === 'comboFinish') {
+            var wLen = (vrTo === 'comboFinish') ? 195 : 165;
+            var waterGrad = ctx.createLinearGradient(rHandX, rHandY, rHandX + wLen, rHandY + 20);
             waterGrad.addColorStop(0, '#ffffff');
             waterGrad.addColorStop(0.4, '#38bdf8');
-            waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.1)');
+            waterGrad.addColorStop(1, 'rgba(2, 132, 199, 0.12)');
             ctx.fillStyle = waterGrad;
             ctx.beginPath();
-            ctx.moveTo(rHandX, rHandY - 12);
-            ctx.lineTo(rHandX + 165, rHandY - 45);
-            ctx.lineTo(rHandX + 165, rHandY + 35);
-            ctx.lineTo(rHandX, rHandY + 12);
+            ctx.moveTo(rHandX, rHandY - 14);
+            ctx.lineTo(rHandX + wLen, rHandY - 54);
+            ctx.lineTo(rHandX + wLen, rHandY + 42);
+            ctx.lineTo(rHandX, rHandY + 14);
             ctx.closePath();
             ctx.fill();
         } else {
             ctx.save();
             ctx.translate(rHandX + 24, rHandY);
-            ctx.rotate(f * 0.85);
-            ctx.strokeStyle = '#f97316';
-            ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
-            ctx.lineWidth = 6;
-            ctx.beginPath(); ctx.ellipse(0, 0, 56, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.rotate(f * (vrTo === 'chainFwd' || vrTo === 'heavy2' ? 1.25 : 0.85));
+            var rxT = (vrTo === 'chainFwd' || vrTo === 'heavy2') ? 72 : 56;
+            var ryT = (vrTo === 'chainFwd' || vrTo === 'heavy2') ? 34 : 26;
+            ctx.strokeStyle = (vrTo === 'heavy2') ? '#ef4444' : '#f97316';
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.78)';
+            ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.ellipse(0, 0, rxT, ryT, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.restore();
         }
     } else {
@@ -9136,21 +10025,32 @@ function drawRoentgen_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
+    var vrRo = this.attackVariant || this.attackType || '';
+    var afRo = this.attackFrame || 0;
+    var activeRo = (this.state === 'attack' && afRo >= 4 && afRo <= 17);
     var hipY = (this.state === 'crouch') ? -68 : -94 + Math.sin(t * 0.1) * 2;
+    if (this.state === 'attack') {
+        if (vrRo === 'chainLow') hipY = activeRo ? -86 : -66;
+        else if (vrRo === 'chainFwd') hipY = -84;
+    }
     var walkSwing = (this.state === 'walk') ? Math.sin(t * 0.28) * 22 : 0;
 
     drawRoundedLimb(ctx, -10, hipY, -18 + walkSwing, -5, 13, 10, '#1e293b', '#09090b');
     drawRoundedLimb(ctx, 10, hipY, 20 - walkSwing, -5, 13, 10, '#334155', '#09090b');
 
-    drawRoundedLimb(ctx, -14, hipY - 52, -28, hipY - 36, 11, 9, '#475569', '#0f172a');
+    var shieldBash = (this.state === 'attack' && (this.attackType === 'light' || vrRo === 'chainFwd'));
+    var lHandXRo = shieldBash ? (activeRo ? 62 : 24) : -28;
+    var lHandYRo = hipY - 36;
+    drawRoundedLimb(ctx, -14, hipY - 52, lHandXRo, lHandYRo, 11, 9, '#475569', '#0f172a');
+    var shX = shieldBash ? (lHandXRo - 6) : -42;
     ctx.fillStyle = '#083344';
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.roundRect(-42, hipY - 62, 22, 48, 4); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(207, 250, 254, 0.8)';
+    ctx.strokeStyle = shieldBash ? '#fef08a' : '#22d3ee';
+    ctx.lineWidth = shieldBash ? 2.8 : 2.2;
+    ctx.beginPath(); ctx.roundRect(shX, hipY - 62, 22, 48, 4); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(207, 250, 254, 0.85)';
     ctx.lineWidth = 1.6;
     for (var fy = hipY - 54; fy <= hipY - 24; fy += 7) {
-        ctx.beginPath(); ctx.moveTo(-38, fy); ctx.lineTo(-24, fy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(shX + 4, fy); ctx.lineTo(shX + 18, fy); ctx.stroke();
     }
 
     var leadGrad = ctx.createLinearGradient(-24, -66, 24, 15);
@@ -9171,28 +10071,30 @@ function drawRoentgen_body(ctx) {
 
     drawRoentgenHead(ctx, 2, hipY - 68, 1.0, this.state === 'hit', this.state === 'attack');
 
-    var rHandX = (this.state === 'attack') ? 58 : 34;
-    var rHandY = hipY - 48;
+    var rHandX = (this.state === 'attack') ? (vrRo === 'heavy2' || vrRo === 'comboFinish' ? 72 : 58) : 34;
+    var rHandY = (this.state === 'attack' && vrRo === 'chainLow') ? (activeRo ? hipY - 14 : hipY + 12) : (hipY - 48);
     drawRoundedLimb(ctx, 14, hipY - 52, rHandX, rHandY, 12, 10, '#475569', '#0f172a');
 
     ctx.fillStyle = '#cbd5e1';
     ctx.strokeStyle = '#0891b2';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(rHandX - 10, rHandY - 14, 42, 22, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#22d3ee';
+    ctx.fillStyle = (vrRo === 'comboFinish' || vrRo === 'heavy2') ? '#fef08a' : '#22d3ee';
     ctx.beginPath(); ctx.arc(rHandX + 32, rHandY - 3, 8, -Math.PI * 0.5, Math.PI * 0.5); ctx.fill();
 
     if (this.state === 'attack') {
-        var beamLen = (this.attackType === 'special' || this.attackType === 'super') ? 210 : 135;
+        var beamLen = (this.attackType === 'special' || this.attackType === 'super' || vrRo === 'comboFinish') ? 225 : (vrRo === 'heavy2' || vrRo === 'comboHeavy' ? 185 : 135);
+        var spreadUp = (vrRo === 'chainLow') ? -98 : ((vrRo === 'comboFinish') ? -72 : -46);
+        var spreadDn = (vrRo === 'chainLow') ? 10 : ((vrRo === 'comboFinish') ? 66 : 40);
         var bGrad = ctx.createLinearGradient(rHandX + 32, rHandY, rHandX + 32 + beamLen, rHandY);
-        bGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-        bGrad.addColorStop(0.35, 'rgba(34, 211, 238, 0.78)');
+        bGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+        bGrad.addColorStop(0.35, vrRo === 'comboFinish' ? 'rgba(250, 204, 21, 0.85)' : 'rgba(34, 211, 238, 0.80)');
         bGrad.addColorStop(1, 'rgba(6, 182, 212, 0)');
         ctx.fillStyle = bGrad;
         ctx.beginPath();
         ctx.moveTo(rHandX + 32, rHandY - 10);
-        ctx.lineTo(rHandX + 32 + beamLen, rHandY - 46);
-        ctx.lineTo(rHandX + 32 + beamLen, rHandY + 40);
+        ctx.lineTo(rHandX + 32 + beamLen, rHandY + spreadUp);
+        ctx.lineTo(rHandX + 32 + beamLen, rHandY + spreadDn);
         ctx.lineTo(rHandX + 32, rHandY + 6);
         ctx.closePath();
         ctx.fill();
@@ -9251,7 +10153,15 @@ function drawSlotJack_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
+    var vrSj = this.attackVariant || this.attackType || '';
+    var afSj = this.attackFrame || 0;
+    var activeSj = (this.state === 'attack' && afSj >= 4 && afSj <= 17);
     var hipY = (this.state === 'crouch') ? -68 : -92 + Math.sin(t * 0.12) * 2;
+    if (this.state === 'attack') {
+        if (vrSj === 'chainLow') hipY = activeSj ? -98 : -72;
+        else if (vrSj === 'chainFwd') hipY = -86;
+        else if (vrSj === 'comboFinish') hipY = -98 - Math.abs(Math.sin(afSj * 0.7)) * 12;
+    }
     var walkSwing = (this.state === 'walk') ? Math.sin(t * 0.3) * 20 : 0;
 
     drawRoundedLimb(ctx, -12, hipY, -18 + walkSwing, -5, 13, 10, '#ca8a04', '#422006');
@@ -9291,13 +10201,29 @@ function drawSlotJack_body(ctx) {
     drawSlotJackHead(ctx, 0, hipY - 70, 1.0, this.state === 'hit', this.state === 'attack' || isFever);
 
     var leverPull = (this.state === 'attack') ? 0.95 : -0.35;
+    var leverScale = 1.0;
+    if (this.state === 'attack') {
+        if (vrSj === 'heavy2') {
+            leverPull = activeSj ? 1.55 : -0.85;
+            leverScale = 1.38;
+        } else if (vrSj === 'chainFwd') {
+            leverPull = 1.25;
+            leverScale = 1.18;
+        } else if (vrSj === 'chainLow') {
+            leverPull = activeSj ? -0.65 : 1.10;
+        } else if (vrSj === 'comboFinish') {
+            leverPull = 0.65 + Math.sin(afSj * 1.4) * 0.65;
+            leverScale = 1.25;
+        }
+    }
     ctx.save();
     ctx.translate(28, hipY - 42);
     ctx.rotate(leverPull);
+    ctx.scale(leverScale, leverScale);
     ctx.strokeStyle = '#e2e8f0';
     ctx.lineWidth = 6;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(28, -42); ctx.stroke();
-    ctx.fillStyle = '#dc2626';
+    ctx.fillStyle = (vrSj === 'comboFinish' || isFever) ? '#facc15' : '#dc2626';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(28, -42, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -9305,16 +10231,19 @@ function drawSlotJack_body(ctx) {
 
     if (this.state === 'attack') {
         var f = this.attackFrame;
-        for (var c = 0; c < 6; c++) {
-            var cx = 36 + f * 12 + c * 22;
-            var cy = hipY - 40 + Math.sin(f + c * 1.7) * 20;
-            ctx.fillStyle = '#facc15';
+        var coinN = (vrSj === 'comboFinish' || this.attackType === 'super') ? 10 : (vrSj === 'chainLight' || vrSj === 'comboHeavy' ? 8 : 6);
+        for (var c = 0; c < coinN; c++) {
+            var cx = 36 + f * (vrSj === 'chainLow' ? 7 : 12) + c * 20;
+            var cy = (vrSj === 'chainLow')
+                ? (-12 - f * 9 - c * 10)
+                : (hipY - 40 + Math.sin(f + c * 1.7) * (vrSj === 'comboFinish' ? 38 : 20));
+            ctx.fillStyle = (c % 3 === 0 && vrSj === 'comboFinish') ? '#fef08a' : '#facc15';
             ctx.strokeStyle = '#854d0e';
             ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, vrSj === 'comboFinish' ? 9.5 : 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#713f12';
             ctx.font = '900 8px sans-serif';
-            ctx.fillText('$', cx, cy + 3);
+            ctx.fillText(c % 2 === 0 ? '7' : '$', cx, cy + 3);
         }
     }
 
@@ -9376,20 +10305,33 @@ function drawHelios_body(ctx) {
     ctx.save();
     ctx.scale(1.96, 1.96);
     var centerX = 0, centerY = -92 + floatY, sunRadius = 48;
+    var vrHe = this.attackVariant || this.attackType || '';
     if (this.state === 'crouch') centerY = -68;
     else if (this.state === 'ko') centerY = -44;
     else if (this.state === 'attack') {
         var f = this.attackFrame;
         if (this.attackType === 'light') {
-            centerX = Math.sin(Math.min(1, f / 11) * Math.PI) * 48;
+            centerX = Math.sin(Math.min(1, f / 11) * Math.PI) * (vrHe === 'chainLight' ? 62 : 48);
+            if (vrHe === 'chainLight') {
+                // 恒星コロナ・超速フレア連射
+                ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)'; ctx.lineWidth = 4.5;
+                ctx.beginPath(); ctx.arc(centerX + 28, centerY, 34 + (f % 4) * 10, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            }
         } else if (this.attackType === 'heavy' || this.attackType === 'special' || this.attackType === 'super') {
-            var expR = 35 + f * 6.5;
-            var fGrad = ctx.createRadialGradient(55, centerY, 10, 55, centerY, expR);
-            fGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-            fGrad.addColorStop(0.5, 'rgba(250, 204, 21, 0.75)');
+            if (vrHe === 'chainLow') {
+                centerY = (f >= 5 && f <= 16) ? (-118 + floatY) : -62;
+            } else if (vrHe === 'chainFwd') {
+                centerX = Math.sin(Math.min(1, f / 16) * Math.PI) * 76;
+            } else if (vrHe === 'comboFinish') {
+                sunRadius = 48 + Math.sin(Math.min(1, f / 18) * Math.PI) * 16;
+            }
+            var expR = 35 + f * (vrHe === 'comboFinish' ? 8.2 : 6.5);
+            var fGrad = ctx.createRadialGradient(centerX + 55, centerY, 10, centerX + 55, centerY, expR);
+            fGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+            fGrad.addColorStop(0.5, 'rgba(250, 204, 21, 0.78)');
             fGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
             ctx.fillStyle = fGrad;
-            ctx.beginPath(); ctx.arc(55, centerY, expR, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(centerX + 55, centerY, expR, 0, Math.PI * 2); ctx.fill();
         }
     }
     drawHeliosCore(ctx, centerX, centerY, sunRadius, t, this.state === 'hit', this.state === 'attack');
@@ -9536,17 +10478,36 @@ function drawMusashi_body(ctx) {
     if (this.state === 'attack') {
         var f = this.attackFrame;
         var mvVar = this.attackVariant || '';
-        var slashReach = 55 + Math.min(1, f / 12) * (mvVar === 'fwdHeavy' ? 225 : 185);
-        var slashY = (mvVar === 'lowHeavy' || mvVar === 'lowLight') ? (hipY + 26) : (hipY - 42);
+        var slashReach = 55 + Math.min(1, f / 11) * ((mvVar === 'fwdHeavy' || mvVar === 'chainFwd' || mvVar === 'heavy2') ? 230 : 185);
+        var slashY = (mvVar === 'lowHeavy' || mvVar === 'lowLight' || mvVar === 'chainLow') ? (hipY + 20) : (hipY - 42);
         ctx.save();
         ctx.translate(slashReach, slashY);
-        if (mvVar === 'fwdHeavy') {
-            ctx.strokeStyle = '#22d3ee';
-            ctx.lineWidth = 8;
-            ctx.beginPath(); ctx.moveTo(-125, -4); ctx.lineTo(75, -4); ctx.stroke();
+        if (mvVar === 'fwdHeavy' || mvVar === 'heavy2') {
+            ctx.strokeStyle = mvVar === 'heavy2' ? '#f43f5e' : '#22d3ee';
+            ctx.lineWidth = mvVar === 'heavy2' ? 10 : 8;
+            ctx.beginPath(); ctx.moveTo(-130, -4); ctx.lineTo(82, -4); ctx.stroke();
             ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.moveTo(-112, 4); ctx.lineTo(94, 4); ctx.stroke();
+        } else if (mvVar === 'chainLow') {
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(-10, -24, 66, Math.PI * 0.35, -Math.PI * 0.42, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a';
             ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(-110, 4); ctx.lineTo(88, 4); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, -28, 74, Math.PI * 0.25, -Math.PI * 0.38, true); ctx.stroke();
+        } else if (mvVar === 'chainFwd') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(-120, -22); ctx.lineTo(72, 16); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(-120, 18); ctx.lineTo(78, -20); ctx.stroke();
+        } else if (mvVar === 'comboFinish') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(-72, -72); ctx.lineTo(72, 72); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(72, -72); ctx.lineTo(-72, 72); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(0, 0, 68, 0, Math.PI * 2); ctx.stroke();
         } else {
             ctx.strokeStyle = '#22d3ee';
             ctx.lineWidth = 7;
@@ -9556,7 +10517,7 @@ function drawMusashi_body(ctx) {
             ctx.beginPath(); ctx.arc(14, -6, mvVar === 'lowHeavy' ? 54 : 62, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
         }
 
-        if (this.attackType === 'special' || this.attackType === 'super' || mvVar === 'light3' || mvVar === 'comboHeavy') {
+        if (this.attackType === 'special' || this.attackType === 'super' || mvVar === 'light3' || mvVar === 'comboHeavy' || mvVar === 'comboFinish') {
             ctx.strokeStyle = '#fde047';
             ctx.lineWidth = 3.5;
             ctx.beginPath();
@@ -9621,15 +10582,16 @@ function drawFather_body(ctx) {
     var isAtk = (this.state === 'attack');
     var f = this.attackFrame || 0;
     var vr = this.attackVariant || '';
-    var isDemonSmash = isAtk && (vr === 'comboHeavy' || vr === 'lowHeavy');
-    var isHolyWave = isAtk && (vr === 'fwdHeavy');
-    var isDivineCombo = isAtk && (this.attackType === 'special' || this.attackType === 'super' || isHolyWave);
+    var isDemonSmash = isAtk && (vr === 'comboHeavy' || vr === 'lowHeavy' || vr === 'heavy2');
+    var isDemonLift = isAtk && (vr === 'chainLow');
+    var isHolyWave = isAtk && (vr === 'fwdHeavy' || vr === 'chainFwd');
+    var isDivineCombo = isAtk && (this.attackType === 'special' || this.attackType === 'super' || isHolyWave || vr === 'comboFinish');
 
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
-    var demonLungeX = isAtk ? ((isDemonSmash ? 58 : 45) + Math.sin(Math.min(1, f / 12) * Math.PI) * 95) : (-32 + Math.sin(t * 0.08) * 6);
-    var demonFloatY = -148 + (isDemonSmash ? 46 : 0) + Math.cos(t * 0.1) * 7;
+    var demonLungeX = isAtk ? ((isDemonSmash || vr === 'comboFinish' ? 62 : 45) + Math.sin(Math.min(1, f / 12) * Math.PI) * (vr === 'chainLight' ? 115 : 95)) : (-32 + Math.sin(t * 0.08) * 6);
+    var demonFloatY = -148 + (isDemonSmash ? 46 : (isDemonLift ? (f >= 5 ? -28 : 42) : 0)) + Math.cos(t * 0.1) * 7;
 
     ctx.save();
     ctx.translate(demonLungeX, demonFloatY);
@@ -9703,8 +10665,8 @@ function drawFather_body(ctx) {
         ctx.fill();
     }
 
-    var clawReachX = isAtk ? (isDemonSmash ? (115 + Math.sin(Math.min(1, f / 12) * Math.PI) * 55) : (85 + Math.sin(Math.min(1, f / 10) * Math.PI) * 95)) : 42;
-    var clawReachY = isAtk ? (isDemonSmash ? (86 + Math.min(1, f / 10) * 32) : (18 + Math.cos(f * 0.6) * 22)) : 16;
+    var clawReachX = isAtk ? (isDemonSmash ? (115 + Math.sin(Math.min(1, f / 12) * Math.PI) * 55) : (85 + Math.sin(Math.min(1, f / 10) * Math.PI) * (vr === 'comboFinish' ? 120 : 95))) : 42;
+    var clawReachY = isAtk ? (isDemonLift ? (f >= 5 ? -44 : 92) : (isDemonSmash ? (86 + Math.min(1, f / 10) * 32) : (18 + Math.cos(f * 0.6) * 22))) : 16;
     drawRoundedLimb(ctx, 24, -12, clawReachX, clawReachY, 18, 15, '#450a0a', '#ef4444');
 
     ctx.save();
@@ -9912,7 +10874,15 @@ function drawMatron_body(ctx) {
     ctx.save();
     if (this.state === 'ko') { ctx.translate(0, -18); ctx.rotate(-Math.PI / 2); ctx.translate(0, 95); }
 
+    var vrMa = this.attackVariant || this.attackType || '';
+    var afMa = this.attackFrame || 0;
+    var activeMa = (this.state === 'attack' && afMa >= 4 && afMa <= 17);
     var hipY = (this.state === 'crouch') ? -66 : -92 + breath * 0.5;
+    if (this.state === 'attack') {
+        if (vrMa === 'chainLow') hipY = activeMa ? -98 : -68;
+        else if (vrMa === 'chainFwd') hipY = -86;
+        else if (vrMa === 'comboFinish') hipY = activeMa ? -102 : -88;
+    }
     var walkSwing = (this.state === 'walk') ? Math.sin(t * 0.3) * 20 : 0;
 
     ctx.save();
@@ -9952,25 +10922,53 @@ function drawMatron_body(ctx) {
     ctx.fillRect(6, -48, 14, 8);
     ctx.strokeRect(6, -48, 14, 8);
 
-    drawRoundedLimb(ctx, -16, -50, -28, -28, 11, 9, '#ffffff', '#64748b');
+    var chartSwing = (this.state === 'attack' && (vrMa === 'comboHeavy' || vrMa === 'heavy2' || vrMa === 'chainFwd'));
+    var lHandXMa = chartSwing ? (activeMa ? 56 : -14) : -28;
+    var lHandYMa = (this.state === 'attack' && vrMa === 'heavy2') ? (activeMa ? -14 : -78) : -28;
+    drawRoundedLimb(ctx, -16, -50, lHandXMa, lHandYMa, 11, 9, '#ffffff', '#64748b');
     ctx.fillStyle = '#78350f';
-    ctx.strokeStyle = '#facc15';
-    ctx.beginPath(); ctx.roundRect(-40, -42, 20, 28, 3); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = (vrMa === 'heavy2' || vrMa === 'comboFinish') ? '#ef4444' : '#facc15';
+    ctx.lineWidth = chartSwing ? 2.2 : 1.5;
+    ctx.beginPath(); ctx.roundRect(lHandXMa - 12, lHandYMa - 14, 22, 30, 3); ctx.fill(); ctx.stroke();
 
     drawMatronHead(ctx, 2, -64, 1.0, this.state === 'hit', this.state === 'attack');
     ctx.restore();
 
     var rHandX = (this.state === 'attack') ? 78 : 32;
     var rHandY = hipY - 44;
+    var penAng = this.state === 'attack' ? 0.35 : -0.35;
+    if (this.state === 'attack') {
+        if (vrMa === 'chainLight') {
+            rHandX = 84 + Math.sin(afMa * 2.2) * 18;
+            rHandY = hipY - 46 + Math.cos(afMa * 2.2) * 14;
+            penAng = 0.20 + Math.sin(afMa * 2.2) * 0.45;
+        } else if (vrMa === 'chainLow') {
+            rHandX = activeMa ? 86 : 24;
+            rHandY = activeMa ? hipY - 78 : hipY + 12;
+            penAng = activeMa ? -0.85 : 0.95;
+        } else if (vrMa === 'chainFwd') {
+            rHandX = activeMa ? 96 : 36;
+            rHandY = hipY - 42;
+            penAng = 0.08;
+        } else if (vrMa === 'heavy2') {
+            rHandX = activeMa ? 92 : 10;
+            rHandY = activeMa ? hipY - 12 : hipY - 88;
+            penAng = activeMa ? 1.25 : -0.95;
+        } else if (vrMa === 'comboFinish') {
+            rHandX = activeMa ? 96 : 16;
+            rHandY = activeMa ? hipY - 58 : hipY - 38;
+            penAng = -0.15 + Math.sin(afMa * 1.4) * 0.4;
+        }
+    }
     drawRoundedLimb(ctx, 16, hipY - 50, rHandX, rHandY, 11, 9, '#ffffff', '#64748b');
 
     ctx.save();
     ctx.translate(rHandX, rHandY);
-    ctx.rotate(this.state === 'attack' ? 0.35 : -0.35);
+    ctx.rotate(penAng);
     ctx.fillStyle = '#ef4444';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(0, -4, 34, 8, 3); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(0, -4, (vrMa === 'comboFinish' || vrMa === 'heavy2') ? 44 : 34, 8, 3); ctx.fill(); ctx.stroke();
     ctx.restore();
 
     if (t % 16 < 8) {
@@ -12419,7 +13417,7 @@ function drawAiki_body(ctx) {
 
     const vr = this.attackVariant || this.attackType || '';
     const isPhoneAtk = (this.state === 'attack' && (vr === 'special' || vr === 'fwdHeavy'));
-    const isHoldingPot = (this.state === 'attack' && (((vr === 'heavy' || vr === 'airHeavy') && f <= 11) || vr === 'comboHeavy'));
+    const isHoldingPot = (this.state === 'attack' && (((vr === 'heavy' || vr === 'airHeavy') && f <= 11) || vr === 'comboHeavy' || vr === 'comboFinish'));
     const isSuper = (this.state === 'attack' && this.attackType === 'super');
 
     if (this.state === 'walk') {
@@ -12468,6 +13466,13 @@ function drawAiki_body(ctx) {
             rFootY = active ? (vr === 'light3' ? -122 : -96) : -28;
             lHandX = -20; lHandY = -142;
             rHandX = 24; rHandY = -138;
+        } else if (vr === 'chainLight') {
+            // ジム仕込み・高速ワンツー連撃
+            const ext = (f >= 2 && f <= 11) ? 1 : 0.25;
+            hipY = -92; torsoLean = 0.34 * ext;
+            rHandX = 36 + ext * 64; rHandY = -148;
+            lHandX = 20 + ext * 44; lHandY = -138;
+            rFootX = 36; lFootX = -26;
         } else if (vr === 'light' || vr === 'light2' || vr === 'airLight') {
             const ext = (f >= 3 && f <= 11) ? 1 : 0.25;
             torsoLean = 0.22 * ext;
@@ -12481,16 +13486,40 @@ function drawAiki_body(ctx) {
         } else if (isPhoneAtk) {
             torsoLean = 0.04;
             lHandX = -12; lHandY = -132;
+        } else if (vr === 'chainLow') {
+            // 悪友スコップ・土煙すくい上げ（低く潜って跳ね上げ！）
+            const active = (f >= 4 && f <= 16);
+            hipY = active ? -80 : -56;
+            torsoLean = active ? -0.22 : 0.34;
+            rHandX = active ? 78 : 22; rHandY = active ? -164 : -76;
+            lHandX = active ? 36 : 8;  lHandY = active ? -136 : -94;
+            rFootX = 34; lFootX = -26;
+        } else if (vr === 'chainFwd') {
+            // サウナ熱波・タオル旋風撃（大きく前傾して熱波タオルを振り回す！）
+            const active = (f >= 4 && f <= 17);
+            const sw = Math.sin(f * 1.15);
+            hipY = -90; torsoLean = active ? 0.42 : -0.14;
+            rHandX = active ? (64 + sw * 32) : -14; rHandY = active ? (-142 + sw * 22) : -148;
+            lHandX = active ? -18 : 26; lHandY = -130;
+            rFootX = 42; lFootX = -28;
+        } else if (vr === 'heavy2') {
+            // 出目金プレッシャー・渾身ハイキック
+            const active = (f >= 5 && f <= 18);
+            hipY = active ? -108 : -94;
+            torsoLean = active ? -0.36 : 0.14;
+            rFootX = active ? 116 : 38; rFootY = active ? -150 : -34;
+            lHandX = -26; lHandY = -136; rHandX = 28; rHandY = -132;
         } else if (vr === 'lowHeavy') {
             const active = (f >= 5 && f <= 18);
             hipY = -68; torsoLean = active ? 0.28 : 0.14;
             lHandX = -14; lHandY = -118;
             rHandX = active ? 48 : 26; rHandY = active ? -80 : -102;
         } else if (isHoldingPot) {
-            const wind = Math.min(1, f / 10);
-            torsoLean = f <= 5 ? -0.16 : 0.24;
-            lHandX = 20 + wind * 14; lHandY = hipY - 46;
-            rHandX = 30 + wind * 16; rHandY = hipY - 46;
+            const wind = Math.min(1, f / 9);
+            const isFin = (vr === 'comboFinish');
+            torsoLean = f <= 5 ? (isFin ? -0.32 : -0.16) : (isFin ? 0.42 : 0.28);
+            lHandX = (isFin ? 28 : 20) + wind * (isFin ? 34 : 18); lHandY = hipY - (isFin ? 56 : 46);
+            rHandX = (isFin ? 38 : 30) + wind * (isFin ? 38 : 20); rHandY = hipY - (isFin ? 54 : 46);
         } else if (vr === 'heavy' || vr === 'airHeavy') {
             torsoLean = 0.28;
             lHandX = 18; lHandY = -136;
@@ -15095,6 +16124,4080 @@ function drawVariantAttackFX(fighter, mv, ctx, bossScale) {
         ctx.restore();
         return;
     }
+    if (fxId === 'kinokobaa_complaint_flurry' || fxId === 'kinokobaa_angry_wave' || fxId === 'kinokobaa_spore_lift' || fxId === 'kinokobaa_nag_rush' || fxId === 'kinokobaa_bubble_slam' || fxId === 'kinokobaa_swarm_finish') {
+        if (fxId === 'kinokobaa_swarm_finish') {
+            // 「そんなんわからんわ！💢」大クレーム＆胞子噴火〆
+            const cx = 132 + prog * 20, cy = -112;
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+            ctx.beginPath(); ctx.arc(cx, cy, 56 + prog * 34, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 68 + prog * 32, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 + prog * 2.2;
+                ctx.fillStyle = (k % 2 === 0) ? '#bef264' : '#f472b6';
+                ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (46 + prog * 36), cy + Math.sin(a) * (46 + prog * 36), 8, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.roundRect(cx - 104, cy - 22, 208, 42, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#991b1b';
+            ctx.font = '900 16px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('そんなんわからんわ！💢', cx, cy + 5);
+        } else if (fxId === 'kinokobaa_bubble_slam') {
+            // 「そんなん知らんし！」特大文句ぶつけ〆
+            const cx = 134 + prog * 18, cy = -98;
+            ctx.fillStyle = '#fffbeb'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.roundRect(cx - 86, cy - 22, 172, 42, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#991b1b';
+            ctx.font = '900 16px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('そんなん知らんし！', cx, cy + 5);
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, -24, 30 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'kinokobaa_spore_lift') {
+            // エノキ胞子・足元ニョキ上げリフト
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(66, -64, 86, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            for (let k = 0; k < 5; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? '#bef264' : '#f472b6';
+                ctx.beginPath(); ctx.arc(72 + k * 20, -28 - k * 24 - prog * 24, 9, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'kinokobaa_nag_rush') {
+            // 「はぁ、なんでなん？💢」激おこよちよち突貫
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 8.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 34); ctx.lineTo(204 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.roundRect(74 + prog * 22, -162, 162, 32, 10); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#991b1b'; ctx.font = '900 13px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('はぁ、なんでなん？💢', 155 + prog * 22, -142);
+        } else if (fxId === 'kinokobaa_angry_wave') {
+            // 「それ私がしなあかんの？💢」文句具現化打ち
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(68, -110, 88, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(82, -110, 100, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+            ctx.fillStyle = '#fef08a'; ctx.font = '900 13px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('私がしなあかんの？💢', 74 + prog * 18, -148);
+        } else {
+            // 「聞いてへんわ！💢」超速クレーム連打
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 6.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -120 + k * 20); ctx.lineTo(186 + prog * 24, -120 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#ef4444'; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('💢', 156 + prog * 22, -126);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'abyss_pulse_flurry' || fxId === 'abyss_horizon_wave' || fxId === 'abyss_well_lift' || fxId === 'abyss_void_rush' || fxId === 'abyss_collapse_slam' || fxId === 'abyss_singularity_finish') {
+        if (fxId === 'abyss_singularity_finish') {
+            // 特異点・ゼログラビティ大崩壊〆（漆黒ブラックホール核＋降着円盤＋ZERO GRAVITY!!）
+            const cx = 134 + prog * 20, cy = -116;
+            ctx.fillStyle = 'rgba(9, 9, 11, 0.88)';
+            ctx.beginPath(); ctx.arc(cx, cy, 42 + prog * 28, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 56 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.ellipse(cx, cy, 88 + prog * 28, 24, -0.22, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('🕳️ZERO GRAVITY!!', cx, cy - 68);
+        } else if (fxId === 'abyss_collapse_slam') {
+            // ブラックホール・空間崩壊プレス〆
+            ctx.strokeStyle = '#c026d3'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(136, -22, 36 + prog * 48, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(136, -22, 22 + prog * 32, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'abyss_well_lift') {
+            // 重力井戸・反重力すくい上げリフト（紫蒼の反重力リング上昇！）
+            ctx.strokeStyle = '#c026d3'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(68, -64, 92, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.ellipse(98 + k * 14, -26 - k * 42 - prog * 26, 36 - k * 5, 11, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+        } else if (fxId === 'abyss_void_rush') {
+            // ダークホライズン・光速吸引突貫
+            ctx.strokeStyle = '#c026d3'; ctx.lineWidth = 8.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 36); ctx.lineTo(214 + prog * 28, -68 - k * 36); ctx.stroke();
+            }
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(158 + prog * 24, -104, 34, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'abyss_horizon_wave') {
+            // 空間歪曲・ブラックホール圧殺中継
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#e879f9' : '#38bdf8';
+                ctx.lineWidth = 8.5 - k * 1.5;
+                ctx.beginPath(); ctx.arc(78 + k * 34 + prog * 22, -114, 30 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 降着円盤・超速ダークマター連打
+            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 6.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 20); ctx.lineTo(194 + prog * 26, -124 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#09090b'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(166 + prog * 24, -124, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'helios_corona_flurry' || fxId === 'helios_plasma_wave' || fxId === 'helios_prominence_lift' || fxId === 'helios_storm_rush' || fxId === 'helios_flare_slam' || fxId === 'helios_supernova_finish') {
+        if (fxId === 'helios_supernova_finish') {
+            // 超新星爆発!!・スーパーノヴァ・ヘリオス〆（白熱コア＋8方向極大コロナ＋SUPERNOVA!!）
+            const cx = 136 + prog * 20, cy = -116;
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.80)';
+            ctx.beginPath(); ctx.arc(cx, cy, 48 + prog * 36, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 66 + prog * 38, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5.5;
+            for (let k = 0; k < 8; k++) {
+                const a = (k / 8) * Math.PI * 2 + prog * 1.4;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * 28, cy + Math.sin(a) * 28);
+                ctx.lineTo(cx + Math.cos(a) * (84 + prog * 38), cy + Math.sin(a) * (84 + prog * 38));
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('☀ SUPERNOVA!! ☀', cx, cy - 72);
+        } else if (fxId === 'helios_flare_slam') {
+            // 巨大プロミネンス・灼熱紅炎落とし〆
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 11.5;
+            ctx.beginPath(); ctx.arc(70, -116, 114, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(138, -22, 36 + prog * 48, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'helios_prominence_lift') {
+            // 太陽黒点・プロミネンス噴き上げ
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(68, -64, 94, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(82, -72, 108, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'helios_storm_rush') {
+            // ソーラーストーム・恒星コロナ突貫
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 36); ctx.lineTo(216 + prog * 28, -68 - k * 36); ctx.stroke();
+            }
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.ellipse(160 + prog * 24, -106, 26, 58, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'helios_plasma_wave') {
+            // 太陽風プラズマ・灼熱衝撃波中継
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#facc15' : '#ef4444';
+                ctx.lineWidth = 9.0 - k * 1.5;
+                ctx.beginPath(); ctx.arc(78 + k * 34 + prog * 22, -114, 30 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 恒星コロナ・超速フレア連射
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 7.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 20); ctx.lineTo(196 + prog * 26, -124 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(170 + prog * 24, -124, 15, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'matron_redpen_flurry' || fxId === 'matron_chart_wave' || fxId === 'matron_report_lift' || fxId === 'matron_rounds_rush' || fxId === 'matron_guidance_slam' || fxId === 'matron_incident_finish') {
+        if (fxId === 'matron_incident_finish') {
+            // 絶対指導喝破!!・臨時総回診インシデント嵐〆（桃蒼の絶対反射オーラ＋舞い散るインシデント報告書＋絶対指導!!）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 56 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 38 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 5; k++) {
+                const a = (k / 5) * Math.PI * 2 + prog * 2.2;
+                const px = cx + Math.cos(a) * (46 + prog * 36), py = cy + Math.sin(a) * (46 + prog * 36);
+                ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+                ctx.fillRect(px - 10, py - 12, 20, 24); ctx.strokeRect(px - 10, py - 12, 20, 24);
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('👓絶対指導喝破!!', cx, cy - 66);
+        } else if (fxId === 'matron_guidance_slam') {
+            // 師長の絶対指導・始末書スタンプ叩き〆（真っ赤な「要指導」印鑑＆衝撃波！）
+            const cx = 124 + prog * 18, cy = -94;
+            ctx.fillStyle = 'rgba(254, 226, 226, 0.88)'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 44 + prog * 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.font = '900 22px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('要指導', cx, cy + 8);
+        } else if (fxId === 'matron_report_lift') {
+            // インシデント報告書・足元突き上げ（舞い上がる報告書＆赤チェック！）
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(66, -64, 84, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.8;
+            for (let k = 0; k < 4; k++) {
+                ctx.fillRect(72 + k * 20, -34 - k * 24 - prog * 24, 18, 22);
+                ctx.strokeRect(72 + k * 20, -34 - k * 24 - prog * 24, 18, 22);
+            }
+        } else if (fxId === 'matron_rounds_rush') {
+            // 緊急総回診・病棟巡回突貫ダッシュ
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 34); ctx.lineTo(204 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('📋臨時総回診!!', 56 + prog * 22, -148);
+        } else if (fxId === 'matron_chart_wave') {
+            // 総回診カルテ・厳格バインダー打ち
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(68, -112, 88, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(82, -112, 100, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 赤ペン添削・超速ダメ出し連打（真っ赤な×印チェック連打！）
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            for (let k = 0; k < 3; k++) {
+                const rx = 74 + k * 34 + prog * 22, ry = -126 + (k % 2 === 0 ? -12 : 14);
+                ctx.beginPath();
+                ctx.moveTo(rx - 10, ry - 10); ctx.lineTo(rx + 10, ry + 10);
+                ctx.moveTo(rx + 10, ry - 10); ctx.lineTo(rx - 10, ry + 10);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'ringmaster_whip_flurry' || fxId === 'ringmaster_flame_whip' || fxId === 'ringmaster_hoop_lift' || fxId === 'ringmaster_lion_rush' || fxId === 'ringmaster_trapeze_slam' || fxId === 'ringmaster_circus_finish') {
+        if (fxId === 'ringmaster_circus_finish') {
+            // 閉園拒否!!・地獄の猛獣大行進フィナーレ〆（極大の燃える火の輪＋紅蓮ムチ交差＋NO CLOSING!!）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 11.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 58 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 42 + prog * 28, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 64, cy - 54); ctx.lineTo(cx + 64, cy + 54);
+            ctx.moveTo(cx + 64, cy - 54); ctx.lineTo(cx - 64, cy + 54);
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🎩閉園拒否!!', cx, cy - 66);
+        } else if (fxId === 'ringmaster_trapeze_slam') {
+            // 空中ブランコ・地獄の団長急降下〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(68, -114, 108, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(136, -22, 34 + prog * 46, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'ringmaster_hoop_lift') {
+            // 燃える火の輪・足元リング跳ね上げ（炎の輪っかが下から上昇！）
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.ellipse(106 + prog * 18, -32 - prog * 96, 46, 18, -0.18, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+        } else if (fxId === 'ringmaster_lion_rush') {
+            // 炎のライオン・火の輪くぐり突貫（火の輪をくぐる紅蓮ライオン牙！）
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.ellipse(108 + prog * 20, -104, 24, 62, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 34); ctx.lineTo(212 + prog * 28, -68 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('🦁火の輪ブースト!!', 52 + prog * 22, -154);
+        } else if (fxId === 'ringmaster_flame_whip') {
+            // 猛獣調教・烈火ムチ打ち中継
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(70, -114, 94, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(84, -114, 106, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 黒革ムチ・超速しなり連撃
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.0;
+            ctx.beginPath();
+            ctx.moveTo(36, -138); ctx.quadraticCurveTo(114, -162, 194 + prog * 24, -118);
+            ctx.moveTo(36, -102); ctx.quadraticCurveTo(114, -82, 188 + prog * 22, -116);
+            ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(166 + prog * 22, -118, 20, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'eldorado_anchor_flurry' || fxId === 'eldorado_treasure_wave' || fxId === 'eldorado_coin_lift' || fxId === 'eldorado_mimic_rush' || fxId === 'eldorado_cannon_slam' || fxId === 'eldorado_gold_finish') {
+        if (fxId === 'eldorado_gold_finish') {
+            // 黄金郷完全顕現!!・エルドラド大財宝崩壊〆（純金オーラ爆発＋黄金コイン雨＋EL DORADO!!）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.52)';
+            ctx.beginPath(); ctx.arc(cx, cy, 54 + prog * 34, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 66 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 + prog * 2.4;
+                const rx = cx + Math.cos(a) * (46 + prog * 42);
+                const ry = cy + Math.sin(a) * (46 + prog * 42);
+                ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(rx, ry, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('👑EL DORADO!!', cx, cy - 66);
+        } else if (fxId === 'eldorado_cannon_slam') {
+            // 黄金キャノン・3連純金砲撃〆
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.moveTo(32, -124); ctx.lineTo(206 + prog * 26, -124); ctx.stroke();
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.80)';
+            ctx.beginPath(); ctx.arc(158 + prog * 24, -124, 34 + prog * 32, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(158 + prog * 24, -124, 48 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'eldorado_coin_lift') {
+            // 金貨の津波・ザクザクすくい上げ（舞い上がる黄金コイン波！）
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            for (let k = 0; k < 5; k++) {
+                ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(72 + k * 18, -32 - k * 24 - prog * 24, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        } else if (fxId === 'eldorado_mimic_rush') {
+            // 宝箱ミミック・丸呑み海賊突貫（黄金のギザギザ宝箱牙！）
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 8.5;
+            ctx.beginPath();
+            ctx.moveTo(46, -162); ctx.lineTo(188 + prog * 26, -112); ctx.lineTo(46, -62);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(146 + prog * 24, -112, 32 + prog * 18, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'eldorado_treasure_wave') {
+            // エルドラド・財宝一閃中継
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(70, -114, 94, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(84, -114, 106, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 純金カットラス・高速財宝連斬
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -144 + k * 18); ctx.lineTo(192 + prog * 24, -104 + k * 18); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(154 + prog * 22, -118, 12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'venus_orbit_flurry' || fxId === 'venus_acid_wave' || fxId === 'venus_sulfuric_lift' || fxId === 'venus_gravity_rush' || fxId === 'venus_planet_drop' || fxId === 'venus_nova_finish') {
+        if (fxId === 'venus_nova_finish') {
+            // 金星大気崩壊!!・濃硫酸プラネットノヴァ〆（灼熱金色の惑星ノヴァ＋濃硫酸リング＋460℃!!）
+            const cx = 134 + prog * 22, cy = -116;
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.56)';
+            ctx.beginPath(); ctx.arc(cx, cy, 58 + prog * 38, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 70 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.ellipse(cx, cy, 88 + prog * 28, 28, -0.25, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🪐金星大気崩壊!!', cx, cy - 68);
+        } else if (fxId === 'venus_planet_drop') {
+            // 小惑星落下・超高圧プラネットプレス〆
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(136, -22, 36 + prog * 50, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(136, -22, 22 + prog * 34, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'venus_sulfuric_lift') {
+            // 90気圧・濃硫酸間欠泉リフト（黄緑＆黄金の濃硫酸噴煙アーク！）
+            ctx.strokeStyle = '#eab308'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(68, -64, 92, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(190, 242, 100, 0.80)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(76 + k * 20, -30 - k * 26 - prog * 24, 10, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'venus_gravity_rush') {
+            // 温室効果暴走・超重力コロナ突貫
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 8.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 36); ctx.lineTo(214 + prog * 28, -68 - k * 36); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.ellipse(158 + prog * 24, -106, 24, 58, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'venus_acid_wave') {
+            // 濃硫酸の蒸気・高圧大気スイング
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#fde047' : '#bef264';
+                ctx.lineWidth = 8.5 - k * 1.5;
+                ctx.beginPath(); ctx.arc(78 + k * 34 + prog * 22, -114, 30 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 金星衛星・超速メテオ連打
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 6.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 20); ctx.lineTo(192 + prog * 26, -124 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath(); ctx.arc(166 + prog * 24, -124, 14, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'vulcan_magma_flurry' || fxId === 'vulcan_obsidian_wave' || fxId === 'vulcan_lava_lift' || fxId === 'vulcan_volcano_rush' || fxId === 'vulcan_dumbbell_slam' || fxId === 'vulcan_eruption_finish') {
+        if (fxId === 'vulcan_eruption_finish') {
+            // 極熱ロウリュ大噴火!!・マグマ源泉スーパーノヴァ〆（マグマ噴火柱＋極熱ロウリュ蒸気＋1000t!!）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(234, 88, 12, 0.72)';
+            ctx.beginPath(); ctx.arc(cx, cy, 52 + prog * 36, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 66 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.5;
+            for (let k = 0; k < 6; k++) {
+                const a = -Math.PI * 0.9 + k * 0.34;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * (74 + prog * 38), cy + Math.sin(a) * (74 + prog * 38));
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🌋極熱大噴火!!', cx, cy - 66);
+        } else if (fxId === 'vulcan_dumbbell_slam') {
+            // 1000トン溶岩ダンベル・火口粉砕落とし〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 11.5;
+            ctx.beginPath(); ctx.arc(68, -114, 110, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(136, -22, 34 + prog * 46, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('1000t!!', 134, -46 - prog * 18);
+        } else if (fxId === 'vulcan_lava_lift') {
+            // マグマ源泉・溶岩デッドリフト上げ
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(66, -64, 90, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 18, -32 - k * 26 - prog * 24, 8, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'vulcan_volcano_rush') {
+            // 1万年のパンプアップ・火山神ブル突貫
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 36); ctx.lineTo(208 + prog * 28, -66 - k * 36); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.ellipse(154 + prog * 24, -104, 22, 54, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'vulcan_obsidian_wave') {
+            // 1000トン溶岩ダンベル・横薙ぎ中継
+            ctx.strokeStyle = '#18181b'; ctx.lineWidth = 12.0;
+            ctx.beginPath(); ctx.arc(70, -114, 94, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(74, -114, 96, -Math.PI * 0.42, Math.PI * 0.32); ctx.stroke();
+        } else {
+            // 黒曜石マッスル・超速溶岩連打
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 7.0;
+            ctx.beginPath();
+            ctx.moveTo(36, -134); ctx.lineTo(182 + prog * 26, -134);
+            ctx.moveTo(30, -106); ctx.lineTo(172 + prog * 24, -106);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(146 + prog * 24, -120, 22, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'hakuryu_silver_flurry' || fxId === 'hakuryu_palm_wave' || fxId === 'hakuryu_dragon_lift' || fxId === 'hakuryu_flash_rush' || fxId === 'hakuryu_legend_straight' || fxId === 'hakuryu_white_finish') {
+        if (fxId === 'hakuryu_white_finish') {
+            // 真・白龍覇王覚醒!!・純白神龍昇天フィニッシュ〆（純白＆白銀の螺旋昇龍＋極大後光！）
+            const cx = 124 + prog * 20;
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 15.0;
+            ctx.beginPath();
+            ctx.moveTo(cx - 24, -14); ctx.bezierCurveTo(cx + 68, -86, cx - 54, -158, cx + 28, -246);
+            ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 24, -14); ctx.bezierCurveTo(cx + 68, -86, cx - 54, -158, cx + 28, -246);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(cx + 6, -118, 52 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🐉純白神龍昇天!!', cx + 8, -184);
+        } else if (fxId === 'hakuryu_legend_straight') {
+            // 始まりの伝説・白銀覇王ストレート〆
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 13.0;
+            ctx.beginPath(); ctx.moveTo(20, -124); ctx.lineTo(214 + prog * 28, -124); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(20, -124); ctx.lineTo(218 + prog * 28, -124); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(162 + prog * 24, -124, 20, 56, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'hakuryu_dragon_lift') {
+            // 白龍昇脚・純白アッパー蹴り上げ
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(64, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(76, -72, 100, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'hakuryu_flash_rush') {
+            // 白銀の見切り・初代閃光ステップ突貫
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -62 - k * 34); ctx.lineTo(212 + prog * 28, -62 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.moveTo(28, -96); ctx.lineTo(216 + prog * 28, -96); ctx.stroke();
+        } else if (fxId === 'hakuryu_palm_wave') {
+            // 白銀掌底・路地裏伝説ボディ打ち
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#ffffff' : '#38bdf8';
+                ctx.lineWidth = 8.0 - k * 1.5;
+                ctx.beginPath(); ctx.arc(76 + k * 32 + prog * 22, -114, 28 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 折れぬ拳・超速白銀連打
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7.5;
+            ctx.beginPath();
+            ctx.moveTo(36, -132); ctx.lineTo(182 + prog * 24, -132);
+            ctx.moveTo(30, -108); ctx.lineTo(172 + prog * 22, -108);
+            ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(36, -132); ctx.lineTo(186 + prog * 24, -132);
+            ctx.moveTo(30, -108); ctx.lineTo(176 + prog * 22, -108);
+            ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'brokerleak_scan_flurry' || fxId === 'brokerleak_data_wave' || fxId === 'brokerleak_fiber_lift' || fxId === 'brokerleak_spam_rush' || fxId === 'brokerleak_contract_slam' || fxId === 'brokerleak_darkweb_finish') {
+        if (fxId === 'brokerleak_darkweb_finish') {
+            // ダークウェブ完全公開!!・個人情報大流出〆（マゼンタ＆紫の流出ターミナル＋LEAKED!!）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(24, 24, 27, 0.92)'; ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 5.5;
+            ctx.fillRect(cx - 74, cy - 56, 148, 112); ctx.strokeRect(cx - 74, cy - 56, 148, 112);
+            ctx.fillStyle = '#ec4899';
+            ctx.fillRect(cx - 64, cy - 46, 128, 22);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 12px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('⚠ DARK WEB LIVE', cx, cy - 31);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 20px "Noto Sans JP", sans-serif';
+            ctx.fillText('個人情報公開!!', cx, cy + 10);
+            ctx.fillStyle = '#c084fc';
+            ctx.font = '900 12px monospace';
+            ctx.fillText('100% LEAKED', cx, cy + 36);
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 70 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'brokerleak_contract_slam') {
+            // 強制サブスク・闇店舗データ圧殺〆
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(68, -112, 106, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(134, -22, 34 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('💳強制契約!!', 134, -48 - prog * 16);
+        } else if (fxId === 'brokerleak_fiber_lift') {
+            // 光ファイバー拘束・個人情報すくい上げ（マゼンタ＆シアンの光ファイバー網上昇！）
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.2;
+            for (let k = 0; k < 4; k++) {
+                const fx = 68 + k * 24;
+                ctx.beginPath(); ctx.moveTo(fx, -16); ctx.lineTo(fx + 14, -184 - prog * 24); ctx.stroke();
+            }
+        } else if (fxId === 'brokerleak_spam_rush') {
+            // 迷惑着信＆スパム通知・拡散突貫（飛び交う赤い通知バッジ！）
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 34); ctx.lineTo(206 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            for (let k = 0; k < 3; k++) {
+                const bx = 76 + k * 36 + prog * 24, by = -142 + (k % 2) * 32;
+                ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#ffffff'; ctx.font = '900 11px monospace'; ctx.textAlign = 'center';
+                ctx.fillText('99+', bx, by + 4);
+            }
+        } else if (fxId === 'brokerleak_data_wave') {
+            // 情報抜取・高圧スキャンクラッシュ中継
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#ec4899' : '#c084fc';
+                ctx.lineWidth = 8.0 - k * 1.5;
+                ctx.beginPath(); ctx.arc(76 + k * 32 + prog * 22, -114, 28 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 12px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('SCAN 100%', 134 + prog * 20, -156);
+        } else {
+            // 闇キャッチ・超速カードスキミング連打
+            for (let k = 0; k < 3; k++) {
+                const cx = 68 + k * 32 + prog * 24, cy = -132 + (k % 2) * 22;
+                ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 2.2;
+                ctx.fillRect(cx, cy, 26, 16); ctx.strokeRect(cx, cy, 26, 16);
+                ctx.fillStyle = '#facc15'; ctx.fillRect(cx + 4, cy + 5, 6, 5);
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'drpest_bonesaw_flurry' || fxId === 'drpest_crow_wave' || fxId === 'drpest_plague_lift' || fxId === 'drpest_quarantine_rush' || fxId === 'drpest_surgery_slam' || fxId === 'drpest_triage_finish') {
+        if (fxId === 'drpest_triage_finish') {
+            // トリアージ・オペ!!・6腕吸収＆緊急全摘出〆（エメラルド＆真紅の6腕吸収リング＋無影灯十字＋疫病カラス！）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.42)';
+            ctx.beginPath(); ctx.arc(cx, cy, 52 + prog * 34, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 62 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 5.0;
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 + prog * 1.8;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * 26, cy + Math.sin(a) * 26);
+                ctx.lineTo(cx + Math.cos(a) * (76 + prog * 30), cy + Math.sin(a) * (76 + prog * 30));
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🐦‍⬛緊急全摘出!!', cx, cy - 66);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = '900 13px monospace';
+            ctx.fillText('TRIAGE OP MAX', cx, cy + 10);
+        } else if (fxId === 'drpest_surgery_slam') {
+            // 禁忌の骨鋸・緊急開腹ギロチン〆
+            ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 10.5;
+            ctx.setLineDash([10, 6]);
+            ctx.beginPath(); ctx.arc(68, -112, 108, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(134, -22, 34 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'drpest_plague_lift') {
+            // コード・ブラック・疫病毒霧すくい上げ（エメラルド毒霧アーク＆胞子雲！）
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(110, 231, 183, 0.72)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 18, -32 - k * 24 - prog * 24, 11, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(78, -72, 100, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'drpest_quarantine_rush') {
+            // 疫病カラス群・全病棟封鎖突貫（黒カラス羽根＆CODE BLACK警告！）
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 34); ctx.lineTo(208 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            for (let k = 0; k < 4; k++) {
+                const bx = 68 + k * 32 + prog * 26, by = -132 + (k % 2) * 36;
+                ctx.strokeStyle = '#09090b'; ctx.lineWidth = 4.0;
+                ctx.beginPath(); ctx.moveTo(bx - 12, by - 6); ctx.lineTo(bx, by + 4); ctx.lineTo(bx + 12, by - 6); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 13px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('☣ CODE BLACK', 58 + prog * 22, -152);
+        } else if (fxId === 'drpest_crow_wave') {
+            // 6本手術アーム・同時切開スイング
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#6ee7b7' : '#ef4444';
+                ctx.lineWidth = 8.0 - k * 1.5;
+                ctx.beginPath(); ctx.arc(76 + k * 32 + prog * 22, -114, 30 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 6本アーム・高速骨鋸＆メス連撃
+            ctx.strokeStyle = '#6ee7b7'; ctx.lineWidth = 5.5;
+            ctx.setLineDash([8, 4]);
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -148 + k * 20); ctx.lineTo(194 + prog * 26, -102 + k * 20); ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(52, -144); ctx.lineTo(198 + prog * 26, -98); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'megamart_scan_flurry' || fxId === 'megamart_barcode_wave' || fxId === 'megamart_cart_lift' || fxId === 'megamart_closing_rush' || fxId === 'megamart_door_press' || fxId === 'megamart_shutdown_finish') {
+        if (fxId === 'megamart_shutdown_finish') {
+            // 棚卸し・閉店大暴走!!・全品定価3倍精算〆（巨大レジ表示＋定価3倍バーコード閃光＋完全閉店!!）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.90)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.0;
+            ctx.fillRect(cx - 72, cy - 54, 144, 108); ctx.strokeRect(cx - 72, cy - 54, 144, 108);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(cx - 62, cy - 44, 124, 24);
+            ctx.fillStyle = '#09090b';
+            ctx.font = '900 13px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('PRICE x300%!!', cx, cy - 27);
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 22px "Noto Sans JP", sans-serif';
+            ctx.fillText('閉店大暴走!!', cx, cy + 12);
+            ctx.fillStyle = '#ef4444';
+            ctx.font = '900 13px monospace';
+            ctx.fillText('NO DISCOUNT', cx, cy + 38);
+            ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 68 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'megamart_door_press') {
+            // 自動ドアプレス・強制精算挟み潰し〆（左右から迫る自動ガラス扉！）
+            const cx = 128 + prog * 18, cy = -108;
+            const gap = Math.max(4, 62 - prog * 58);
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.65)'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4.0;
+            ctx.fillRect(cx - gap - 30, cy - 64, 30, 128); ctx.strokeRect(cx - gap - 30, cy - 64, 30, 128);
+            ctx.fillRect(cx + gap, cy - 64, 30, 128); ctx.strokeRect(cx + gap, cy - 64, 30, 128);
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 34 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'megamart_cart_lift') {
+            // 棚卸し作業・鉄カートすくい上げ
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(78, -72, 100, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 13px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('ピッ! SCAN ↑', 74 + prog * 18, -144);
+        } else if (fxId === 'megamart_closing_rush') {
+            // 鉄カート装甲・定価死守ブル突貫
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 34); ctx.lineTo(208 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('🛒定価死守突貫!!', 52 + prog * 22, -150);
+        } else if (fxId === 'megamart_barcode_wave') {
+            // 定価3倍・バーコード砲スキャン波（白黒バーコード列＋真紅スキャンビーム！）
+            for (let k = 0; k < 7; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? '#ffffff' : '#09090b';
+                ctx.fillRect(64 + k * 20 + prog * 20, -152, (k % 3 === 0 ? 11 : 6), 74);
+            }
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(46, -114); ctx.lineTo(216 + prog * 24, -114); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 12px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('定価x3!!', 132 + prog * 20, -160);
+        } else {
+            // 高速強制精算・レシート連続射出
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 18); ctx.lineTo(192 + prog * 26, -124 + k * 18); ctx.stroke();
+            }
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.fillRect(92 + k * 28 + prog * 22, -148 + k * 12, 18, 26);
+                ctx.strokeRect(92 + k * 28 + prog * 22, -148 + k * 12, 18, 26);
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'bsodzero_cursor_flurry' || fxId === 'bsodzero_dump_wave' || fxId === 'bsodzero_trash_lift' || fxId === 'bsodzero_panic_rush' || fxId === 'bsodzero_format_slam' || fxId === 'bsodzero_fatal_finish') {
+        if (fxId === 'bsodzero_fatal_finish') {
+            // FATAL EXCEPTION 0x00!!・世界完全フォーマット〆（極大ブルースクリーン神域画面＋:(＋砂時計！）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(29, 78, 216, 0.94)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5.0;
+            ctx.fillRect(cx - 76, cy - 58, 152, 116); ctx.strokeRect(cx - 76, cy - 58, 152, 116);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 30px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(':(', cx - 38, cy - 12);
+            ctx.font = '900 13px monospace';
+            ctx.fillText('0x000000', cx + 22, cy - 22);
+            ctx.fillText('FORMAT C:', cx + 22, cy - 2);
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 15px monospace';
+            ctx.fillText('FATAL EXCEPTION!!', cx, cy + 36);
+            ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 72 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'bsodzero_format_slam') {
+            // 互換性エラー・ごみ箱完全削除プレス〆
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(68, -112, 108, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(134, -22, 34 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('DEL *.* !!', 134, -46 - prog * 18);
+        } else if (fxId === 'bsodzero_trash_lift') {
+            // ごみ箱強制移動・下段デフラグ上げ（青いデータブロック上昇アーク！）
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            for (let k = 0; k < 5; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? '#93c5fd' : '#ffffff';
+                ctx.fillRect(70 + k * 18, -32 - k * 24 - prog * 24, 14, 14);
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 12px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('TRASH ↑', 74 + prog * 18, -148);
+        } else if (fxId === 'bsodzero_panic_rush') {
+            // カーネル保護・システム強制終了突貫
+            ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 8.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 34); ctx.lineTo(208 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 13px monospace'; ctx.textAlign = 'left';
+            ctx.fillText(':( KERNEL PANIC', 52 + prog * 22, -150);
+        } else if (fxId === 'bsodzero_dump_wave') {
+            // 永遠の砂時計・メモリダンプ衝撃波（砂時計シルエット＋蒼白波！）
+            ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(76, -114, 92, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            const hx = 132 + prog * 20, hy = -114;
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(hx - 14, hy - 22); ctx.lineTo(hx + 14, hy - 22);
+            ctx.lineTo(hx - 14, hy + 22); ctx.lineTo(hx + 14, hy + 22);
+            ctx.closePath(); ctx.stroke();
+        } else {
+            // カーソル翼・超速ドラッグ＆ドロップ連斬（マウスカーソル矢印連撃！）
+            for (let k = 0; k < 3; k++) {
+                const cx = 74 + k * 34 + prog * 24, cy = -132 + (k % 2 === 0 ? -12 : 16);
+                ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 22, cy + 4); ctx.lineTo(cx + 8, cy + 6); ctx.lineTo(cx + 2, cy + 18);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'senju_thousand_palms' || fxId === 'senju_palm_wave' || fxId === 'senju_lotus_lift' || fxId === 'senju_halo_rush' || fxId === 'senju_asura_slam' || fxId === 'senju_clap_finish') {
+        if (fxId === 'senju_clap_finish') {
+            // 慈悲と法力の極致・黄金大合掌クラッシュ〆（左右から迫る黄金の巨大合掌掌＋極大仏光後光！）
+            const cx = 128 + prog * 18, cy = -114;
+            const gap = Math.max(6, 62 - prog * 56);
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.85)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.roundRect(cx - gap - 22, cy - 52, 22, 104, 8); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(cx + gap, cy - 52, 22, 104, 8); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 48 + prog * 40, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🙏黄金大合掌!!', cx, cy - 66);
+        } else if (fxId === 'senju_asura_slam') {
+            // 阿修羅開眼・紅蓮千手叩き潰し〆
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(68, -114, 110, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(136, -22, 34 + prog * 46, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'senju_lotus_lift') {
+            // 蓮華座・極楽浄土すくい上げ（桃金の蓮弁アーク！）
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(78, -72, 100, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'senju_halo_rush') {
+            // 不動の慈悲・黄金光背突貫
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 34); ctx.lineTo(208 + prog * 28, -68 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(152 + prog * 24, -104, 34, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'senju_palm_wave') {
+            // 黄金千手・多重掌底波
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#facc15' : '#fef08a';
+                ctx.lineWidth = 8.0 - k * 1.5;
+                ctx.beginPath(); ctx.arc(76 + k * 34 + prog * 22, -114, 30 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 千本の手・超速百烈掌打（無数の黄金掌印！）
+            for (let k = 0; k < 6; k++) {
+                const px = 64 + k * 24 + prog * 24, py = -148 + (k % 3) * 32;
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'hyakki_yokai_flurry' || fxId === 'hyakki_jaw_crush' || fxId === 'hyakki_ouma_lift' || fxId === 'hyakki_parade_rush' || fxId === 'hyakki_moon_slam' || fxId === 'hyakki_eclipse_finish') {
+        if (fxId === 'hyakki_eclipse_finish') {
+            // 逢魔が時・大百鬼夜行総呑み込み〆（真っ赤な逢魔が時の満月＋漆黒の百鬼大顎＋鬼火！）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(185, 28, 28, 0.78)';
+            ctx.beginPath(); ctx.arc(cx, cy - 28, 46 + prog * 24, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 11.0;
+            ctx.beginPath();
+            ctx.moveTo(46, cy - 68); ctx.lineTo(cx + 68, cy); ctx.lineTo(46, cy + 68);
+            ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 56 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('👹大百鬼夜行!!', cx, cy - 66);
+        } else if (fxId === 'hyakki_moon_slam') {
+            // 大妖魔・紅月怨念ギロチン〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(68, -112, 108, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(136, -22, 34 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'hyakki_ouma_lift') {
+            // 逢魔が時・闇底すくい上げ（紫紅の怨念アーク＆鬼火！）
+            ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(66, -64, 88, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#38bdf8';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(76 + k * 20, -34 - k * 26 - prog * 24, 7.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'hyakki_parade_rush') {
+            // 百鬼夜行・万魔大行進突貫
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 8.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 36); ctx.lineTo(208 + prog * 28, -66 - k * 36); ctx.stroke();
+            }
+            ctx.fillStyle = '#ef4444';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(98 + k * 26 + prog * 22, -124 + (k % 2) * 32, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'hyakki_jaw_crush') {
+            // 百鬼の顎・怨念噛み砕き
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 8.5;
+            ctx.beginPath();
+            ctx.moveTo(54, -164); ctx.lineTo(176 + prog * 22, -112); ctx.lineTo(54, -60);
+            ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(132 + prog * 20, -112, 30 + prog * 18, 0, Math.PI * 2); ctx.stroke();
+        } else {
+            // 百の怪異・高速妖魔乱舞
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(46, -152 + k * 20); ctx.lineTo(196 + prog * 26, -104 + k * 22); ctx.stroke();
+            }
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.moveTo(56, -148); ctx.lineTo(198 + prog * 26, -100); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'amaterasu_penlight_flurry' || fxId === 'amaterasu_sun_wave' || fxId === 'amaterasu_sunrise_lift' || fxId === 'amaterasu_stage_rush' || fxId === 'amaterasu_iwato_slam' || fxId === 'amaterasu_encore_finish') {
+        if (fxId === 'amaterasu_encore_finish') {
+            // 高天原スーパーライブ!!・神域日輪アンコール〆（極大太陽日輪＋放射サンビーム＋ENCORE!!）
+            const cx = 128 + prog * 20, cy = -114;
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
+            ctx.beginPath(); ctx.arc(cx, cy, 42 + prog * 30, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 56 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            for (let k = 0; k < 8; k++) {
+                const a = (k / 8) * Math.PI * 2 + prog * 1.5;
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
+                ctx.lineTo(cx + Math.cos(a) * (76 + prog * 36), cy + Math.sin(a) * (76 + prog * 36));
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('☀ ENCORE!! ☀', cx, cy - 66);
+        } else if (fxId === 'amaterasu_iwato_slam') {
+            // 天岩戸オープン・爆光アンコール直撃〆
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(68, -112, 106, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(134, -22, 32 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'amaterasu_sunrise_lift') {
+            // 朝焼けスポット・天照リフトアップ
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(66, -64, 86, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(78, -72, 98, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'amaterasu_stage_rush') {
+            // 太陽神フェス・ステージダイブ突貫
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -66 - k * 34); ctx.lineTo(204 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('☀️声出せーッ!!', 62 + prog * 22, -148);
+        } else if (fxId === 'amaterasu_sun_wave') {
+            // 高天原アリーナ・日輪スピーカー衝撃波
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#f97316' : '#fef08a';
+                ctx.lineWidth = 8.0 - k * 1.5;
+                ctx.beginPath(); ctx.arc(76 + k * 32 + prog * 22, -114, 28 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 神域コール・極太ペンライト連打
+            const sc = ['#fde047', '#f97316', '#ec4899'];
+            for (let k = -1; k <= 1; k++) {
+                ctx.strokeStyle = sc[k + 1]; ctx.lineWidth = 6.5;
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 18); ctx.lineTo(186 + prog * 26, -124 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('☀', 148 + prog * 22, -150);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'maou_claw_lightning' || fxId === 'maou_kanabo_sweep' || fxId === 'maou_hellfire_lift' || fxId === 'maou_thunder_rush' || fxId === 'maou_kanabo_crush' || fxId === 'maou_meteor_finish') {
+        if (fxId === 'maou_meteor_finish') {
+            // 魔王降臨・獄炎黒雷メテオ〆（漆黒の紅蓮メテオ＋紫黒雷撃＋魔王降臨!!）
+            const cx = 132 + prog * 22, cy = -114;
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.72)';
+            ctx.beginPath(); ctx.arc(cx, cy, 52 + prog * 36, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 64 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 24, -260); ctx.lineTo(cx + 18, -168); ctx.lineTo(cx - 18, -108); ctx.lineTo(cx + 14, -18);
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('👹獄炎黒雷メテオ!!', cx, cy - 66);
+        } else if (fxId === 'maou_kanabo_crush') {
+            // 鬼神・大金棒天地粉砕〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 11.5;
+            ctx.beginPath(); ctx.arc(68, -116, 114, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(138, -22, 34 + prog * 46, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'maou_hellfire_lift') {
+            // 奈落の業火・大金棒すくい上げ
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(68, -64, 92, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(82, -72, 106, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'maou_thunder_rush') {
+            // 魔王覇気・黒雷突貫クラッシュ
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 8.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 38); ctx.lineTo(212 + prog * 28, -68 - k * 38); ctx.stroke();
+            }
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(32, -112); ctx.lineTo(106, -138); ctx.lineTo(148, -88); ctx.lineTo(214 + prog * 28, -114); ctx.stroke();
+        } else if (fxId === 'maou_kanabo_sweep') {
+            // 鬼神・大金棒横薙ぎ
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(72, -116, 98, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(86, -116, 110, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 黒雷魔爪・高速引き裂き連打
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(46, -156 + k * 20); ctx.lineTo(196 + prog * 26, -108 + k * 22); ctx.stroke();
+            }
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(56, -152); ctx.lineTo(198 + prog * 26, -104); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'azazel_feather_flurry' || fxId === 'azazel_spear_sweep' || fxId === 'azazel_abyss_lift' || fxId === 'azazel_wing_rush' || fxId === 'azazel_judgment_slam' || fxId === 'azazel_apocalypse_finish') {
+        if (fxId === 'azazel_apocalypse_finish') {
+            // 終末の審判!!・堕天の黙示録大崩壊〆（漆黒の翼光背＋真紅の黙示録十字＋JUDGMENT!!）
+            const cx = 128 + prog * 22, cy = -114;
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 58 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.0;
+            ctx.beginPath();
+            ctx.moveTo(cx, -250); ctx.lineTo(cx, -18);
+            ctx.moveTo(cx - 66, cy - 22); ctx.lineTo(cx + 66, cy - 22);
+            ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 36 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('APOCALYPSE!!', cx, cy - 64);
+        } else if (fxId === 'azazel_judgment_slam') {
+            // 黙示録の裁き・断罪の槍落とし〆
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.moveTo(46, -210); ctx.lineTo(156 + prog * 24, -18); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(152 + prog * 20, -22, 32 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'azazel_abyss_lift') {
+            // 堕天の魔陣・終末すくい上げ
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(66, -64, 86, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(78, -72, 98, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'azazel_wing_rush') {
+            // 堕天使強襲・漆黒ウイング突貫
+            ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 8.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 34); ctx.lineTo(204 + prog * 28, -68 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.ellipse(154 + prog * 24, -104, 22, 52, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'azazel_spear_sweep') {
+            // 黙示録の槍・横薙ぎ一閃
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(70, -114, 92, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(84, -114, 104, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 漆黒の羽根・高速フェザー連斬
+            for (let k = 0; k < 5; k++) {
+                const fx = 62 + k * 28 + prog * 24, fy = -144 + (k % 3) * 24;
+                ctx.fillStyle = (k % 2 === 0) ? '#18181b' : '#7e22ce';
+                ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.ellipse(fx, fy, 14, 5, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'kokuryu_fist_flurry' || fxId === 'kokuryu_body_blow' || fxId === 'kokuryu_dragon_lift' || fxId === 'kokuryu_flash_rush' || fxId === 'kokuryu_king_lariat' || fxId === 'kokuryu_dragon_finish') {
+        if (fxId === 'kokuryu_dragon_finish') {
+            // 龍神覚醒!!・黒金龍昇天フィニッシュ〆（漆黒＆黄金の螺旋昇龍＋龍神覚醒!!）
+            const cx = 122 + prog * 20;
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 14.0;
+            ctx.beginPath();
+            ctx.moveTo(cx - 24, -14); ctx.bezierCurveTo(cx + 68, -86, cx - 54, -158, cx + 28, -242);
+            ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 24, -14); ctx.bezierCurveTo(cx + 68, -86, cx - 54, -158, cx + 28, -242);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(cx + 6, -118, 48 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🐉黒金龍昇天!!', cx + 8, -182);
+        } else if (fxId === 'kokuryu_king_lariat') {
+            // 路地裏の頂点・黒金覇王ラリアット〆
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 13.0;
+            ctx.beginPath(); ctx.moveTo(20, -124); ctx.lineTo(208 + prog * 28, -124); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(20, -124); ctx.lineTo(212 + prog * 28, -124); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(158 + prog * 24, -124, 20, 52, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'kokuryu_dragon_lift') {
+            // 昇龍脚・黒金アッパー蹴り上げ
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(64, -64, 86, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(64, -64, 86, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+        } else if (fxId === 'kokuryu_flash_rush') {
+            // 黒龍閃・残像ステップ突貫
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -62 - k * 34); ctx.lineTo(206 + prog * 28, -62 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(28, -96); ctx.lineTo(212 + prog * 28, -96); ctx.stroke();
+        } else if (fxId === 'kokuryu_body_blow') {
+            // 黒龍・剛掌ボディブロー
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(88 + prog * 20, -108, 38 + prog * 22, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(98 + prog * 22, -108, 48 + prog * 24, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+        } else {
+            // 伝説の拳・超速黒金連打
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 8.0;
+            ctx.beginPath();
+            ctx.moveTo(36, -132); ctx.lineTo(176 + prog * 24, -132);
+            ctx.moveTo(30, -108); ctx.lineTo(166 + prog * 22, -108);
+            ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(36, -132); ctx.lineTo(180 + prog * 24, -132);
+            ctx.moveTo(30, -108); ctx.lineTo(170 + prog * 22, -108);
+            ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'yamakage_mud_slash' || fxId === 'yamakage_shovel_relay' || fxId === 'yamakage_tape_lift' || fxId === 'yamakage_news_rush' || fxId === 'yamakage_landslide_slam' || fxId === 'yamakage_fog_finish') {
+        if (fxId === 'yamakage_fog_finish') {
+            // モザイク崩壊!!・山霧ストロボ封鎖〆（赤青パトランプ閃光＋黄黒KEEP OUT規制線X封鎖！）
+            const cx = 124 + prog * 20, cy = -108;
+            ctx.fillStyle = (prog < 0.5) ? 'rgba(239, 68, 68, 0.34)' : 'rgba(59, 130, 246, 0.34)';
+            ctx.beginPath(); ctx.arc(cx, cy, 58 + prog * 34, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#eab308'; ctx.lineWidth = 11.0;
+            ctx.beginPath();
+            ctx.moveTo(42, -172); ctx.lineTo(202 + prog * 22, -36);
+            ctx.moveTo(202 + prog * 22, -172); ctx.lineTo(42, -36);
+            ctx.stroke();
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 5.0;
+            ctx.setLineDash([10, 10]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 16px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('⚠ KEEP OUT ⚠', cx, cy - 58);
+        } else if (fxId === 'yamakage_landslide_slam') {
+            // 土砂崩れ・鉄スコップ大かち割り〆
+            ctx.strokeStyle = '#a16207'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(64, -108, 98, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.fillStyle = '#78350f';
+            for (let k = 0; k < 6; k++) {
+                ctx.fillRect(72 + k * 20, -34 - (k % 3) * 18 - prog * 18, 12, 12);
+            }
+            ctx.strokeStyle = '#eab308'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 28 + prog * 40, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'yamakage_tape_lift') {
+            // KEEP OUT規制線・足元テープすくい上げ（黄黒ストライプの規制線アーク！）
+            ctx.strokeStyle = '#eab308'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#09090b'; ctx.lineWidth = 4.5;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.setLineDash([]);
+        } else if (fxId === 'yamakage_news_rush') {
+            // ニュース速報!!・モザイク山霧突貫（速報テロップ＋モザイクブロック！）
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.fillRect(36 + prog * 26, -162, 146, 26);
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5;
+            ctx.strokeRect(36 + prog * 26, -162, 146, 26);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 13px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('📰 ニュース速報!!', 109 + prog * 26, -144);
+            for (let k = 0; k < 5; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? 'rgba(15, 23, 42, 0.8)' : 'rgba(234, 179, 8, 0.72)';
+                ctx.fillRect(42 + k * 28 + prog * 24, -118 + (k % 2) * 20, 22, 18);
+            }
+        } else if (fxId === 'yamakage_shovel_relay') {
+            // 山影スコップ・横薙ぎ中継
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(68, -112, 86, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#eab308'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(82, -112, 98, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 泥スコップ・高速掘り返し連打
+            ctx.strokeStyle = '#a16207'; ctx.lineWidth = 6.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 18); ctx.lineTo(176 + prog * 24, -124 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#78350f';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(112 + k * 18 + prog * 20, -138 + (k % 2) * 28, 5.5, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'unko_towel_flurry' || fxId === 'unko_slap_relay' || fxId === 'unko_bucket_lift' || fxId === 'unko_shuraba_rush' || fxId === 'unko_bucket_slam' || fxId === 'unko_steam_finish') {
+        if (fxId === 'unko_steam_finish') {
+            // 巨大鼻MAX!!・激怒鼻息ロウリュ大噴射〆（2条の特大灼熱鼻息蒸気ジェット＋怒りマーク！）
+            const gNose = ctx.createLinearGradient(32, -118, 226 + prog * 28, -118);
+            gNose.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+            gNose.addColorStop(0.45, 'rgba(244, 63, 94, 0.85)');
+            gNose.addColorStop(1, 'rgba(251, 146, 60, 0.15)');
+            ctx.fillStyle = gNose;
+            [-22, 16].forEach(oy => {
+                ctx.beginPath();
+                ctx.moveTo(32, -122 + oy);
+                ctx.lineTo(226 + prog * 28, -158 + oy);
+                ctx.lineTo(226 + prog * 28, -86 + oy);
+                ctx.lineTo(32, -108 + oy);
+                ctx.closePath(); ctx.fill();
+            });
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(138 + prog * 22, -118, 46 + prog * 34, -Math.PI * 0.65, Math.PI * 0.65); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('💢鼻息ロウリュMAX!!', 128 + prog * 20, -172);
+        } else if (fxId === 'unko_bucket_slam') {
+            // デカ目プレッシャー・全力木桶スマッシュ〆
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(64, -108, 98, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 28 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#bae6fd';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(82 + k * 22, -32 - (k % 2) * 28 - prog * 24, 7, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'unko_bucket_lift') {
+            // 横流し木桶＆シャンプー・足元すくい上げ（泡＆水しぶきアーク！）
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 18, -32 - k * 24 - prog * 24, 9, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'unko_shuraba_rush') {
+            // 密告電話ブチギレ!!・修羅場ダッシュ突進
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -62 - k * 34); ctx.lineTo(198 + prog * 28, -62 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('💢既読無視許さない!!', 54 + prog * 22, -148);
+        } else if (fxId === 'unko_slap_relay') {
+            // 修羅場ビンタ・連続往復中継
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(70, -114, 84, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(84, -114, 96, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 業務用タオル・超高速シバき連打
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(38, -134); ctx.quadraticCurveTo(112, -158, 184 + prog * 24, -118);
+            ctx.moveTo(38, -104); ctx.quadraticCurveTo(112, -82, 178 + prog * 22, -116);
+            ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(146 + prog * 22, -118, 22, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'drkirameki_pusher_flurry' || fxId === 'drkirameki_diamond_relay' || fxId === 'drkirameki_wire_lift' || fxId === 'drkirameki_sparkle_rush' || fxId === 'drkirameki_laser_slam' || fxId === 'drkirameki_golden_finish') {
+        if (fxId === 'drkirameki_golden_finish') {
+            // 黄金比オーバードーズ!!・特大美容レーザー照射〆（黄金比レーザー＆キラキラ星爆発！）
+            const gGold = ctx.createLinearGradient(34, -116, 232 + prog * 26, -116);
+            gGold.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+            gGold.addColorStop(0.4, 'rgba(250, 204, 21, 0.90)');
+            gGold.addColorStop(1, 'rgba(56, 189, 248, 0.20)');
+            ctx.fillStyle = gGold;
+            ctx.fillRect(34, -148 - prog * 12, 198 + prog * 26, 64 + prog * 24);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(138 + prog * 22, -116, 46 + prog * 32, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('✨黄金比MAX!!✨', 132 + prog * 20, -172);
+        } else if (fxId === 'drkirameki_laser_slam') {
+            // 術後ダウンタイム・美容レーザー直撃〆
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.moveTo(42, -178); ctx.lineTo(192 + prog * 26, -24); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(148 + prog * 18, -36, 30 + prog * 36, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'drkirameki_wire_lift') {
+            // 糸リフトワイヤー・下段引き上げリフト（黄金の糸リフト線＆リフトアップアーク！）
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.0;
+            for (let k = 0; k < 4; k++) {
+                const wx = 70 + k * 22;
+                ctx.beginPath(); ctx.moveTo(wx, -18); ctx.lineTo(wx + 12, -178 - prog * 24); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 13px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('✨リフトUP!!', 70 + prog * 18, -148);
+        } else if (fxId === 'drkirameki_sparkle_rush') {
+            // カリスマ執刀・キラメキステップ突貫
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -64 - k * 34); ctx.lineTo(198 + prog * 28, -64 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('✦ ✧ ✦', 124 + prog * 24, -144);
+        } else if (fxId === 'drkirameki_diamond_relay') {
+            // ダイヤモンド・リフト中継斬（ひし形ダイヤ閃光＋黄金弧！）
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(68, -112, 86, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.0;
+            ctx.beginPath();
+            ctx.moveTo(126 + prog * 22, -146); ctx.lineTo(154 + prog * 22, -112);
+            ctx.lineTo(126 + prog * 22, -78); ctx.lineTo(98 + prog * 22, -112);
+            ctx.closePath(); ctx.stroke();
+        } else {
+            // 二重プッシャー・超速黄金比連突き
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -126 + k * 16); ctx.lineTo(186 + prog * 26, -126 + k * 18); ctx.stroke();
+            }
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('✨', 156 + prog * 22, -146);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'kanibbean_flintlock_rush' || fxId === 'kanibbean_claw_crush' || fxId === 'kanibbean_anchor_lift' || fxId === 'kanibbean_cannon_rush' || fxId === 'kanibbean_claw_guillotine' || fxId === 'kanibbean_boiled_finish') {
+        if (fxId === 'kanibbean_boiled_finish') {
+            // 沸騰キャプテン覚醒!!・大砲全門一斉砲撃〆（真紅の沸騰蒸気＋黒鉄砲弾＋FIRE!!）
+            const cx = 126 + prog * 22, cy = -106;
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.72)';
+            ctx.beginPath(); ctx.arc(cx, cy, 40 + prog * 36, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 56 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            for (let k = -1; k <= 1; k++) {
+                ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(64 + prog * 96, cy + k * 34, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🦀沸騰全門砲撃!!', cx, cy - 58);
+        } else if (fxId === 'kanibbean_claw_guillotine') {
+            // 大ハサミ・純金も断つ真っ二つ斬り〆（巨大な真紅Xハサミ！）
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 10.5;
+            ctx.beginPath();
+            ctx.moveTo(42, -176); ctx.lineTo(196 + prog * 26, -32);
+            ctx.moveTo(42, -32); ctx.lineTo(196 + prog * 26, -176);
+            ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(124 + prog * 18, -104, 38 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'kanibbean_anchor_lift') {
+            // 海賊錨フック・甲板すくい上げ
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(76, -72, 94, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'kanibbean_cannon_rush') {
+            // 紅海賊団・大砲推進突貫ダッシュ
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -62 - k * 34); ctx.lineTo(198 + prog * 28, -62 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Black Ops One", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('🏴‍☠️FULL BLAST!!', 56 + prog * 22, -148);
+        } else if (fxId === 'kanibbean_claw_crush') {
+            // 4本腕・カトラス＆ハサミ連撃中継
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(68, -112, 84, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(82, -112, 98, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 二丁フリントロック・高速連射
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(46, -124 + k * 18); ctx.lineTo(186 + prog * 26, -124 + k * 18); ctx.stroke();
+            }
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath(); ctx.arc(64, -124, 14, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'zeta00_plasma_flurry' || fxId === 'zeta00_searchlight_pulse' || fxId === 'zeta00_tractor_lift' || fxId === 'zeta00_ufo_rush' || fxId === 'zeta00_abduct_drop' || fxId === 'zeta00_mothership_finish') {
+        if (fxId === 'zeta00_mothership_finish') {
+            // 臨界観測!!・マザーシップ軌道砲撃〆（空から降る特大シアン＆エメラルド軌道レーザー！）
+            const cx = 128 + prog * 18;
+            const gBeam = ctx.createLinearGradient(cx - 48, -260, cx + 48, 0);
+            gBeam.addColorStop(0, 'rgba(34, 211, 238, 0.92)');
+            gBeam.addColorStop(0.5, 'rgba(74, 222, 128, 0.85)');
+            gBeam.addColorStop(1, 'rgba(255, 255, 255, 0.95)');
+            ctx.fillStyle = gBeam;
+            ctx.fillRect(cx - 38 - prog * 16, -260, 76 + prog * 32, 248);
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(cx, -24, 34 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 15px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('🛸MOTHERSHIP BEAM!!', cx, -192);
+        } else if (fxId === 'zeta00_abduct_drop') {
+            // 検体回収・アブダクション落下落とし〆
+            const cx = 122 + prog * 18;
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.moveTo(cx, -220); ctx.lineTo(cx, -20); ctx.stroke();
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(cx, -22, 30 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'zeta00_tractor_lift') {
+            // トラクタービーム・無重力吸引リフト（上へ吸い上げる緑シアン円錐＆リング！）
+            const cx = 104 + prog * 16;
+            ctx.fillStyle = 'rgba(74, 222, 128, 0.28)';
+            ctx.beginPath();
+            ctx.moveTo(cx - 18, -220); ctx.lineTo(cx + 18, -220); ctx.lineTo(cx + 58, -14); ctx.lineTo(cx - 58, -14);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4.5;
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.ellipse(cx, -28 - k * 38 - prog * 28, 34 - k * 4, 10, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+        } else if (fxId === 'zeta00_ufo_rush') {
+            // 未確認飛行物体・亜光速UFO突貫
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -68 - k * 32); ctx.lineTo(204 + prog * 28, -68 - k * 32); ctx.stroke();
+            }
+            ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.ellipse(144 + prog * 24, -104, 38, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (fxId === 'zeta00_searchlight_pulse') {
+            // UFOサーチライト・照準ロック衝撃波
+            const cx = 114 + prog * 22, cy = -108;
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 40 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            ctx.moveTo(cx - 54, cy); ctx.lineTo(cx + 54, cy);
+            ctx.moveTo(cx, cy - 54); ctx.lineTo(cx, cy + 54);
+            ctx.stroke();
+        } else {
+            // 宇宙通信・高速プラズマ連射
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 18); ctx.lineTo(188 + prog * 26, -124 + k * 18); ctx.stroke();
+            }
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath(); ctx.arc(164 + prog * 24, -124, 12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'sanpachi_tsukkomi_flurry' || fxId === 'sanpachi_harisen_relay' || fxId === 'sanpachi_zukkoke_lift' || fxId === 'sanpachi_stage_rush' || fxId === 'sanpachi_harisen_slam' || fxId === 'sanpachi_redlamp_finish') {
+        if (fxId === 'sanpachi_redlamp_finish') {
+            // 客席総立ち爆笑!!・黄金ハリセン＆赤ランプ大オチ〆（特大黄金ハリセン弧＋真っ赤な回転灯＋爆笑!!）
+            const cx = 122 + prog * 22, cy = -108;
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 11.5;
+            ctx.beginPath(); ctx.arc(64, -112, 112, -Math.PI * 0.55, Math.PI * 0.38); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 46 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 20px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('😂大爆笑!!', cx, cy - 54);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif';
+            ctx.fillText('もうええわ!!', cx, cy + 12);
+        } else if (fxId === 'sanpachi_harisen_slam') {
+            // 極太ハリセン・渾身どつきかち割り〆
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(64, -108, 102, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(128, -22, 28 + prog * 40, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'sanpachi_zukkoke_lift') {
+            // ズッコケ転倒・足元ハリセン跳ね上げ
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(76, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('どないやねん!!', 68 + prog * 18, -148);
+        } else if (fxId === 'sanpachi_stage_rush') {
+            // 出囃子全開!!・舞台袖からダッシュツッコミ
+            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -62 - k * 34); ctx.lineTo(198 + prog * 28, -62 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('🎤はいどーも!!', 64 + prog * 22, -148);
+        } else if (fxId === 'sanpachi_harisen_relay') {
+            // 黄金ツッコミ・スマッシュ中継（特大ハリセン扇形！）
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(68, -112, 86, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(82, -112, 98, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // なんでやねん高速ツッコミ連打
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 18); ctx.lineTo(176 + prog * 24, -124 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('バシッ!!', 136 + prog * 22, -150);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'puppetmaestro_wood_flurry' || fxId === 'puppetmaestro_string_sweep' || fxId === 'puppetmaestro_string_lift' || fxId === 'puppetmaestro_doll_rush' || fxId === 'puppetmaestro_crossbar_slam' || fxId === 'puppetmaestro_cursed_finish') {
+        if (fxId === 'puppetmaestro_cursed_finish') {
+            // 主客逆転!!・呪いの木偶大傀儡劇〆（上から降る紫紅の操り糸＋巨大クロスバー＋傀儡劇!!）
+            const cx = 122 + prog * 22, cy = -108;
+            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 3.0;
+            for (let k = -2; k <= 2; k++) {
+                ctx.beginPath(); ctx.moveTo(cx + k * 24, -245); ctx.lineTo(cx + k * 14, cy + 48); ctx.stroke();
+            }
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 54 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 56, cy - 34); ctx.lineTo(cx + 56, cy + 34);
+            ctx.moveTo(cx + 56, cy - 34); ctx.lineTo(cx - 56, cy + 34);
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🎭主客逆転!!', cx, cy - 58);
+        } else if (fxId === 'puppetmaestro_crossbar_slam') {
+            // クロスバー・呪いの断頭台落とし〆
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(64, -108, 98, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#f87171'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 28 + prog * 40, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'puppetmaestro_string_lift') {
+            // 操り糸・足元吊り上げリフト（天へ引っ張る光の糸＋紫アーク！）
+            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+            for (let k = 0; k < 4; k++) {
+                const sx = 72 + k * 22;
+                ctx.beginPath(); ctx.moveTo(sx, -16); ctx.lineTo(sx, -184 - prog * 24); ctx.stroke();
+            }
+        } else if (fxId === 'puppetmaestro_doll_rush') {
+            // 腹話術・ギニョール突貫ダッシュ
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -64 - k * 34); ctx.lineTo(196 + prog * 28, -64 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#f87171'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(146 + prog * 24, -102, 24, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'puppetmaestro_string_sweep') {
+            // 人形劇・操り糸スイング中継
+            ctx.strokeStyle = '#d8b4fe'; ctx.lineWidth = 6.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.arc(68, -112 + k * 14, 82 + k * 8, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            }
+        } else {
+            // ギニョール・高速カタカタ連噛み
+            ctx.strokeStyle = '#d8b4fe'; ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(46, -148); ctx.lineTo(176 + prog * 24, -112); ctx.lineTo(46, -78);
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('カタカタッ!!', 124 + prog * 20, -148);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'manhole_wrench_rush' || fxId === 'manhole_lid_swing' || fxId === 'manhole_steam_lift' || fxId === 'manhole_surf_rush' || fxId === 'manhole_lid_slam' || fxId === 'manhole_gator_finish') {
+        if (fxId === 'manhole_gator_finish') {
+            // 蒸気暴発＆下水道ワニ!!・噛み砕き大噴火〆（巨大な緑ワニ顎＋高圧白蒸気爆発！）
+            const cx = 122 + prog * 22, cy = -102;
+            ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 10.5;
+            ctx.beginPath();
+            ctx.moveTo(48, cy - 64); ctx.lineTo(cx + 68, cy - 8); ctx.lineTo(48, cy + 56);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            for (let k = 0; k < 4; k++) {
+                const tx = 76 + k * 24;
+                ctx.beginPath(); ctx.moveTo(tx, cy - 42 + k * 8); ctx.lineTo(tx + 9, cy - 22 + k * 6); ctx.lineTo(tx + 18, cy - 38 + k * 8); ctx.closePath(); ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(241, 245, 249, 0.72)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(74 + k * 24, cy - 30 - (k % 2) * 32 - prog * 28, 16, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🐊蒸気ワニ爆砕!!', cx, cy - 64);
+        } else if (fxId === 'manhole_lid_slam') {
+            // マンホール落とし・鉄蓋ギロチン封印〆（重厚な円盤鉄蓋＋衝撃波！）
+            ctx.strokeStyle = '#64748b'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(64, -108, 98, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(124, -22, 30 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'manhole_steam_lift') {
+            // 地下蒸気配管・高圧スチーム噴射上げ（足元から噴き上がる白い高圧蒸気柱！）
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(82 + (k % 2 === 0 ? -12 : 12), -24 - k * 30 - prog * 28, 15, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'manhole_surf_rush') {
+            // 鉄蓋サーフィン・下水道突貫ダッシュ
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -44 - k * 34); ctx.lineTo(198 + prog * 28, -44 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#475569'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(126 + prog * 26, -32, 38, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (fxId === 'manhole_lid_swing') {
+            // 鉄マンホール蓋・横薙ぎディスク
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(70, -108, 86, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(82, -108, 98, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 配管スパナ・高速ボルト締め連打
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 6.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -122 + k * 18); ctx.lineTo(176 + prog * 24, -122 + k * 20); ctx.stroke();
+            }
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(146 + prog * 22, -122, 18, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'roulettequeen_chip_flurry' || fxId === 'roulettequeen_edge_sweep' || fxId === 'roulettequeen_chip_lift' || fxId === 'roulettequeen_vip_rush' || fxId === 'roulettequeen_wheel_slam' || fxId === 'roulettequeen_allin_finish') {
+        if (fxId === 'roulettequeen_allin_finish') {
+            // ALL IN 00!!・VIP女帝ジャックポット〆（赤黒緑の巨大ルーレット盤＋黄金ALL IN 00!!）
+            const cx = 122 + prog * 22, cy = -108;
+            const rCols = ['#dc2626', '#18181b', '#16a34a', '#dc2626', '#18181b', '#eab308'];
+            for (let k = 0; k < 6; k++) {
+                const a0 = (k / 6) * Math.PI * 2 + prog * 2.5;
+                const a1 = ((k + 1) / 6) * Math.PI * 2 + prog * 2.5;
+                ctx.strokeStyle = rCols[k]; ctx.lineWidth = 11.0;
+                ctx.beginPath(); ctx.arc(cx, cy, 52 + prog * 30, a0, a1); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 34 + prog * 22, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('ALL IN 00!!', cx, cy - 58);
+            ctx.fillStyle = '#4ade80';
+            ctx.font = '900 16px monospace';
+            ctx.fillText('★ VIP WIN ★', cx, cy + 8);
+        } else if (fxId === 'roulettequeen_wheel_slam') {
+            // 運命のルーレット盤・大回転エッジ斬〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(64, -108, 102, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(76, -108, 114, -Math.PI * 0.55, Math.PI * 0.25); ctx.stroke();
+        } else if (fxId === 'roulettequeen_chip_lift') {
+            // カジノチップ・足元タワー跳ね上げ（積み上がる赤黄カジノチップ！）
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            for (let k = 0; k < 5; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? '#dc2626' : '#18181b';
+                ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(94 + k * 8, -22 - k * 24 - prog * 24, 18, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        } else if (fxId === 'roulettequeen_vip_rush') {
+            // 赤か黒か!!・VIPヒールステップ突撃
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.moveTo(16, -126); ctx.lineTo(198 + prog * 28, -126); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.moveTo(16, -96); ctx.lineTo(198 + prog * 28, -96); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Black Ops One", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('♦ RED or BLACK ♠', 52 + prog * 22, -148);
+        } else if (fxId === 'roulettequeen_edge_sweep') {
+            // ロイヤル・フラッシュ中継斬
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(68, -112, 86, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(80, -112, 98, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // ダイヤ＆スペード・高速トランプ＆チップ連斬
+            const suits = ['♦', '♠', '♥', '♣'];
+            for (let k = 0; k < 4; k++) {
+                const tx = 64 + k * 28 + prog * 24, ty = -126 + (k % 2 === 0 ? -14 : 14);
+                ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.8;
+                ctx.fillRect(tx - 10, ty - 14, 20, 26); ctx.strokeRect(tx - 10, ty - 14, 20, 26);
+                ctx.fillStyle = (k % 2 === 0) ? '#dc2626' : '#09090b';
+                ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(suits[k], tx, ty + 4);
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'drgenom_scalpel_flurry' || fxId === 'drgenom_dna_inject' || fxId === 'drgenom_chimera_claw' || fxId === 'drgenom_table_lift' || fxId === 'drgenom_chimera_rush' || fxId === 'drgenom_serum_slam' || fxId === 'drgenom_chimera_finish') {
+        if (fxId === 'drgenom_chimera_finish') {
+            // 狂気MAX!!・キメラ0号完全解放オペ〆（二重らせんDNA＋蛍光緑＆真紅の野獣クロス爪痕！）
+            const cx = 122 + prog * 22, cy = -108;
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 54 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(cx - 64, cy - 58 + k * 20);
+                ctx.lineTo(cx + 68, cy + 54 + k * 20);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4.0;
+            ctx.beginPath();
+            ctx.moveTo(32, cy); ctx.bezierCurveTo(88, cy - 56, 134, cy + 56, 198 + prog * 24, cy);
+            ctx.stroke();
+            ctx.fillStyle = '#bef264';
+            ctx.font = '900 16px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('🧬CHIMERA MAX!!', cx, cy - 58);
+        } else if (fxId === 'drgenom_serum_slam') {
+            // 極太試験管・変異劇薬クラッシュ〆（蛍光グリーンの劇薬飛散＆爆発リング！）
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -108, 96, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.fillStyle = 'rgba(132, 204, 22, 0.85)';
+            for (let k = 0; k < 6; k++) {
+                const a = -Math.PI + (k / 5) * Math.PI;
+                ctx.beginPath(); ctx.arc(124 + Math.cos(a) * (34 + prog * 44), -24 + Math.sin(a) * (34 + prog * 44), 8, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 26 + prog * 38, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'drgenom_table_lift') {
+            // 解剖テーブル・標本すくい上げ
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(76, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'drgenom_chimera_rush') {
+            // キメラ0号突貫・暴走捕食ダッシュ
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -58 - k * 34); ctx.lineTo(198 + prog * 28, -58 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.ellipse(150 + prog * 24, -92, 20, 48, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'drgenom_chimera_claw') {
+            // キメラ0号・高速野獣引っ掻き
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -148 + k * 18); ctx.lineTo(186 + prog * 26, -102 + k * 20); ctx.stroke();
+            }
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(52, -144); ctx.lineTo(190 + prog * 26, -98); ctx.stroke();
+        } else if (fxId === 'drgenom_dna_inject') {
+            // 変異アンプル・遺伝子注入打ち（二重らせん光線！）
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 6.0;
+            ctx.beginPath(); ctx.moveTo(32, -112); ctx.bezierCurveTo(86, -148, 134, -76, 192 + prog * 24, -112); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(32, -112); ctx.bezierCurveTo(86, -76, 134, -148, 192 + prog * 24, -112); ctx.stroke();
+        } else {
+            // 闇メス・二連＆十字切開
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(46, -154); ctx.lineTo(176 + prog * 24, -92);
+            ctx.moveTo(46, -92); ctx.lineTo(176 + prog * 24, -154);
+            ctx.stroke();
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.arc(114 + prog * 18, -122, 26, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'circusjoker_pin_flurry' || fxId === 'circusjoker_hammer_relay' || fxId === 'circusjoker_jackbox_lift' || fxId === 'circusjoker_firehoop_rush' || fxId === 'circusjoker_bomb_slam' || fxId === 'circusjoker_firecircus_finish') {
+        if (fxId === 'circusjoker_firecircus_finish') {
+            // 笑顔崩壊・ファイヤーサーカス大爆破〆（燃える巨大火の輪＋爆裂紙吹雪＋SHOWTIME!!）
+            const cx = 124 + prog * 22, cy = -108;
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 56 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 38 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+            const cCols = ['#ec4899', '#38bdf8', '#fde047', '#ef4444', '#4ade80', '#a855f7'];
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 + prog * 3;
+                ctx.fillStyle = cCols[k];
+                ctx.fillRect(cx + Math.cos(a) * (48 + prog * 44), cy + Math.sin(a) * (48 + prog * 44), 12, 8);
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('SHOWTIME!!', cx, cy - 58);
+        } else if (fxId === 'circusjoker_bomb_slam') {
+            // カオスランダム・導火線ボム大炸裂〆（真っ黒ボム＋紅蓮爆風！）
+            const cx = 122 + prog * 20, cy = -94;
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.72)';
+            ctx.beginPath(); ctx.arc(cx, cy, 34 + prog * 38, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 46 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('BOOM!!', cx, cy + 6);
+        } else if (fxId === 'circusjoker_jackbox_lift') {
+            // びっくり箱・バネ飛び出しアッパー（ジグザグバネ＋特大赤グローブ！）
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(86, -12);
+            for (let k = 1; k <= 5; k++) {
+                ctx.lineTo(86 + (k % 2 === 0 ? -16 : 16), -12 - k * (24 + prog * 8));
+            }
+            ctx.stroke();
+            ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(88, -138 - prog * 38, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (fxId === 'circusjoker_firehoop_rush') {
+            // 玉乗りロケット・火の輪くぐり突撃（炎のサーカスリング！）
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.ellipse(126 + prog * 28, -96, 26, 62, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.moveTo(14, -96); ctx.lineTo(204 + prog * 28, -96); ctx.stroke();
+        } else if (fxId === 'circusjoker_hammer_relay') {
+            // ピエロハンマー中継（赤黄ストライプの特大衝撃アーク！）
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(70, -112, 86, -Math.PI * 0.48, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(82, -112, 98, -Math.PI * 0.40, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // ジャグリングピン・高速クルクル連打
+            const pCols = ['#ef4444', '#38bdf8', '#fde047'];
+            for (let k = 0; k < 3; k++) {
+                const px = 68 + k * 34 + prog * 24, py = -126 + Math.sin(prog * 12 + k * 2) * 18;
+                ctx.strokeStyle = pCols[k]; ctx.lineWidth = 6.5;
+                ctx.beginPath(); ctx.moveTo(px - 10, py - 12); ctx.lineTo(px + 10, py + 12); ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'mokugyo_beat_flurry' || fxId === 'mokugyo_scratch_wave' || fxId === 'mokugyo_staff_lift' || fxId === 'mokugyo_turntable_rush' || fxId === 'mokugyo_bell_drop' || fxId === 'mokugyo_myoo_finish') {
+        if (fxId === 'mokugyo_myoo_finish') {
+            // 不動明王顕現!!・紅蓮成仏ファイナルドロップ〆（紅蓮光背リング＋梵字風黄金閃光＋成仏!!）
+            const cx = 122 + prog * 22, cy = -112;
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 58 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.5;
+            ctx.setLineDash([12, 6]);
+            ctx.beginPath(); ctx.arc(cx, cy, 40 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 22px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🔥成仏!!', cx, cy + 6);
+            ctx.font = '900 13px monospace';
+            ctx.fillText('108 DROP!!', cx, cy - 48);
+        } else if (fxId === 'mokugyo_bell_drop') {
+            // 除夜の鐘ドロップ・108連打重低音〆（黄金の梵鐘衝撃波＆108！）
+            const cx = 122 + prog * 18, cy = -92;
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 42 + prog * 40, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 24 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 22px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('108!!', cx, cy + 8);
+        } else if (fxId === 'mokugyo_staff_lift') {
+            // 錫杖DJ・煩悩すくい上げドロップ
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(76, -72, 94, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'mokugyo_turntable_rush') {
+            // 爆音読経・ターンテーブル突貫（レコード盤回転＋重低音ライン！）
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -64 - k * 34); ctx.lineTo(196 + prog * 28, -64 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(138 + prog * 24, -104, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(138 + prog * 24, -104, 8, 0, Math.PI * 2); ctx.fill();
+        } else if (fxId === 'mokugyo_scratch_wave') {
+            // 爆音木魚・重低音スクラッチ打ち（同心円の重低音ビート波！）
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#facc15' : '#f97316';
+                ctx.lineWidth = 7.5 - k * 1.5;
+                ctx.beginPath(); ctx.arc(74 + k * 30 + prog * 22, -112, 26 + k * 10, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+            }
+        } else {
+            // 木魚ビート・高速108ビート連打（ポクポク音波＋♪）
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.arc(64 + k * 32 + prog * 24, -118, 20 + k * 6, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+            }
+            ctx.fillStyle = '#f97316';
+            ctx.font = '900 16px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('ポクッ♪', 124 + prog * 22, -150);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'mira_selfie_snap' || fxId === 'mira_ringlight_flash' || fxId === 'mira_like_barrage' || fxId === 'mira_angle_lift' || fxId === 'mira_live_rush' || fxId === 'mira_unfiltered_slam' || fxId === 'mira_viral_finish') {
+        if (fxId === 'mira_viral_finish') {
+            // 100万再生バズ爆発!!・トレンド1位フィニッシュ〆（縦長スマホ枠＋100万再生＋ハート爆散！）
+            const bx = 76 + prog * 22, by = -182;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.roundRect(bx, by, 92, 146, 12); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(bx + 10, by + 10, 42, 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 9px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('● LIVE', bx + 31, by + 20);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 16px "Noto Sans JP", sans-serif';
+            ctx.fillText('100万再生', bx + 46, by + 76);
+            ctx.fillStyle = '#f472b6';
+            ctx.font = '900 13px sans-serif';
+            ctx.fillText('♥ BUZZ #1 ♥', bx + 46, by + 104);
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(bx + 46, by + 73, 62 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'mira_unfiltered_slam') {
+            // 無加工リアル撮影!!・強制フィルター解除〆（真っ白なカメラフラッシュ＋シャッター枠！）
+            const cx = 122 + prog * 20, cy = -106;
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5.5;
+            ctx.strokeRect(cx - 56, cy - 42, 112, 84);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.beginPath(); ctx.arc(cx, cy, 34 + prog * 28, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('📸無加工晒し!!', cx, cy - 48);
+        } else if (fxId === 'mira_angle_lift') {
+            // 縦長スマホ・ローアングル煽り撮り
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(76, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('📸✨', 112 + prog * 18, -138 - prog * 20);
+        } else if (fxId === 'mira_live_rush') {
+            // コラボ生配信・突撃インタビューダッシュ
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -64 - k * 34); ctx.lineTo(196 + prog * 28, -64 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(68 + prog * 22, -162, 68, 20);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 11px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('● ON AIR', 102 + prog * 22, -148);
+        } else if (fxId === 'mira_like_barrage') {
+            // いいね♡連打・高速タップラッシュ
+            for (let k = 0; k < 5; k++) {
+                const hx = 62 + k * 24 + prog * 24, hy = -132 + (k % 2 === 0 ? -14 : 16);
+                ctx.fillStyle = (k % 2 === 0) ? '#ec4899' : '#f43f5e';
+                ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('♥', hx, hy);
+            }
+        } else if (fxId === 'mira_ringlight_flash') {
+            // リングライト・超輝度フラッシュ打ち
+            const cx = 104 + prog * 22, cy = -114;
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 38 + prog * 22, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 48 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+        } else {
+            // 自撮り棒・二連映えスナップ
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(42, -134); ctx.lineTo(176 + prog * 24, -114);
+            ctx.moveTo(42, -108); ctx.lineTo(170 + prog * 22, -132);
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('✨', 148 + prog * 22, -144);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'masaki_bat_combo' || fxId === 'masaki_fastball_shot' || fxId === 'masaki_slide_lift' || fxId === 'masaki_steal_rush' || fxId === 'masaki_bat_crush' || fxId === 'masaki_homerun_finish') {
+        if (fxId === 'masaki_homerun_finish') {
+            // 九回裏ツーアウト満塁!!・サヨナラ逆転ホームラン〆（特大バット弧＋白球閃光＋HOME RUN!!）
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(58, -116, 114, -Math.PI * 0.55, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(70, -116, 126, -Math.PI * 0.48, Math.PI * 0.28); ctx.stroke();
+            const bx = 132 + prog * 54, by = -126 - prog * 54;
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('HOME RUN!!', 130 + prog * 22, -172);
+        } else if (fxId === 'masaki_bat_crush') {
+            // 場外弾!!・特大フルスイングかち割り〆
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(64, -108, 102, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(128, -22, 28 + prog * 40, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'masaki_slide_lift') {
+            // 甲子園の土・ヘッドスライディング上げ（茶色の甲子園の土煙＆白アーク！）
+            ctx.strokeStyle = '#d97706'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(68, -56, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(180, 83, 9, 0.78)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(66 + k * 22, -26 - k * 18 - prog * 22, 9, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'masaki_steal_rush') {
+            // 盗塁ダッシュ・全力ベース突貫
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -52 - k * 34); ctx.lineTo(198 + prog * 28, -52 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 14px "Black Ops One", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('SAFE!!', 72 + prog * 24, -142);
+        } else if (fxId === 'masaki_fastball_shot') {
+            // 165km/h・渾身剛速球ストレート（燃える白球＋165km/hスピード線！）
+            const bx = 76 + prog * 116, by = -118;
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.moveTo(28, by); ctx.lineTo(bx, by); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(38, by - 12); ctx.lineTo(bx, by); ctx.lineTo(38, by + 12); ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 13px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('165km/h!', bx - 16, by - 22);
+        } else {
+            // 金属バット・千本ノック高速連打
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(68, -118, 76, -Math.PI * 0.44, Math.PI * 0.34); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(80, -118, 88, -Math.PI * 0.36, Math.PI * 0.26); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'matryona_shell_pop' || fxId === 'matryona_shell_bash' || fxId === 'matryona_mini_flurry' || fxId === 'matryona_molt_lift' || fxId === 'matryona_doll_spin' || fxId === 'matryona_shell_drop' || fxId === 'matryona_parade_finish') {
+        if (fxId === 'matryona_parade_finish') {
+            // 五重入れ子解放!!・マトリョーシカ大行進〆（大小5体の赤金マトリョーシカ弾幕！）
+            const cols = ['#dc2626', '#f97316', '#eab308', '#ec4899', '#a855f7'];
+            for (let k = 0; k < 5; k++) {
+                const dx = 48 + k * 34 + prog * 26;
+                const dy = -48 - (4 - k) * 14 - Math.abs(Math.sin(prog * 9 + k)) * 20;
+                const r = 20 - k * 2.4;
+                ctx.fillStyle = cols[k]; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.ellipse(dx, dy, r * 0.78, r, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fde68a';
+                ctx.beginPath(); ctx.arc(dx, dy - r * 0.35, r * 0.36, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124 + prog * 24, -92, 54 + prog * 28, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'matryona_shell_drop') {
+            // 大外殻ドロップ・マトリョーシカ封印〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(118, -22, 34 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(118, -22, 20 + prog * 28, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'matryona_molt_lift') {
+            // 脱皮ジャンプ・下段入れ子すくい上げ
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(76, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'matryona_doll_spin') {
+            // 高速ローリング・入れ子スピン突貫
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(68 + prog * 56, -84, 42, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -56 - k * 28); ctx.lineTo(192 + prog * 28, -56 - k * 28); ctx.stroke();
+            }
+        } else if (fxId === 'matryona_mini_flurry') {
+            // 極小ドール・超高速プチ連打
+            for (let k = 0; k < 4; k++) {
+                const mx = 62 + k * 28 + prog * 26, my = -104 + (k % 2 === 0 ? -16 : 16);
+                ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(mx, my, 9, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        } else if (fxId === 'matryona_shell_bash') {
+            // 特大外殻・パカッと頭突きクラッシュ
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(86 + prog * 20, -104, 38 + prog * 22, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(100 + prog * 22, -104, 52 + prog * 22, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+        } else {
+            // パカッと開閉・二連外殻アタック
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.arc(106 + prog * 24, -124, 30, Math.PI, Math.PI * 2);
+            ctx.arc(106 + prog * 24, -92, 30, 0, Math.PI);
+            ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'tanaka_card_slash' || fxId === 'tanaka_bag_smash' || fxId === 'tanaka_key_flurry' || fxId === 'tanaka_paper_lift' || fxId === 'tanaka_train_rush' || fxId === 'tanaka_paidleave_slam' || fxId === 'tanaka_overtime_finish') {
+        if (fxId === 'tanaka_overtime_finish') {
+            // 24:00有給覚醒・強制退社ブチギレ〆（真っ赤な残業爆発オーラ＋24:00時計＋強制退社!!）
+            const cx = 122 + prog * 22, cy = -108;
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 52 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 30 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🔥強制退社!!', cx, cy - 38);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 15px monospace';
+            ctx.fillText('24:00 MAX', cx, cy + 8);
+        } else if (fxId === 'tanaka_paidleave_slam') {
+            // サービス残業拒否・有給申請スタンプ〆（真っ赤な特大「有給」印鑑！）
+            const sx = 122 + prog * 18, sy = -92;
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6.5;
+            ctx.fillStyle = 'rgba(254, 226, 226, 0.85)';
+            ctx.beginPath(); ctx.arc(sx, sy, 42 + prog * 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.font = '900 26px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('有給', sx, sy + 10);
+        } else if (fxId === 'tanaka_paper_lift') {
+            // 未保存エクセル・紙束すくい上げ（舞い上がる白紙＆緑Excelアイコン！）
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.6;
+            for (let k = 0; k < 5; k++) {
+                ctx.fillRect(68 + k * 18, -32 - k * 24 - prog * 26, 18, 22);
+                ctx.strokeRect(68 + k * 18, -32 - k * 24 - prog * 26, 18, 22);
+            }
+        } else if (fxId === 'tanaka_train_rush') {
+            // 23:55終電・駆け込み乗車突撃
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -58 - k * 34); ctx.lineTo(198 + prog * 28, -58 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 14px "Noto Sans JP", monospace'; ctx.textAlign = 'left';
+            ctx.fillText('🚃23:55 終電!!', 62 + prog * 24, -146);
+        } else if (fxId === 'tanaka_key_flurry') {
+            // 徹夜キーボード・高速タイプ連打（飛散するキートップ！）
+            const keysTxt = ['ESC', 'CTRL', 'ALT', 'DEL'];
+            for (let k = 0; k < 4; k++) {
+                const kx = 64 + k * 28 + prog * 24, ky = -128 + (k % 2 === 0 ? -14 : 14);
+                ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+                ctx.fillRect(kx, ky, 26, 20); ctx.strokeRect(kx, ky, 26, 20);
+                ctx.fillStyle = '#0f172a'; ctx.font = '900 8px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(keysTxt[k], kx + 13, ky + 13);
+            }
+        } else if (fxId === 'tanaka_bag_smash') {
+            // ビジネスバッグ・重役スマッシュ
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(82 + prog * 18, -108, 40 + prog * 20, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(96 + prog * 22, -108, 54 + prog * 20, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+        } else {
+            // 名刺カッター・二連スラッシュ
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+            for (let k = 0; k < 4; k++) {
+                const cx = 62 + k * 28 + prog * 24, cy = -132 + (k % 2) * 20;
+                ctx.fillRect(cx, cy, 20, 12); ctx.strokeRect(cx, cy, 20, 12);
+            }
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(42, -122); ctx.lineTo(182 + prog * 24, -122); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'cinemanoir_film_whip' || fxId === 'cinemanoir_reel_sweep' || fxId === 'cinemanoir_rewind_lift' || fxId === 'cinemanoir_spotlight_rush' || fxId === 'cinemanoir_clapper_slam' || fxId === 'cinemanoir_theend_finish') {
+        if (fxId === 'cinemanoir_theend_finish') {
+            // 完(THE END)・モノクロ終幕フィルム封印〆（クラシック映画のTHE ENDフレーム！）
+            const bx = 54 + prog * 22, by = -168;
+            ctx.fillStyle = 'rgba(9, 9, 11, 0.90)';
+            ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4.5;
+            ctx.fillRect(bx, by, 152, 112); ctx.strokeRect(bx, by, 152, 112);
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.0;
+            ctx.strokeRect(bx + 8, by + 8, 136, 96);
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = '900 22px serif'; ctx.textAlign = 'center';
+            ctx.fillText('THE END', bx + 76, by + 62);
+            ctx.font = '700 11px monospace';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText('— FIN —', bx + 76, by + 86);
+        } else if (fxId === 'cinemanoir_clapper_slam') {
+            // NGテイク!!・巨大カチンコ断罪〆（白黒ストライプのカチンコ挟み撃ち！）
+            const cx = 114 + prog * 20, cy = -102;
+            ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3.5;
+            ctx.fillRect(cx - 42, cy - 28, 84, 58); ctx.strokeRect(cx - 42, cy - 28, 84, 58);
+            ctx.fillStyle = '#f8fafc';
+            for (let k = 0; k < 4; k++) {
+                ctx.fillRect(cx - 38 + k * 20, cy - 26, 10, 12);
+            }
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 15px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('CUT!!', cx, cy + 12);
+        } else if (fxId === 'cinemanoir_rewind_lift') {
+            // 2秒前逆再生・リワインドすくい上げ（<< REW 記号＋モノクロ巻き戻しアーク！）
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(76, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 15px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('◀◀ REW -2s', 66 + prog * 18, -148);
+        } else if (fxId === 'cinemanoir_spotlight_rush') {
+            // スポットライト・名場面クローズアップ突撃（白い映写機スポット光錐！）
+            const gSp = ctx.createLinearGradient(24, -120, 214 + prog * 28, -120);
+            gSp.addColorStop(0, 'rgba(255, 255, 255, 0.90)');
+            gSp.addColorStop(1, 'rgba(241, 245, 249, 0.08)');
+            ctx.fillStyle = gSp;
+            ctx.beginPath();
+            ctx.moveTo(24, -128); ctx.lineTo(214 + prog * 28, -184); ctx.lineTo(214 + prog * 28, -46); ctx.lineTo(24, -102);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(24, -116); ctx.lineTo(206 + prog * 28, -116); ctx.stroke();
+        } else if (fxId === 'cinemanoir_reel_sweep') {
+            // モノクロ銀幕・フィルムロール薙ぎ（パーフォレーション穴付きフィルム帯！）
+            ctx.strokeStyle = '#18181b'; ctx.lineWidth = 14.0;
+            ctx.beginPath(); ctx.arc(68, -112, 86, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4.5;
+            ctx.setLineDash([7, 7]);
+            ctx.beginPath(); ctx.arc(68, -112, 86, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.setLineDash([]);
+        } else {
+            // フィルムテープ・高速残像ムチ
+            ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 6.0;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(36, -132); ctx.quadraticCurveTo(106, -156, 184 + prog * 24, -118);
+            ctx.moveTo(36, -104); ctx.quadraticCurveTo(106, -84, 178 + prog * 22, -116);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'melo_glowstick_flurry' || fxId === 'melo_romance_swing' || fxId === 'melo_snake_lift' || fxId === 'melo_fanservice_rush' || fxId === 'melo_cross_glow' || fxId === 'melo_live_finish') {
+        if (fxId === 'melo_live_finish') {
+            // 満員御礼☆・爆レスLIVEスーパーフィナーレ〆（虹色サイリウム放射＋爆レス☆！）
+            const cx = 122 + prog * 22, cy = -112;
+            const cols = ['#ec4899', '#38bdf8', '#fde047', '#a855f7', '#4ade80'];
+            for (let k = 0; k < 5; k++) {
+                const a = -Math.PI * 0.8 + k * 0.4;
+                ctx.strokeStyle = cols[k]; ctx.lineWidth = 7.5;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * (66 + prog * 34), cy + Math.sin(a) * (66 + prog * 34));
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 6.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 46 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('★爆レスLIVE!!★', cx, cy - 52);
+        } else if (fxId === 'melo_cross_glow') {
+            // 神コール!!・極太サイリウムX字斬り〆（ピンク＆シアンの極太クロス！）
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.moveTo(42, -176); ctx.lineTo(192 + prog * 24, -32); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.moveTo(192 + prog * 24, -176); ctx.lineTo(42, -32); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 18, -104, 34 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'melo_snake_lift') {
+            // サンダースネイク・極太ペンライト上げ
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(76, -72, 94, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('★', 112 + prog * 18, -138 - prog * 22);
+        } else if (fxId === 'melo_fanservice_rush') {
+            // ファンサ全開・爆レスステージ突進
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -64 - k * 34); ctx.lineTo(196 + prog * 28, -64 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('♡推しコール!!☆', 62 + prog * 24, -148);
+        } else if (fxId === 'melo_romance_swing') {
+            // オタ芸・ロマンス横薙ぎサイリウム
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(68, -112, 82, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(80, -112, 94, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 超高速推しコール・サイリウム連打
+            const gc = ['#ec4899', '#38bdf8', '#fde047'];
+            for (let k = -1; k <= 1; k++) {
+                ctx.strokeStyle = gc[k + 1]; ctx.lineWidth = 6.0;
+                ctx.beginPath(); ctx.moveTo(42, -124 + k * 18); ctx.lineTo(176 + prog * 24, -124 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('☆', 142 + prog * 22, -150);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'error98_popup_slash' || fxId === 'error98_dialog_bash' || fxId === 'error98_trash_lift' || fxId === 'error98_cascade_rush' || fxId === 'error98_fatal_slam' || fxId === 'error98_bsod_finish') {
+        if (fxId === 'error98_bsod_finish') {
+            // ブルースクリーン・強制シャットダウン〆（青画面ダイアログ＆致命的例外コード！）
+            const bx = 56 + prog * 22, by = -168;
+            ctx.fillStyle = 'rgba(29, 78, 216, 0.90)';
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+            ctx.fillRect(bx, by, 146, 118);
+            ctx.strokeRect(bx, by, 146, 118);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(bx + 10, by + 10, 62, 14);
+            ctx.fillStyle = '#1d4ed8';
+            ctx.font = '900 10px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('FATAL_98', bx + 14, by + 21);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 12px monospace';
+            ctx.fillText('0x00000098', bx + 12, by + 50);
+            ctx.fillText('SHUTDOWN!!', bx + 12, by + 72);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText('[  OK  ]', bx + 42, by + 100);
+        } else if (fxId === 'error98_fatal_slam') {
+            // 重大な例外・真っ赤な致命的エラー〆
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -108, 96, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath(); ctx.arc(128, -54, 24 + prog * 14, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(116, -66); ctx.lineTo(140, -42);
+            ctx.moveTo(140, -66); ctx.lineTo(116, -42);
+            ctx.stroke();
+        } else if (fxId === 'error98_trash_lift') {
+            // 未保存データ削除・ごみ箱すくい上げ
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.6;
+            for (let k = 0; k < 4; k++) {
+                const fx = 72 + k * 20, fy = -40 - k * 24 - prog * 24;
+                ctx.fillRect(fx, fy, 18, 22); ctx.strokeRect(fx, fy, 18, 22);
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 11px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('DEL *.XLS', 66 + prog * 18, -148);
+        } else if (fxId === 'error98_cascade_rush') {
+            // 無限エラー増殖・カスケードウィンドウ突撃
+            for (let k = 0; k < 4; k++) {
+                const wx = 44 + k * 24 + prog * 28, wy = -152 + k * 16;
+                ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+                ctx.fillRect(wx, wy, 68, 44); ctx.strokeRect(wx, wy, 68, 44);
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillRect(wx + 2, wy + 2, 64, 11);
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(wx + 55, wy + 3, 9, 9);
+            }
+        } else if (fxId === 'error98_dialog_bash') {
+            // エラーウィンドウ・強制クラッシュ押し
+            const wx = 78 + prog * 46, wy = -146;
+            ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+            ctx.fillRect(wx, wy, 72, 62); ctx.strokeRect(wx, wy, 72, 62);
+            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(wx + 2, wy + 2, 68, 13);
+            ctx.fillStyle = '#ef4444'; ctx.font = '900 13px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('[!] ERR', wx + 36, wy + 42);
+        } else {
+            // 連続警告音・高速[×]ボタン連打
+            for (let k = 0; k < 3; k++) {
+                const bx = 64 + k * 34 + prog * 22, by = -134 + (k % 2 === 0 ? -12 : 12);
+                ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+                ctx.fillRect(bx, by, 22, 22); ctx.strokeRect(bx, by, 22, 22);
+                ctx.beginPath();
+                ctx.moveTo(bx + 5, by + 5); ctx.lineTo(bx + 17, by + 17);
+                ctx.moveTo(bx + 17, by + 5); ctx.lineTo(bx + 5, by + 17);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'sachiko_leek_flurry' || fxId === 'sachiko_basket_bash' || fxId === 'sachiko_sticker_rush' || fxId === 'sachiko_bag_lift' || fxId === 'sachiko_cart_rush' || fxId === 'sachiko_basket_slam' || fxId === 'sachiko_halfprice_finish') {
+        if (fxId === 'sachiko_halfprice_finish') {
+            // 全品50%OFF!!・極大『半額』シール圧殺〆（赤黄の巨大半額シール炸裂！）
+            const cx = 122 + prog * 22, cy = -108;
+            ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 48 + prog * 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.font = '900 26px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('半額', cx, cy + 4);
+            ctx.font = '900 13px monospace';
+            ctx.fillText('50% OFF!!', cx, cy + 24);
+        } else if (fxId === 'sachiko_basket_slam') {
+            // 特大買い物カゴ落とし〆
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -104, 96, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 28 + prog * 40, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'sachiko_bag_lift') {
+            // エコバッグ・特売パックすくい上げ
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(76, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'sachiko_cart_rush') {
+            // 開店ダッシュ・ショッピングカート突進
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -54 - k * 34); ctx.lineTo(198 + prog * 28, -54 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('🛍️特売ダッシュ!!', 62 + prog * 24, -144);
+        } else if (fxId === 'sachiko_sticker_rush') {
+            // 半額シール・高速ぺたぺた連打
+            for (let k = 0; k < 4; k++) {
+                const sx = 64 + k * 28 + prog * 22, sy = -126 + (k % 2 === 0 ? -14 : 14);
+                ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#dc2626'; ctx.font = '900 10px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('半額', sx, sy + 4);
+            }
+        } else if (fxId === 'sachiko_basket_bash') {
+            // 山盛り買い物カゴ・ボディスマッシュ
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(82 + prog * 20, -108, 38 + prog * 20, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(96 + prog * 22, -108, 52 + prog * 20, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+        } else {
+            // 特売長ネギ・二連チョップ
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(42, -142); ctx.lineTo(172 + prog * 24, -106);
+            ctx.moveTo(42, -104); ctx.lineTo(172 + prog * 24, -140);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(48, -138); ctx.lineTo(168 + prog * 24, -108); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'father_demon_claw' || fxId === 'father_hell_lift' || fxId === 'father_hellfire_slam' || fxId === 'father_god_demon_finish') {
+        if (fxId === 'father_god_demon_finish') {
+            // 神魔同時裁き・天罰と魔爪の審判〆（黄金の聖十字光柱＋真紅の魔神X爪痕！）
+            const cx = 132 + prog * 22, cy = -114;
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 9.0;
+            ctx.beginPath();
+            ctx.moveTo(cx, -240); ctx.lineTo(cx, -18);
+            ctx.moveTo(cx - 58, cy - 28); ctx.lineTo(cx + 58, cy - 28);
+            ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.0;
+            ctx.beginPath();
+            ctx.moveTo(cx - 68, cy - 64); ctx.lineTo(cx + 68, cy + 68);
+            ctx.moveTo(cx + 68, cy - 64); ctx.lineTo(cx - 68, cy + 68);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 48 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'father_hellfire_slam') {
+            // 魔王獄炎・紅蓮ギロチンなぎ払い〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(72, -112, 118, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(84, -112, 130, -Math.PI * 0.55, Math.PI * 0.28); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(146, -22, 32 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'father_hell_lift') {
+            // 贖罪の黒炎・地獄すくい上げ
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(68, -64, 92, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(80, -72, 104, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else {
+            // 魔神の黒爪・高速連撃
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(46, -152 + k * 20); ctx.lineTo(196 + prog * 26, -108 + k * 22); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(54, -148); ctx.lineTo(198 + prog * 26, -104); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'hellshred_riff_slash' || fxId === 'hellshred_guitar_swing' || fxId === 'hellshred_bass_lift' || fxId === 'hellshred_stage_dive' || fxId === 'hellshred_guitar_smash' || fxId === 'hellshred_encore_finish') {
+        if (fxId === 'hellshred_encore_finish') {
+            // デスボイス・地獄のアンコール爆音〆（真紅＆黄金の爆音ソニック波＋雷撃＋ENCORE!!）
+            for (let k = 0; k < 3; k++) {
+                ctx.strokeStyle = (k % 2 === 0) ? '#ef4444' : '#facc15';
+                ctx.lineWidth = 8.5 - k * 2;
+                ctx.beginPath();
+                ctx.arc(108 + prog * 26, -112, 34 + k * 24 + prog * 34, -Math.PI * 0.72, Math.PI * 0.72);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(46, -162); ctx.lineTo(106, -124); ctx.lineTo(86, -104); ctx.lineTo(176 + prog * 26, -78);
+            ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 18px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('ENCORE!!', 128 + prog * 22, -164);
+        } else if (fxId === 'hellshred_guitar_smash') {
+            // ギター粉砕・アンプ大爆発叩き割り〆
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(62, -108, 102, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(128, -22, 28 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.0;
+            for (let k = 0; k < 4; k++) {
+                const ang = -Math.PI * 0.85 + k * 0.52;
+                ctx.beginPath();
+                ctx.moveTo(128, -24);
+                ctx.lineTo(128 + Math.cos(ang) * (46 + prog * 42), -24 + Math.sin(ang) * (46 + prog * 42));
+                ctx.stroke();
+            }
+        } else if (fxId === 'hellshred_bass_lift') {
+            // 低音ベース・アースクエイク煽り
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(76, -72, 96, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('♪', 102 + prog * 18, -118 - prog * 28);
+        } else if (fxId === 'hellshred_stage_dive') {
+            // ヘッドバンギング・爆音ステージダイブ
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -68 - k * 34); ctx.lineTo(196 + prog * 28, -68 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Black Ops One", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('MAX VOL!!', 68 + prog * 22, -148);
+        } else if (fxId === 'hellshred_guitar_swing') {
+            // エレキギター・横薙ぎクラッシュ
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(68, -112, 84, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(80, -112, 96, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            // 高速リフ連打（稲妻音符＆スピード線）
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(42, -124 + k * 18);
+                ctx.lineTo(106, -124 + k * 24 + (k % 2 === 0 ? 10 : -10));
+                ctx.lineTo(176 + prog * 24, -124 + k * 14);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#ef4444';
+            ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('♫', 132 + prog * 22, -148);
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'kurogane_cqc_slash' || fxId === 'kurogane_rifle_bash' || fxId === 'kurogane_grenade_lift' || fxId === 'kurogane_bayonet_rush' || fxId === 'kurogane_bazooka_blast' || fxId === 'kurogane_artillery_finish') {
+        if (fxId === 'kurogane_artillery_finish') {
+            // 全火力一点集中・戦車砲大斉射〆（照準レティクル＋特大砲撃爆炎！）
+            const cx = 132 + prog * 20, cy = -104;
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 52 + prog * 28, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx - 68, cy); ctx.lineTo(cx + 68, cy);
+            ctx.moveTo(cx, cy - 68); ctx.lineTo(cx, cy + 68);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.78)';
+            ctx.beginPath(); ctx.arc(cx, cy, 30 + prog * 34, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 6.0;
+            ctx.beginPath(); ctx.arc(cx, cy, 22 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'kurogane_bazooka_blast') {
+            // 制圧射撃・バズーカ直撃砲撃〆
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.moveTo(32, -124); ctx.lineTo(192 + prog * 24, -124); ctx.stroke();
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.85)';
+            ctx.beginPath(); ctx.arc(154 + prog * 24, -124, 28 + prog * 30, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(154 + prog * 24, -124, 42 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'kurogane_grenade_lift') {
+            // 閃光手榴弾・足元起爆リフト
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(74, -52, 74, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.82)';
+            ctx.beginPath(); ctx.arc(98, -32, 22 + prog * 26, Math.PI, Math.PI * 2); ctx.fill();
+        } else if (fxId === 'kurogane_bayonet_rush') {
+            // 戦場突貫・銃剣バヨネット突撃
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.moveTo(22, -118); ctx.lineTo(206 + prog * 28, -118); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(42, -132); ctx.lineTo(198 + prog * 28, -118); ctx.lineTo(42, -104); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 14px "Black Ops One", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('FIRE!!', 72 + prog * 22, -144);
+        } else if (fxId === 'kurogane_rifle_bash') {
+            // ライフル銃床・制圧ボディバッシュ
+            ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(82 + prog * 18, -112, 38 + prog * 20, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(96 + prog * 22, -112, 52 + prog * 22, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+        } else {
+            // CQC近接戦・高速コンバット連撃
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 5.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(42, -148 + k * 18);
+                ctx.lineTo(166 + prog * 24, -108 + k * 18);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(52, -144); ctx.lineTo(172 + prog * 24, -104); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'karin_tray_flurry' || fxId === 'karin_okamoji_swing' || fxId === 'karin_wheelie_lift' || fxId === 'karin_bike_dash' || fxId === 'karin_drift_slam' || fxId === 'karin_delivery_finish') {
+        if (fxId === 'karin_delivery_finish') {
+            // 特盛出前完了!!・ママチャリ爆走フィニッシュ〆（炎の車輪リング＋へいお待ち!!）
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(116 + prog * 26, -86, 54 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 + prog * 4;
+                ctx.beginPath();
+                ctx.moveTo(116 + prog * 26, -86);
+                ctx.lineTo(116 + prog * 26 + Math.cos(a) * 52, -86 + Math.sin(a) * 52);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 17px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('へいお待ち!!', 124 + prog * 24, -152);
+        } else if (fxId === 'karin_drift_slam') {
+            // 急ブレーキ・おかもちドリフト叩きつけ〆
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -102, 94, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 28 + prog * 40, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'karin_wheelie_lift') {
+            // ママチャリ前輪・ウィリー跳ね上げ
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(76, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'karin_bike_dash') {
+            // 配達料タダ!!・ママチャリ全開突進
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -52 - k * 34); ctx.lineTo(198 + prog * 28, -52 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('🍜3分厳守!!', 68 + prog * 24, -142);
+        } else if (fxId === 'karin_okamoji_swing') {
+            // 熱々ラーメン・おかもち横払い
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(68, -108, 80, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(82 + k * 20 + prog * 22, -124 + (k % 3) * 18, 6, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            // 3分厳守の高速連打
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 5.2;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -122 + k * 16); ctx.lineTo(172 + prog * 24, -122 + k * 20); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.arc(136 + prog * 22, -122, 18, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'bitbraver_pixel_slash' || fxId === 'bitbraver_shield_bash' || fxId === 'bitbraver_pixel_lift' || fxId === 'bitbraver_dash_thrust' || fxId === 'bitbraver_8bit_bolt' || fxId === 'bitbraver_hero_finish') {
+        if (fxId === 'bitbraver_hero_finish') {
+            // 伝説のカセット・8bit勇者ブレード〆（特大ドット剣光＆9999ダメージ風ピクセル爆発！）
+            ctx.fillStyle = '#38bdf8';
+            for (let k = 0; k < 8; k++) {
+                ctx.fillRect(42 + k * 20, -168 + k * 16, 22, 18);
+            }
+            ctx.fillStyle = '#fde047';
+            for (let k = 0; k < 6; k++) {
+                ctx.fillRect(68 + k * 22 + prog * 18, -118 - (k % 2) * 24, 16, 16);
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 18px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('CRITICAL!!', 132 + prog * 20, -158);
+        } else if (fxId === 'bitbraver_8bit_bolt') {
+            // 8bitギガデイン・階段状ピクセル落雷！
+            ctx.fillStyle = '#fde047';
+            const segs = [[108, -240], [92, -196], [124, -152], [96, -108], [130, -64], [108, -24]];
+            for (let k = 0; k < segs.length; k++) {
+                ctx.fillRect(segs[k][0], segs[k][1], 20, 44);
+            }
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(78 - prog * 18, -28, 86 + prog * 36, 14);
+        } else if (fxId === 'bitbraver_pixel_lift') {
+            // 下段ピクセル斬り上げ（階段ドットアーク）
+            for (let k = 0; k < 7; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? '#38bdf8' : '#fef08a';
+                ctx.fillRect(58 + k * 14, -22 - k * 22 - prog * 18, 16, 16);
+            }
+        } else if (fxId === 'bitbraver_dash_thrust') {
+            // レベルアップ・ドットダッシュ突撃
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(28, -122, 164 + prog * 28, 14);
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(46, -116, 152 + prog * 28, 6);
+            ctx.fillStyle = '#4ade80';
+            ctx.font = '900 13px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('LV UP!!', 68 + prog * 22, -138);
+        } else if (fxId === 'bitbraver_shield_bash') {
+            // ピクセルシールド・バッシュ
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4;
+            ctx.fillRect(68 + prog * 44, -148, 34, 66);
+            ctx.strokeRect(68 + prog * 44, -148, 34, 66);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(78 + prog * 44, -124, 14, 14);
+        } else {
+            // はやぶさドット斬り（8bitブロック連斬）
+            for (let k = 0; k < 6; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? '#38bdf8' : '#ffffff';
+                ctx.fillRect(46 + k * 22 + prog * 18, -144 + (k % 3) * 18, 18, 12);
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'mofumofu_fluff_rush' || fxId === 'mofumofu_hip_bump' || fxId === 'mofumofu_fluff_lift' || fxId === 'mofumofu_rage_rush' || fxId === 'mofumofu_zipper_slash' || fxId === 'mofumofu_zipper_finish') {
+        if (fxId === 'mofumofu_zipper_finish') {
+            // チャック全開・謎の中身解放クラッシュ〆（ピンク綿＋闇紫オーラ＋金チャック歯！）
+            ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 22, -104, 58 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 22, -104, 34 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            for (let k = 0; k < 6; k++) {
+                ctx.fillRect(108 + prog * 22 + (k % 2 === 0 ? -14 : 4), -168 + k * 20, 12, 8);
+            }
+        } else if (fxId === 'mofumofu_zipper_slash') {
+            // 暗黒チャック斬撃〆（紫紅の鋭い斬撃＋チャック歯）
+            ctx.strokeStyle = '#581c87'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.moveTo(36, -172); ctx.lineTo(192 + prog * 26, -34); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(42, -166); ctx.lineTo(198 + prog * 26, -28); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            for (let k = 0; k < 5; k++) {
+                ctx.fillRect(58 + k * 26, -150 + k * 24, 10, 7);
+            }
+        } else if (fxId === 'mofumofu_fluff_lift') {
+            // 綿ぼこり跳ね上げ（もこもこピンク＆白の綿雲アーク！）
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -64, 78, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 241, 242, 0.90)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 18, -32 - k * 24 - prog * 22, 11, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'mofumofu_rage_rush') {
+            // 撮影禁止ッ!! 激怒もふもふ突進
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -68 - k * 32); ctx.lineTo(194 + prog * 28, -68 - k * 32); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 14px "Noto Sans JP", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText('💢撮影禁止!!', 72 + prog * 22, -148);
+        } else if (fxId === 'mofumofu_hip_bump') {
+            // ご当地ヒップアタック（ハート＆ピンク衝撃リング）
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(88 + prog * 20, -96, 36 + prog * 22, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+            ctx.fillStyle = 'rgba(253, 242, 248, 0.85)';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(102 + prog * 24, -124 + k * 20, 9, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            // 高速肉球ラッシュ
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.86)';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 26 + prog * 22, -124 + (k % 2 === 0 ? -14 : 14), 11, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(42, -118); ctx.lineTo(172 + prog * 22, -118); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'kouramaru_knuckle_combo' || fxId === 'kouramaru_shell_bash' || fxId === 'kouramaru_spin_lift' || fxId === 'kouramaru_shell_roll' || fxId === 'kouramaru_shell_press' || fxId === 'kouramaru_tornado_finish') {
+        if (fxId === 'kouramaru_tornado_finish') {
+            // 鉄壁無双・超回転トルネード甲羅〆（翠金の超回転竜巻リング！）
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 9.5;
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath();
+                ctx.ellipse(98 + prog * 26, -34 - k * 34, 42 + k * 14 + prog * 18, 16, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(102 + prog * 26, -98, 52 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'kouramaru_shell_press') {
+            // ダイビング甲羅プレス〆（亀甲衝撃波）
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(118, -22, 32 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(118, -22, 18 + prog * 28, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'kouramaru_spin_lift') {
+            // 低空甲羅スピン跳ね上げ
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(74, -72, 94, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'kouramaru_shell_roll') {
+            // 高速甲羅ローリング・弾丸突貫
+            ctx.strokeStyle = '#34d399'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64 + prog * 54, -74, 44, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(12, -46 - k * 28); ctx.lineTo(186 + prog * 28, -46 - k * 28); ctx.stroke();
+            }
+        } else if (fxId === 'kouramaru_shell_bash') {
+            // 亀甲甲羅・ショルダースマッシュ
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(82 + prog * 20, -106, 40 + prog * 20, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(96 + prog * 22, -106, 52 + prog * 20, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+        } else {
+            // 亀甲拳・高速パンチ連打
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 6.0;
+            ctx.beginPath();
+            ctx.moveTo(36, -126); ctx.lineTo(164 + prog * 24, -126);
+            ctx.moveTo(30, -104); ctx.lineTo(154 + prog * 22, -104);
+            ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(138 + prog * 22, -114, 18, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'vending_can_flurry' || fxId === 'vending_thermal_shot' || fxId === 'vending_ice_lift' || fxId === 'vending_body_rush' || fxId === 'vending_press_slam' || fxId === 'vending_777_eruption') {
+        if (fxId === 'vending_777_eruption') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -92, 54 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -92, 34 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 24px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('777!!', 118 + prog * 24, -84);
+        } else if (fxId === 'vending_press_slam') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(108, -22, 30 + prog * 44, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(108, -22, 18 + prog * 28, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'vending_ice_lift') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#e0f2fe';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(74 + k * 18, -32 - k * 24 - prog * 26, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'vending_body_rush') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -42 - k * 36); ctx.lineTo(192 + prog * 28, -42 - k * 36); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(146 + prog * 24, -78, 20, 50, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'vending_thermal_shot') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.moveTo(42, -98); ctx.lineTo(194 + prog * 26, -98); ctx.stroke();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.moveTo(42, -66); ctx.lineTo(194 + prog * 26, -66); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(46, -78 + k * 16); ctx.lineTo(174 + prog * 26, -78 + k * 18); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'locker404_door_snap' || fxId === 'locker404_door_swing' || fxId === 'locker404_slit_claw' || fxId === 'locker404_lost_lift' || fxId === 'locker404_glitch_rush' || fxId === 'locker404_door_guillotine' || fxId === 'locker404_void_seal') {
+        if (fxId === 'locker404_void_seal') {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.0;
+            ctx.fillRect(76 + prog * 24, -168, 92, 134);
+            ctx.strokeRect(76 + prog * 24, -168, 92, 134);
+            ctx.fillStyle = '#f87171';
+            ctx.font = '900 24px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('404', 122 + prog * 24, -110);
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 12px monospace';
+            ctx.fillText('SEALED!!', 122 + prog * 24, -84);
+        } else if (fxId === 'locker404_door_guillotine') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(62, -106, 98, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 26 + prog * 38, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'locker404_lost_lift') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(72, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'locker404_glitch_rush') {
+            for (let k = 0; k < 4; k++) {
+                ctx.fillStyle = (k % 2 === 0) ? 'rgba(239, 68, 68, 0.72)' : 'rgba(56, 189, 248, 0.72)';
+                ctx.fillRect(36 + k * 34 + prog * 28, -148 + k * 28, 62, 12);
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 14px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('ERR_404', 78 + prog * 24, -104);
+        } else if (fxId === 'locker404_slit_claw') {
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 4.8;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(38, -138 + k * 18);
+                ctx.quadraticCurveTo(106, -128 + k * 14, 174 + prog * 24, -92 + k * 18);
+                ctx.stroke();
+            }
+        } else if (fxId === 'locker404_door_swing') {
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -108, 84, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(76, -108, 96, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.0;
+            ctx.strokeRect(58 + prog * 48, -148, 38, 86);
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(34, -106); ctx.lineTo(164 + prog * 24, -106); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'dragon_claw_combo' || fxId === 'dragon_crunch_relay' || fxId === 'dragon_tail_lift' || fxId === 'dragon_wing_rush' || fxId === 'dragon_meteor_slam' || fxId === 'dragon_mega_breath') {
+        if (fxId === 'dragon_mega_breath') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(134 + prog * 24, -108, 56 + prog * 38, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(134 + prog * 24, -108, 34 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'dragon_meteor_slam') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(124, -22, 34 + prog * 46, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(124, -22, 20 + prog * 30, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'dragon_tail_lift') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(72, -62, 92, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(84, -70, 104, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'dragon_wing_rush') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(22, -74 - k * 34); ctx.lineTo(212 + prog * 28, -74 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.ellipse(158 + prog * 24, -108, 22, 54, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'dragon_crunch_relay') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 7.5;
+            ctx.beginPath();
+            ctx.moveTo(64, -158); ctx.lineTo(154 + prog * 20, -112); ctx.lineTo(64, -66);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(126 + prog * 18, -112, 26 + prog * 16, 0, Math.PI * 2); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(46, -152 + k * 18); ctx.lineTo(188 + prog * 26, -112 + k * 20); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.moveTo(54, -148); ctx.lineTo(192 + prog * 26, -108); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'doppel_card_flurry' || fxId === 'doppel_mime_wall' || fxId === 'doppel_shadow_lift' || fxId === 'doppel_mirror_rush' || fxId === 'doppel_wall_shatter' || fxId === 'doppel_twin_finish') {
+        if (fxId === 'doppel_twin_finish') {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 9.0;
+            ctx.beginPath();
+            ctx.moveTo(34, -178); ctx.lineTo(198 + prog * 24, -26);
+            ctx.moveTo(198 + prog * 24, -178); ctx.lineTo(34, -26);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(118 + prog * 18, -104, 48 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'doppel_wall_shatter') {
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(124 + prog * 22, -106, 42 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(233, 213, 255, 0.88)';
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 + prog;
+                const rr = 34 + prog * 54;
+                ctx.fillRect(118 + Math.cos(a) * rr, -106 + Math.sin(a) * rr, 14, 9);
+            }
+        } else if (fxId === 'doppel_shadow_lift') {
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(74, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'doppel_mirror_rush') {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.moveTo(16, -138); ctx.lineTo(198 + prog * 28, -94); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.moveTo(16, -84); ctx.lineTo(194 + prog * 28, -134); ctx.stroke();
+        } else if (fxId === 'doppel_mime_wall') {
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.32)';
+            ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 4.0;
+            ctx.fillRect(92 + prog * 54, -172, 18, 138);
+            ctx.strokeRect(92 + prog * 54, -172, 18, 138);
+        } else {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(46, -118 + k * 18); ctx.lineTo(176 + prog * 24, -118 + k * 22); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'gigapump_flex_wave' || fxId === 'gigapump_lariat' || fxId === 'gigapump_dumbbell_lift' || fxId === 'gigapump_shoulder_rush' || fxId === 'gigapump_double_slam' || fxId === 'gigapump_eruption_finish') {
+        if (fxId === 'gigapump_eruption_finish') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 10.5;
+            ctx.beginPath(); ctx.arc(116 + prog * 20, -108, 62 + prog * 40, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(116 + prog * 20, -108, 36 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            for (let k = 0; k < 6; k++) {
+                const ang = -Math.PI * 0.85 + k * 0.32;
+                ctx.beginPath(); ctx.arc(108 + Math.cos(ang) * (66 + prog * 44), -82 + Math.sin(ang) * (66 + prog * 44), 8, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'gigapump_double_slam') {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(64, -108, 102, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(128, -22, 30 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'gigapump_dumbbell_lift') {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(64, -68, 84, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.8;
+            ctx.beginPath(); ctx.arc(76, -74, 96, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'gigapump_shoulder_rush') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 8.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -76 - k * 34); ctx.lineTo(196 + prog * 28, -76 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.ellipse(148 + prog * 24, -110, 22, 52, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'gigapump_lariat') {
+            ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.moveTo(20, -134); ctx.lineTo(192 + prog * 28, -134); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(32, -150); ctx.lineTo(186 + prog * 26, -134); ctx.lineTo(32, -118); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(82 + prog * 20, -132, 34 + prog * 22, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(98 + prog * 24, -132, 48 + prog * 24, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'chronos_needle_rush' || fxId === 'chronos_pendulum_sweep' || fxId === 'chronos_gear_lift' || fxId === 'chronos_time_rush' || fxId === 'chronos_guillotine_drop' || fxId === 'chronos_clock_finish') {
+        if (fxId === 'chronos_clock_finish') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(122 + prog * 20, -108, 60 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(122 + prog * 20, -108); ctx.lineTo(122 + prog * 20, -166 - prog * 18);
+            ctx.moveTo(122 + prog * 20, -108); ctx.lineTo(176 + prog * 30, -108);
+            ctx.stroke();
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.5;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath(); ctx.arc(122 + prog * 20, -108, 42 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+        } else if (fxId === 'chronos_guillotine_drop') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(58, -108, 108, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(130, -22, 26 + prog * 38, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'chronos_gear_lift') {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 7.5;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath(); ctx.arc(68, -68, 78, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(78, -74, 90, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'chronos_time_rush') {
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -74 - k * 30); ctx.lineTo(198 + prog * 28, -74 - k * 30); ctx.stroke();
+            }
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(146 + prog * 24, -104, 32, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'chronos_pendulum_sweep') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(54, -98, 102, -Math.PI * 0.45, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(66, -98, 114, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.2;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(32, -114 + k * 14); ctx.lineTo(186 + prog * 26, -114 + k * 18); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'slotjack_medal_burst' || fxId === 'slotjack_coin_spread' || fxId === 'slotjack_coin_geyser' || fxId === 'slotjack_lever_rush' || fxId === 'slotjack_lever_slam' || fxId === 'slotjack_jackpot_finish') {
+        if (fxId === 'slotjack_jackpot_finish') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -102, 56 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -102, 34 + prog * 24, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 28px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('777!!', 118 + prog * 24, -92);
+        } else if (fxId === 'slotjack_lever_slam') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -108, 96, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(126, -22, 26 + prog * 38, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'slotjack_coin_geyser') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 18, -32 - k * 24 - prog * 28, 7, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'slotjack_lever_rush') {
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -64 - k * 32); ctx.lineTo(192 + prog * 28, -64 - k * 32); ctx.stroke();
+            }
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(148 + prog * 24, -96, 18, 46, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'slotjack_coin_spread') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(74, -112, 74, -Math.PI * 0.45, Math.PI * 0.38); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            for (let k = 0; k < 6; k++) {
+                const ang = -0.65 + k * 0.26;
+                const rr = 58 + prog * 54;
+                ctx.beginPath(); ctx.arc(64 + Math.cos(ang) * rr, -112 + Math.sin(ang) * rr, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.5;
+            for (let k = 0; k < 6; k++) {
+                const cx = 64 + k * 22 + prog * 26;
+                const cy = -118 + (k % 3 - 1) * 18;
+                ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'pulserobo_spark_flurry' || fxId === 'pulserobo_rail_pulse' || fxId === 'pulserobo_mag_lift' || fxId === 'pulserobo_booster_rush' || fxId === 'pulserobo_mag_upper' || fxId === 'pulserobo_defib_finish') {
+        if (fxId === 'pulserobo_defib_finish') {
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(124 + prog * 24, -92, 56 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 6.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(42, -92 + k * 24);
+                ctx.lineTo(106, -92 + k * 34 + Math.sin(prog * 18 + k) * 16);
+                ctx.lineTo(208 + prog * 24, -92 + k * 20);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 22px monospace'; ctx.textAlign = 'center';
+            ctx.fillText('⚡360J⚡', 124 + prog * 24, -84);
+        } else if (fxId === 'pulserobo_mag_upper') {
+            ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.moveTo(48, -32); ctx.quadraticCurveTo(108, -104, 86 + prog * 18, -206); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(82 + prog * 14, -148, 38 + prog * 22, -Math.PI * 0.8, Math.PI * 0.15); ctx.stroke();
+        } else if (fxId === 'pulserobo_mag_lift') {
+            ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -64, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(74, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'pulserobo_booster_rush') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -54 - k * 28); ctx.lineTo(196 + prog * 28, -54 - k * 28); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(150 + prog * 24, -82, 18, 44, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'pulserobo_rail_pulse') {
+            ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.moveTo(42, -88); ctx.lineTo(208 + prog * 26, -88); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.ellipse(84 + k * 42 + prog * 18, -88, 12, 34 - k * 4, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+        } else {
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(52, -84 + k * 16);
+                ctx.lineTo(108, -84 + k * 24 + (k % 2 === 0 ? 10 : -10));
+                ctx.lineTo(166 + prog * 22, -84 + k * 14);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'phantom_ghost_flurry' || fxId === 'phantom_illusion_wave' || fxId === 'phantom_rift_lift' || fxId === 'phantom_warp_slash' || fxId === 'phantom_vacuum_blade' || fxId === 'phantom_dim_finish') {
+        if (fxId === 'phantom_dim_finish') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -108, 58 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 7.0;
+            ctx.beginPath();
+            ctx.moveTo(36, -184); ctx.lineTo(204 + prog * 24, -28);
+            ctx.moveTo(204 + prog * 24, -184); ctx.lineTo(36, -28);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -108, 30 + prog * 22, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'phantom_vacuum_blade') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(64, -112, 102, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(76, -112, 114, -Math.PI * 0.55, Math.PI * 0.25); ctx.stroke();
+        } else if (fxId === 'phantom_rift_lift') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(64, -66, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(74, -74, 94, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'phantom_warp_slash') {
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.moveTo(12, -138); ctx.lineTo(206 + prog * 28, -96); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(12, -86); ctx.lineTo(198 + prog * 28, -136); ctx.stroke();
+        } else if (fxId === 'phantom_illusion_wave') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 34 + prog * 20, -108, 28 + k * 10, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(118 + prog * 22, -108, 46, -Math.PI * 0.38, Math.PI * 0.38); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.arc(64 + k * 32 + prog * 22, -108, 24 + k * 6, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'bacteria_stinger_rush' || fxId === 'bacteria_drill_wrap' || fxId === 'bacteria_slime_lift' || fxId === 'bacteria_colony_rush' || fxId === 'bacteria_spore_burst' || fxId === 'bacteria_drain_finish') {
+        if (fxId === 'bacteria_drain_finish') {
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(116 + prog * 24, -84, 54 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5.5;
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath();
+                ctx.moveTo(24, -46 - k * 24);
+                ctx.quadraticCurveTo(108, -76 - k * 24, 198 + prog * 24, -82);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(156 - prog * 72 + k * 14, -84 + Math.sin(k * 2) * 26, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'bacteria_spore_burst') {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(118 + prog * 22, -84, 42 + prog * 38, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(163, 230, 53, 0.85)';
+            for (let k = 0; k < 6; k++) {
+                const ang = (k / 6) * Math.PI * 2 + prog * 2;
+                ctx.beginPath(); ctx.arc(118 + Math.cos(ang) * (46 + prog * 42), -84 + Math.sin(ang) * (46 + prog * 42), 8, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'bacteria_slime_lift') {
+            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(68, -56, 78, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(78, -64, 88, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'bacteria_colony_rush') {
+            ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -48 - k * 30); ctx.lineTo(192 + prog * 28, -48 - k * 30); ctx.stroke();
+            }
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.ellipse(146 + prog * 24, -78, 20, 44, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'bacteria_drill_wrap') {
+            ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.moveTo(28, -78); ctx.bezierCurveTo(88, -118, 134, -38, 194 + prog * 24, -78); ctx.stroke();
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(28, -78); ctx.bezierCurveTo(88, -38, 134, -118, 194 + prog * 24, -78); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 5.0;
+            for (let k = -2; k <= 2; k++) {
+                ctx.beginPath(); ctx.moveTo(32, -78 + k * 14); ctx.lineTo(164 + prog * 24, -78 + k * 18); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'roentgen_plate_bash' || fxId === 'roentgen_scan_pulse' || fxId === 'roentgen_low_scan' || fxId === 'roentgen_flash_rush' || fxId === 'roentgen_focus_cannon' || fxId === 'roentgen_rad_burst') {
+        if (fxId === 'roentgen_rad_burst') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(124 + prog * 24, -112, 54 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(124 + prog * 24, -112, 30 + prog * 22, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.font = '900 32px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('☢', 124 + prog * 24, -100);
+        } else if (fxId === 'roentgen_focus_cannon') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 11.0;
+            ctx.beginPath(); ctx.moveTo(46, -138); ctx.lineTo(232 + prog * 26, -138); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.moveTo(46, -138); ctx.lineTo(238 + prog * 26, -138); ctx.stroke();
+        } else if (fxId === 'roentgen_low_scan') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -66, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(72, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'roentgen_flash_rush') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(22, -74 - k * 34); ctx.lineTo(192 + prog * 28, -74 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(148 + prog * 24, -108, 18, 48, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'roentgen_scan_pulse') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.arc(74 + k * 32 + prog * 20, -136, 26 + k * 10, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+            }
+        } else {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6.5;
+            ctx.strokeRect(56 + prog * 48, -158, 34, 62);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(36, -128); ctx.lineTo(154 + prog * 22, -128); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'traffic_spear_flurry' || fxId === 'traffic_shield_bash' || fxId === 'traffic_pole_lift' || fxId === 'traffic_green_rush' || fxId === 'traffic_spear_slam' || fxId === 'traffic_red_bolt') {
+        if (fxId === 'traffic_red_bolt') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.0;
+            ctx.beginPath();
+            ctx.moveTo(126, -260); ctx.lineTo(96, -162); ctx.lineTo(146, -98); ctx.lineTo(116, -12);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(118, -22, 34 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'traffic_spear_slam') {
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -108, 98, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(128, -22, 28 + prog * 36, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'traffic_pole_lift') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -66, 82, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(72, -72, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'traffic_green_rush') {
+            ctx.strokeStyle = '#10b981'; ctx.lineWidth = 7.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -62 - k * 34); ctx.lineTo(196 + prog * 28, -62 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(148 + prog * 24, -102, 18, 48, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'traffic_shield_bash') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(74, -118, 76, -Math.PI * 0.45, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(86, -118, 88, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -138 + k * 14); ctx.lineTo(176 + prog * 26, -138 + k * 18); ctx.stroke();
+            }
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.moveTo(136 + prog * 22, -158); ctx.lineTo(182 + prog * 26, -138); ctx.lineTo(136 + prog * 22, -118); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'drskull_skull_shot' || fxId === 'drskull_club_sweep' || fxId === 'drskull_rib_flurry' || fxId === 'drskull_bone_lift' || fxId === 'drskull_head_rush' || fxId === 'drskull_club_slam' || fxId === 'drskull_rib_storm') {
+        if (fxId === 'drskull_rib_storm') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(108 + prog * 24, -108, 56 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(38, -172); ctx.lineTo(192 + prog * 24, -36);
+            ctx.moveTo(192 + prog * 24, -172); ctx.lineTo(38, -36);
+            ctx.stroke();
+        } else if (fxId === 'drskull_club_slam') {
+            ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(62, -108, 96, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 26 + prog * 38, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'drskull_bone_lift') {
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(58, -64, 78, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(68, -70, 88, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'drskull_head_rush') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(22, -98 - k * 28); ctx.lineTo(186 + prog * 28, -98 - k * 28); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(146 + prog * 24, -124, 24, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'drskull_rib_flurry') {
+            ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 5.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.arc(82 + k * 24 + prog * 20, -126 + k * 14, 24, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+            }
+        } else if (fxId === 'drskull_skull_shot') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(42, -142); ctx.lineTo(176 + prog * 26, -142); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(146 + prog * 24, -142, 18 + prog * 12, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#fef9c3'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(68, -118, 84, -Math.PI * 0.45, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(78, -118, 94, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'totonoi_towel_spin' || fxId === 'totonoi_steam_wave' || fxId === 'totonoi_stone_lift' || fxId === 'totonoi_heat_rush' || fxId === 'totonoi_loyly_burst' || fxId === 'totonoi_cold_finish') {
+        if (fxId === 'totonoi_cold_finish') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.moveTo(32, -126); ctx.lineTo(212 + prog * 28, -126); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(154 + prog * 24, -126, 42 + prog * 34, -Math.PI * 0.7, Math.PI * 0.7); ctx.stroke();
+            ctx.fillStyle = '#bae6fd';
+            for (let k = 0; k < 6; k++) {
+                ctx.beginPath(); ctx.arc(82 + k * 24 + prog * 24, -158 + (k % 3) * 34, 8, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'totonoi_loyly_burst') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.arc(102 + prog * 22, -114, 46 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 24, -84 - k * 14 - prog * 26, 13, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'totonoi_stone_lift') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(58, -68, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.78)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(68 + k * 18, -36 - k * 24 - prog * 24, 7, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'totonoi_heat_rush') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.ellipse(72 + k * 34 + prog * 22, -124, 24 + k * 6, 46, 0, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(24, -124); ctx.lineTo(188 + prog * 26, -124); ctx.stroke();
+        } else if (fxId === 'totonoi_steam_wave') {
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(74, -122, 74, -Math.PI * 0.45, Math.PI * 0.38); ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(92 + k * 22 + prog * 18, -142 + k * 14, 11, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.ellipse(104 + prog * 22, -132, 48, 22, 0.2, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(118 + prog * 22, -132, 26, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'stretcher_wheel_spin' || fxId === 'stretcher_rail_sweep' || fxId === 'stretcher_belt_flurry' || fxId === 'stretcher_jack_lift' || fxId === 'stretcher_siren_rush' || fxId === 'stretcher_guillotine_slam' || fxId === 'stretcher_wall_crash') {
+        if (fxId === 'stretcher_wall_crash') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.moveTo(16, -72); ctx.lineTo(212 + prog * 28, -72); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.moveTo(16, -104); ctx.lineTo(206 + prog * 28, -104); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(166 + prog * 24, -88, 38 + prog * 30, -Math.PI * 0.65, Math.PI * 0.65); ctx.stroke();
+        } else if (fxId === 'stretcher_guillotine_slam') {
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(62, -96, 94, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 26 + prog * 36, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'stretcher_jack_lift') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -56, 78, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(72, -64, 88, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'stretcher_siren_rush') {
+            ctx.strokeStyle = (prog < 0.5) ? '#ef4444' : '#38bdf8'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -44 - k * 28); ctx.lineTo(186 + prog * 28, -44 - k * 28); ctx.stroke();
+            }
+            ctx.fillStyle = (prog < 0.5) ? 'rgba(239, 68, 68, 0.75)' : 'rgba(56, 189, 248, 0.75)';
+            ctx.beginPath(); ctx.arc(146 + prog * 24, -86, 16, 0, Math.PI * 2); ctx.fill();
+        } else if (fxId === 'stretcher_belt_flurry') {
+            ctx.strokeStyle = '#18181b'; ctx.lineWidth = 6.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -82 + k * 18); ctx.lineTo(176 + prog * 24, -82 + k * 22); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(154 + prog * 22, -82, 22, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        } else if (fxId === 'stretcher_wheel_spin') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(22, -18); ctx.lineTo(166 + prog * 24, -18); ctx.stroke();
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -22, 18, 0, Math.PI * 2); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(64, -86, 78, -Math.PI * 0.45, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(74, -86, 88, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'gensan_ladle_flurry' || fxId === 'gensan_chili_splash' || fxId === 'gensan_wok_toss' || fxId === 'gensan_ramen_rush' || fxId === 'gensan_wok_slam' || fxId === 'gensan_flambe_finish') {
+        if (fxId === 'gensan_flambe_finish') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(64, -106, 106, -Math.PI * 0.58, Math.PI * 0.36); ctx.stroke();
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.78)';
+            for (let k = 0; k < 6; k++) {
+                ctx.beginPath(); ctx.arc(82 + k * 24 + prog * 26, -118 + Math.sin(k * 1.7) * 32, 14 + (k % 2) * 6, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(76, -106, 120, -Math.PI * 0.48, Math.PI * 0.28); ctx.stroke();
+        } else if (fxId === 'gensan_wok_slam') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(62, -108, 96, -Math.PI * 0.68, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 26 + prog * 36, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'gensan_wok_toss') {
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(58, -68, 78, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(74 + k * 18, -42 - k * 22 - prog * 24, 5.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'gensan_ramen_rush') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -56 - k * 34); ctx.lineTo(176 + prog * 28, -56 - k * 34); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(138 + prog * 24, -96, 26, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        } else if (fxId === 'gensan_chili_splash') {
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(74, -108, 66, -Math.PI * 0.48, Math.PI * 0.36); ctx.stroke();
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+            for (let k = 0; k < 6; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 20 + prog * 24, -124 + (k % 3) * 20, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 5.2;
+            ctx.beginPath();
+            ctx.moveTo(40, -126); ctx.lineTo(154 + prog * 22, -126);
+            ctx.moveTo(34, -108); ctx.lineTo(142 + prog * 20, -108);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.arc(118 + prog * 18, -118, 20, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'baby_rattle_rush' || fxId === 'baby_cleaver_sweep' || fxId === 'baby_cleaver_lift' || fxId === 'baby_saw_charge' || fxId === 'baby_guillotine_drop' || fxId === 'baby_mixer_finish') {
+        if (fxId === 'baby_mixer_finish') {
+            ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(96 + prog * 24, -76, 48 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(42, -138); ctx.lineTo(168 + prog * 24, -18);
+            ctx.moveTo(168 + prog * 24, -138); ctx.lineTo(42, -18);
+            ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(106 + prog * 24, -76, 64 + prog * 22, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+        } else if (fxId === 'baby_guillotine_drop') {
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(54, -92, 92, -Math.PI * 0.68, Math.PI * 0.34); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(118, -18, 24 + prog * 34, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'baby_cleaver_lift') {
+            ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(52, -48, 72, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(62, -54, 82, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'baby_saw_charge') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(22, -42 - k * 24); ctx.lineTo(166 + prog * 28, -42 - k * 24); ctx.stroke();
+            }
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(134 + prog * 24, -66, 22 + prog * 14, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'baby_cleaver_sweep') {
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(58, -68, 78, -Math.PI * 0.42, Math.PI * 0.32); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(68, -68, 88, -Math.PI * 0.36, Math.PI * 0.26); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 5.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(34, -66 + k * 16); ctx.lineTo(142 + prog * 24, -66 + k * 20); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(128 + prog * 22, -66, 12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'kraken_tentacle_whip' || fxId === 'kraken_ink_jet' || fxId === 'kraken_tentacle_lift' || fxId === 'kraken_can_roll' || fxId === 'kraken_can_press' || fxId === 'kraken_abyss_storm') {
+        if (fxId === 'kraken_abyss_storm') {
+            ctx.strokeStyle = '#db2777'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(96 + prog * 22, -82, 62 + prog * 30, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath();
+                ctx.moveTo(22, -40 - k * 24);
+                ctx.quadraticCurveTo(104, -68 - k * 24, 198 + prog * 26, -34 - k * 22);
+                ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            for (let m = 0; m < 5; m++) {
+                ctx.beginPath(); ctx.arc(82 + m * 24 + prog * 20, -96 + (m % 2) * 32, 12, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'kraken_can_press') {
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(104, -22, 32 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(104, -22, 20 + prog * 28, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'kraken_tentacle_lift') {
+            ctx.strokeStyle = '#db2777'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -52, 80, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(72, -58, 92, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'kraken_can_roll') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(54 + prog * 56, -42, 42, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(10, -24 - k * 22); ctx.lineTo(166 + prog * 28, -24 - k * 22); ctx.stroke();
+            }
+        } else if (fxId === 'kraken_ink_jet') {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            for (let k = 0; k < 6; k++) {
+                ctx.beginPath(); ctx.arc(64 + k * 22 + prog * 24, -76 + (k % 3 - 1) * 20, 11 + (k % 2) * 4, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#ec4899'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(32, -76); ctx.lineTo(182 + prog * 24, -76); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#db2777'; ctx.lineWidth = 6.0;
+            ctx.beginPath();
+            ctx.moveTo(32, -78); ctx.quadraticCurveTo(104, -104, 178 + prog * 24, -72);
+            ctx.moveTo(32, -56); ctx.quadraticCurveTo(104, -36, 172 + prog * 22, -62);
+            ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'tyrant_whip2' || fxId === 'tyrant_whip_sweep' || fxId === 'tyrant_leg_scoop' || fxId === 'tyrant_fish_dash' || fxId === 'tyrant_guillotine_kick' || fxId === 'tyrant_all_limb_crash') {
+        if (fxId === 'tyrant_all_limb_crash') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.moveTo(24, -196); ctx.lineTo(206 + prog * 24, -196); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.moveTo(24, -142); ctx.lineTo(194 + prog * 24, -142); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.moveTo(28, -96); ctx.lineTo(204 + prog * 24, -96); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(154 + prog * 22, -142, 42 + prog * 28, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'tyrant_guillotine_kick') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(72, -138, 128, -Math.PI * 0.65, Math.PI * 0.22); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(146, -30, 26 + prog * 34, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'tyrant_leg_scoop') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(68, -68, 92, Math.PI * 0.35, -Math.PI * 0.42, true); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(78, -76, 104, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'tyrant_fish_dash') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath();
+                ctx.moveTo(14, -84 - k * 34);
+                ctx.quadraticCurveTo(96, -108 - k * 34 + Math.sin(prog * 14 + k) * 20, 188 + prog * 26, -84 - k * 34);
+                ctx.stroke();
+            }
+        } else if (fxId === 'tyrant_whip_sweep') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -142, 108, -Math.PI * 0.42, Math.PI * 0.34); ctx.stroke();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(74, -142, 120, -Math.PI * 0.36, Math.PI * 0.28); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(36, -172); ctx.lineTo(186 + prog * 24, -172);
+            ctx.moveTo(32, -150); ctx.lineTo(172 + prog * 22, -150);
+            ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'gallo_peck_rush' || fxId === 'gallo_barbell_push' || fxId === 'gallo_deadlift_lift' || fxId === 'gallo_barbell_rush' || fxId === 'gallo_barbell_slam' || fxId === 'gallo_barbell_homerun') {
+        if (fxId === 'gallo_barbell_homerun') {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 10.0;
+            ctx.beginPath(); ctx.arc(58, -118, 110, -Math.PI * 0.55, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(70, -118, 124, -Math.PI * 0.48, Math.PI * 0.28); ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            for (let k = 0; k < 5; k++) {
+                const a = -0.7 + k * 0.32;
+                ctx.beginPath(); ctx.arc(64 + Math.cos(a) * (104 + prog * 34), -118 + Math.sin(a) * (104 + prog * 34), 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'gallo_barbell_slam') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.arc(64, -112, 98, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(124, -22, 28 + prog * 38, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'gallo_deadlift_lift') {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(58, -68, 78, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(68, -74, 88, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'gallo_barbell_rush') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(16, -54 - k * 38); ctx.lineTo(176 + prog * 28, -54 - k * 38); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(134 + prog * 22, -96, 18, 46, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'gallo_peck_rush') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4.8;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(42, -138 + k * 14); ctx.lineTo(148 + prog * 24, -138 + k * 18); ctx.stroke();
+            }
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.8;
+            ctx.beginPath(); ctx.moveTo(118 + prog * 20, -158); ctx.lineTo(156 + prog * 24, -138); ctx.lineTo(118 + prog * 20, -118); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(92 + prog * 18, -112, 32 + prog * 20, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(108 + prog * 20, -112, 16 + prog * 14, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'incho_coin_spray' || fxId === 'incho_wad_slap' || fxId === 'incho_gold_lift' || fxId === 'incho_vip_tackle' || fxId === 'incho_cash_slam' || fxId === 'incho_gold_car_finish') {
+        if (fxId === 'incho_gold_car_finish') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.moveTo(12, -88); ctx.lineTo(208 + prog * 28, -88); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.ellipse(158 + prog * 26, -88, 22 + prog * 12, 54, 0, -Math.PI * 0.65, Math.PI * 0.65); ctx.stroke();
+            ctx.fillStyle = '#22c55e';
+            for (let k = 0; k < 6; k++) {
+                ctx.fillRect(68 + k * 24 + prog * 26, -156 + (k % 3) * 34, 18, 9);
+            }
+        } else if (fxId === 'incho_cash_slam') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(64, -112, 92, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.fillStyle = '#22c55e';
+            for (let k = 0; k < 5; k++) {
+                ctx.fillRect(72 + k * 20, -48 - (k % 2) * 24 - prog * 16, 16, 8);
+            }
+        } else if (fxId === 'incho_gold_lift') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(58, -68, 76, Math.PI * 0.35, -Math.PI * 0.44, true); ctx.stroke();
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(68, -74, 86, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'incho_vip_tackle') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.0;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(18, -66 - k * 34); ctx.lineTo(174 + prog * 28, -66 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(98 + k * 22 + prog * 20, -124 + (k % 2) * 28, 6.5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'incho_coin_spray') {
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#854d0e'; ctx.lineWidth = 1.5;
+            for (let k = 0; k < 6; k++) {
+                const cx = 66 + k * 20 + prog * 24;
+                const cy = -132 + (k % 3 - 1) * 20;
+                ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        } else {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(68, -122, 74, -Math.PI * 0.45, Math.PI * 0.35); ctx.stroke();
+            ctx.fillStyle = '#22c55e';
+            for (let k = 0; k < 4; k++) {
+                ctx.fillRect(84 + k * 18 + prog * 18, -148 + k * 16, 15, 8);
+            }
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'hanako_knife_flurry' || fxId === 'hanako_claw_scratch' || fxId === 'hanako_well_lift' || fxId === 'hanako_tv_rush' || fxId === 'hanako_knife_rain' || fxId === 'hanako_tv_crush') {
+        if (fxId === 'hanako_tv_crush') {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(118 + prog * 24, -108, 44 + prog * 34, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.5;
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath();
+                ctx.moveTo(68 + prog * 20, -148 + k * 24);
+                ctx.lineTo(176 + prog * 24, -142 + k * 24 + Math.sin(prog * 12 + k) * 10);
+                ctx.stroke();
+            }
+        } else if (fxId === 'hanako_knife_rain') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.5;
+            for (let k = 0; k < 4; k++) {
+                const xx = 56 + k * 34;
+                ctx.beginPath(); ctx.moveTo(xx, -210); ctx.lineTo(xx + 12, -45 + prog * 35); ctx.stroke();
+            }
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(108, -42, 34 + prog * 32, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'hanako_well_lift') {
+            ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(62, -66, 72, Math.PI * 0.35, -Math.PI * 0.45, true); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(72, -72, 82, Math.PI * 0.25, -Math.PI * 0.38, true); ctx.stroke();
+        } else if (fxId === 'hanako_tv_rush') {
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 6.5;
+            ctx.strokeRect(56 + prog * 68, -158, 72, 58);
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(18, -130); ctx.lineTo(164 + prog * 32, -130); ctx.stroke();
+        } else if (fxId === 'hanako_claw_scratch') {
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 4.2;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(46, -148 + k * 16);
+                ctx.quadraticCurveTo(106, -138 + k * 14, 152 + prog * 22, -104 + k * 16);
+                ctx.stroke();
+            }
+        } else {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.arc(68, -118, 68, -Math.PI * 0.5, Math.PI * 0.38); ctx.stroke();
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(76, -118, 78, -Math.PI * 0.42, Math.PI * 0.32); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'keita_body_hook' || fxId === 'keita_onetwo' || fxId === 'keita_hoof_scoop' || fxId === 'keita_gallop_rush' || fxId === 'keita_allin_straight' || fxId === 'keita_winning_stamp') {
+        if (fxId === 'keita_winning_stamp') {
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(104, -26, 36 + prog * 42, Math.PI, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(48, -172); ctx.lineTo(148 + prog * 26, -24); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.arc(72 + k * 28, -42 - (k % 2) * 26 - prog * 24, 6, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'keita_allin_straight') {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 9.0;
+            ctx.beginPath(); ctx.moveTo(28, -134); ctx.lineTo(176 + prog * 30, -134); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(128 + prog * 24, -134, 18 + prog * 8, 44, 0, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+        } else if (fxId === 'keita_hoof_scoop') {
+            ctx.strokeStyle = '#d97706'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.arc(58, -58, 72, Math.PI * 0.35, -Math.PI * 0.40, true); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(68, -64, 82, Math.PI * 0.25, -Math.PI * 0.34, true); ctx.stroke();
+        } else if (fxId === 'keita_gallop_rush') {
+            ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 5.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -42 - k * 42); ctx.lineTo(164 + prog * 30, -42 - k * 42); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(136 + prog * 24, -108, 26, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+        } else if (fxId === 'keita_onetwo') {
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.moveTo(36, -144); ctx.lineTo(136 + prog * 22, -144); ctx.moveTo(30, -126); ctx.lineTo(124 + prog * 20, -126); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(82, -102, 34 + prog * 18, -Math.PI * 0.55, Math.PI * 0.55); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(96 + prog * 16, -102, 16 + prog * 14, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'ume_cane_sweep' || fxId === 'ume_tea_splash' || fxId === 'ume_cane_hook' || fxId === 'ume_walker_rush' || fxId === 'ume_cane_slam' || fxId === 'ume_poison_homerun') {
+        if (fxId === 'ume_poison_homerun') {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(54, -108, 94, -Math.PI * 0.55, Math.PI * 0.32); ctx.stroke();
+            ctx.fillStyle = 'rgba(132, 204, 22, 0.72)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(76 + k * 24 + prog * 22, -112 + Math.sin(k * 1.6) * 28, 12 + (k % 2) * 5, 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (fxId === 'ume_walker_rush') {
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 6.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(22, -32 - k * 30); ctx.lineTo(166 + prog * 28, -32 - k * 30); ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(138 + prog * 22, -72, 24, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+        } else if (fxId === 'ume_cane_hook') {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(52, -62, 70, Math.PI * 0.35, -Math.PI * 0.42, true); ctx.stroke();
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(62, -68, 80, Math.PI * 0.25, -Math.PI * 0.34, true); ctx.stroke();
+        } else if (fxId === 'ume_cane_slam') {
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(58, -104, 88, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(112, -24, 22 + prog * 28, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'ume_tea_splash') {
+            ctx.fillStyle = 'rgba(132, 204, 22, 0.80)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(64 + k * 20 + prog * 22, -118 + Math.sin(k * 1.8) * 18, 5.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#d9f99d'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.moveTo(42, -116); ctx.lineTo(148 + prog * 22, -116); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 6.0;
+            ctx.beginPath(); ctx.arc(58, -106, 74, -Math.PI * 0.45, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(66, -106, 84, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'aiki_pot_smash' || fxId === 'aiki_pot_finish') {
+        const isFin = (fxId === 'aiki_pot_finish');
+        ctx.strokeStyle = isFin ? '#ef4444' : '#f97316';
+        ctx.lineWidth = isFin ? 8.5 : 6.0;
+        ctx.beginPath();
+        ctx.arc(64, -108, (isFin ? 52 : 38) + prog * 24, -Math.PI * 0.55, Math.PI * 0.45);
+        ctx.stroke();
+        ctx.fillStyle = isFin ? 'rgba(254, 240, 138, 0.85)' : 'rgba(251, 146, 60, 0.72)';
+        for (let k = 0; k < (isFin ? 6 : 4); k++) {
+            const ang = -0.8 + k * 0.36;
+            const rr = 46 + prog * (isFin ? 68 : 42);
+            ctx.beginPath();
+            ctx.arc(48 + Math.cos(ang) * rr, -108 + Math.sin(ang) * rr, isFin ? 7 : 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'aiki_gym_combo') {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 5.0;
+        ctx.beginPath();
+        ctx.moveTo(28, -148); ctx.lineTo(126 + prog * 24, -148);
+        ctx.moveTo(24, -132); ctx.lineTo(116 + prog * 22, -132);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(104 + prog * 18, -140, 18 + prog * 12, -Math.PI * 0.55, Math.PI * 0.55);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'aiki_scoop_lift') {
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath();
+        ctx.arc(48, -68, 68, Math.PI * 0.35, -Math.PI * 0.40, true);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.78)';
+        for (let k = 0; k < 4; k++) {
+            ctx.beginPath();
+            ctx.arc(62 + k * 18, -36 - k * 24 - prog * 22, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'aiki_sauna_wave') {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 6.5;
+        for (let k = 0; k < 3; k++) {
+            ctx.beginPath();
+            ctx.arc(54 + k * 26 + prog * 16, -118, 28 + k * 8, -Math.PI * 0.45, Math.PI * 0.45);
+            ctx.stroke();
+        }
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(22, -134); ctx.quadraticCurveTo(92, -158, 152 + prog * 22, -108);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'aiki_eye_kick') {
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 8.5;
+        ctx.beginPath();
+        ctx.arc(44, -108, 96, -Math.PI * 0.55, Math.PI * 0.22);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(52, -108, 108, -Math.PI * 0.48, Math.PI * 0.16);
+        ctx.stroke();
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'musashi_kesa' || fxId === 'musashi_hilt_slash' || fxId === 'musashi_rising_slash' || fxId === 'musashi_phantom_rush' || fxId === 'musashi_crimson_iai' || fxId === 'musashi_x_finish') {
+        if (fxId === 'musashi_x_finish') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(34, -184); ctx.lineTo(196 + prog * 20, -24); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(34, -24); ctx.lineTo(196 + prog * 20, -184); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(118, -104, 42 + prog * 36, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'musashi_crimson_iai') {
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 9.5;
+            ctx.beginPath(); ctx.moveTo(-25, -112); ctx.lineTo(235 + prog * 24, -112); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(5, -118); ctx.lineTo(245 + prog * 24, -118); ctx.stroke();
+        } else if (fxId === 'musashi_rising_slash') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(58, -74, 82, Math.PI * 0.35, -Math.PI * 0.45, true); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(66, -78, 92, Math.PI * 0.28, -Math.PI * 0.38, true); ctx.stroke();
+        } else if (fxId === 'musashi_phantom_rush') {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(14, -144); ctx.lineTo(188 + prog * 28, -94); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(14, -84); ctx.lineTo(194 + prog * 28, -138); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.moveTo(32, -162); ctx.lineTo(156 + prog * 24, -56); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(46, -168); ctx.lineTo(170 + prog * 24, -62); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+    if (fxId === 'sayuri_whip_snap' || fxId === 'sayuri_pole_sweep' || fxId === 'sayuri_pole_lift' || fxId === 'sayuri_dash_thrust' || fxId === 'sayuri_pole_slam' || fxId === 'sayuri_syringe_finish') {
+        if (fxId === 'sayuri_syringe_finish') {
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.moveTo(34, -134); ctx.lineTo(188 + prog * 28, -134); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(144 + prog * 24, -134, 24 + prog * 26, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(166 + prog * 24, -134, 9, 0, Math.PI * 2); ctx.fill();
+        } else if (fxId === 'sayuri_pole_lift') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(54, -76, 76, Math.PI * 0.34, -Math.PI * 0.42, true); ctx.stroke();
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(64, -82, 86, Math.PI * 0.25, -Math.PI * 0.36, true); ctx.stroke();
+        } else if (fxId === 'sayuri_dash_thrust') {
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 7.0;
+            ctx.beginPath(); ctx.moveTo(22, -126); ctx.lineTo(178 + prog * 28, -126); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.moveTo(46, -138); ctx.lineTo(174 + prog * 28, -126); ctx.lineTo(46, -114); ctx.stroke();
+        } else if (fxId === 'sayuri_pole_slam') {
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(52, -112, 92, -Math.PI * 0.65, Math.PI * 0.35); ctx.stroke();
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(108, -28, 22 + prog * 28, Math.PI, Math.PI * 2); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.arc(54, -126, 72, -Math.PI * 0.42, Math.PI * 0.32); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.0;
+            ctx.beginPath(); ctx.arc(62, -126, 82, -Math.PI * 0.35, Math.PI * 0.25); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
     if (fxId === 'musashi_dual2' || fxId === 'musashi_cross' || fxId === 'musashi_iai' || fxId === 'musashi_low_sweep') {
         if (fxId === 'musashi_iai') {
             ctx.strokeStyle = '#22d3ee';
@@ -15621,6 +20724,48 @@ function drawParticlesAndCallouts(ctx) {
             ctx.beginPath();
             ctx.arc(0, 0, thick * 1.1, 0, Math.PI * 2);
             ctx.fill();
+        } else if (fx.kind === 'wallCrack') {
+            const dirIn = -(fx.side || 1);
+            const spread = 56 + prog * 18;
+            ctx.translate(fx.x, fx.y);
+            ctx.strokeStyle = '#09090b';
+            ctx.lineWidth = 5.5;
+            const rays = [-1.15, -0.68, -0.25, 0.22, 0.72, 1.18];
+            for (let rIdx = 0; rIdx < rays.length; rIdx++) {
+                const a = rays[rIdx];
+                const len1 = spread * (0.48 + (rIdx % 2) * 0.14);
+                const len2 = spread * (0.85 + (rIdx % 3) * 0.12);
+                const mx = dirIn * Math.cos(a) * len1;
+                const my = Math.sin(a) * len1;
+                const ex = dirIn * Math.cos(a + (rIdx % 2 === 0 ? 0.18 : -0.18)) * len2;
+                const ey = Math.sin(a + (rIdx % 2 === 0 ? 0.18 : -0.18)) * len2;
+                ctx.beginPath();
+                ctx.moveTo(0, 0); ctx.lineTo(mx, my); ctx.lineTo(ex, ey);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.4;
+            for (let rIdx = 0; rIdx < rays.length; rIdx++) {
+                const a = rays[rIdx];
+                const len1 = spread * (0.45 + (rIdx % 2) * 0.12);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(dirIn * Math.cos(a) * len1, Math.sin(a) * len1);
+                ctx.stroke();
+            }
+        } else if (fx.kind === 'wallWave') {
+            const dirIn = -(fx.side || 1);
+            ctx.translate(fx.x + dirIn * (6 + prog * 22), fx.y);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = Math.max(2, 8 * (1 - prog * 0.7));
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 14 + prog * 18, 42 + prog * 76, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(1.2, 3.5 * (1 - prog * 0.7));
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 8 + prog * 10, 26 + prog * 54, 0, 0, Math.PI * 2);
+            ctx.stroke();
         }
         ctx.restore();
     }
@@ -15659,6 +20804,110 @@ function drawCalloutsOnly(ctx) {
         ctx.fillText(c.text, c.x, c.y);
         ctx.restore();
     }
+}
+
+function drawDramaticKoOverlay(ctx) {
+    if (typeof dramaticKoState === 'undefined' || !dramaticKoState || !dramaticKoState.active || dramaticKoState.timer <= 0) return;
+    if (typeof gameState === 'undefined' || gameState !== 'ko') return;
+
+    const st = dramaticKoState;
+    const elapsed = st.maxTimer - st.timer;
+    const enterT = Math.min(1, elapsed / 12);
+    const exitT = Math.min(1, st.timer / 20);
+    const easeIn = 1 - Math.pow(1 - enterT, 3);
+    const alpha = Math.min(1, enterT * 1.4, exitT);
+    const barH = (st.isDramatic ? 38 : 24) * easeIn * exitT;
+
+    ctx.save();
+
+    // 1. ドラマチック集中線＆ビネット（DRAMATIC昇格時の前半インパクト）
+    if (st.isDramatic && elapsed < 54) {
+        const burstAlpha = Math.max(0, 1 - elapsed / 54) * 0.55;
+        ctx.save();
+        ctx.globalAlpha = burstAlpha;
+        const cx = V_WIDTH * 0.5;
+        const cy = V_HEIGHT * 0.48;
+        const vig = ctx.createRadialGradient(cx, cy, 120, cx, cy, V_WIDTH * 0.65);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(9, 10, 18, 0.86)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+        for (let i = 0; i < 28; i++) {
+            const ang = (i / 28) * Math.PI * 2 + elapsed * 0.012;
+            const rInner = 160 + (i % 3) * 34;
+            const rOuter = 620;
+            ctx.strokeStyle = (i % 3 === 0) ? st.accentColor : ((i % 2 === 0) ? '#ffffff' : st.subColor);
+            ctx.lineWidth = (i % 4 === 0) ? 4.5 : 2.2;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * rInner, cy + Math.sin(ang) * rInner);
+            ctx.lineTo(cx + Math.cos(ang) * rOuter, cy + Math.sin(ang) * rOuter);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // 2. 映画風上下レターボックス黒帯
+    if (barH > 0.5) {
+        ctx.fillStyle = 'rgba(5, 7, 14, 0.94)';
+        ctx.fillRect(0, 0, V_WIDTH, barH);
+        ctx.fillRect(0, V_HEIGHT - barH, V_WIDTH, barH);
+        ctx.fillStyle = st.accentColor || '#fde047';
+        ctx.globalAlpha = 0.72 * alpha;
+        ctx.fillRect(0, barH - 2, V_WIDTH, 2);
+        ctx.fillRect(0, V_HEIGHT - barH, V_WIDTH, 2);
+        ctx.globalAlpha = 1;
+    }
+
+    // 3. 下部シネマ帯：DRAMATIC FINISH バッジ＆トドメ専用技名ドン！
+    if (st.isDramatic || st.moveName) {
+        const bandY = V_HEIGHT - (st.isDramatic ? 96 : 74);
+        const bandH = st.moveName ? 52 : 34;
+        const slideX = (1 - easeIn) * 140;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const bGrad = ctx.createLinearGradient(0, bandY, V_WIDTH, bandY);
+        bGrad.addColorStop(0, 'rgba(9, 10, 18, 0)');
+        bGrad.addColorStop(0.14, 'rgba(9, 10, 18, 0.92)');
+        bGrad.addColorStop(0.86, 'rgba(9, 10, 18, 0.92)');
+        bGrad.addColorStop(1, 'rgba(9, 10, 18, 0)');
+        ctx.fillStyle = bGrad;
+        ctx.fillRect(0, bandY, V_WIDTH, bandH);
+
+        ctx.strokeStyle = st.accentColor || '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(80, bandY); ctx.lineTo(V_WIDTH - 80, bandY);
+        ctx.moveTo(80, bandY + bandH); ctx.lineTo(V_WIDTH - 80, bandY + bandH);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (st.moveName) {
+            ctx.font = '900 15px "Black Ops One", "Noto Sans JP", sans-serif';
+            ctx.fillStyle = st.accentColor || '#fde047';
+            ctx.fillText(st.badge, V_WIDTH * 0.5 - slideX * 0.5, bandY + 15);
+
+            ctx.font = '900 22px "Noto Sans JP", sans-serif';
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#09090b';
+            const moveLabel = `【${st.moveName}】`;
+            ctx.strokeText(moveLabel, V_WIDTH * 0.5 + slideX * 0.35, bandY + 38);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(moveLabel, V_WIDTH * 0.5 + slideX * 0.35, bandY + 38);
+        } else {
+            ctx.font = '900 20px "Black Ops One", "Noto Sans JP", sans-serif';
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#09090b';
+            ctx.strokeText(st.badge, V_WIDTH * 0.5 - slideX * 0.4, bandY + bandH * 0.5);
+            ctx.fillStyle = st.accentColor || '#fde047';
+            ctx.fillText(st.badge, V_WIDTH * 0.5 - slideX * 0.4, bandY + bandH * 0.5);
+        }
+        ctx.restore();
+    }
+
+    ctx.restore();
 }
 
 function drawCenterBanner(ctx) {

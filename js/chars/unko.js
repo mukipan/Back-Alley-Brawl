@@ -1085,8 +1085,11 @@
             const spec = getSwellSpec(lv);
             const cs = fighter.customState || (fighter.customState = { lastAnnouncedLv: 0, steamCounterCd: 0, propToggle: 0 });
 
-            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy') {
-                unkoAudio.playTowelWhip(moveKey === 'light3' || moveKey === 'comboHeavy');
+            if (moveKey === 'light' || moveKey === 'light2' || moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainLight' || moveKey === 'chainLow' || moveKey === 'chainFwd') {
+                unkoAudio.playTowelWhip(moveKey === 'light3' || moveKey === 'comboHeavy' || moveKey === 'chainFwd');
+                if (moveKey === 'chainLow') unkoAudio.playBucketThrow();
+            } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
+                if (moveKey === 'comboFinish') unkoAudio.playNoseSteamBlast(lv); else unkoAudio.playBucketThrow();
             } else if (moveKey === 'heavy') {
                 unkoAudio.playBucketThrow();
                 const kind = (cs.propToggle % 2 === 0) ? 'bucket' : 'shampoo';
