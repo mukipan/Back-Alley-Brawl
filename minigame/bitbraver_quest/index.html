@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ドットクエスト!! ～星屑の勇者と境界の門～ | BACK ALLEY BRAWL</title>
+    <style>
+        :root {
+            --dq-bg: #080b18;
+            --dq-box: rgba(8, 12, 28, 0.96);
+            --dq-border: #f8fafc;
+            --dq-gold: #fde047;
+            --dq-cyan: #38bdf8;
+            --dq-pink: #f472b6;
+            --dq-green: #4ade80;
+            --dq-red: #f87171;
+        }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: #04060e; color: #f8fafc;
+            font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+            overflow: hidden;
+        }
+        #app {
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 6px;
+        }
+        #stage-wrap {
+            position: relative;
+            width: min(100%, calc((100vh - 12px) * 16 / 9));
+            aspect-ratio: 16 / 9;
+            background: #050814;
+            border: 3px solid #334155;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78);
+        }
+        #gameCanvas {
+            width: 100%; height: 100%; display: block;
+            image-rendering: pixelated;
+        }
+        /* Top HUD bar */
+        #top-bar {
+            position: absolute; top: 6px; left: 8px; right: 8px; z-index: 20;
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            pointer-events: none;
+        }
+        .hud-pill {
+            pointer-events: auto;
+            background: rgba(6, 10, 24, 0.90);
+            border: 2px solid #94a3b8;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 12px; font-weight: 800;
+            display: flex; align-items: center; gap: 8px;
+            white-space: nowrap;
+        }
+        .hud-btns { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+        .top-btn {
+            background: rgba(15, 23, 42, 0.94);
+            border: 2px solid #cbd5e1;
+            color: #f8fafc;
+            border-radius: 7px;
+            padding: 4px 9px;
+            font-size: 11px; font-weight: 900;
+            cursor: pointer;
+        }
+        .top-btn:hover { background: #1e293b; border-color: var(--dq-gold); color: var(--dq-gold); }
+        .top-btn.accent { border-color: var(--dq-cyan); color: #bae6fd; }
+
+        /* Classic DQ Black Frame */
+        .dq-win {
+            background: var(--dq-box);
+            border: 3px solid var(--dq-border);
+            border-radius: 10px;
+            box-shadow: inset 0 0 0 2px #1e293b, 0 8px 24px rgba(0,0,0,0.8);
+            color: #f8fafc;
+        }
+
+        /* Party Mini Status Strip on Field */
+        #field-party-strip {
+            position: absolute; top: 42px; left: 8px; z-index: 18;
+            display: flex; gap: 5px; pointer-events: none;
+        }
+        .mini-hero {
+            background: rgba(6, 10, 24, 0.88);
+            border: 2px solid #64748b;
+            border-radius: 7px;
+            padding: 3px 6px;
+            font-size: 9.5px; font-weight: 800; line-height: 1.25;
+            min-width: 112px;
+            white-space: nowrap;
+        }
+        .mini-hero.low { border-color: #facc15; color: #fef08a; }
+        .mini-hero.dead { border-color: #ef4444; color: #fca5a5; }
+
+        /* Dialogue Box */
+        #dialog-box {
+            position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 35;
+            padding: 12px 16px;
+            display: flex; align-items: center; gap: 14px;
+            min-height: 106px; cursor: pointer;
+        }
+        #dialog-box.hidden { display: none; }
+        #dialog-face {
+            width: 76px; height: 76px; flex-shrink: 0;
+            border: 2px solid #cbd5e1; border-radius: 8px;
+            background: #0f172a; object-fit: cover;
+        }
+        #dialog-face.hidden { display: none; }
+        #dialog-content { flex: 1; min-width: 0; }
+        #dialog-speaker {
+            font-size: 13px; font-weight: 900; color: var(--dq-gold);
+            margin-bottom: 4px; letter-spacing: 0.04em;
+        }
+        #dialog-text {
+            font-size: 15px; font-weight: 700; line-height: 1.55; color: #f8fafc;
+            white-space: pre-wrap;
+        }
+        #dialog-next {
+            position: absolute; right: 14px; bottom: 8px;
+            font-size: 12px; color: var(--dq-gold); font-weight: 900;
+            animation: blink 0.9s infinite;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+        /* Generic Full Overlays (Title / Lock / Menu / Shop / Battle) */
+        .overlay {
+            position: absolute; inset: 0; z-index: 40;
+            background: rgba(5, 8, 18, 0.88);
+            display: flex; align-items: center; justify-content: center;
+            padding: 12px;
+        }
+        #modal-overlay { z-index: 48; }
+        #lock-overlay  { z-index: 50; }
+        .overlay.hidden { display: none; }
+        /* ★看板を見る選択肢＆看板アップ表示（尋ね人・似顔絵ポスター対応！） */
+        #sign-choice-overlay {
+            position: absolute; inset: 0; z-index: 44;
+            background: rgba(5, 8, 18, 0.45);
+            display: flex; align-items: flex-end; justify-content: center;
+            padding: 16px;
+        }
+        #sign-choice-overlay.hidden { display: none; }
+        .sign-choice-card {
+            width: min(620px, 96%);
+            padding: 14px 18px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .sign-choice-title { font-size: 13px; font-weight: 900; color: var(--dq-gold); }
+        .sign-choice-msg { font-size: 15px; font-weight: 700; color: #f8fafc; line-height: 1.5; }
+        .sign-choice-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+        #sign-closeup-overlay {
+            position: absolute; inset: 0; z-index: 49;
+            background: rgba(4, 7, 16, 0.86);
+            display: flex; align-items: center; justify-content: center;
+            padding: 10px;
+        }
+        #sign-closeup-overlay.hidden { display: none; }
+        /* ★感動のエンディング＆クリア記念オーバーレイ */
+        #ending-overlay {
+            position: absolute; inset: 0; z-index: 52;
+            background: radial-gradient(circle at 50% 28%, rgba(49, 46, 129, 0.96), rgba(7, 10, 24, 0.98));
+            display: flex; align-items: center; justify-content: center;
+            padding: 12px;
+        }
+        #ending-overlay.hidden { display: none; }
+        .ending-card {
+            width: min(740px, 96%); max-height: 94%; overflow-y: auto;
+            padding: 18px 22px; text-align: center;
+            border: 3px solid var(--dq-gold);
+            box-shadow: 0 0 36px rgba(250, 204, 21, 0.35), inset 0 0 24px rgba(56, 189, 248, 0.16);
+        }
+        .ending-kicker { font-size: 11px; font-weight: 900; color: #7dd3fc; letter-spacing: 0.18em; }
+        .ending-title {
+            font-size: 26px; font-weight: 900; color: #fef08a; margin: 4px 0 8px;
+            text-shadow: 0 3px 12px rgba(250, 204, 21, 0.55);
+        }
+        .ending-story {
+            font-size: 13px; line-height: 1.7; color: #e2e8f0;
+            background: rgba(15, 23, 42, 0.72); border: 1px solid #475569;
+            border-radius: 10px; padding: 12px 14px; margin: 10px 0; text-align: left;
+        }
+        .ending-unlock-banner {
+            background: linear-gradient(135deg, rgba(136, 19, 55, 0.9), rgba(88, 28, 135, 0.9));
+            border: 2px solid #fde047; border-radius: 10px; padding: 10px 14px;
+            margin: 10px 0; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+        }
+        .ending-unlock-banner img {
+            width: 58px; height: 58px; border-radius: 8px; border: 2px solid #fde047;
+            background: #090712; object-fit: cover;
+        }
+        .ending-stats {
+            display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+            margin: 8px 0 12px; font-size: 12px; font-weight: 900; color: #fde047;
+        }
+        .ending-stat-pill {
+            background: #0f172a; border: 1px solid #64748b; border-radius: 999px; padding: 4px 12px;
+        }
+
+        .wood-sign-frame {
+            position: relative;
+            width: min(560px, 95%);
+            max-height: 92%;
+            overflow-y: auto;
+            background:
+                repeating-linear-gradient(180deg, #6b4226 0px, #6b4226 24px, #5c361d 25px, #73482b 27px, #653d22 50px);
+            border: 5px solid #3b200e;
+            border-radius: 12px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #96643c;
+            padding: 14px 16px 14px;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .wood-nail {
+            position: absolute; width: 10px; height: 10px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #e2e8f0, #475569 65%, #1e293b);
+            border: 1px solid #0f172a;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+        }
+        .wood-nail.tl { top: 8px; left: 8px; }
+        .wood-nail.tr { top: 8px; right: 8px; }
+        .wood-nail.bl { bottom: 8px; left: 8px; }
+        .wood-nail.br { bottom: 8px; right: 8px; }
+        .poster-paper {
+            width: 100%;
+            background: linear-gradient(175deg, #f7edd4 0%, #efe0b9 60%, #e5cfa0 100%);
+            border: 3px solid #7c522c;
+            border-radius: 6px;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(139, 90, 43, 0.22);
+            padding: 12px 16px 14px;
+            color: #2b180e;
+            position: relative;
+        }
+        .poster-pin {
+            width: 12px; height: 12px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626 60%, #7f1d1d);
+            border: 1px solid #450a0a;
+            margin: -4px auto 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        }
+        .poster-badge {
+            display: inline-block;
+            font-size: 11px; font-weight: 900; letter-spacing: 0.14em;
+            color: #991b1b; border: 2px solid #991b1b;
+            padding: 1px 10px; border-radius: 4px;
+            transform: rotate(-1.5deg);
+            margin-bottom: 4px;
+        }
+        .poster-headline {
+            font-size: 21px; font-weight: 900; color: #1c1008;
+            text-align: center; letter-spacing: 0.04em;
+            border-bottom: 2px dashed #8c5a2b;
+            padding-bottom: 6px; margin-bottom: 10px;
+        }
+        .poster-main {
+            display: flex; gap: 14px; align-items: center; justify-content: center;
+            flex-wrap: wrap;
+        }
+        .poster-portrait-wrap {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            flex-shrink: 0;
+        }
+        .poster-portrait-img {
+            width: 144px; height: 144px; object-fit: contain;
+            border: 3px solid #5c361d; border-radius: 4px;
+            background: #f4e8c8;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+        }
+        .poster-portrait-cap {
+            font-size: 10px; font-weight: 900; color: #7f1d1d;
+            background: rgba(254, 240, 138, 0.72);
+            border: 1px solid #b45309; border-radius: 4px;
+            padding: 1px 6px;
+        }
+        .poster-body {
+            flex: 1; min-width: 210px;
+            font-size: 13px; font-weight: 800; line-height: 1.62;
+            color: #2b180e; white-space: pre-wrap;
+        }
+        .poster-footer {
+            margin-top: 8px; padding-top: 6px;
+            border-top: 1px solid rgba(124, 82, 44, 0.45);
+            font-size: 11px; font-weight: 900; color: #78350f;
+            text-align: right;
+        }
+        #poster-full-img-wrap {
+            display: none; width: 100%; justify-content: center; align-items: center;
+        }
+        #poster-full-img {
+            max-width: 100%; max-height: 68vh; width: auto; height: auto;
+            border-radius: 8px; border: 3px solid #3b200e;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            object-fit: contain;
+        }
+        .sign-back-row {
+            display: flex; justify-content: center; width: 100%;
+        }
+        @media (max-width: 640px) {
+            .poster-headline { font-size: 17px; }
+            .poster-portrait-img { width: 116px; height: 116px; }
+            .poster-body { font-size: 12px; }
+        }
+
+
+        /* Title Card */
+        .title-card {
+            width: min(760px, 96%); padding: 18px 22px; text-align: center;
+            max-height: 94%; overflow-y: auto;
+        }
+        .title-kicker { font-size: 11px; font-weight: 900; color: var(--dq-cyan); letter-spacing: 0.14em; }
+        .title-main {
+            font-size: clamp(22px, 3.6vw, 34px); font-weight: 900; margin: 4px 0 6px;
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .title-sub { font-size: 12px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.5; }
+        .hero-lineup {
+            display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px;
+        }
+        .hero-chip {
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+            font-size: 10px; font-weight: 800; color: #e2e8f0;
+        }
+        .hero-chip img {
+            width: 54px; height: 54px; border-radius: 8px; border: 2px solid #475569;
+            background: #0f172a; object-fit: cover;
+        }
+        .dq-btn {
+            background: #172554; border: 2px solid #93c5fd; color: #fff;
+            border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: 900;
+            cursor: pointer; transition: transform 0.08s;
+        }
+        .dq-btn:hover { background: #1d4ed8; border-color: var(--dq-gold); color: var(--dq-gold); }
+        .dq-btn:active { transform: scale(0.97); }
+        .dq-btn.gold { background: linear-gradient(135deg, #b45309, #d97706); border-color: #fef08a; color: #fff; }
+        .dq-btn.danger { background: #7f1d1d; border-color: #fca5a5; }
+        .dq-btn.sm { padding: 5px 10px; font-size: 11px; }
+
+        /* Menu / Service Modal */
+        .modal-panel {
+            width: min(820px, 96%); height: min(470px, 92%);
+            padding: 14px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .modal-head {
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 2px solid #334155; padding-bottom: 8px;
+        }
+        .modal-title { font-size: 16px; font-weight: 900; color: var(--dq-gold); }
+        .modal-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tab-btn {
+            background: #0f172a; border: 2px solid #475569; color: #cbd5e1;
+            border-radius: 7px; padding: 4px 10px; font-size: 11px; font-weight: 900; cursor: pointer;
+        }
+        .tab-btn.active { border-color: var(--dq-gold); color: var(--dq-gold); background: #1e293b; }
+        .modal-body { flex: 1; overflow-y: auto; font-size: 13px; line-height: 1.5; padding-right: 4px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+        .item-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: rgba(15, 23, 42, 0.9); border: 1.5px solid #334155;
+            border-radius: 8px; padding: 7px 10px; margin-bottom: 6px;
+        }
+        .item-row:hover { border-color: #94a3b8; }
+        /* Equipment Comparison & Trait Badges */
+        .eq-hero-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            background: rgba(15, 23, 42, 0.95); border: 2px solid #475569; border-radius: 9px;
+            padding: 8px 10px; margin-bottom: 10px;
+        }
+        .eq-stat-pills { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; font-weight: 900; }
+        .eq-stat-pill {
+            background: #0b1120; border: 1.5px solid #334155; border-radius: 6px; padding: 2px 7px; color: #e2e8f0;
+        }
+        .eq-slot-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+            margin: 10px 0 5px; padding: 5px 9px;
+            background: rgba(30, 41, 59, 0.72); border-left: 4px solid var(--dq-gold); border-radius: 6px;
+        }
+        .eq-trait-badge {
+            display: inline-block; font-size: 10px; font-weight: 900;
+            background: rgba(56, 189, 248, 0.14); border: 1px solid #38bdf8; color: #bae6fd;
+            border-radius: 5px; padding: 1px 6px; margin-left: 4px;
+        }
+        .eq-base-badge {
+            display: inline-block; font-size: 10px; font-weight: 900;
+            background: rgba(250, 204, 21, 0.12); border: 1px solid #ca8a04; color: #fef08a;
+            border-radius: 5px; padding: 1px 6px; margin-left: 4px;
+        }
+        .eq-diff-row {
+            display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px;
+        }
+        .eq-diff {
+            font-size: 11px; font-weight: 900; border-radius: 5px; padding: 2px 7px;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .eq-up   { background: rgba(22, 163, 74, 0.24); border: 1.5px solid #4ade80; color: #86efac; }
+        .eq-down { background: rgba(220, 38, 38, 0.24); border: 1.5px solid #f87171; color: #fca5a5; }
+        .eq-same { background: rgba(51, 65, 85, 0.45); border: 1px solid #475569; color: #94a3b8; }
+
+
+        /* Battle Overlay (Full Scenic Canvas Battlefield + Translucent Classic DQ Windows!) */
+        #battle-overlay {
+            position: absolute; inset: 0; z-index: 38;
+            background: #050814;
+            display: flex; flex-direction: column; justify-content: space-between;
+            padding: 8px 12px 10px; gap: 6px;
+        }
+        #battle-overlay.hidden { display: none; }
+        #battle-canvas {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            display: block; z-index: 0; cursor: pointer;
+        }
+        #battle-top-bar, #battle-bottom, #battle-cutin { position: relative; z-index: 2; }
+        #battle-party-row {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+        }
+        .b-hero-card {
+            padding: 5px 8px; font-size: 11px; font-weight: 800;
+            display: flex; align-items: center; gap: 7px;
+            background: rgba(6, 10, 24, 0.84);
+            transition: transform 0.12s, border-color 0.15s;
+        }
+        .b-hero-card.hurt {
+            border-color: #ef4444 !important;
+            background: rgba(153, 27, 27, 0.92) !important;
+            animation: heroShake 0.32s ease;
+        }
+        .b-hero-card.healed {
+            border-color: #4ade80 !important;
+            background: rgba(6, 78, 59, 0.90) !important;
+        }
+        @keyframes heroShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            45% { transform: translateX(7px); }
+            70% { transform: translateX(-4px); }
+        }
+        .b-hero-card.active { border-color: var(--dq-gold); background: rgba(30, 41, 82, 0.98); }
+        .b-hero-card.dead { border-color: #ef4444; opacity: 0.7; }
+        .b-hero-card img { width: 40px; height: 40px; border-radius: 6px; border: 1.5px solid #64748b; background: #090d1a; object-fit: cover; }
+        .bar-track { height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+        .bar-hp { height: 100%; background: #22c55e; transition: width 0.2s; }
+        .bar-mp { height: 100%; background: #38bdf8; transition: width 0.2s; }
+        .bar-lb { height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width 0.25s; }
+        .bar-lb.ready { background: linear-gradient(90deg, #ef4444, #fde047, #f472b6); animation: lbPulse 0.7s infinite alternate; }
+        @keyframes lbPulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
+        .b-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+        .b-tag { font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 4px; background: #1e293b; border: 1px solid #475569; color: #e2e8f0; }
+        .b-tag.weak { background: #3b0764; border-color: #c084fc; color: #f5d0fe; }
+        .b-tag.warn { background: #7f1d1d; border-color: #fca5a5; color: #fef08a; }
+        .b-tag.buff { background: #064e3b; border-color: #4ade80; color: #bbf7d0; }
+        .cmd-btn.limit-ready { background: linear-gradient(135deg, #991b1b, #d97706); border-color: #fef08a; color: #fef08a; animation: lbPulse 0.8s infinite alternate; }
+        .skill-pick-btn {
+            width: 100%; text-align: left; background: rgba(15,23,42,0.95); border: 1.5px solid #475569;
+            color: #f8fafc; border-radius: 7px; padding: 5px 8px; cursor: pointer;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px;
+        }
+        .skill-pick-btn:hover:not(:disabled) { border-color: var(--dq-gold); background: #1e293b; }
+        .skill-pick-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+        #battle-cutin {
+            position: absolute; left: 0; right: 0; top: 34%; z-index: 50;
+            background: linear-gradient(90deg, rgba(15,5,25,0.94), rgba(126,34,206,0.92), rgba(220,38,38,0.92), rgba(15,5,25,0.94));
+            border-top: 3px solid #fef08a; border-bottom: 3px solid #fef08a;
+            padding: 12px 24px; display: flex; align-items: center; justify-content: center; gap: 16px;
+            box-shadow: 0 0 36px rgba(250, 204, 21, 0.55);
+        }
+        #battle-cutin.hidden { display: none; }
+        #battle-cutin img { width: 72px; height: 72px; border-radius: 10px; border: 3px solid #fef08a; background: #090d1a; object-fit: cover; }
+
+        #battle-stage {
+            flex: 1; position: relative; pointer-events: none;
+            min-height: 180px;
+        }
+
+        #battle-bottom {
+            display: grid; grid-template-columns: 246px 1fr; gap: 10px; height: 162px;
+        }
+        #battle-cmd-box {
+            padding: 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-content: start;
+        }
+        .cmd-btn {
+            background: #0f172a; border: 2px solid #cbd5e1; color: #f8fafc;
+            border-radius: 7px; padding: 6px 6px; font-size: 11px; font-weight: 900;
+            cursor: pointer; text-align: left; white-space: nowrap;
+        }
+        .cmd-btn:hover { border-color: var(--dq-gold); color: var(--dq-gold); background: #1e293b; }
+        .cmd-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        #battle-log-box {
+            padding: 9px 12px; display: flex; flex-direction: column; justify-content: space-between;
+            overflow-y: auto;
+        }
+        #battle-log { font-size: 13px; font-weight: 700; line-height: 1.5; color: #f8fafc; }
+        #battle-subpanel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        /* ★戦闘中・馬車いれかえボタン＆パネル */
+        .battle-top-tools { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; align-items: stretch; }
+        #cmd-swap { background: linear-gradient(135deg, #0f766e, #0369a1); border-color: #67e8f9; color: #ecfeff; }
+        #cmd-swap:hover:not(:disabled) { border-color: var(--dq-gold); color: var(--dq-gold); }
+        #cmd-swap:disabled { opacity: 0.4; cursor: not-allowed; }
+        .swap-panel-box { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+        .swap-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+        .swap-row-lbl { font-size: 11px; font-weight: 900; color: #7dd3fc; margin-right: 2px; }
+        .swap-pick-btn {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 900;
+            background: #0f172a; border: 2px solid #64748b; color: #f8fafc; cursor: pointer;
+        }
+        .swap-pick-btn:hover { border-color: var(--dq-gold); color: var(--dq-gold); }
+        .swap-pick-btn.selected {
+            background: #1e3a8a; border-color: var(--dq-gold); color: #fef08a;
+            box-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+        }
+        .swap-pick-btn.dead { border-color: #7f1d1d; color: #fca5a5; opacity: 0.85; }
+        .swap-pick-btn img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; border: 1px solid #94a3b8; }
+
+
+        /* Touch Controls */
+        #touch-pad {
+            position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 25;
+            display: flex; align-items: flex-end; justify-content: space-between;
+            pointer-events: none;
+        }
+        #touch-pad.hidden-pad { display: none; }
+        .dpad {
+            display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 3px;
+            pointer-events: auto;
+        }
+        .pad-btn {
+            background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(203, 213, 225, 0.7);
+            color: #fff; border-radius: 8px; font-size: 15px; font-weight: 900;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .pad-btn:active, .pad-btn.active { background: rgba(56, 189, 248, 0.65); border-color: var(--dq-gold); }
+        .pad-actions { display: flex; gap: 8px; pointer-events: auto; align-items: flex-end; }
+        .act-round {
+            width: 58px; height: 58px; padding: 0; border-radius: 999px;
+            background: rgba(30, 58, 138, 0.88); border: 2.5px solid #93c5fd;
+            color: #fff; font-size: 11px; font-weight: 900; line-height: 1.18;
+            white-space: nowrap; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+        }
+        .act-round:active { transform: scale(0.94); }
+        .act-round.talk {
+            width: 54px; height: 54px; font-size: 10px; line-height: 1.1;
+            background: rgba(88, 28, 135, 0.88); border-color: #d8b4fe;
+        }
+        .act-round .act-ico { font-size: 15px; line-height: 1; }
+        .act-round .act-lbl { display: block; white-space: nowrap; letter-spacing: -0.02em; }
+
+        /* Fade Curtain */
+        #fade-curtain {
+            position: absolute; inset: 0; z-index: 55; background: #000;
+            opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--dq-gold); font-size: 20px; font-weight: 900;
+        }
+        #fade-curtain.show { opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div id="stage-wrap">
+        <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <!-- Top HUD -->
+        <div id="top-bar">
+            <div class="hud-pill">
+                <span id="hud-loc">王都アルカディア</span>
+                <span style="color:#fde047;" id="hud-gold">💰 0G</span>
+                <span style="color:#38bdf8;" id="hud-medal">🏅 0</span>
+                <span style="color:#4ade80;" id="hud-buff"></span>
+            </div>
+            <div class="hud-btns">
+                <button type="button" class="top-btn accent" onclick="DQ_UI.partyTalk()">💬 なかま</button>
+                <button type="button" class="top-btn" onclick="DQ_UI.openMenu('memo')">📖 メモ</button>
+                <button type="button" class="top-btn" onclick="DQ_UI.openMenu('status')">📋 メニュー</button>
+                <button type="button" class="top-btn" id="btn-bgm" onclick="DQ_UI.toggleBgm()">🎵 BGM ON</button>
+                <button type="button" class="top-btn" onclick="DQ_UI.togglePad()">🎮 パッド</button>
+                <button type="button" class="top-btn" onclick="DQ_UI.goHub()">🏠 館へ</button>
+            </div>
+        </div>
+
+        <!-- Mini Party Strip -->
+        <div id="field-party-strip"></div>
+
+        <!-- Touch Pad -->
+        <div id="touch-pad">
+            <div class="dpad">
+                <div></div><button type="button" class="pad-btn" id="p-up">▲</button><div></div>
+                <button type="button" class="pad-btn" id="p-left">◀</button><div></div><button type="button" class="pad-btn" id="p-right">▶</button>
+                <div></div><button type="button" class="pad-btn" id="p-down">▼</button><div></div>
+            </div>
+            <div class="pad-actions">
+                <button type="button" class="act-round talk" onclick="DQ_UI.partyTalk()"><span class="act-ico">💬</span><span class="act-lbl">なかま</span></button>
+                <button type="button" class="act-round" id="p-act"><span class="act-lbl">調べる</span><span class="act-lbl">話す</span></button>
+            </div>
+        </div>
+
+        <!-- Dialogue Box -->
+        <div id="dialog-box" class="dq-win hidden" onclick="DQ_UI.advanceDialog()">
+            <img id="dialog-face" class="hidden" alt="顔">
+            <div id="dialog-content">
+                <div id="dialog-speaker"></div>
+                <div id="dialog-text"></div>
+            </div>
+            <div id="dialog-next">▼</div>
+        </div>
+
+        <!-- Battle Overlay -->
+        <div id="battle-overlay" class="hidden">
+            <canvas id="battle-canvas" width="960" height="540"></canvas>
+            <div id="battle-top-bar" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+                <div id="battle-party-row" style="flex:1;"></div>
+                <div class="battle-top-tools">
+                    <button type="button" class="top-btn" id="cmd-spd" onclick="DQ_BATTLE.toggleSpeed()">⏩ 速度:通常</button>
+                    <button type="button" class="top-btn" id="cmd-swap" onclick="DQ_BATTLE.openSwap()" style="display:none;">🐴 いれかえ</button>
+                </div>
+            </div>
+            <div id="battle-stage"></div>
+            <div id="battle-cutin" class="hidden">
+                <img id="cutin-face" alt="必殺">
+                <div>
+                    <div id="cutin-title" style="font-size:18px;font-weight:900;color:#fef08a;text-shadow:0 2px 6px #000;"></div>
+                    <div id="cutin-shout" style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;"></div>
+                </div>
+            </div>
+            <div id="battle-bottom">
+                <div id="battle-cmd-box" class="dq-win">
+                    <button type="button" class="cmd-btn" id="cmd-atk"   onclick="DQ_BATTLE.chooseCmd('atk')">⚔ たたかう</button>
+                    <button type="button" class="cmd-btn" id="cmd-skill" onclick="DQ_BATTLE.chooseCmd('skill')">⚡ とくぎ</button>
+                    <button type="button" class="cmd-btn" id="cmd-spell" onclick="DQ_BATTLE.chooseCmd('spell')">✨ じゅもん</button>
+                    <button type="button" class="cmd-btn" id="cmd-limit" onclick="DQ_BATTLE.chooseCmd('limit')">🔥 ひっさつ</button>
+                    <button type="button" class="cmd-btn" id="cmd-def"   onclick="DQ_BATTLE.chooseCmd('def')">🛡 ぼうぎょ</button>
+                    <button type="button" class="cmd-btn" id="cmd-item"  onclick="DQ_BATTLE.chooseCmd('item')">🧪 どうぐ</button>
+                    <button type="button" class="cmd-btn" id="cmd-run"   onclick="DQ_BATTLE.chooseCmd('run')">🏃 にげる</button>
+                    <button type="button" class="cmd-btn" id="cmd-back"  onclick="DQ_BATTLE.undoHero()">↩ もどる</button>
+                </div>
+                <div id="battle-log-box" class="dq-win">
+                    <div id="battle-log">モンスターがあらわれた！</div>
+                    <div id="battle-subpanel" style="display:flex;flex-direction:column;gap:4px;margin-top:5px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Title Overlay -->
+        <div id="title-overlay" class="overlay">
+            <div class="dq-win title-card">
+                <div class="title-kicker">BACK ALLEY BRAWL — BIT BRAVER EXCLUSIVE RPG</div>
+                <div class="title-main">⚔️ ドットクエスト!! ～星屑の勇者と境界の門～</div>
+                <div class="title-sub">
+                    勇者ブレイバーと仲間5人（計6人）で巡る王道剣と魔法のファンタジーRPG！<br>
+                    6つの町と7つのダンジョン、笑い・涙・恋が交差する本格コマンドRPG！<br>
+                    <span style="color:#fde047;">【完全版：全7章（鍛冶里バルカン〜漆黒の魔王城・魔王ヴァルゴス最終決戦＆感動のエンディング）フル収録!!】</span>
+                </div>
+                <div class="hero-lineup" id="title-hero-lineup"></div>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+                    <button type="button" class="dq-btn gold" onclick="DQ_UI.startNewGame()">✨ はじめから冒険する</button>
+                    <button type="button" class="dq-btn" id="btn-continue-auto" onclick="DQ_UI.openSaveLoad('load')">📖 ぼうけんのしょ（つづきから）</button>
+                    <button type="button" class="dq-btn sm" onclick="DQ_UI.goHub()">🏠 ミニゲーム館へ戻る</button>
+                </div>
+                <div style="margin-top:10px;font-size:11px;color:#94a3b8;">
+                    操作：<b>矢印 / WASD</b> 移動 ／ <b>Z / Enter / Space</b> 話す・調べる ／ <b>M</b> マップ ／ <b>X / Esc</b> メニュー ／ <b>C</b> なかまとはなす
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu / Shop / Inn / Church Overlay -->
+        <div id="modal-overlay" class="overlay hidden">
+            <div class="dq-win modal-panel">
+                <div class="modal-head">
+                    <div class="modal-title" id="modal-title">メニュー</div>
+                    <div class="modal-tabs" id="modal-tabs"></div>
+                    <button type="button" class="dq-btn sm danger" onclick="DQ_UI.closeModal()">✕ 閉じる</button>
+                </div>
+                <div class="modal-body" id="modal-body"></div>
+            </div>
+        </div>
+
+        <!-- Lock Overlay (if Bit Braver not unlocked in main game) -->
+        <div id="lock-overlay" class="overlay hidden">
+            <div class="dq-win title-card" style="max-width:520px;">
+                <div class="title-kicker">LOCKED</div>
+                <div class="title-main">🔒 ドット・ブレイバー未解放</div>
+                <div class="title-sub">
+                    『ドットクエスト!!』は本編で <b>『ドット・ブレイバー』</b> を解放するとプレイ可能になります。<br>
+                    （チャレンジ7戦目以降で「弱・強・崩し・超必殺」すべてを使って勝利すると隠し乱入！）
+                </div>
+                <div style="display:flex;gap:10px;justify-content:center;">
+                    <button type="button" class="dq-btn gold" onclick="DQ_UI.goMain()">🥊 本編へ戻る</button>
+                    <button type="button" class="dq-btn" onclick="DQ_UI.goHub()">🏠 ミニゲーム館へ</button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Signboard Choice Box (「看板を見る」/「やめる」) -->
+        <div id="sign-choice-overlay" class="hidden" onclick="if(event.target===this) DQ_UI.closeSignView()">
+            <div class="dq-win sign-choice-card">
+                <div class="sign-choice-title" id="sign-choice-title">🪧 看板</div>
+                <div class="sign-choice-msg" id="sign-choice-msg"></div>
+                <div class="sign-choice-btns">
+                    <button type="button" class="dq-btn gold" id="btn-sign-view" onclick="DQ_UI.openSignCloseup()">📋 看板を見る</button>
+                    <button type="button" class="dq-btn" onclick="DQ_UI.closeSignView()">✕ やめる</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signboard Close-up Overlay (似顔絵＆文字アップ表示！) -->
+        <div id="sign-closeup-overlay" class="hidden" onclick="if(event.target===this) DQ_UI.closeSignView()">
+            <div class="wood-sign-frame">
+                <div class="wood-nail tl"></div><div class="wood-nail tr"></div>
+                <div class="wood-nail bl"></div><div class="wood-nail br"></div>
+                <div id="poster-full-img-wrap"><img id="poster-full-img" alt="掲示板ポスター"></div>
+                <div class="poster-paper">
+                    <div class="poster-pin"></div>
+                    <div style="text-align:center;"><span class="poster-badge" id="poster-badge">⚠️ 尋 ね 人</span></div>
+                    <div class="poster-headline" id="poster-headline">きのこ婆をさがしています。</div>
+                    <div class="poster-main">
+                        <div class="poster-portrait-wrap" id="poster-portrait-wrap">
+                            <img id="poster-portrait-img" class="poster-portrait-img" alt="似顔絵">
+                            <div class="poster-portrait-cap" id="poster-portrait-cap"></div>
+                        </div>
+                        <div class="poster-body" id="poster-body"></div>
+                    </div>
+                    <div class="poster-footer" id="poster-footer"></div>
+                </div>
+                <div class="sign-back-row">
+                    <button type="button" class="dq-btn gold" onclick="DQ_UI.closeSignView()">← 戻る</button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Grand Ending Overlay (全7章完全クリア＆魔王ヴァルゴス解放記念！) -->
+        <div id="ending-overlay" class="hidden">
+            <div class="dq-win ending-card">
+                <div class="ending-kicker">✨ GRAND FINALE — ALL CHAPTERS CLEARED ✨</div>
+                <div class="ending-title">⚔️ ドットクエスト!! 完全制覇!! ⚔️</div>
+                <div class="hero-lineup" id="ending-hero-lineup"></div>
+                <div class="ending-story" id="ending-story-body"></div>
+                <div class="ending-unlock-banner" id="ending-unlock-banner"></div>
+                <div class="ending-stats" id="ending-stats"></div>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                    <button type="button" class="dq-btn gold" onclick="DQ_UI.continueAfterEnding()">🌍 平和になったアルカディアへ凱旋（クリア後探索）</button>
+                    <button type="button" class="dq-btn" onclick="DQ_UI.goMain()">🥊 本編で『魔王ヴァルゴス』を使う！</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fade Curtain -->
+        <div id="fade-curtain"></div>
+    </div>
+</div>
+
+<script src="sprites.js?v=44"></script>
+<script src="sprites_extra.js?v=44"></script>
+<script src="sprites_frost_ex.js?v=44"></script>
+<script src="sprites_astral_ex.js?v=44"></script>
+<script src="pixel_art.js?v=44"></script>
+<script src="data_core.js?v=44"></script>
+<script src="maps_ch1.js?v=44"></script>
+<script src="maps_ch23.js?v=44"></script>
+<script src="maps_ch45.js?v=44"></script>
+<script src="maps_ch67.js?v=44"></script>
+<script src="maps_desert_ex.js?v=44"></script>
+<script src="maps_frost_ex.js?v=44"></script>
+<script src="maps_astral_ex.js?v=44"></script>
+<script src="world_map.js?v=44"></script>
+<script src="battle_fx.js?v=44"></script>
+<script src="engine.js?v=44"></script>
+</body>
+</html>

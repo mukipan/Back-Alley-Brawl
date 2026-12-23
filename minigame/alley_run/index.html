@@ -225,6 +225,7 @@
         <canvas id="gameCanvas" width="960" height="540"></canvas>
 
         <div id="top-util-bar">
+            <button type="button" id="btn-back-hub" class="util-btn" onclick="goBackToHub()">🎮 ミニゲーム館</button>
             <button type="button" id="btn-back-home" class="util-btn back-home" onclick="goBackToMainGame()">🏠 本編へ戻る</button>
             <button type="button" id="btn-toggle-bgm" class="util-btn" onclick="toggleMinigameBgm()">🎵 BGM ON</button>
             <button type="button" id="btn-toggle-pad" class="util-btn" onclick="toggleTouchPad()">🎮 パッド</button>
@@ -269,23 +270,13 @@
                     </div>
                 </div>
 
-                <div class="section-lbl">1. 操作キャラ選択（本編ビジュアル完全連動！）</div>
-                <div class="choice-grid" id="char-choice-grid">
-                    <button type="button" class="choice-btn selected" data-char="ryuji" onclick="selectRunner('ryuji')">
-                        <canvas class="runner-portrait" id="portrait-ryuji" width="64" height="64"></canvas>
-                        <div class="choice-title">龍（RYUJI）</div>
-                        <div class="choice-sub">バランス型・豪快パンチ</div>
-                    </button>
-                    <button type="button" class="choice-btn" data-char="aiki" onclick="selectRunner('aiki')">
-                        <canvas class="runner-portrait" id="portrait-aiki" width="64" height="64"></canvas>
-                        <div class="choice-title">AIKI</div>
-                        <div class="choice-sub">高ジャンプ・被弾で出目金!?</div>
-                    </button>
-                    <button type="button" class="choice-btn" data-char="bitbraver" onclick="selectRunner('bitbraver')">
-                        <canvas class="runner-portrait" id="portrait-bitbraver" width="64" height="64"></canvas>
-                        <div class="choice-title">ドットブレイバー</div>
-                        <div class="choice-sub">高速ラン・勇者ブレード</div>
-                    </button>
+                <div class="section-lbl">1. 龍（RYUJI）専用・全3ステージアクション！</div>
+                <div id="char-choice-grid" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(120deg,rgba(245,158,11,0.22),rgba(239,68,68,0.16));border:2px solid #fde047;">
+                    <canvas class="runner-portrait" id="portrait-ryuji" width="64" height="64" style="margin:0;flex-shrink:0;"></canvas>
+                    <div style="text-align:left;min-width:0;">
+                        <div style="font-size:14px;font-weight:900;color:#fef08a;">🔥 専用プレイヤー：龍（RYUJI）</div>
+                        <div style="font-size:11px;color:#e4e4e7;margin-top:2px;line-height:1.4;">2段ジャンプ・踏みつけ・豪快パンチで路地裏を駆け抜けろ！（AIKI／ドットは各自の専用ミニゲームで参戦！）</div>
+                    </div>
                 </div>
 
                 <div class="section-lbl" id="kinoko-unlock-banner">👑 キノコばぁ本編解放チャレンジ：0/3 達成（全3ステージ条件クリアで解放 ／ 1🪙＝10BP）</div>
@@ -314,6 +305,7 @@
 
                 <button type="button" class="primary-cta" onclick="startSelectedStage()">🏃 スタートから出撃する！ ▶</button>
                 <div class="btn-row">
+                    <button type="button" class="sec-btn" onclick="goBackToHub()">🎮 ミニゲーム館へ戻る</button>
                     <button type="button" class="sec-btn" onclick="goBackToMainGame()">🏠 本編（格闘モード）へ戻る</button>
                 </div>
             </div>
@@ -382,17 +374,17 @@
     </script>
 
     <!-- Reuse Main Game Character Visual Engine (Read-Only) -->
-    <script src="../../js/characters.js?v=2d104"></script>
-    <script src="../../js/char-registry.js?v=2d104"></script>
-    <script src="../../js/renderer.js?v=2d104"></script>
-    <script src="../../js/chars/bitbraver.js?v=2d104"></script>
-    <script src="../../js/chars/kouramaru.js?v=2d104"></script>
-    <script src="../../js/chars/manhole.js?v=2d104"></script>
-    <script src="../../js/chars/megamart.js?v=2d104"></script>
-    <script src="../../js/chars/zeta00.js?v=2d104"></script>
+    <script src="../../js/characters.js?v=2d130"></script>
+    <script src="../../js/char-registry.js?v=2d130"></script>
+    <script src="../../js/renderer.js?v=2d130"></script>
+    <script src="../../js/chars/bitbraver.js?v=2d130"></script>
+    <script src="../../js/chars/kouramaru.js?v=2d130"></script>
+    <script src="../../js/chars/manhole.js?v=2d130"></script>
+    <script src="../../js/chars/megamart.js?v=2d130"></script>
+    <script src="../../js/chars/zeta00.js?v=2d130"></script>
 
     <!-- Minigame Assets & Engine -->
     <script src="sprites.js?v=2"></script>
-    <script src="game.js?v=4"></script>
+    <script src="game.js?v=5"></script>
 </body>
 </html>

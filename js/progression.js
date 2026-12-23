@@ -436,6 +436,28 @@ function loadGameProgress() {
             challengeUnlocked.kinokobaa = true;
             vsUnlocked.kinokobaa = true;
         }
+        // AIKI専用ミニゲーム『魔界サウナ村!!』制覇による No.76『闇落ちUNKO』自動解放同期
+        let mgDarkUnkoUnlocked = (localStorage.getItem('back_alley_aiki_makai_unlocked_v1') === '1');
+        if (!mgDarkUnkoUnlocked) {
+            const rawMk = localStorage.getItem('back_alley_aiki_makai_save_v1');
+            if (rawMk) {
+                const parsedMk = JSON.parse(rawMk);
+                if (parsedMk && parsedMk.princessRescued) mgDarkUnkoUnlocked = true;
+            }
+        }
+        if (mgDarkUnkoUnlocked) {
+            challengeUnlocked.darkunko = true;
+            vsUnlocked.darkunko = true;
+        }
+        let mgVargosUnlocked = (localStorage.getItem('back_alley_bitbraver_quest_unlocked_v1') === '1');
+        try {
+            const rawDq = localStorage.getItem('back_alley_bitbraver_quest_meta_v1');
+            if (rawDq && JSON.parse(rawDq).vargosDefeated) mgVargosUnlocked = true;
+        } catch (e) {}
+        if (mgVargosUnlocked) {
+            challengeUnlocked.vargos = true;
+            vsUnlocked.vargos = true;
+        }
     } catch (e) {}
 
     if (isSecretPassUnlocked) {
@@ -1035,7 +1057,7 @@ function showSecretToast(charId = null) {
     secretToastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
 }
 
-const SURVIVAL_EXCLUDED_ENEMY_IDS = new Set(['matron', 'kinokobaa']);
+const SURVIVAL_EXCLUDED_ENEMY_IDS = new Set(['matron', 'kinokobaa', 'darkunko', 'vargos']);
 const SURVIVAL_BOSS_CLASS_IDS = [
     'maou', 'azazel', 'kokuryu', 'senju', 'hyakki',
     'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado',

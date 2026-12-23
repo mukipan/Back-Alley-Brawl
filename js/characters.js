@@ -1950,6 +1950,27 @@ const CHAR_CUSTOM_VARIANTS = {
         heavy2:      { name: '「そんなん知らんし！」特大文句ぶつけ〆', rangeAdd: 42, dmgMult: 1.20, lungeMin: 11.2, pushMult: 1.48, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.0, fxId: 'kinokobaa_bubble_slam' },
         comboFinish: { name: '「そんなんわからんわ！💢」大クレーム＆胞子噴火〆', rangeAdd: 46, dmgMult: 1.26, lungeMin: 11.6, pushMult: 1.52, hitLevel: 'mid', causesKnockdown: true, launchVy: -12.8, fxId: 'kinokobaa_swarm_finish' }
     },
+    // --- No.76 万引き発覚・3段階異形怪人：闇落ちUNKO（鉄拳風・飛び蹴り＆狂気噛みつき＆体力窃盗 7段コンボフル実装） ---
+    darkunko: {
+        light2:      { name: 'ちぎれた手錠・闇爪薙ぎ', rangeAdd: 22, dmgMult: 1.06, fxId: 'darkunko_claw_flurry' },
+        light3:      { name: '狂気飛び蹴り・ドロップキック〆', rangeAdd: 34, dmgMult: 1.20, lungeMin: 11.4, causesKnockdown: true, fxId: 'darkunko_chain_whip' },
+        comboHeavy:  { name: '狂気噛みつき・牙えぐり', rangeAdd: 38, dmgMult: 1.08, lungeMin: 10.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'darkunko_chain_whip' },
+        chainLight:  { name: '4本腕・ヒステリック狂乱爪連撃', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.04, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'darkunko_claw_flurry' },
+        chainLow:    { name: '窃盗!! 体力強奪リフト(HP吸収)', rangeAdd: 38, dmgMult: 1.08, lungeMin: 9.4, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.4, fxId: 'darkunko_steam_lift' },
+        chainFwd:    { name: '狂気噛みつき・異形猛突貫', rangeAdd: 44, dmgMult: 1.12, lungeMin: 14.0, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'darkunko_alarm_rush' },
+        heavy2:      { name: '叩き潰し＆体力窃盗〆', rangeAdd: 46, dmgMult: 1.24, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.4, fxId: 'darkunko_gate_slam' },
+        comboFinish: { name: '最終異形・叩き潰し→噛みつき→大窃盗〆', rangeAdd: 50, dmgMult: 1.32, lungeMin: 12.4, pushMult: 1.56, hitLevel: 'mid', causesKnockdown: true, launchVy: -13.2, fxId: 'darkunko_monster_finish' }
+    },
+    vargos: {
+        light2:      { name: '魔剣・逆袈裟斬り', rangeAdd: 24, dmgMult: 1.07, fxId: 'vargos_dark_slash' },
+        light3:      { name: '暗黒昇竜・斬り上げ〆', rangeAdd: 34, dmgMult: 1.20, lungeMin: 10.6, causesKnockdown: true, fxId: 'vargos_rune_upper' },
+        comboHeavy:  { name: '魔界突貫・ルーン突き', rangeAdd: 40, dmgMult: 1.10, lungeMin: 10.8, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'vargos_dark_slash' },
+        chainLight:  { name: '黒曜連斬・漆黒の乱舞', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.05, lungeMin: 9.2, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'vargos_dark_slash' },
+        chainLow:    { name: 'いてつく波動・地裂リフト', rangeAdd: 40, dmgMult: 1.10, lungeMin: 9.5, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.6, fxId: 'vargos_ice_wave' },
+        chainFwd:    { name: '黒曜石の流星突進・魔竜ダイブ', rangeAdd: 46, dmgMult: 1.14, lungeMin: 14.4, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'vargos_dragon_dive' },
+        heavy2:      { name: '境界破断・暗黒兜割り〆', rangeAdd: 48, dmgMult: 1.26, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.6, fxId: 'vargos_orb_break' },
+        comboFinish: { name: '真・滅界魔竜・アビス滅界〆', rangeAdd: 54, dmgMult: 1.34, lungeMin: 12.6, pushMult: 1.58, hitLevel: 'mid', causesKnockdown: true, launchVy: -13.4, fxId: 'vargos_abyss_finish' }
+    },
     // --- No.07 生物兵器：タイラント（鉄拳風・伸縮長肢＆鮮魚バタつき 7段コンボフル実装） ---
     tyrant: {
         light:       { name: '異形長腕・鳳凰鞭拳', rangeAdd: 10 },

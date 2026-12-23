@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BACK ALLEY ARCADE — ミニゲーム館</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; min-height: 100%;
+            background: radial-gradient(circle at 50% 18%, #2e1836 0%, #110b19 60%, #07050c 100%);
+            color: #fff; font-family: 'Noto Sans JP', system-ui, sans-serif;
+        }
+        .hub-wrap {
+            max-width: 980px; margin: 0 auto;
+            padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+        }
+        .hub-header {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            border-bottom: 2px solid rgba(251, 191, 36, 0.35);
+            padding-bottom: 14px; margin-bottom: 18px;
+        }
+        .hub-title {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(24px, 5vw, 36px); line-height: 1.05;
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #f43f5e 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 0 rgba(0,0,0,0.8));
+        }
+        .hub-sub { font-size: 12px; color: #fde68a; font-weight: 700; margin-top: 3px; }
+        .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .bp-pill {
+            background: rgba(245, 158, 11, 0.18); border: 1.5px solid rgba(251, 191, 36, 0.7);
+            color: #fef08a; border-radius: 999px; padding: 6px 14px;
+            font-size: 12px; font-weight: 900;
+        }
+        .back-btn {
+            background: rgba(244, 63, 94, 0.22); border: 1.5px solid rgba(251, 113, 133, 0.75);
+            color: #fecdd3; border-radius: 999px; padding: 7px 14px;
+            font-size: 12px; font-weight: 900; cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+        }
+        .back-btn:hover { background: rgba(244, 63, 94, 0.38); }
+        .back-btn:active { transform: scale(0.95); }
+
+        .game-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+        }
+        @media (max-width: 820px) {
+            .game-grid { grid-template-columns: 1fr; }
+        }
+        .game-card {
+            position: relative;
+            background: linear-gradient(165deg, rgba(35, 22, 42, 0.94) 0%, rgba(15, 11, 24, 0.98) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            border-radius: 20px; padding: 16px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+        }
+        .game-card.ryuji { border-color: rgba(251, 146, 60, 0.85); }
+        .game-card.aiki  { border-color: rgba(192, 132, 252, 0.75); }
+        .game-card.bit   { border-color: rgba(56, 189, 248, 0.75); }
+        .game-card.locked { filter: grayscale(0.35); opacity: 0.9; }
+
+        .card-head { display: flex; align-items: center; gap: 12px; }
+        .portrait-box {
+            width: 66px; height: 66px; flex-shrink: 0; border-radius: 14px;
+            background: rgba(8, 10, 20, 0.8); border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .portrait-box canvas { width: 64px; height: 64px; display: block; }
+        .genre-tag {
+            display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 0.06em;
+            padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;
+        }
+        .tag-ryuji { background: rgba(251, 146, 60, 0.25); color: #fed7aa; border: 1px solid #fb923c; }
+        .tag-aiki  { background: rgba(192, 132, 252, 0.25); color: #e9d5ff; border: 1px solid #c084fc; }
+        .tag-bit   { background: rgba(56, 189, 248, 0.25); color: #bae6fd; border: 1px solid #38bdf8; }
+
+        .card-title { font-size: 18px; font-weight: 900; color: #fff; line-height: 1.2; }
+        .card-char { font-size: 11px; color: #fde68a; font-weight: 700; margin-top: 2px; }
+        .card-desc { font-size: 12px; color: #d4d4d8; line-height: 1.55; }
+        .reward-box {
+            background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(251, 191, 36, 0.35);
+            border-radius: 12px; padding: 9px 11px; font-size: 11px; line-height: 1.5;
+        }
+        .reward-title { font-weight: 900; color: #fde047; margin-bottom: 2px; }
+        .status-line {
+            font-size: 11px; font-weight: 900; padding: 6px 10px; border-radius: 10px; text-align: center;
+        }
+        .status-open { background: rgba(16, 185, 129, 0.20); border: 1px solid rgba(52, 211, 153, 0.7); color: #a7f3d0; }
+        .status-lock { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(251, 113, 133, 0.55); color: #fecdd3; }
+        .status-soon { background: rgba(168, 85, 247, 0.20); border: 1px solid rgba(192, 132, 252, 0.65); color: #e9d5ff; }
+
+        .play-btn {
+            width: 100%; padding: 12px 14px; border-radius: 14px; border: 2px solid #fef08a;
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #ef4444 100%);
+            color: #fff; font-size: 15px; font-weight: 900; cursor: pointer;
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .play-btn:hover { filter: brightness(1.08); }
+        .play-btn:active { transform: scale(0.97); }
+        .play-btn.disabled {
+            background: rgba(63, 63, 70, 0.75); border-color: rgba(161, 161, 170, 0.45);
+            color: #d4d4d8; box-shadow: none; cursor: not-allowed;
+        }
+        .hub-footer {
+            margin-top: 18px; padding: 11px 14px; border-radius: 14px;
+            background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.12);
+            font-size: 11px; color: #a1a1aa; line-height: 1.55;
+        }
+    </style>
+</head>
+<body>
+    <div class="hub-wrap">
+        <header class="hub-header">
+            <div>
+                <div style="font-size:10px;font-weight:900;color:#fca5a5;letter-spacing:0.14em;">BACK ALLEY BRAWL — ISOLATED MINI-GAMES</div>
+                <div class="hub-title">🎮 路地裏ミニゲーム館</div>
+                <div class="hub-sub">各キャラ専用フォルダで完全分離！コイン＆報酬は本編の強化ポイント(BP)へ自動連動！</div>
+            </div>
+            <div class="top-actions">
+                <div class="bp-pill" id="hub-bp-pill">💰 本編所持BP：読込中...</div>
+                <button type="button" class="back-btn" onclick="window.location.href='../index.html'">🏠 本編（格闘モード）へ戻る</button>
+            </div>
+        </header>
+
+        <main class="game-grid">
+            <!-- 1. 龍専用：スーパーマリオ風（alley_run/） -->
+            <section class="game-card ryuji">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-ryuji" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-ryuji">🔥 龍専用・マリオ風アクション</span>
+                            <div class="card-title">路地裏ラン!!</div>
+                            <div class="card-char">専用操作：龍（RYUJI） ／ 全3ステージ</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">夕暮れの路地裏から深夜の決戦まで駆け抜ける横スクロールアクション！名物敵「キノコばぁ」を踏みつけ＆パンチで蹴散らし、ゴールを目指せ！（1コイン＝10BP）</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🎁 クリア特典：No.75『キノコばぁ』本編解放</div>
+                        <div id="hub-ryuji-reward">全3ステージ条件達成(👑)で本編へ参戦！</div>
+                    </div>
+                    <div class="status-line status-open" id="hub-ryuji-status">✅ プレイ可能（最初から解放）</div>
+                    <button type="button" class="play-btn" onclick="window.location.href='alley_run/index.html'">🏃 路地裏ランを出撃する ▶</button>
+                </div>
+            </section>
+
+            <!-- 2. AIKI専用：超魔界村風（aiki_makai/） -->
+            <section class="game-card aiki" id="card-aiki">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-aiki" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-aiki">🧖 AIKI専用・超魔界村風アクション</span>
+                            <div class="card-title">魔界サウナ村!!</div>
+                            <div class="card-char">専用操作：AIKI ／ 全3ステージ</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">鎧が弾け飛ぶとパンツ一丁＆出目金に!? 2段ジャンプ＆投げ武器で魔界を突破し、ステージごとに異形化する3形態の『闇落ちUNKO』を撃破して姫を救い出せ！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🎁 クリア特典：No.76『闇落ちUNKO』本編解放</div>
+                        <div id="hub-aiki-reward">全3ステージ踏破＆姫救出で本編へ参戦！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-aiki-status">🔒 本編で『AIKI』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-aiki-btn" disabled>🔒 本編でAIKIを解放してください</button>
+                </div>
+            </section>
+
+            <!-- 3. ドット・ブレイバー専用：ドラクエ風RPG（bitbraver_quest/） -->
+            <section class="game-card bit" id="card-bitbraver">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-bitbraver" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-bit">⚔️ ドット専用・ドラクエ風RPG</span>
+                            <div class="card-title">ドットクエスト!!</div>
+                            <div class="card-char">専用操作：ドット・ブレイバー</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">勇者ブレイバーと個性豊かな仲間5人（計6人＋馬車）で巡る王道剣と魔法のRPG！村人との聞き込み、笑い・涙・恋、宿屋・食事処・ツボ押し隠し階段＆ダンジョン固有モンスターを乗り越え、本編へ繋がる物語を体感せよ！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🎁 クリア特典：No.77『魔王ヴァルゴス』本編解放</div>
+                        <div>ラスボス討伐で本編解放＆獲得G→BP自動還元！（第1章〜順次拡張中）</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-bit-status">🔒 本編で『ドット・ブレイバー』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-bit-btn" disabled>🔒 ドット・ブレイバー未解放</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="hub-footer">
+            🛡️ <b>安全分離設計：</b>各ミニゲームは <code>minigame/alley_run/</code>・<code>minigame/aiki_makai/</code>・<code>minigame/bitbraver_quest/</code> の独立フォルダで動作するため、本編格闘ゲーム（全75キャラ・セーブデータ）へ一切影響を与えません。
+        </footer>
+    </div>
+
+    <!-- Lightweight read-only shim to render authentic main-game character portraits -->
+    <script>
+        (function() {
+            window.gameState = 'playing';
+            window.gameMode = 'vs';
+            window.frameCounter = 0;
+            window.player1 = null;
+            window.player2 = null;
+            window.equippedAuraId = 'none';
+            window.AURA_CATALOG = {};
+            window.superFreezeFrames = 0;
+            window.superFreezeMax = 24;
+            window.superAttacker = null;
+            window.shakeTime = 0;
+            window.shakeMag = 0;
+            window.survivalStreak = 0;
+            window.challengeStageIndex = 0;
+            window.challengeUnlocked = {};
+            window.vsUnlocked = {};
+            window.charUpgrades = {};
+            window.intrusionState = { active: false, charId: null };
+            window.isOnlineActive = function() { return false; };
+            window.isChallengeLoop2Active = function() { return false; };
+            window.isIntrusionCharId = function() { return false; };
+            window.getActiveChallengeStageIndex = function() { return 0; };
+            window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+            window.buildCharacterSelectDOM = function() {};
+            window.refreshCharacterCardsUI = function() {};
+            window.updateTitleUnlockStatus = function() {};
+            window.resolveHit = function() {};
+            window.checkKO = function() {};
+            window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+                get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+            });
+        })();
+    </script>
+    <script src="../js/characters.js?v=2d130"></script>
+    <script src="../js/char-registry.js?v=2d130"></script>
+    <script src="../js/renderer.js?v=2d130"></script>
+    <script src="../js/chars/bitbraver.js?v=2d130"></script>
+    <script>
+        (function() {
+            const MAIN_SAVE_KEY = 'back_alley_brawl_save_v2';
+            const SECRET_PASS_KEY = 'rojiura_brawl_secret_pass_chars_v2';
+            const MG_RYUJI_KEY = 'back_alley_run_minigame_v1';
+            const KINOKO_KEY = 'back_alley_run_kinokobaa_unlocked_v1';
+
+            let mainSave = null;
+            let hasFullPass = false;
+            try {
+                const raw = localStorage.getItem(MAIN_SAVE_KEY);
+                if (raw) mainSave = JSON.parse(raw);
+                hasFullPass = localStorage.getItem(SECRET_PASS_KEY) === '1';
+            } catch (e) {}
+
+            function isMainCharUnlocked(cid) {
+                if (cid === 'ryuji') return true;
+                if (hasFullPass) return true;
+                if (!mainSave) return false;
+                return !!(
+                    (mainSave.vsUnlocked && mainSave.vsUnlocked[cid]) ||
+                    (mainSave.challengeUnlocked && mainSave.challengeUnlocked[cid])
+                );
+            }
+
+            // 1. Display live BP
+            const bpEl = document.getElementById('hub-bp-pill');
+            if (bpEl) {
+                const bp = mainSave && typeof mainSave.brawlPoints === 'number' ? mainSave.brawlPoints : null;
+                bpEl.textContent = bp !== null ? `💰 本編所持BP：${bp.toLocaleString()} BP` : '💰 本編未起動（初回起動でBP自動連動）';
+            }
+
+            // 2. Ryuji minigame progress
+            let crownCnt = 0;
+            let kinokoDone = false;
+            try {
+                const rawMg = localStorage.getItem(MG_RYUJI_KEY);
+                if (rawMg) {
+                    const mg = JSON.parse(rawMg);
+                    if (mg && Array.isArray(mg.crownCleared)) crownCnt = mg.crownCleared.filter(Boolean).length;
+                }
+                kinokoDone = localStorage.getItem(KINOKO_KEY) === '1' || crownCnt >= 3;
+            } catch (e) {}
+
+            const ryujiRewardEl = document.getElementById('hub-ryuji-reward');
+            if (ryujiRewardEl) {
+                ryujiRewardEl.textContent = kinokoDone
+                    ? '🎉 👑 3/3 達成済！本編に『キノコばぁ』解放済み！'
+                    : `👑 達成進捗：${crownCnt}/3 ステージ（全3ステージ条件達成で解放！）`;
+            }
+
+            // 3. AIKI unlock check (本編でAIKI解放が必要！)
+            const aikiUnlocked = isMainCharUnlocked('aiki');
+            const aikiCard = document.getElementById('card-aiki');
+            const aikiSt = document.getElementById('hub-aiki-status');
+            const aikiBtn = document.getElementById('hub-aiki-btn');
+            const aikiRewardEl = document.getElementById('hub-aiki-reward');
+            let makaiClearedCnt = 0;
+            let darkUnkoDone = false;
+            try {
+                const rawMk = localStorage.getItem('back_alley_aiki_makai_save_v1');
+                if (rawMk) {
+                    const mk = JSON.parse(rawMk);
+                    if (mk && Array.isArray(mk.cleared)) makaiClearedCnt = mk.cleared.filter(Boolean).length;
+                    if (mk && mk.princessRescued) darkUnkoDone = true;
+                }
+                if (localStorage.getItem('back_alley_aiki_makai_unlocked_v1') === '1') darkUnkoDone = true;
+            } catch (e) {}
+
+            if (aikiRewardEl) {
+                aikiRewardEl.textContent = darkUnkoDone
+                    ? '🎉 全3形態撃破＆姫救出済！本編に『闇落ちUNKO(No.76)』解放中！'
+                    : `👹 踏破進捗：${makaiClearedCnt}/3 ステージ（全3ステージ撃破＆姫救出で解放！）`;
+            }
+
+            if (aikiUnlocked) {
+                aikiSt.className = 'status-line status-open';
+                aikiSt.textContent = '✅ プレイ可能（本編『AIKI』解放済み！）';
+                aikiBtn.disabled = false;
+                aikiBtn.classList.remove('disabled');
+                aikiBtn.textContent = '🧖 魔界サウナ村へ出撃する ▶';
+                aikiBtn.onclick = function() { window.location.href = 'aiki_makai/index.html'; };
+            } else {
+                aikiCard.classList.add('locked');
+                aikiSt.className = 'status-line status-lock';
+                aikiSt.textContent = '🔒 未解放：本編で『AIKI』を解放すると遊べます';
+            }
+
+            // 4. Bitbraver unlock check (本編でドット・ブレイバー解放が必要！)
+            const bitUnlocked = isMainCharUnlocked('bitbraver');
+            const bitCard = document.getElementById('card-bitbraver');
+            const bitSt = document.getElementById('hub-bit-status');
+            const bitBtn = document.getElementById('hub-bit-btn');
+            let vargosDone = (localStorage.getItem('back_alley_bitbraver_quest_unlocked_v1') === '1');
+            let dqChap = 0;
+            try {
+                const rawDq = localStorage.getItem('back_alley_bitbraver_quest_meta_v1');
+                if (rawDq) { const pd = JSON.parse(rawDq); if (pd.vargosDefeated) vargosDone = true; dqChap = Number(pd.maxChapter) || 0; }
+            } catch (e) {}
+            if (bitUnlocked) {
+                bitSt.className = 'status-line status-ok';
+                bitSt.textContent = vargosDone
+                    ? '🎉 全章制覇済！本編に No.77『魔王ヴァルゴス』解放中！'
+                    : (dqChap > 0 ? `⚔️ 冒険中（第${dqChap}章まで到達）／ 続きからプレイ可能！` : '✅ 本編『ドット・ブレイバー』解放済！冒険に出発できます');
+                bitBtn.className = 'play-btn';
+                bitBtn.disabled = false;
+                bitBtn.textContent = dqChap > 0 ? '⚔️ 『ドットクエスト!!』の続きから遊ぶ ▶' : '⚔️ 『ドットクエスト!!』へ出発する ▶';
+                bitBtn.onclick = function() { window.location.href = 'bitbraver_quest/index.html'; };
+            } else {
+                bitCard.classList.add('locked');
+                bitSt.className = 'status-line status-lock';
+                bitSt.textContent = '🔒 未解放：本編で『ドット・ブレイバー』を解放すると遊べます';
+            }
+
+            // 5. Render authentic main-game portraits
+            function drawPortrait(canvasId, charId, locked) {
+                const cv = document.getElementById(canvasId);
+                if (!cv || !cv.getContext) return;
+                const c = cv.getContext('2d');
+                c.clearRect(0, 0, 64, 64);
+                if (locked) {
+                    c.fillStyle = '#090d18';
+                    c.fillRect(0, 0, 64, 64);
+                    c.fillStyle = '#94a3b8';
+                    c.font = '900 28px "Black Ops One", sans-serif';
+                    c.textAlign = 'center'; c.textBaseline = 'middle';
+                    c.fillText('🔒', 32, 34);
+                    return;
+                }
+                const dummy = {
+                    id: charId, name: charId, hp: 1000, maxHp: 1000, meter: 0,
+                    state: 'idle', _trueState: 'idle', animTime: 12, customState: {}, eyeSwellLevel: 0
+                };
+                try {
+                    if (typeof drawHudFighterPortrait === 'function') {
+                        drawHudFighterPortrait(c, dummy, 2, 2, 60, true);
+                    }
+                } catch (e) {}
+            }
+            const renderAll = () => {
+                drawPortrait('hub-cv-ryuji', 'ryuji', false);
+                drawPortrait('hub-cv-aiki', 'aiki', !aikiUnlocked);
+                drawPortrait('hub-cv-bitbraver', 'bitbraver', !bitUnlocked);
+            };
+            renderAll();
+            setTimeout(renderAll, 150);
+        })();
+    </script>
+</body>
+</html>

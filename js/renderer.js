@@ -16124,6 +16124,70 @@ function drawVariantAttackFX(fighter, mv, ctx, bossScale) {
         ctx.restore();
         return;
     }
+    if (fxId === 'vargos_dark_slash' || fxId === 'vargos_rune_upper' || fxId === 'vargos_ice_wave' || fxId === 'vargos_dragon_dive' || fxId === 'vargos_orb_break' || fxId === 'vargos_abyss_finish') {
+        if (fxId === 'vargos_abyss_finish' || fxId === 'vargos_orb_break') {
+            const cx = 140 + prog * 24, cy = -118;
+            ctx.fillStyle = 'rgba(126, 34, 206, 0.48)'; ctx.beginPath(); ctx.arc(cx, cy, 66 + prog * 38, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 6.5; ctx.beginPath(); ctx.arc(cx, cy, 78 + prog * 28, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.0; ctx.beginPath(); ctx.moveTo(cx - 78, cy - 68); ctx.lineTo(cx + 84, cy + 64); ctx.stroke();
+        } else if (fxId === 'vargos_ice_wave') {
+            ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 8.5; ctx.beginPath(); ctx.arc(82, -62, 92, Math.PI * 0.35, -Math.PI * 0.45, true); ctx.stroke();
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+            for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(74 + k * 24, -22 - k * 22 - prog * 26, 14, 0, Math.PI * 2); ctx.fill(); }
+        } else {
+            ctx.strokeStyle = fxId === 'vargos_dragon_dive' ? '#ef4444' : '#a855f7'; ctx.lineWidth = 9.0; ctx.beginPath(); ctx.arc(72 + prog * 18, -104, 88, -1.1, 0.9); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(78 + prog * 18, -104, 72, -0.9, 0.8); ctx.stroke();
+        }
+        ctx.restore(); return;
+    }
+        if (fxId === 'darkunko_claw_flurry' || fxId === 'darkunko_chain_whip' || fxId === 'darkunko_steam_lift' || fxId === 'darkunko_alarm_rush' || fxId === 'darkunko_gate_slam' || fxId === 'darkunko_monster_finish') {
+        if (fxId === 'darkunko_monster_finish') {
+            const cx = 136 + prog * 22, cy = -114;
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.45)';
+            ctx.beginPath(); ctx.arc(cx, cy, 62 + prog * 36, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 9.0;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath();
+                ctx.moveTo(cx - 72, cy - 58 + k * 28);
+                ctx.lineTo(cx + 82, cy + 54 + k * 28);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.arc(cx, cy, 74 + prog * 28, 0, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'darkunko_gate_slam') {
+            const cx = 132 + prog * 20;
+            ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 7.0;
+            ctx.strokeRect(cx - 24, -158 + prog * 36, 48, 124);
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5.0;
+            ctx.beginPath(); ctx.arc(cx, -24, 34 + prog * 48, Math.PI, Math.PI * 2); ctx.stroke();
+        } else if (fxId === 'darkunko_steam_lift') {
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.55)';
+            for (let k = 0; k < 5; k++) {
+                ctx.beginPath(); ctx.arc(76 + k * 20, -24 - k * 26 - prog * 28, 18 + k * 2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 8.0;
+            ctx.beginPath(); ctx.arc(70, -64, 90, Math.PI * 0.35, -Math.PI * 0.45, true); ctx.stroke();
+        } else if (fxId === 'darkunko_alarm_rush') {
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8.5;
+            for (let k = 0; k < 3; k++) {
+                ctx.beginPath(); ctx.moveTo(14, -66 - k * 34); ctx.lineTo(212 + prog * 30, -66 - k * 34); ctx.stroke();
+            }
+            ctx.fillStyle = '#fef08a'; ctx.font = '900 14px "Black Ops One", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('🚨 ALERT!!', 155 + prog * 22, -148);
+        } else if (fxId === 'darkunko_chain_whip') {
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.arc(70, -110, 96, -Math.PI * 0.44, Math.PI * 0.36); ctx.stroke();
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4.0;
+            ctx.beginPath(); ctx.arc(86, -110, 108, -Math.PI * 0.38, Math.PI * 0.28); ctx.stroke();
+        } else {
+            ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 6.5;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(40, -124 + k * 22); ctx.lineTo(192 + prog * 26, -114 + k * 22); ctx.stroke();
+            }
+        }
+        ctx.restore();
+        return;
+    }
     if (fxId === 'kinokobaa_complaint_flurry' || fxId === 'kinokobaa_angry_wave' || fxId === 'kinokobaa_spore_lift' || fxId === 'kinokobaa_nag_rush' || fxId === 'kinokobaa_bubble_slam' || fxId === 'kinokobaa_swarm_finish') {
         if (fxId === 'kinokobaa_swarm_finish') {
             // 「そんなんわからんわ！💢」大クレーム＆胞子噴火〆
@@ -20847,30 +20911,34 @@ function drawDramaticKoOverlay(ctx) {
         ctx.restore();
     }
 
-    // 2. 映画風上下レターボックス黒帯
-    if (barH > 0.5) {
+    // 2. 映画風上下レターボックス黒帯（すっきりスリム設計でキャラを大きく魅せる！）
+    const topBarH = (st.isDramatic ? 30 : 20) * easeIn * exitT;
+    const botBarH = (st.isDramatic ? 24 : 16) * easeIn * exitT;
+    if (topBarH > 0.5) {
         ctx.fillStyle = 'rgba(5, 7, 14, 0.94)';
-        ctx.fillRect(0, 0, V_WIDTH, barH);
-        ctx.fillRect(0, V_HEIGHT - barH, V_WIDTH, barH);
+        ctx.fillRect(0, 0, V_WIDTH, topBarH);
+        ctx.fillRect(0, V_HEIGHT - botBarH, V_WIDTH, botBarH);
         ctx.fillStyle = st.accentColor || '#fde047';
-        ctx.globalAlpha = 0.72 * alpha;
-        ctx.fillRect(0, barH - 2, V_WIDTH, 2);
-        ctx.fillRect(0, V_HEIGHT - barH, V_WIDTH, 2);
+        ctx.globalAlpha = 0.78 * alpha;
+        ctx.fillRect(0, topBarH - 2, V_WIDTH, 2);
+        ctx.fillRect(0, V_HEIGHT - botBarH, V_WIDTH, 2);
         ctx.globalAlpha = 1;
     }
 
-    // 3. 下部シネマ帯：DRAMATIC FINISH バッジ＆トドメ専用技名ドン！
-    if (st.isDramatic || st.moveName) {
-        const bandY = V_HEIGHT - (st.isDramatic ? 96 : 74);
-        const bandH = st.moveName ? 52 : 34;
+    // 3. 上部シネマ帯：DRAMATIC FINISH バッジ＆トドメ専用技名ドン！（下部ボタンや中央キャラと一切被らない上部配置！）
+    if ((st.isDramatic || st.moveName) && st.timer > 16) {
+        const bandExitT = Math.min(1, (st.timer - 16) / 14);
+        const bandAlpha = Math.min(alpha, bandExitT);
+        const bandY = Math.round(topBarH + 8);
+        const bandH = st.moveName ? 54 : 36;
         const slideX = (1 - easeIn) * 140;
 
         ctx.save();
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = bandAlpha;
         const bGrad = ctx.createLinearGradient(0, bandY, V_WIDTH, bandY);
         bGrad.addColorStop(0, 'rgba(9, 10, 18, 0)');
-        bGrad.addColorStop(0.14, 'rgba(9, 10, 18, 0.92)');
-        bGrad.addColorStop(0.86, 'rgba(9, 10, 18, 0.92)');
+        bGrad.addColorStop(0.12, 'rgba(9, 10, 18, 0.90)');
+        bGrad.addColorStop(0.88, 'rgba(9, 10, 18, 0.90)');
         bGrad.addColorStop(1, 'rgba(9, 10, 18, 0)');
         ctx.fillStyle = bGrad;
         ctx.fillRect(0, bandY, V_WIDTH, bandH);
@@ -20878,8 +20946,8 @@ function drawDramaticKoOverlay(ctx) {
         ctx.strokeStyle = st.accentColor || '#fde047';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(80, bandY); ctx.lineTo(V_WIDTH - 80, bandY);
-        ctx.moveTo(80, bandY + bandH); ctx.lineTo(V_WIDTH - 80, bandY + bandH);
+        ctx.moveTo(90, bandY); ctx.lineTo(V_WIDTH - 90, bandY);
+        ctx.moveTo(90, bandY + bandH); ctx.lineTo(V_WIDTH - 90, bandY + bandH);
         ctx.stroke();
 
         ctx.textAlign = 'center';
@@ -20887,15 +20955,15 @@ function drawDramaticKoOverlay(ctx) {
         if (st.moveName) {
             ctx.font = '900 15px "Black Ops One", "Noto Sans JP", sans-serif';
             ctx.fillStyle = st.accentColor || '#fde047';
-            ctx.fillText(st.badge, V_WIDTH * 0.5 - slideX * 0.5, bandY + 15);
+            ctx.fillText(st.badge, V_WIDTH * 0.5 - slideX * 0.5, bandY + 16);
 
             ctx.font = '900 22px "Noto Sans JP", sans-serif';
             ctx.lineWidth = 5;
             ctx.strokeStyle = '#09090b';
             const moveLabel = `【${st.moveName}】`;
-            ctx.strokeText(moveLabel, V_WIDTH * 0.5 + slideX * 0.35, bandY + 38);
+            ctx.strokeText(moveLabel, V_WIDTH * 0.5 + slideX * 0.35, bandY + 39);
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(moveLabel, V_WIDTH * 0.5 + slideX * 0.35, bandY + 38);
+            ctx.fillText(moveLabel, V_WIDTH * 0.5 + slideX * 0.35, bandY + 39);
         } else {
             ctx.font = '900 20px "Black Ops One", "Noto Sans JP", sans-serif';
             ctx.lineWidth = 5;

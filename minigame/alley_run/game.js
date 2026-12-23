@@ -80,7 +80,7 @@
     }
 
     let mgSave = loadMgSave();
-    let selectedRunnerId = mgSave.selectedRunner || 'ryuji';
+    let selectedRunnerId = 'ryuji'; // 龍（RYUJI）専用ミニゲーム！
     let currentStageIdx = 0;
 
     // =========================================================================
@@ -2680,8 +2680,6 @@
     // =========================================================================
     function refreshRunnerPortraits() {
         MainCharVisuals.drawMenuPortrait('portrait-ryuji', 'ryuji');
-        MainCharVisuals.drawMenuPortrait('portrait-aiki', 'aiki');
-        MainCharVisuals.drawMenuPortrait('portrait-bitbraver', 'bitbraver');
     }
 
     function refreshTitleCards() {
@@ -2720,11 +2718,8 @@
         });
     }
 
-    window.selectRunner = function(id) {
-        if (!RUNNERS[id]) return;
-        selectedRunnerId = id;
-        mgSave.selectedRunner = id;
-        saveMgSave(mgSave);
+    window.selectRunner = function() {
+        selectedRunnerId = 'ryuji';
         refreshTitleCards();
     };
 
@@ -2767,6 +2762,11 @@
     window.toggleTouchPad = function() {
         const pad = document.getElementById('touch-controls');
         if (pad) pad.classList.toggle('hidden-pad');
+    };
+
+    window.goBackToHub = function() {
+        audio.stopBgm();
+        window.location.href = '../hub.html';
     };
 
     window.goBackToMainGame = function() {

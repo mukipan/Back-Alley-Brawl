@@ -91,6 +91,8 @@
             roulettequeen: '👑🎰 VIP女帝モード覚醒',
             eldorado: '👑💰 黄金郷完全顕現覚醒',
             kinokobaa: '🍄💢 激おこクレーマー大暴走',
+            darkunko: '👹🚨 最終異形・第3形態(4本腕化け物)',
+            vargos: '🐉🔥 真・滅界魔竜 覚醒形態',
             tanaka: '🔥 24:00 有給覚醒',
             kouramaru: '🐢 甲羅大破（露出）'
         };
@@ -195,6 +197,13 @@
         } else if (id === 'kinokobaa') {
             cs.kinokoAwakened = true;
             cs.mutterText = 'ほんま勘弁してぇな💢';
+        } else if (id === 'darkunko') {
+            cs.forcedForm = 3;
+            cs.form2Announced = true;
+            cs.form3Announced = true;
+        } else if (id === 'vargos') {
+            cs.forcedForm = 2;
+            cs.dragonAwakened = true;
         }
     }
 

@@ -598,6 +598,24 @@ let dramaticKoState = {
     subColor: '#ef4444'
 };
 
+function isDramaticCinemaHolding() {
+    return (
+        typeof gameState !== 'undefined' &&
+        gameState === 'ko' &&
+        dramaticKoState &&
+        dramaticKoState.active &&
+        dramaticKoState.timer > 24
+    );
+}
+
+function syncDramaticKoCinemaClass() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const hold = isDramaticCinemaHolding();
+    if (document.body.classList.contains('dramatic-ko-cinema') !== hold) {
+        document.body.classList.toggle('dramatic-ko-cinema', hold);
+    }
+}
+
 function resetVisualEffectsState() {
     koSlowMoFrames = 0;
     screenFlashTimer = 0;
@@ -608,6 +626,7 @@ function resetVisualEffectsState() {
     dramaticKoState.currentZoom = 1.0;
     dramaticKoState.isDramatic = false;
     dramaticKoState.moveName = '';
+    syncDramaticKoCinemaClass();
     if (typeof impactEffects !== 'undefined') impactEffects = [];
 }
 
@@ -1131,7 +1150,7 @@ function selectRandomCharacter(side) {
             return;
         }
         let pool = gameMode === 'survival'
-            ? getSurvivalAllowedPool(1).filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(id))
+            ? getSurvivalAllowedPool(1).filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(id))
             : ALL_CHAR_IDS.filter(id => isCharUnlockedForCurrentMode(id, false));
         if (pool.length === 0) pool = ['takeshi'];
         const choices = pool.length > 1 ? pool.filter(id => id !== selectedP2Id) : pool;
@@ -1545,14 +1564,15 @@ function refreshCharacterCardsUI() {
         const p2Name = document.getElementById('p2-name-' + id);
         const p2Desc = document.getElementById('p2-desc-' + id);
         if (p2Card && p2Role && p2Name && p2Desc) {
-            if ((isPasscodeOnlyChar(id) || id === 'kinokobaa') && (gameMode === 'challenge' || gameMode === 'survival')) {
-                const specialOwned = id === 'kinokobaa'
+            if ((isPasscodeOnlyChar(id) || id === 'kinokobaa' || id === 'darkunko' || id === 'vargos') && (gameMode === 'challenge' || gameMode === 'survival')) {
+                const isMgReward = (id === 'kinokobaa' || id === 'darkunko' || id === 'vargos');
+                const specialOwned = isMgReward
                     ? !!(vsUnlocked[id] || challengeUnlocked[id])
                     : !!(isSecretPassUnlocked || vsUnlocked[id] || challengeUnlocked[id]);
-                p2Role.textContent = specialOwned ? (id === 'kinokobaa' ? '🍄 自機専用' : '⚔️ 自機専用') : (id === 'kinokobaa' ? '🍄 ミニゲーム特典' : '👓 SECRET');
+                p2Role.textContent = specialOwned ? (id === 'vargos' ? '🐉 自機専用' : (id === 'darkunko' ? '👹 自機専用' : (id === 'kinokobaa' ? '🍄 自機専用' : '⚔️ 自機専用'))) : (id === 'darkunko' ? '🧖 魔界サウナ特典' : (id === 'kinokobaa' ? '🍄 ミニゲーム特典' : '👓 SECRET'));
                 p2Role.className = 'text-[9px] font-bold text-zinc-500';
                 p2Name.textContent = specialOwned ? meta.name : '？？？';
-                p2Desc.textContent = id === 'kinokobaa' ? '敵出現なし(ミニゲーム解放)' : '敵出現なし(自機専用)';
+                p2Desc.textContent = isMgReward ? '敵出現なし(ミニゲーム解放)' : '敵出現なし(自機専用)';
                 p2Card.title = typeof getCharRumorHint === 'function' ? ('💬 噂：' + getCharRumorHint(id)) : '敵出現なし(自機専用)';
                 p2Card.className = 'p-1.5 rounded-lg border-2 border-zinc-800 bg-zinc-950/80 text-left transition-all opacity-40 cursor-not-allowed';
             } else if (gameMode === 'challenge') {
@@ -1763,7 +1783,7 @@ function openMode(mode) {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (mode === 'training') {
@@ -1799,7 +1819,7 @@ function openCharacterSelect() {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (gameMode === 'training') {
@@ -1847,7 +1867,7 @@ function backToSelect() {
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -1910,7 +1930,7 @@ function selectP2(charId) {
         selectP1(charId);
         return;
     }
-    if ((isPasscodeOnlyChar(charId) || charId === 'kinokobaa') && (gameMode === 'challenge' || gameMode === 'survival')) {
+    if ((isPasscodeOnlyChar(charId) || charId === 'kinokobaa' || charId === 'darkunko' || charId === 'vargos') && (gameMode === 'challenge' || gameMode === 'survival')) {
         sfx.block();
         showSecretToast(charId);
         return;
@@ -2776,7 +2796,9 @@ function renderTrainingGuide() {
         abyss:         '🕳️ アビス7段：弱→弱→強(ブラックホール圧殺)→弱(降着円盤連打)→↓強(反重力リフト)→→強(光速吸引突貫)→強(ゼログラビティ大崩壊〆)→超必殺',
         helios:        '☀️ ヘリオス7段：弱→弱→強(太陽風プラズマ)→弱(超速フレア連射)→↓強(プロミネンス噴上)→→強(コロナ突貫)→強(スーパーノヴァ〆)→超必殺',
         matron:        '👓 看護師長7段：弱→弱→強(総回診カルテ)→弱(赤ペン添削連打)→↓強(報告書突き上げ)→→強(緊急総回診突貫)→強(絶対指導インシデント嵐〆)→超必殺',
-        kinokobaa:     '🍄 キノコばぁ7段：弱→弱→強(文句具現化打)→弱(クレーム連打)→↓強(胞子ニョキ上げ)→→強(激おこ突貫)→強(わからんわ大噴火〆)→超必殺'
+        kinokobaa:     '🍄 キノコばぁ7段：弱→弱→強(文句具現化打)→弱(クレーム連打)→↓強(胞子ニョキ上げ)→→強(激おこ突貫)→強(わからんわ大噴火〆)→超必殺',
+        darkunko:      '👹 闇落ちUNKO7段：弱→弱→強(狂気噛みつき)→弱(4本腕爪)→↓強(窃盗HP吸収)→→強(噛みつき突貫)→強(叩き潰し大窃盗〆)→超必殺',
+        vargos:        '🐉 魔王ヴァルゴス7段：弱→弱→強(ルーン突き)→弱(黒曜連斬)→↓強(いてつく波動)→→強(魔竜ダイブ)→強(アビス滅界〆)→超必殺'
     };
     const sampleCombo = sampleComboMap[id]
         || '🔥 おすすめ多段コンボ：弱→弱→強(中継)→弱→↓＋強(浮かせ)→→＋強→強(〆) ／ 強→強(2段〆)';
@@ -2908,7 +2930,7 @@ function startGame() {
 
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool(1);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -3286,9 +3308,9 @@ function handleRoundEnd(roundWinner, dramaticInfo = null) {
     let dBadge = 'K.O.!!';
     let dAccent = '#fde047';
     let dSub = '#ef4444';
-    let dZoom = 1.28;
+    let dZoom = 1.24;
     let dDramatic = false;
-    let dSlow = 42;
+    let dSlow = 40;
     let dStop = 7;
 
     if (dInfo.isSuperKill) {
@@ -3296,52 +3318,52 @@ function handleRoundEnd(roundWinner, dramaticInfo = null) {
         dBadge = '⚡ SUPER DRAMATIC FINISH!! ⚡';
         dAccent = '#fde047';
         dSub = '#ec4899';
-        dZoom = 1.52;
-        dSlow = 64;
-        dStop = 11;
+        dZoom = 1.44;
+        dSlow = 60;
+        dStop = 10;
     } else if (dInfo.isWallBounceKill) {
         dDramatic = true;
         dBadge = '🧱 WALL COMBO DRAMATIC FINISH!!';
         dAccent = '#fb923c';
         dSub = '#ef4444';
-        dZoom = 1.50;
-        dSlow = 60;
+        dZoom = 1.42;
+        dSlow = 56;
         dStop = 10;
     } else if (dInfo.isComboFinishKill) {
         dDramatic = true;
         dBadge = '🔥 7-HIT DRAMATIC FINISH!! 🔥';
         dAccent = '#38bdf8';
         dSub = '#facc15';
-        dZoom = 1.48;
-        dSlow = 58;
-        dStop = 10;
+        dZoom = 1.40;
+        dSlow = 54;
+        dStop = 9;
     } else if (dInfo.isComebackKill) {
         dDramatic = true;
         dBadge = '💥 COMEBACK DRAMATIC FINISH!! 💥';
         dAccent = '#f43f5e';
         dSub = '#fde047';
-        dZoom = 1.48;
-        dSlow = 58;
-        dStop = 10;
+        dZoom = 1.40;
+        dSlow = 54;
+        dStop = 9;
     } else if (dInfo.isCounterKill) {
         dDramatic = true;
         dBadge = '⚔️ COUNTER DRAMATIC FINISH!! ⚔️';
         dAccent = '#fde047';
         dSub = '#f97316';
-        dZoom = 1.44;
-        dSlow = 52;
+        dZoom = 1.38;
+        dSlow = 50;
         dStop = 9;
     }
 
     const focusRawX = (koLoser && roundWinner)
-        ? (koLoser.x * 0.65 + roundWinner.x * 0.35)
+        ? (koLoser.x * 0.58 + roundWinner.x * 0.42)
         : (typeof dInfo.hitX === 'number' ? dInfo.hitX : V_WIDTH * 0.5);
     const focusRawY = koLoser
-        ? Math.min(GROUND_Y - 82, Math.max(150, koLoser.y - 102))
-        : (typeof dInfo.hitY === 'number' ? dInfo.hitY : GROUND_Y - 110);
+        ? Math.min(GROUND_Y - 108, Math.max(165, koLoser.y - 118))
+        : (typeof dInfo.hitY === 'number' ? dInfo.hitY : GROUND_Y - 120);
 
     dramaticKoState.active = true;
-    dramaticKoState.maxTimer = dDramatic ? 118 : 84;
+    dramaticKoState.maxTimer = dDramatic ? 104 : 76;
     dramaticKoState.timer = dramaticKoState.maxTimer;
     dramaticKoState.focusX = Math.max(150, Math.min(V_WIDTH - 150, focusRawX));
     dramaticKoState.focusY = Math.max(150, Math.min(GROUND_Y - 72, focusRawY));
@@ -3826,7 +3848,7 @@ function startNextSurvivalOpponent() {
     }
 
     // 最終安全ガード：看護師長とキノコばぁはサバイバルの敵として絶対に出現させない
-    if ((typeof isSurvivalExcludedEnemy === 'function' && isSurvivalExcludedEnemy(nextCpuId)) || nextCpuId === 'matron' || nextCpuId === 'kinokobaa') {
+    if ((typeof isSurvivalExcludedEnemy === 'function' && isSurvivalExcludedEnemy(nextCpuId)) || nextCpuId === 'matron' || nextCpuId === 'kinokobaa' || nextCpuId === 'darkunko' || nextCpuId === 'vargos') {
         nextCpuId = 'takeshi';
     }
 
@@ -4627,7 +4649,8 @@ function stepSimulation() {
         c.life--;
         if (c.life <= 0) callouts.splice(i, 1);
     }
-    if (bannerTimer > 0) bannerTimer--;
+    syncDramaticKoCinemaClass();
+    if (bannerTimer > 0 && !isDramaticCinemaHolding()) bannerTimer--;
     if (typeof tickPreMatchBanter === 'function') tickPreMatchBanter();
 }
 
@@ -4677,8 +4700,10 @@ function gameLoop(now = performance.now()) {
                 ctx.restore();
             }
 
-            drawHUD(ctx);
-            drawCenterBanner(ctx);
+            if (!isDramaticCinemaHolding()) {
+                drawHUD(ctx);
+                drawCenterBanner(ctx);
+            }
             if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
         } else if (gameState === 'select') {
             player1.animTime = frameCounter;
@@ -4878,8 +4903,10 @@ function gameLoop(now = performance.now()) {
     }
 
     if (!activeCloseup2d) {
-        drawHUD(ctx);
-        drawCenterBanner(ctx);
+        if (!isDramaticCinemaHolding()) {
+            drawHUD(ctx);
+            drawCenterBanner(ctx);
+        }
         if (typeof drawPreMatchBanter === 'function') drawPreMatchBanter(ctx);
     }
 

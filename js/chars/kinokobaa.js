@@ -166,7 +166,13 @@
         }
     };
 
-    // 4. 分身数カウント＆増殖・胞子スポーンヘルパー
+    // 4. 分身数カウント＆3世代連鎖増殖・胞子スポーンヘルパー（最大18体ワチャワチャ・60fps軽量化設計）
+    const CLONE_CAP_NORMAL = 12;
+    const CLONE_CAP_SUPER = 18;
+    let _lastSwarmCalloutFrame = -999;
+    let _bubbleRenderFrame = -1;
+    let _bubbleRenderCount = 0;
+
     function countActiveClones(owner) {
         if (typeof BABCharRegistry === 'undefined' || !BABCharRegistry.getEffects) return 0;
         const list = BABCharRegistry.getEffects();
@@ -179,7 +185,7 @@
     }
 
     function spawnKinokoClone(owner, opponent, x, battleCtx, generation, maxCap) {
-        const cap = maxCap || 6;
+        const cap = maxCap || CLONE_CAP_NORMAL;
         if (countActiveClones(owner) >= cap) return null;
         const gY = battleCtx.GROUND_Y || 456;
         const sL = (battleCtx.STAGE_LEFT || 65) + 18;
@@ -187,11 +193,12 @@
         const clampedX = Math.max(sL, Math.min(sR, x));
         const gen = generation || 1;
         const dir = (opponent && opponent.x < clampedX) ? -1 : 1;
-        const totalLife = gen === 1 ? 285 : 230; // 約4.7秒 / 約3.8秒でしおれる！
+        // 第1〜第3世代：約5.5秒 / 約4.9秒 / 約4.2秒でしおれて力尽きる！
+        const totalLife = gen === 1 ? 330 : (gen === 2 ? 295 : 255);
         const initComplaint = pickComplaint(COMPLAINT_MINI, Math.floor(Math.random() * 10));
 
         kinokoAudio.playSprout();
-        battleCtx.spawnHitSparks(clampedX, gY - 36, gen === 1 ? '#f472b6' : '#a3e635', 10);
+        battleCtx.spawnHitSparks(clampedX, gY - 34, gen === 1 ? '#f472b6' : (gen === 2 ? '#a3e635' : '#fde047'), 4);
 
         return battleCtx.spawnEffect({
             charId: 'kinokobaa',
@@ -208,14 +215,17 @@
             worldSpace: true,
             data: {
                 gen,
-                atkCd: 26,
+                maxCap: cap,
+                atkCd: 18 + Math.floor(Math.random() * 14),
                 hasMultiplied: false,
-                multiplyAt: gen === 1 ? 105 : 9999,
+                multiplyAt: gen === 1 ? 82 : (gen === 2 ? 76 : 9999),
                 complaint: initComplaint,
-                complaintTimer: 55,
+                bubbleShowTimer: 36,
                 squished: false,
                 wiltNotified: false,
-                hitsDealt: 0
+                hitsDealt: 0,
+                speedJitter: (Math.random() - 0.5) * 0.9,
+                stopDist: 28 + Math.floor(Math.random() * 24)
             },
             onUpdate(fx, ctx2) {
                 const d = fx.data;
@@ -224,6 +234,7 @@
                 const sRight = (ctx2.STAGE_RIGHT || 835) - 16;
                 fx.y = ctx2.GROUND_Y || 456;
 
+                if (d.bubbleShowTimer > 0) d.bubbleShowTimer--;
                 if (d.squished) {
                     fx.vx *= 0.8;
                     return;
@@ -236,18 +247,19 @@
                     if (!d.wiltNotified) {
                         d.wiltNotified = true;
                         d.complaint = 'もうアカン…';
-                        kinokoAudio.playWilt();
+                        d.bubbleShowTimer = 28;
+                        if (fx.frame % 2 === 0) kinokoAudio.playWilt();
                     }
-                    if (fx.frame % 9 === 0) {
+                    if (fx.frame % 14 === 0) {
                         ctx2.pushParticle({
-                            x: fx.x + (Math.random() - 0.5) * 34,
-                            y: fx.y - 18 - Math.random() * 24,
-                            vx: (Math.random() - 0.5) * 1.4,
-                            vy: -1.1 - Math.random() * 0.9,
+                            x: fx.x + (Math.random() - 0.5) * 30,
+                            y: fx.y - 16 - Math.random() * 20,
+                            vx: (Math.random() - 0.5) * 1.2,
+                            vy: -1.0 - Math.random() * 0.8,
                             color: '#a16207',
-                            size: 3.4,
-                            life: 16,
-                            maxLife: 16
+                            size: 3.0,
+                            life: 14,
+                            maxLife: 14
                         });
                     }
                     return;
@@ -260,69 +272,74 @@
                     if (facingToward && Math.abs(fx.x - opp.x) <= hitReach && Math.abs(opp.y - fx.y) <= 95) {
                         d.squished = true;
                         d.complaint = 'ぺちゃんこや💢';
-                        fx.life = Math.min(fx.life, 24);
-                        ctx2.spawnHitSparks(fx.x, fx.y - 24, '#fde047', 10);
-                        ctx2.spawnCallout('🍄ペチャンコ!!', fx.x, fx.y - 78, '#fde047');
+                        d.bubbleShowTimer = 20;
+                        fx.life = Math.min(fx.life, 20);
+                        ctx2.spawnHitSparks(fx.x, fx.y - 24, '#fde047', 4);
                         return;
                     }
                 }
 
-                // 自律移動：相手に向かってよちよち／激おこ突進！
+                // 自律移動：ワチャワチャと相手へ群がって怒り突進！
                 if (opp && opp.hp > 0 && opp.state !== 'ko') {
                     const dx = opp.x - fx.x;
                     fx.facing = dx >= 0 ? 1 : -1;
-                    const spd = d.gen === 1 ? 3.2 : 3.7;
-                    if (Math.abs(dx) > 36) {
+                    const baseSpd = d.gen === 1 ? 3.5 : (d.gen === 2 ? 4.1 : 4.7);
+                    const spd = Math.max(2.4, baseSpd + (d.speedJitter || 0));
+                    if (Math.abs(dx) > (d.stopDist || 34)) {
                         fx.x = Math.max(sLeft, Math.min(sRight, fx.x + fx.facing * spd));
                     }
 
-                    // 一定間隔で文句を切り替え
-                    d.complaintTimer--;
-                    if (d.complaintTimer <= 0) {
-                        d.complaint = pickComplaint(COMPLAINT_MINI, fx.frame + d.gen);
-                        d.complaintTimer = 55;
-                    }
-
-                    // 自動攻撃（弱めの文句タックル）
+                    // 自動攻撃（ワチャワチャ文句連打！）
                     if (d.atkCd > 0) d.atkCd--;
                     const hittable = !opp.isDown && (opp.invincibleTimer || 0) <= 0 && opp.state !== 'ko';
-                    if (d.atkCd <= 0 && hittable && Math.abs(dx) <= 58 && Math.abs(opp.y - fx.y) <= 88) {
-                        d.atkCd = 58;
+                    if (d.atkCd <= 0 && hittable && Math.abs(dx) <= 60 && Math.abs(opp.y - fx.y) <= 88) {
+                        d.atkCd = 46;
                         d.hitsDealt++;
-                        const msg = pickComplaint(COMPLAINT_MINI, fx.frame);
+                        const msg = pickComplaint(COMPLAINT_MINI, fx.frame + d.gen);
                         d.complaint = msg;
+                        d.bubbleShowTimer = 34;
                         kinokoAudio.playComplaintPop(false);
-                        ctx2.spawnHitSparks(opp.x, opp.y - 64, '#f472b6', 8);
-                        ctx2.spawnCallout(`🍄「${msg}」`, fx.x, fx.y - 96, '#fda4af');
+                        ctx2.spawnHitSparks(opp.x, opp.y - 62, '#f472b6', 3);
+                        const curFC = typeof frameCounter !== 'undefined' ? frameCounter : fx.frame;
+                        if (curFC - _lastSwarmCalloutFrame >= 18) {
+                            _lastSwarmCalloutFrame = curFC;
+                            ctx2.spawnCallout(`🍄「${msg}」`, fx.x, fx.y - 92, '#fda4af');
+                        }
                         ctx2.resolveHit(opp, {
                             name: `分身キノコばぁ・${msg}`,
-                            damage: d.gen === 1 ? 28 : 20,
+                            damage: d.gen === 1 ? 36 : (d.gen === 2 ? 28 : 22),
                             hitstun: 11,
-                            pushback: 5,
+                            pushback: 4,
                             meterGain: 3,
                             hitLevel: 'low',
                             causesKnockdown: false
                         });
 
-                        // ヒットした第1世代分身はさらに胞子を飛ばして第2世代を増殖！！
-                        if (d.gen === 1 && !d.hasMultiplied && countActiveClones(owner) < 6) {
+                        // ヒットで第1世代→第2世代、第2世代→第3世代へと連鎖増殖！！
+                        const spawnCap = d.maxCap || CLONE_CAP_NORMAL;
+                        if (d.gen <= 2 && !d.hasMultiplied && countActiveClones(owner) < spawnCap) {
                             d.hasMultiplied = true;
-                            spawnKinokoSpore(owner, opp, fx.x, fx.y - 46, fx.facing, ctx2, 2, 6);
+                            const nextGen = d.gen + 1;
+                            const spreadDir = (Math.random() < 0.5) ? fx.facing : -fx.facing;
+                            spawnKinokoSpore(owner, opp, fx.x, fx.y - 44, spreadDir, ctx2, nextGen, spawnCap, spreadDir * (3.6 + Math.random() * 2.8), -5.8 - Math.random() * 1.4);
                         }
                     }
                 }
 
-                // 時間経過でも第1世代分身が胞子を飛ばして第2世代へ増殖！
-                if (d.gen === 1 && !d.hasMultiplied && fx.frame >= d.multiplyAt && countActiveClones(owner) < 6) {
+                // 時間経過でも第1世代→第2世代、第2世代→第3世代へと自動連鎖増殖！！
+                const spawnCap = d.maxCap || CLONE_CAP_NORMAL;
+                if (d.gen <= 2 && !d.hasMultiplied && fx.frame >= d.multiplyAt && countActiveClones(owner) < spawnCap) {
                     d.hasMultiplied = true;
-                    spawnKinokoSpore(owner, opp, fx.x, fx.y - 48, fx.facing, ctx2, 2, 6);
+                    const nextGen = d.gen + 1;
+                    const spreadDir = (fx.frame % 2 === 0) ? fx.facing : -fx.facing;
+                    spawnKinokoSpore(owner, opp, fx.x, fx.y - 46, spreadDir, ctx2, nextGen, spawnCap, spreadDir * (3.4 + Math.random() * 2.6), -5.6 - Math.random() * 1.4);
                 }
             }
         });
     }
 
     function spawnKinokoSpore(owner, opponent, startX, startY, dir, battleCtx, generation, maxCap, vxOverride, vyOverride) {
-        const cap = maxCap || 6;
+        const cap = maxCap || CLONE_CAP_NORMAL;
         if (countActiveClones(owner) >= cap) return null;
         const gen = generation || 1;
         kinokoAudio.playSporePuff();
@@ -333,8 +350,8 @@
             kind: 'kinokoSpore',
             x: startX,
             y: startY,
-            vx: vxOverride !== undefined ? vxOverride : dir * (gen === 1 ? 6.2 : 4.8),
-            vy: vyOverride !== undefined ? vyOverride : (gen === 1 ? -6.8 : -5.6),
+            vx: vxOverride !== undefined ? vxOverride : dir * (gen === 1 ? 6.2 : 4.6),
+            vy: vyOverride !== undefined ? vyOverride : (gen === 1 ? -6.8 : -5.5),
             gravity: 0.34,
             facing: dir,
             life: 62,
@@ -354,8 +371,10 @@
                     d.sprouted = true;
                     fx.life = 0;
                     spawnKinokoClone(owner, opponent || fx.target, fx.x, ctx2, d.gen, d.maxCap);
-                    if (d.gen === 2) {
-                        ctx2.spawnCallout('🍄✨ 胞子から分身がさらに増殖!!', fx.x, gY - 92, '#bef264');
+                    const curFC = typeof frameCounter !== 'undefined' ? frameCounter : fx.frame;
+                    if (d.gen >= 2 && curFC - _lastSwarmCalloutFrame >= 24) {
+                        _lastSwarmCalloutFrame = curFC;
+                        ctx2.spawnCallout(d.gen === 3 ? '🍄🍄 大増殖カオス!!' : '🍄✨ 分身がさらに増殖!!', fx.x, gY - 88, '#bef264');
                     }
                 }
             }
@@ -389,7 +408,7 @@
             data: { text, heavy: !!o.heavy, awak, spawnSporeOnHit: !!o.spawnSporeOnHit },
             onHit(owner, target, bCtx) {
                 if (o.spawnSporeOnHit && target) {
-                    spawnKinokoSpore(owner, target, target.x - dir * 32, target.y - 90, -dir, bCtx, 1, 6, -dir * 3.4, -6.2);
+                    spawnKinokoSpore(owner, target, target.x - dir * 32, target.y - 90, -dir, bCtx, 1, CLONE_CAP_NORMAL, -dir * 3.4, -6.2);
                 }
             }
         });
@@ -455,14 +474,14 @@
         autoAttachFace: false,
 
         stats: {
-            hp: 1020,
-            atk: 0.96,
-            speed: 5.9,
-            cpuSpeed: 5.6,
-            mtr: 1.24,
+            hp: 1060,
+            atk: 1.12,
+            speed: 6.0,
+            cpuSpeed: 5.7,
+            mtr: 1.28,
             jumpVy: -16.8,
-            hpStep: 56,
-            atkStep: 7,
+            hpStep: 60,
+            atkStep: 9,
             mtrStep: 10,
             isGiant: false
         },
@@ -472,49 +491,49 @@
                 name: '「なんでなん？💢」文句ペチ打ち',
                 cmd: '弱（文句を言いながら素早く小突き連打）',
                 attr: 'high',
-                damage: 42,
-                range: 174,
+                damage: 52,
+                range: 176,
                 startup: 4, active: 6, recovery: 6,
-                lungeSpeed: 4.6, hitstun: 16, pushback: 8
+                lungeSpeed: 4.8, hitstun: 16, pushback: 8
             },
             light2: {
                 name: '「そんなん知らんし！」袋ビンタ',
                 attr: 'mid',
-                damage: 48,
-                range: 186,
+                damage: 60,
+                range: 188,
                 startup: 5, active: 6, recovery: 7
             },
             light3: {
                 name: '「そんなんわからんわ！💢」突き放し〆',
                 attr: 'mid',
-                damage: 74,
-                range: 204,
+                damage: 92,
+                range: 206,
                 startup: 6, active: 8, recovery: 10,
                 knockdown: true
             },
             comboHeavy: {
                 name: '「それ私がしなあかんの？💢」文句具現化打ち',
                 attr: 'mid',
-                damage: 98,
-                range: 218,
+                damage: 118,
+                range: 220,
                 startup: 7, active: 8, recovery: 12,
                 knockdown: false
             },
             heavy: {
                 name: '文句具現化弾 ＆ 胞子飛ばし',
-                cmd: '強（怒りの文句文字を飛ばし、着弾後に胞子から分身誕生!）',
+                cmd: '強（怒りの文句文字を飛ばし、着弾後に胞子から分身大繁殖!）',
                 attr: 'mid',
-                damage: 52,
-                range: 220,
+                damage: 66,
+                range: 222,
                 startup: 8, active: 10, recovery: 14,
                 suppressMeleeHit: true
             },
             lowHeavy: {
-                name: 'エノキ胞子バラマキ（分身2体増殖）',
-                cmd: '↓＋強（2方向に胞子を散布し、自動攻撃＆再増殖する分身を生やす!）',
+                name: 'エノキ胞子バラマキ（分身3体大増殖）',
+                cmd: '↓＋強（3方向に胞子を散布し、第3世代まで連鎖増殖する分身を生やす!）',
                 attr: 'low',
-                damage: 56,
-                range: 190,
+                damage: 70,
+                range: 194,
                 startup: 8, active: 10, recovery: 15,
                 knockdown: false
             },
@@ -522,28 +541,28 @@
                 name: '激おこ文句突進「はぁ、なんでなん？💢」',
                 cmd: '→＋強（怒り顔で猛突進しながら文句と胞子を撒き散らす!）',
                 attr: 'mid',
-                damage: 88,
-                range: 224,
+                damage: 108,
+                range: 226,
                 startup: 8, active: 11, recovery: 14,
-                lungeSpeed: 12.6,
+                lungeSpeed: 12.8,
                 knockdown: true
             },
             special: {
                 name: '特大文句スタンプ『そんなんわからんわ！💢』',
-                cmd: '崩（ガード粉砕！巨大な怒り吹き出しを叩きつけ胞子散布）',
+                cmd: '崩（ガード粉砕！巨大な怒り吹き出しを叩きつけ胞子2連散布）',
                 attr: 'mid',
-                damage: 108,
-                range: 245,
+                damage: 132,
+                range: 248,
                 startup: 11, active: 11, recovery: 15,
                 isGuardBreak: true,
                 knockdown: true
             },
             super: {
                 name: '大繁殖クレーム地獄!!・そんなん知らんし大行進',
-                cmd: '超必殺（文句の嵐＆分身キノコばぁ軍団が一斉増殖して総攻撃!）',
+                cmd: '超必殺（文句の嵐＆最大18体の分身キノコばぁ軍団が一斉大増殖!）',
                 attr: 'mid',
-                damage: 215,
-                range: 290,
+                damage: 260,
+                range: 295,
                 startup: 6, active: 26, recovery: 18,
                 isSuper: true,
                 suppressMeleeHit: true
@@ -718,7 +737,7 @@
                 const isWilting = (effect.life <= 65);
                 const wiltRatio = isWilting ? Math.max(0, 1 - effect.life / 65) : 0;
                 const sproutT = Math.min(1, f / 10);
-                const baseH = d.gen === 1 ? 94 : 74;
+                const baseH = d.gen === 1 ? 94 : (d.gen === 2 ? 76 : 60);
 
                 ctx.save();
                 ctx.translate(effect.x, effect.y);
@@ -758,11 +777,17 @@
                 }
                 ctx.restore();
 
-                // 分身の頭上のミニ関西弁文句
-                if (!d.squished && effect.life > 18) {
+                // 分身の頭上のミニ関西弁文句（60fps維持のため同時表示を最大4吹き出しまでに最適化！）
+                const curRf = typeof frameCounter !== 'undefined' ? frameCounter : f;
+                if (_bubbleRenderFrame !== curRf) {
+                    _bubbleRenderFrame = curRf;
+                    _bubbleRenderCount = 0;
+                }
+                if (!d.squished && effect.life > 18 && (d.bubbleShowTimer || 0) > 0 && _bubbleRenderCount < 4) {
+                    _bubbleRenderCount++;
                     ctx.save();
                     ctx.globalAlpha = isWilting ? Math.max(0.2, 1 - wiltRatio) : 0.94;
-                    drawComicComplaintBubble(ctx, d.complaint || 'なんでなん？💢', effect.x, effect.y - baseH - 18, d.gen === 1 ? 0.72 : 0.62, !isWilting);
+                    drawComicComplaintBubble(ctx, d.complaint || 'なんでなん？💢', effect.x, effect.y - baseH - 16, d.gen === 1 ? 0.72 : 0.60, !isWilting);
                     ctx.restore();
                 }
                 return;
@@ -809,46 +834,50 @@
                     battleCtx.spawnCallout(`🍄「${pickComplaint(COMPLAINT_MAIN, cs.complaintIdx)}」`, fighter.x, fighter.y - 205, '#fda4af');
                 }
                 if (moveKey === 'chainLow') {
-                    spawnKinokoSpore(fighter, opponent, fighter.x + dir * 44, fighter.y - 68, dir, battleCtx, 1, 6, dir * 5.2, -6.4);
+                    spawnKinokoSpore(fighter, opponent, fighter.x + dir * 44, fighter.y - 68, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 5.2, -6.4);
                 }
             } else if (moveKey === 'chainFwd') {
                 kinokoAudio.playComplaintPop(true);
                 battleCtx.spawnCallout('🍄「はぁ、なんでなん？💢」', fighter.x, fighter.y - 208, '#fde047');
-                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 46, fighter.y - 84, dir, battleCtx, 1, 6, dir * 6.8, -5.8);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 46, fighter.y - 84, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 6.8, -5.8);
             } else if (moveKey === 'heavy2' || moveKey === 'comboFinish') {
                 const finLine = (moveKey === 'comboFinish') ? 'そんなんわからんわ！💢' : 'そんなん知らんし！';
                 battleCtx.spawnCallout(`🍄💢「${finLine}」`, fighter.x, fighter.y - 216, '#fef08a');
                 spawnComplaintBubbleProj(fighter, opponent, battleCtx, finLine, {
-                    heavy: true, delay: 4, speed: 12.2, damage: moveKey === 'comboFinish' ? 46 : 36, spawnSporeOnHit: true
+                    heavy: true, delay: 4, speed: 12.6, damage: moveKey === 'comboFinish' ? 62 : 48, spawnSporeOnHit: true
                 });
-                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 42, fighter.y - 88, dir, battleCtx, 1, 6, dir * 5.6, -7.2);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 42, fighter.y - 88, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 5.6, -7.2);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 24, fighter.y - 84, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 8.4, -7.8);
             } else if (moveKey === 'heavy') {
                 const line = pickComplaint(COMPLAINT_MAIN, cs.complaintIdx);
                 battleCtx.spawnCallout(`🍄「${line}」`, fighter.x, fighter.y - 208, '#fda4af');
                 spawnComplaintBubbleProj(fighter, opponent, battleCtx, line, {
-                    heavy: false, delay: 5, speed: awak ? 13.0 : 11.6, damage: awak ? 58 : 48, spawnSporeOnHit: true
+                    heavy: false, delay: 5, speed: awak ? 13.4 : 12.0, damage: awak ? 74 : 62, spawnSporeOnHit: true
                 });
-                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 36, fighter.y - 96, dir, battleCtx, 1, 6, dir * 6.2, -7.2);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 36, fighter.y - 96, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 6.2, -7.2);
             } else if (moveKey === 'lowHeavy') {
-                battleCtx.spawnCallout('🍄✨ エノキ胞子バラマキ!!「自分でやりぃや！💢」', fighter.x, fighter.y - 208, '#bef264');
-                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 36, fighter.y - 78, dir, battleCtx, 1, 6, dir * 4.4, -6.5);
-                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 48, fighter.y - 86, dir, battleCtx, 1, 6, dir * 8.2, -7.8);
+                battleCtx.spawnCallout('🍄✨ エノキ胞子3連バラマキ!!「自分でやりぃや！💢」', fighter.x, fighter.y - 208, '#bef264');
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 26, fighter.y - 74, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 3.4, -6.0);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 42, fighter.y - 82, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 6.4, -7.2);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 54, fighter.y - 88, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 9.4, -8.0);
             } else if (moveKey === 'fwdHeavy') {
                 kinokoAudio.playComplaintPop(true);
                 battleCtx.spawnCallout('🍄💢「それ私がしなあかんの？💢」', fighter.x, fighter.y - 210, '#f43f5e');
-                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 30, fighter.y - 84, dir, battleCtx, 1, 6, dir * 4.8, -6.2);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 30, fighter.y - 84, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 4.8, -6.2);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 44, fighter.y - 88, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 7.8, -7.0);
             } else if (moveKey === 'special') {
                 kinokoAudio.playComplaintPop(true);
                 battleCtx.spawnCallout('🍄💥「そんなんわからんわ！💢」', fighter.x, fighter.y - 218, '#fef08a');
                 spawnComplaintBubbleProj(fighter, opponent, battleCtx, 'そんなんわからんわ！💢', {
-                    heavy: true, delay: 8, speed: 12.6, damage: 56, isGuardBreak: true, radius: 56, spawnSporeOnHit: true
+                    heavy: true, delay: 8, speed: 13.0, damage: 72, isGuardBreak: true, radius: 56, spawnSporeOnHit: true
                 });
-                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 46, fighter.y - 94, dir, battleCtx, 1, 6, dir * 6.4, -7.4);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 36, fighter.y - 90, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 5.0, -7.0);
+                spawnKinokoSpore(fighter, opponent, fighter.x + dir * 52, fighter.y - 96, dir, battleCtx, 1, CLONE_CAP_NORMAL, dir * 8.6, -7.8);
             } else if (moveKey === 'super') {
                 kinokoAudio.playSuperSwarm();
                 battleCtx.flashScreen('#f43f5e', 14);
                 battleCtx.shakeScreen(20, 12);
-                battleCtx.spawnCallout('🍄💢 大繁殖クレーム地獄!!『そんなん知らんし大行進』', fighter.x, fighter.y - 230, '#fef08a');
+                battleCtx.spawnCallout('🍄💢 大繁殖クレーム地獄!!『最大18体・そんなん知らんし大行進』', fighter.x, fighter.y - 230, '#fef08a');
 
                 // 4連の巨大関西弁文句弾を発射！
                 COMPLAINT_MAIN.forEach((line, idx) => {
@@ -856,27 +885,28 @@
                         heavy: true,
                         delay: 4 + idx * 6,
                         yOff: 72 + (idx % 3) * 34,
-                        speed: 13.5 + idx * 0.6,
-                        damage: idx === 3 ? 72 : 48,
+                        speed: 13.8 + idx * 0.6,
+                        damage: idx === 3 ? 90 : 60,
                         causesKnockdown: idx === 3,
                         isSuper: true,
                         radius: 56
                     });
                 });
 
-                // 分身キノコばぁ軍団を最大8体枠まで一気に胞子散布！！
-                [-1, 1, 1, 1].forEach((sDir, idx) => {
-                    const useDir = (idx === 0) ? -dir : dir;
+                // 分身キノコばぁ軍団を最大18体枠まで6方向へ一気散布（さらに第2・第3世代へ連鎖大増殖!!）
+                [-1, -1, 1, 1, 1, 1].forEach((sDir, idx) => {
+                    const useDir = (idx < 2) ? -dir : dir;
+                    const spdMag = (idx < 2) ? (2.8 + idx * 2.2) : (2.6 + (idx - 2) * 2.3);
                     spawnKinokoSpore(
                         fighter, opponent,
-                        fighter.x + useDir * (28 + idx * 14),
-                        fighter.y - 96,
+                        fighter.x + useDir * (20 + idx * 10),
+                        fighter.y - 92,
                         useDir,
                         battleCtx,
                         1,
-                        8,
-                        useDir * (3.2 + idx * 2.4),
-                        -6.8 - idx * 0.7
+                        CLONE_CAP_SUPER,
+                        useDir * spdMag,
+                        -6.4 - (idx % 3) * 0.9
                     );
                 });
 
@@ -914,14 +944,15 @@
                 battleCtx.flashScreen('#f43f5e', 10);
                 battleCtx.shakeScreen(14, 10);
                 battleCtx.spawnCallout('🍄💢 激おこ大暴走!!「ほんま勘弁してぇな💢」', fighter.x, fighter.y - 224, '#fef08a');
-                spawnKinokoSpore(fighter, opponent, fighter.x + (fighter.facing || 1) * 34, fighter.y - 90, fighter.facing || 1, battleCtx, 1, 6, (fighter.facing || 1) * 5.2, -6.8);
+                spawnKinokoSpore(fighter, opponent, fighter.x + (fighter.facing || 1) * 34, fighter.y - 90, fighter.facing || 1, battleCtx, 1, CLONE_CAP_NORMAL, (fighter.facing || 1) * 5.2, -6.8);
+                spawnKinokoSpore(fighter, opponent, fighter.x - (fighter.facing || 1) * 24, fighter.y - 84, -(fighter.facing || 1), battleCtx, 1, CLONE_CAP_NORMAL, -(fighter.facing || 1) * 4.4, -6.4);
             }
 
             if (typeof gameMode !== 'undefined' && gameMode === 'training' && fighter.isP1 && hpPct >= 0.98 && cs.kinokoAwakened && fighter.state !== 'attack') {
                 cs.kinokoAwakened = false;
             }
 
-            const baseAtk = fighter.baseAtkMult || 0.96;
+            const baseAtk = fighter.baseAtkMult || 1.12;
             fighter.atkMult = Number((baseAtk * (cs.kinokoAwakened ? 1.16 : 1.0)).toFixed(3));
         }
     });

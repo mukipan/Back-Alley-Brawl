@@ -564,7 +564,7 @@
 
             spawnEffect(opts) {
                 const o = Object.assign({}, opts || {});
-                if (_addonEffects.length >= 24) _addonEffects.shift();
+                if (_addonEffects.length >= 48) _addonEffects.shift();
                 const fx = {
                     charId: o.charId || (fighter && fighter.id) || '',
                     owner: o.owner || fighter || null,
@@ -750,7 +750,7 @@
         };
         const aikiStoryOrder = ['sanpachi', 'yamakage', 'unko', 'drkirameki'];
         const isAikiStoryChar = (cid) => aikiStoryOrder.includes(cid);
-        const isSpecialTailChar = (cid) => cid === 'kinokobaa';
+        const isSpecialTailChar = (cid) => cid === 'kinokobaa' || cid === 'darkunko' || cid === 'vargos';
         // ボス軍団の並び順：魔王→アザゼル / 黒龍→千手観音 / 百鬼夜行 / シナリオボス第1〜9弾 / 天体3ボス(ヴィーナス→アビス→ヘリオス) / 最後尾にキノコばぁ→看護師長
         const bossOrder = [
             'maou', 'azazel',
@@ -758,7 +758,7 @@
             'hyakki',
             'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado',
             'venus', 'abyss', 'helios',
-            'kinokobaa',
+            'kinokobaa', 'darkunko', 'vargos',
             'matron'
         ];
         const bossPinnedIds = new Set(bossOrder);
@@ -809,7 +809,7 @@
         }
 
         // 4. ボス軍団を最後尾に集結！（最後尾はヴィーナス→アビス→ヘリオス→キノコばぁ→看護師長で終了）
-        const finalTail = new Set(['venus', 'abyss', 'helios', 'kinokobaa', 'matron']);
+        const finalTail = new Set(['venus', 'abyss', 'helios', 'kinokobaa', 'darkunko', 'vargos', 'matron']);
         for (let i = 0; i < bossOrder.length; i++) {
             if (!finalTail.has(bossOrder[i])) addIfPresent(bossOrder[i]);
         }
@@ -822,6 +822,8 @@
         addIfPresent('abyss');
         addIfPresent('helios');
         addIfPresent('kinokobaa');
+        addIfPresent('darkunko');
+        addIfPresent('vargos');
         addIfPresent('matron');
         for (let i = 0; i < currentIds.length; i++) addIfPresent(currentIds[i]);
 
@@ -1549,6 +1551,18 @@
                         } else {
                             ctx.translate((act ? 14 : -4) + ((af % 2 === 0) ? 4 : -4), act ? -14 : 2);
                             ctx.rotate(act ? -0.14 : 0.10);
+                        }
+                    } else if (fighter.id === 'darkunko' && (av === 'chainFwd' || av === 'heavy2' || av === 'comboFinish')) {
+                        // 闇落ちUNKO：異形猛突貫＆防犯ゲート叩き割り＆最終4本腕ジェノサイド！
+                        if (av === 'chainFwd') {
+                            ctx.translate(act ? 26 : 4, act ? -8 : 0);
+                            ctx.rotate(0.24);
+                        } else if (av === 'heavy2') {
+                            ctx.translate(act ? 16 : -6, act ? 6 : -16);
+                            ctx.rotate(act ? 0.20 : -0.14);
+                        } else {
+                            ctx.translate((act ? 18 : -6) + ((af % 2 === 0) ? 5 : -5), act ? -18 : 2);
+                            ctx.rotate(act ? -0.16 : 0.12);
                         }
                     } else if (av === 'comboHeavy') {
                         ctx.translate(act ? 10 : -4, 0);
