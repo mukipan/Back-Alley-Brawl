@@ -315,10 +315,10 @@
                     id: 'npc_king', name: 'アルカディア国王', x: 8, y: 2, sprite: 'king', wander: false,
                     talk(s) {
                         if (s.flags.vargos_defeated) {
-                            const allEx = !!(s.flags.anubis_ra_clear && s.flags.seraphina_clear && s.flags.chrono_clear);
+                            const allEx = !!(s.flags.anubis_ra_clear && s.flags.seraphina_clear && s.flags.chrono_clear && s.flags.vulcanus_clear);
                             if (allEx) {
                                 return [
-                                    { sp: null, name: 'アルカディア国王', text: 'おおおっ!! 魔王ヴァルゴスの魂を救ったばかりか、砂漠・極北・虚空の三大秘境の神々まで打ち破ったと聞いたぞ!!' },
+                                    { sp: null, name: 'アルカディア国王', text: 'おおおっ!! 魔王ヴァルゴスの魂を救ったばかりか、砂漠・極北・虚空・紅蓮の四大秘境の神々すべてを打ち破ったと聞いたぞ!!' },
                                     { sp: null, name: 'アルカディア国王', text: 'ブレイバー、そして6人の英雄たちよ……そなたたちの名は、アルカディア永遠の伝説として語り継がれるであろう!! 心より感謝するぞ!!' }
                                 ];
                             }
@@ -981,6 +981,11 @@
                 {
                     id: 'npc_dad', name: '鍛冶屋の親父ゴウ', x: 4, y: 4, sprite: 'dad', wander: true, wanderR: 2,
                     talk(s) {
+                        if (s.flags.vulcanus_clear) return [
+                            { sp: null, name: '親父ゴウ', text: 'うおおおおっブレイバー!! ボルクと俺が若い頃に尻尾を巻いて逃げ帰った『紅蓮の鍛冶神殿』――阿修羅鍛冶神ヴルカヌスを本当に倒しちまったのか!!' },
+                            { sp: null, name: '親父ゴウ', text: 'ガハハハ……!! 俺の自慢の息子だ!! もう鉄くずどころじゃねぇ、大泣きしてもいいかブレイバー!!' },
+                            { sp: 'braver', name: 'ブレイバー', text: 'ははっ、親父とボルク師匠の落書き碑、ちゃんと見つけたぜ!! 俺の鍛冶魂は親父譲りだからな!!' }
+                        ];
                         if (s.flags.vargos_defeated) return [
                             { sp: null, name: '親父ゴウ', text: 'ガハハハ……!! 帰ってきたかブレイバー!! ボルク師匠と打った星屑の剣で、本当に世界を救っちまうとはな……!! ちくしょう、また目から鉄くずが止まらねぇぜ!!' },
                             { sp: 'braver', name: 'ブレイバー', text: 'ただいま、親父!! 親父に鍛えてもらったおかげで最後までやり切れたぜ!!' }

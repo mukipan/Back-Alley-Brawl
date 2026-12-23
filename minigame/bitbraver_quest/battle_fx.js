@@ -49,7 +49,8 @@
         if (mapId.includes('frost') || mapId === 'field_ch4' || mapId === 'field_ch4_north') return 'snow';
         if (mapId.startsWith('astral_ex_')) return 'astral_ark';
         if (mapId.includes('ruins') || mapId.includes('stardust_tower') || mapId.startsWith('field_ch5')) return 'ruins';
-        if (mapId.includes('vulcan') || mapId.includes('lava') || mapId === 'field_ch6') return 'volcano';
+        if (mapId.startsWith('vulcan_ex_')) return 'crimson_forge';
+        if (mapId.includes('vulcan') || mapId.includes('lava') || mapId.startsWith('field_ch6')) return 'volcano';
         if (mapId.includes('demon') || mapId === 'field_ch7') return 'demon_castle';
         return 'field';
     }
@@ -480,6 +481,34 @@
             c.strokeStyle = 'rgba(52, 211, 153, 0.40)'; c.lineWidth = 2.5;
             c.beginPath(); c.arc(0, 0, 150, 0, Math.PI * 2); c.stroke();
             c.restore();
+        } else if (theme === 'crimson_forge') {
+            // === 紅蓮の鍛冶神殿：原初の溶鉱炉・垂れ下がる赤熱の鎖・燃え上がる黒曜の神殿 ===
+            const sky = c.createLinearGradient(0, 0, 0, horY);
+            sky.addColorStop(0, '#140404'); sky.addColorStop(0.5, '#450a0a'); sky.addColorStop(1, '#9a3412');
+            c.fillStyle = sky; c.fillRect(0, 0, W, horY);
+            // 中央奥の巨大溶鉱炉の輝き
+            const furn = c.createRadialGradient(480, horY - 24, 18, 480, horY - 24, 240);
+            furn.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+            furn.addColorStop(0.35, 'rgba(249, 115, 22, 0.48)');
+            furn.addColorStop(0.75, 'rgba(185, 28, 28, 0.25)');
+            furn.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            c.fillStyle = furn; c.fillRect(0, 0, W, horY);
+            // 黒曜の鍛冶柱と赤熱の鎖
+            [115, 290, 670, 845].forEach((px) => {
+                c.fillStyle = '#1c0b0b'; c.fillRect(px - 22, 0, 44, horY + 12);
+                c.strokeStyle = '#ea580c'; c.lineWidth = 2; c.strokeRect(px - 22, 0, 44, horY + 12);
+                c.fillStyle = '#f97316'; c.fillRect(px - 4, 28, 8, horY - 40);
+            });
+            // 鍛冶神殿の鉄床フロア＋溶岩の溝
+            const fl = c.createLinearGradient(0, horY, 0, H);
+            fl.addColorStop(0, '#3b1510'); fl.addColorStop(0.5, '#240b08'); fl.addColorStop(1, '#120504');
+            c.fillStyle = fl; c.fillRect(0, horY, W, H - horY);
+            c.save(); c.translate(480, 326); c.scale(1, 0.30);
+            c.strokeStyle = 'rgba(251, 146, 60, 0.62)'; c.lineWidth = 5;
+            c.beginPath(); c.arc(0, 0, 210, 0, Math.PI * 2); c.stroke();
+            c.strokeStyle = 'rgba(254, 240, 138, 0.45)'; c.lineWidth = 2.5;
+            c.beginPath(); c.arc(0, 0, 145, 0, Math.PI * 2); c.stroke();
+            c.restore();
         } else {
             // 汎用ファンタジー石床（城・将来エリア用）
             const bg = c.createLinearGradient(0, 0, 0, H);
@@ -603,7 +632,14 @@
         c.drawImage(bg, 0, 0);
 
         // 環境アニメーション（草原の舞う風びら／洞窟の松明ゆらぎ／祭壇の昇る聖光）
-        if (bfx.theme === 'astral_ark') {
+        if (bfx.theme === 'crimson_forge') {
+            for (let i = 0; i < 28; i++) {
+                const sxF = ((i * 107 + Math.sin(bfx.frame * 0.04 + i) * 24) % W + W) % W;
+                const syF = ((i * 67 - bfx.frame * (1.1 + (i % 3) * 0.4)) % (H - 70) + (H - 70)) % (H - 70);
+                c.fillStyle = i % 3 === 0 ? 'rgba(254, 240, 138, 0.85)' : (i % 2 === 0 ? 'rgba(249, 115, 22, 0.80)' : 'rgba(239, 68, 68, 0.72)');
+                c.beginPath(); c.arc(sxF, syF, i % 4 === 0 ? 2.8 : 1.8, 0, Math.PI * 2); c.fill();
+            }
+        } else if (bfx.theme === 'astral_ark') {
             for (let i = 0; i < 24; i++) {
                 const sxF = ((i * 113 + bfx.frame * 0.55) % W);
                 const syF = ((i * 71 - bfx.frame * (0.65 + (i % 3) * 0.25)) % (H - 80) + (H - 80)) % (H - 80);
@@ -775,6 +811,25 @@
                     const py = vcY + Math.sin(ang * 1.3) * 58;
                     c.fillStyle = pi % 2 === 0 ? 'rgba(216, 180, 254, 0.80)' : 'rgba(244, 63, 94, 0.65)';
                     c.beginPath(); c.arc(px, py, 2.5 + (pi % 2), 0, Math.PI * 2); c.fill();
+                }
+            }
+            const isVulc1 = (e.sp === 'vulcanus1' && e.hp > 0);
+            const isVulc2 = (e.sp === 'vulcanus2' && e.hp > 0);
+            if (isVulc1 || isVulc2) {
+                const vcX2 = v.cx + hitOffX * 0.5, vcY2 = v.footY - v.maxH * 0.50;
+                const vr2 = (isVulc2 ? 168 : 138) + Math.sin(bfx.frame * 0.14) * 10;
+                const vg2 = c.createRadialGradient(vcX2, vcY2, 16, vcX2, vcY2, vr2);
+                vg2.addColorStop(0, isVulc2 ? 'rgba(254, 240, 138, 0.48)' : 'rgba(249, 115, 22, 0.42)');
+                vg2.addColorStop(0.5, isVulc2 ? 'rgba(220, 38, 38, 0.36)' : 'rgba(185, 28, 28, 0.25)');
+                vg2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                c.fillStyle = vg2; c.beginPath(); c.arc(vcX2, vcY2, vr2, 0, Math.PI * 2); c.fill();
+                // 噴き上がる紅蓮の火の粉＆阿修羅鍛冶オーラ
+                const sparks = isVulc2 ? 16 : 9;
+                for (let si = 0; si < sparks; si++) {
+                    const sx = vcX2 + Math.sin(bfx.frame * 0.05 + si * 1.3) * (isVulc2 ? 126 : 96);
+                    const sy = v.footY - ((bfx.frame * (1.8 + (si % 3) * 0.5) + si * 31) % 210);
+                    c.fillStyle = si % 3 === 0 ? '#fef08a' : (si % 2 === 0 ? '#fb923c' : '#ef4444');
+                    c.beginPath(); c.arc(sx, sy, isVulc2 ? 3.5 : 2.6, 0, Math.PI * 2); c.fill();
                 }
             }
             const isChrono1 = (e.sp === 'chrono_omega1' && e.hp > 0);
@@ -1004,6 +1059,7 @@
                 const statusBits = [];
                 if (e.charging) statusBits.push('🔥力溜め');
                 if (e.reflect > 0) statusBits.push('🪞反射');
+                if (e.forgeCounter > 0) statusBits.push('🔥反撃');
                 if (e.guarding) statusBits.push('🛡防御');
                 if (e.defDown > 0) statusBits.push('守↓');
                 if (e.atkDown > 0) statusBits.push('攻↓');

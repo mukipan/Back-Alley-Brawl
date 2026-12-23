@@ -18,7 +18,7 @@
     const DQ_UNLOCK_KEY = 'back_alley_bitbraver_quest_unlocked_v1';
 
     const CORE = window.DQ_CORE;
-    const ALL_MAPS = Object.assign({}, (window.DQ_MAPS_CH1 && window.DQ_MAPS_CH1.MAPS) || {}, (window.DQ_MAPS_CH23 && window.DQ_MAPS_CH23.MAPS) || {}, (window.DQ_MAPS_CH45 && window.DQ_MAPS_CH45.MAPS) || {}, (window.DQ_MAPS_CH67 && window.DQ_MAPS_CH67.MAPS) || {}, (window.DQ_MAPS_DESERT_EX && window.DQ_MAPS_DESERT_EX.MAPS) || {}, (window.DQ_MAPS_FROST_EX && window.DQ_MAPS_FROST_EX.MAPS) || {}, (window.DQ_MAPS_ASTRAL_EX && window.DQ_MAPS_ASTRAL_EX.MAPS) || {});
+    const ALL_MAPS = Object.assign({}, (window.DQ_MAPS_CH1 && window.DQ_MAPS_CH1.MAPS) || {}, (window.DQ_MAPS_CH23 && window.DQ_MAPS_CH23.MAPS) || {}, (window.DQ_MAPS_CH45 && window.DQ_MAPS_CH45.MAPS) || {}, (window.DQ_MAPS_CH67 && window.DQ_MAPS_CH67.MAPS) || {}, (window.DQ_MAPS_DESERT_EX && window.DQ_MAPS_DESERT_EX.MAPS) || {}, (window.DQ_MAPS_FROST_EX && window.DQ_MAPS_FROST_EX.MAPS) || {}, (window.DQ_MAPS_ASTRAL_EX && window.DQ_MAPS_ASTRAL_EX.MAPS) || {}, (window.DQ_MAPS_VULCAN_EX && window.DQ_MAPS_VULCAN_EX.MAPS) || {});
     const SOLID_TILES = new Set(['#', '~', '^', 'W', 'R', 'X', 'B', 'K', 'T', 'L', 'C', 'H', 'P', 'A', 'I', 'G', 'O', 'M', 'V', 'J', 'Z', 'N', 'o']);
 
     // =========================================================================
@@ -560,6 +560,53 @@
                 ),
                 drm: 'K . S . K K S . K . S K K S S S '.repeat(4).trim().split(/\s+/)
             },
+            // 21. 紅蓮の鍛冶神殿：鉄槌と原初の神炉（ニ短調・金床を打つ重厚リズム＆勇壮メロディ）
+            crimson_forge: {
+                tempo: 154, leadWave: 'square', leadVol: 0.022, arpWave: 'triangle', arpVol: 0.024, bassVol: 0.044,
+                mel: parseSeq(
+                    'D5 - F5 - G5 - A5 - G5 - F5 - E5 - D5 - ' +
+                    'F5 - G5 - A5 - Bb5 - A5 - G5 - E5 - - - ' +
+                    'D5 - A4 - D5 - F5 - G5 - A5 - Bb5 - A5 - ' +
+                    'G5 - F5 - E5 - C#5 - D5 - - - - - - -'
+                ),
+                arp: parseSeq(
+                    'D4 A4 F4 A4 D4 A4 F4 A4 G3 D4 Bb3 D4 A3 E4 C#4 E4 ' +
+                    'F3 C4 A3 C4 G3 D4 Bb3 D4 A3 E4 C#4 E4 A3 E4 G4 E4 ' +
+                    'D4 A4 F4 A4 D4 A4 F4 A4 G3 D4 Bb3 D4 F3 C4 A3 C4 ' +
+                    'G3 D4 Bb3 D4 A3 E4 C#4 E4 D4 A4 F4 A4 D4 - - -'
+                ),
+                bas: parseSeq(
+                    'D2 - D2 - D2 - D2 - G1 - G1 - A1 - A1 - ' +
+                    'F1 - F1 - G1 - G1 - A1 - A1 - A1 - A1 - ' +
+                    'D2 - D2 - D2 - D2 - G1 - G1 - F1 - F1 - ' +
+                    'G1 - G1 - A1 - A1 - D2 - D2 - D2 - - -'
+                ),
+                drm: 'K . . . S . K . K . . . S . S . '.repeat(4).trim().split(/\s+/)
+            },
+
+            // 22. 紅蓮の阿修羅鍛冶神 ヴルカヌス戦：灼熱ハードロック＆超高速メタル決戦曲（ホ短調）
+            vulcan_boss: {
+                tempo: 98, leadWave: 'sawtooth', leadVol: 0.025, arpWave: 'square', arpVol: 0.015, bassVol: 0.046,
+                mel: parseSeq(
+                    'E5 E5 G5 A5 B5 - A5 G5 F#5 G5 A5 B5 E6 - D6 - ' +
+                    'C6 B5 A5 G5 F#5 E5 D#5 F#5 B5 - A5 G5 F#5 - - - ' +
+                    'E5 G5 B5 E6 D6 C6 B5 A5 G5 A5 B5 C6 B5 - A5 G5 ' +
+                    'F#5 A5 G5 F#5 D#5 F#5 B4 D#5 E5 - - - - - - -'
+                ),
+                arp: parseSeq(
+                    'E4 B4 G4 B4 E4 B4 G4 B4 D4 A4 F#4 A4 D4 A4 F#4 A4 ' +
+                    'C4 G4 E4 G4 B3 F#4 D#4 F#4 B3 F#4 D#4 F#4 B3 F#4 A4 B4 ' +
+                    'E4 B4 G4 B4 C4 G4 E4 G4 A3 E4 C4 E4 G3 D4 B3 D4 ' +
+                    'F#3 C4 A3 C4 B3 F#4 D#4 F#4 E4 B4 G4 B4 E4 - - -'
+                ),
+                bas: parseSeq(
+                    'E2 E2 E3 E2 E2 E2 E3 E2 D2 D2 D3 D2 D2 D2 D3 D2 ' +
+                    'C2 C2 C3 C2 B1 B1 B2 B1 B1 B1 B2 B1 B1 B1 B2 B1 ' +
+                    'E2 E2 E3 E2 C2 C2 C3 C2 A1 A1 A2 A1 G1 G1 G2 G1 ' +
+                    'F#1 F#1 F#2 F#1 B1 B1 B2 B1 E2 E2 E3 E2 E2 - - -'
+                ),
+                drm: 'K K S . K K S K K . S K K S S S '.repeat(4).trim().split(/\s+/)
+            },
             boss: {
                 tempo: 110, leadWave: 'sawtooth', leadVol: 0.024, arpWave: 'square', arpVol: 0.014, bassVol: 0.042,
                 mel: parseSeq(
@@ -750,6 +797,10 @@
     let conveyorSteps = 0;
     let droneRuntime = [];
     let droneCooldown = 0;
+    let lavaTideStep = 0;
+    let forgeCarry = null;
+    let shieldRuntime = [];
+    let jetCooldown = 0;
     let activeSign = null;
     let isWarping = false;
     let encounterSteps = 0;
@@ -785,7 +836,19 @@
         conveyorSteps = 0;
         droneRuntime = [];
         droneCooldown = 0;
+        lavaTideStep = 0;
+        forgeCarry = null;
+        shieldRuntime = [];
+        jetCooldown = 0;
         if (!map) return;
+        if (map.shieldPillars) {
+            map.shieldPillars.forEach((sp) => {
+                shieldRuntime.push({
+                    id: sp.id, x: sp.x, y: sp.y, homeX: sp.x, homeY: sp.y,
+                    minX: sp.minX, maxX: sp.maxX, minY: sp.minY, maxY: sp.maxY
+                });
+            });
+        }
         if (map.patrolDrones) {
             map.patrolDrones.forEach((dr) => {
                 const p0 = dr.path[0] || { x: 1, y: 1 };
@@ -939,6 +1002,44 @@
                 else if (nxt.y < cur.y) dr.dir = 'up';
             }
         }
+    }
+
+
+    // ★紅蓮の鍛冶神殿：3大新ギミック ヘルパー（溶岩タイド／龍頭火炎ジェット＆耐熱シールド柱）
+    function getLavaTideState(td) {
+        const period = td.period || 8;
+        const floodLen = td.floodLen || 3;
+        const t = (lavaTideStep + (td.phase || 0)) % period;
+        return {
+            flooded: t >= (period - floodLen),
+            warn: t === (period - floodLen - 1),
+            remain: Math.max(0, (period - floodLen) - t)
+        };
+    }
+
+    function getFlameJetState(jt, fc) {
+        const period = jt.period || 150;
+        const activeLen = jt.activeLen || 54;
+        const t = (fc + (jt.phase || 0)) % period;
+        return {
+            active: t >= (period - activeLen),
+            warn: t >= (period - activeLen - 26) && t < (period - activeLen)
+        };
+    }
+
+    function getFlameJetTiles(map, jt) {
+        const out = [];
+        const dvec = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[jt.dir] || [1, 0];
+        const rng = jt.range || 8;
+        for (let k = 1; k <= rng; k++) {
+            const tx = jt.x + dvec[0] * k;
+            const ty = jt.y + dvec[1] * k;
+            if (ty < 0 || ty >= map.grid.length || tx < 0 || tx >= map.grid[0].length) break;
+            if (SOLID_TILES.has(getTileChar(map, tx, ty))) break;
+            if (shieldRuntime.some((sp) => sp.x === tx && sp.y === ty)) break;
+            out.push({ x: tx, y: ty });
+        }
+        return out;
     }
 
     function isSpikeActive(sp, fc) {
@@ -1107,6 +1208,7 @@
         if (!state.activeCrystals) state.activeCrystals = {};
         if (!state.mirrorStates) state.mirrorStates = {};
         if (!state.astralPhase) state.astralPhase = 'emerald';
+        if (typeof state.forgedWedges !== 'number') state.forgedWedges = 0;
         if (!state.litBraziers) state.litBraziers = {};
         if (!state.plateStates) state.plateStates = {};
         if (!state.solvedRiddles) state.solvedRiddles = {};
@@ -1320,6 +1422,9 @@
         }
         if (map.phaseSwitches)   { for (let i = 0; i < map.phaseSwitches.length; i++)   { if (map.phaseSwitches[i].x === x && map.phaseSwitches[i].y === y) return true; } }
         if (map.gravitySwitches) { for (let i = 0; i < map.gravitySwitches.length; i++) { if (map.gravitySwitches[i].x === x && map.gravitySwitches[i].y === y) return true; } }
+        if (map.forgeStations)   { for (let i = 0; i < map.forgeStations.length; i++)   { if (map.forgeStations[i].x === x && map.forgeStations[i].y === y) return true; } }
+        if (map.flameJets)       { for (let i = 0; i < map.flameJets.length; i++)       { if (map.flameJets[i].x === x && map.flameJets[i].y === y) return true; } }
+        for (let i = 0; i < shieldRuntime.length; i++) { if (shieldRuntime[i].x === x && shieldRuntime[i].y === y) return true; }
         return false;
     }
 
@@ -1631,6 +1736,14 @@
             });
             audio.heal();
             refreshFieldHUD();
+            renderNextDialog();
+            return;
+        }
+        if (entry.action === 'complete_vulcanus') {
+            state.flags.vulcanus_clear = true;
+            addMemo('vulcan_ex_clear', '【紅蓮の鍛冶神殿 完全制覇!!】紅蓮の阿修羅鍛冶神『ヴルカヌス＝アシュラ』を撃破し、親父ゴウと亡きカインの誓いを証明した!!');
+            syncMeta();
+            saveGame('auto');
             renderNextDialog();
             return;
         }
@@ -2178,6 +2291,59 @@
             }
         }
 
+        // 5I. Check Star-Iron Forge Stations (溶鉱炉 ➔ 神の金床 ➔ 聖水冷却槽の3工程鍛造!)
+        if (map.forgeStations) {
+            const fs = map.forgeStations.find((f) => f.x === fx && f.y === fy);
+            if (fs) {
+                const needWedges = fs.needWedges || 3;
+                if (state.flags.ve2_forge_solved) {
+                    showDialog([{ sp: null, name: fs.name, text: '3本の星鉄の楔はすでに完成し、封印の扉は開かれている！' }]);
+                    return;
+                }
+                if (fs.kind === 'furnace') {
+                    forgeCarry = { stage: 'molten', heat: fs.maxHeat || 26, maxHeat: fs.maxHeat || 26 };
+                    audio.fire();
+                    warpToast = { text: `🔥 赤熱の星鉄を取り出した！（残り温度 ${forgeCarry.heat}歩）金床へ運べ！`, timer: 84, isRed: false };
+                    return;
+                }
+                if (fs.kind === 'anvil') {
+                    if (!forgeCarry) {
+                        audio.cancel();
+                        showDialog([{ sp: null, name: fs.name, text: '神の金床だ……まずは『原初の溶鉱炉』から真っ赤に燃える星鉄を取り出して運んでこよう！' }]);
+                    } else if (forgeCarry.stage === 'molten') {
+                        forgeCarry.stage = 'forged';
+                        forgeCarry.heat = Math.min(forgeCarry.maxHeat, forgeCarry.heat + (fs.bonusHeat || 14));
+                        audio.crit();
+                        warpToast = { text: `🔨 カンッ!! 星鉄を楔に打ち鍛えた！（残り温度 ${forgeCarry.heat}歩）冷却槽へ急げ！`, timer: 86, isRed: false };
+                    } else {
+                        showDialog([{ sp: null, name: fs.name, text: 'すでに打ち鍛え終わっている！ 冷める前に『聖水の冷却槽』で焼き入れしよう！' }]);
+                    }
+                    return;
+                }
+                if (fs.kind === 'quench') {
+                    if (!forgeCarry) {
+                        audio.cancel();
+                        showDialog([{ sp: null, name: fs.name, text: '聖水の冷却槽だ……溶鉱炉で星鉄を取り、神の金床で打ち鍛えてからここへ運び込もう！' }]);
+                    } else if (forgeCarry.stage === 'molten') {
+                        audio.cancel();
+                        showDialog([{ sp: null, name: fs.name, text: 'まだ打ち鍛えていない星鉄塊だ！ 先に『神の金床』で鍛えてから焼き入れしよう！' }]);
+                    } else if (forgeCarry.stage === 'forged') {
+                        forgeCarry = null;
+                        state.forgedWedges = (state.forgedWedges || 0) + 1;
+                        audio.secret();
+                        if (state.forgedWedges >= needWedges) {
+                            state.flags.ve2_forge_solved = true;
+                            if (map.doors) map.doors.forEach((d) => { if (d.reqFlag === 've2_forge_solved' || d.autoOpenFlag === 've2_forge_solved') state.openedDoors[d.id] = true; });
+                            showDialog([{ sp: null, name: '星鉄鍛造完了!!', text: '✨ ジュワァァァ!! 3本目の【星鉄の楔】が完璧に焼き上がった!! 3階への封印扉と北西宝物庫が一斉に開かれた!!' }]);
+                        } else {
+                            showDialog([{ sp: null, name: '聖水の冷却槽', text: `✨ ジュワァァ!! 星鉄の楔を鍛造完了!!（完成：${state.forgedWedges} / ${needWedges} 本）` }]);
+                        }
+                    }
+                    return;
+                }
+            }
+        }
+
         // 5H. Check Phase Switches (翡翠⇄深紅 位相切替) & Gravity Inverter (星流ベルト反転)
         if (map.phaseSwitches) {
             const sw = map.phaseSwitches.find((s) => s.x === fx && s.y === fy);
@@ -2462,7 +2628,7 @@
         encounterSteps = 0;
         ensureExploreStructs();
         audio.encounter();
-        audio.playBgm((enemyIds.includes('boss_chrono1') || enemyIds.includes('boss_chrono2')) ? 'chrono_boss' : ((enemyIds.includes('boss_seraphina1') || enemyIds.includes('boss_seraphina2')) ? 'seraphina_boss' : ((enemyIds.includes('boss_vargos2') || enemyIds.includes('boss_anubis_ra')) ? 'last_boss' : (isBoss ? 'boss' : 'battle'))));
+        audio.playBgm((enemyIds.includes('boss_vulcanus1') || enemyIds.includes('boss_vulcanus2')) ? 'vulcan_boss' : ((enemyIds.includes('boss_chrono1') || enemyIds.includes('boss_chrono2')) ? 'chrono_boss' : ((enemyIds.includes('boss_seraphina1') || enemyIds.includes('boss_seraphina2')) ? 'seraphina_boss' : ((enemyIds.includes('boss_vargos2') || enemyIds.includes('boss_anubis_ra')) ? 'last_boss' : (isBoss ? 'boss' : 'battle')))));
 
         const enemies = enemyIds.map((eid, idx) => {
             const def = CORE.MONSTERS[eid];
@@ -2473,7 +2639,7 @@
                 hp: def.hp, maxHp: def.hp, atk: def.atk, def: def.def, spd: def.spd,
                 exp: def.exp, gold: def.gold, weak: def.weak || [],
                 moves: def.moves || ['atk'], drop: def.drop, steal: def.steal,
-                stolen: false, defDown: 0, atkDown: 0, reflect: 0, charging: false, guarding: false
+                stolen: false, defDown: 0, atkDown: 0, reflect: 0, forgeCounter: 0, charging: false, guarding: false
             };
         });
 
@@ -2781,7 +2947,15 @@
                     addHeroLimit(h, crit ? 24 : 15);
                     if (crit) audio.crit(); else audio.hit();
                     fxHitEnemy(target, crit ? 'crit' : 'slash', dmg, { crit });
-                    setBattleLog(crit ? `💥 会心の一撃!! ${h.name}の攻撃！ ${target.name}に ${dmg} のダメージ!!` : `${h.name}の攻撃！ ${target.name}に ${dmg} のダメージ！`);
+                    let cntMsg = '';
+                    if (target.forgeCounter > 0 && target.hp > 0) {
+                        const cDmg = Math.max(14, Math.round(target.atk * 0.55));
+                        h.hp = Math.max(0, h.hp - cDmg);
+                        audio.fire();
+                        flashHeroCard(h.id, 'hurt');
+                        cntMsg = ` 🔥反撃! ${h.name}に${cDmg}`;
+                    }
+                    setBattleLog((crit ? `💥 会心の一撃!! ${h.name}の攻撃！ ${target.name}に ${dmg} のダメージ!!` : `${h.name}の攻撃！ ${target.name}に ${dmg} のダメージ！`) + cntMsg);
                     renderBattleUI();
                     await waitMs(620);
                 } else if (c.type === 'skill') {
@@ -2933,7 +3107,7 @@
                         addHeroLimit(h, 24);
                         hitLog.push(`${h.name}に${dmg}${bf.guard ? '(🛡軽減!)' : ''}`);
                     });
-                    const chargeLabel = e.sp === 'chrono_omega2' ? '🌠 創世奥義『ビッグバン・クロニクル』' : (e.sp === 'seraphina2' ? '🌈 戦神奥義『オーロラ・ジャッジメント』' : (e.sp === 'anubis_ra' ? '☀️ 太陽神王奥義『オベリスク・アポカリプス』' : (e.sp === 'verdallos' ? '🌿 呪樹奥義『古森の終焉根』' : (e.sp === 'vargos2' ? '☄️ 滅界奥義『エクリプス・カタストロフ』' : (e.sp === 'astral_guardian' ? '🌟 極大星光『アストラル・ノヴァ』' : '💥 渾身メガクラッシュ')))));
+                    const chargeLabel = e.sp === 'vulcanus2' ? '🌋 阿修羅奥義『創炎の大鍛造・極』' : (e.sp === 'chrono_omega2' ? '🌠 創世奥義『ビッグバン・クロニクル』' : (e.sp === 'seraphina2' ? '🌈 戦神奥義『オーロラ・ジャッジメント』' : (e.sp === 'anubis_ra' ? '☀️ 太陽神王奥義『オベリスク・アポカリプス』' : (e.sp === 'verdallos' ? '🌿 呪樹奥義『古森の終焉根』' : (e.sp === 'vargos2' ? '☄️ 滅界奥義『エクリプス・カタストロフ』' : (e.sp === 'astral_guardian' ? '🌟 極大星光『アストラル・ノヴァ』' : '💥 渾身メガクラッシュ'))))));
                     setBattleLog(`${chargeLabel}!! ${e.name}の奥義!! ${hitLog.join(' / ')}`);
                 } else {
                     const mv = e.moves[Math.floor(Math.random() * e.moves.length)];
@@ -2952,6 +3126,50 @@
                     } else if (mv === 'iron_guard') {
                         e.guarding = true;
                         setBattleLog(`🛡 ${e.name}は 守りを固めた！`);
+                    } else if (mv === 'forge_guard') {
+                        e.forgeCounter = 3;
+                        e.guarding = true;
+                        audio.guardBlock();
+                        setBattleLog(`🔥 ${e.name}は『金床の鉄壁（フォージ・ガード）』を構えた!!（2Tの間、通常物理攻撃に灼熱反撃!! 呪文や特技で攻めよう！）`);
+                    } else if (mv === 'phoenix_heal') {
+                        const ally = battle.enemies.filter((x) => x.hp > 0).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0] || e;
+                        const healAmt = Math.min(ally.maxHp - ally.hp, Math.round(ally.maxHp * 0.24));
+                        ally.hp += healAmt;
+                        audio.heal();
+                        setBattleLog(`🔥 ${e.name}の『不死鳥の炎羽』!! ${ally.name}のHPが ${healAmt} 回復した！`);
+                    } else if (mv === 'forge_purify') {
+                        audio.enemyHitParty(); audio.fire();
+                        if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
+                        const hitLog = [];
+                        aliveHeroes.forEach((h) => {
+                            const st = getHeroStats(h);
+                            const bf = battle.buffs[h.id];
+                            const eqB = getHeroEquipBonuses(h);
+                            const dmg = Math.max(18, Math.round((e.atk * 1.48 - st.def * 0.42) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.45 : 1.0) * (1 - eqB.magicCut)));
+                            h.hp = Math.max(0, h.hp - dmg);
+                            bf.atk = 0; bf.def = 0; bf.matk = 0;
+                            addHeroLimit(h, 24);
+                            flashHeroCard(h.id, 'hurt');
+                            hitLog.push(`${h.name}に${dmg}`);
+                        });
+                        setBattleLog(`🌋 ${e.name}の『業火の浄化』!! 全補助消去＆紅蓮火柱!! ${hitLog.join(' / ')}`);
+                    } else if (mv === 'asura_four_strike') {
+                        audio.enemyHitParty(); audio.crit();
+                        if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
+                        const hitLog = [];
+                        for (let k = 0; k < 4; k++) {
+                            const liv = aliveHeroes.filter((x) => x.hp > 0);
+                            if (!liv.length) break;
+                            const h = liv[Math.floor(Math.random() * liv.length)];
+                            const st = getHeroStats(h);
+                            const bf = battle.buffs[h.id];
+                            const dmg = Math.max(12, Math.round((e.atk * 1.05 - st.def * 0.46) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.48 : 1.0)));
+                            h.hp = Math.max(0, h.hp - dmg);
+                            addHeroLimit(h, 14);
+                            flashHeroCard(h.id, 'hurt');
+                            hitLog.push(`${h.name}:${dmg}`);
+                        }
+                        setBattleLog(`🔨 ${e.name}の『阿修羅四連打』!! 四腕の怒涛連撃!! ${hitLog.join(' / ')}`);
                     } else if (mv === 'time_rewind') {
                         const healAmt = Math.min(e.maxHp - e.hp, Math.round(e.maxHp * 0.06));
                         e.hp += healAmt;
@@ -3077,7 +3295,7 @@
                         if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, false);
                         flashHeroCard(h.id, 'hurt');
                         setBattleLog(`☠️ ${e.name}の『暗黒の呪い』！ ${h.name}に ${dmg} のダメージ＆必殺ゲージ減少！${extra}`);
-                    } else if (['tidal_wave', 'sand_storm', 'needle_rain', 'frost_breath', 'blizzard_nova', 'star_beam', 'fire_breath', 'abyss_wave', 'dragon_breath', 'spore_storm', 'acid_breath', 'solar_flare', 'solar_judgment', 'sand_apocalypse', 'prism_ray', 'absolute_zero', 'avalanche_roar', 'aurora_judgment', 'astral_cannon', 'nebula_surge', 'star_arrow_rain', 'eclipse_flare'].includes(mv)) {
+                    } else if (['tidal_wave', 'sand_storm', 'needle_rain', 'frost_breath', 'blizzard_nova', 'star_beam', 'fire_breath', 'abyss_wave', 'dragon_breath', 'spore_storm', 'acid_breath', 'solar_flare', 'solar_judgment', 'sand_apocalypse', 'prism_ray', 'absolute_zero', 'avalanche_roar', 'aurora_judgment', 'astral_cannon', 'nebula_surge', 'star_arrow_rain', 'eclipse_flare', 'magma_quake', 'smokestack_burst', 'blue_flare', 'cinder_web'].includes(mv)) {
                         audio.enemyHitParty();
                         if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
                         const hitLog = [];
@@ -3087,7 +3305,7 @@
                             const defEff = st.def * (bf.def > 0 ? 1.45 : 1.0);
                             const eqB = getHeroEquipBonuses(h);
                             const mult = (mv === 'needle_rain' || mv === 'frost_breath') ? 0.98
-                                : ((mv === 'dragon_breath' || mv === 'solar_judgment' || mv === 'sand_apocalypse' || mv === 'absolute_zero' || mv === 'aurora_judgment' || mv === 'astral_cannon' || mv === 'eclipse_flare') ? 1.58
+                                : ((mv === 'dragon_breath' || mv === 'solar_judgment' || mv === 'sand_apocalypse' || mv === 'absolute_zero' || mv === 'aurora_judgment' || mv === 'astral_cannon' || mv === 'eclipse_flare' || mv === 'smokestack_burst' || mv === 'magma_quake') ? 1.60
                                 : ((mv === 'blizzard_nova' || mv === 'star_beam' || mv === 'abyss_wave' || mv === 'solar_flare' || mv === 'spore_storm' || mv === 'acid_breath') ? 1.34 : 1.24));
                             const dmg = Math.max(4, Math.round((e.atk * mult - defEff * 0.46) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.44 : 1.0) * (1 - eqB.magicCut)));
                             h.hp = Math.max(0, h.hp - dmg);
@@ -3106,10 +3324,10 @@
                             abyss_wave: '🌑 深淵の暗黒波動『アビスウェーブ』', dragon_breath: '🔥 滅界の終焉ブレス',
                             spore_storm: '☠️ 呪縛の胞子嵐', acid_breath: '🧪 猛毒の砂酸ブレス',
                             solar_flare: '☀️ 太陽フレア砲', solar_judgment: '☀️ 太陽輪の裁き',
-                            sand_apocalypse: '🌪️ 滅砂の終焉嵐', prism_ray: '🔷 プリズムレイ', absolute_zero: '❄️ 絶対零度『アブソリュート・ゼロ』', avalanche_roar: '🏔 雪崩の咆哮', aurora_judgment: '🌈 オーロラ・ジャッジメント', astral_cannon: '⚡ アストラル・キャノン', nebula_surge: '🌌 ネビュラサージ', star_arrow_rain: '🏹 星矢の流星雨', eclipse_flare: '🌘 エクリプス・フレア'
+                            sand_apocalypse: '🌪️ 滅砂の終焉嵐', prism_ray: '🔷 プリズムレイ', absolute_zero: '❄️ 絶対零度『アブソリュート・ゼロ』', avalanche_roar: '🏔 雪崩の咆哮', aurora_judgment: '🌈 オーロラ・ジャッジメント', astral_cannon: '⚡ アストラル・キャノン', nebula_surge: '🌌 ネビュラサージ', star_arrow_rain: '🏹 星矢の流星雨', eclipse_flare: '🌘 エクリプス・フレア', magma_quake: '🌋 マグマ・クエイク', smokestack_burst: '🏭 煙突噴火・スモークバースト', blue_flare: '💙 蒼炎の極大魔火', cinder_web: '🕸️ 灼熱の黒曜糸'
                         };
                         setBattleLog(`${labelMap[mv] || '全体攻撃'}!! ${e.name}の全体攻撃！ ${hitLog.join(' / ')}`);
-                    } else if (mv === 'tentacle_lash' || mv === 'scimitar_dance' || mv === 'root_lash' || mv === 'blade_storm_ice' || mv === 'chrono_claws' || mv === 'hourglass_slash') {
+                    } else if (mv === 'tentacle_lash' || mv === 'scimitar_dance' || mv === 'root_lash' || mv === 'blade_storm_ice' || mv === 'chrono_claws' || mv === 'hourglass_slash' || mv === 'flame_slash_double') {
                         audio.enemyHitParty();
                         if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, false);
                         const hits = [];
@@ -3126,14 +3344,14 @@
                             flashHeroCard(h.id, 'hurt');
                             hits.push(`${h.name}に${dmg}`);
                         }
-                        setBattleLog(`${e.name}の ${mv === 'tentacle_lash' ? '🐙 連続触手乱打' : (mv === 'root_lash' ? '🌿 巨根なぎ払い' : (mv === 'blade_storm_ice' ? '⚔ 氷刃連舞' : (mv === 'chrono_claws' ? '🦁 星暦連爪撃' : (mv === 'hourglass_slash' ? '⏳ 星暦断罪・砂時計斬' : '⚔ 双曲刀乱舞'))))}!! ${hits.join(' / ')}`);
+                        setBattleLog(`${e.name}の ${mv === 'tentacle_lash' ? '🐙 連続触手乱打' : (mv === 'root_lash' ? '🌿 巨根なぎ払い' : (mv === 'blade_storm_ice' ? '⚔ 氷刃連舞' : (mv === 'chrono_claws' ? '🦁 星暦連爪撃' : (mv === 'hourglass_slash' ? '⏳ 星暦断罪・砂時計斬' : (mv === 'flame_slash_double' ? '🔥 紅蓮二連斬' : '⚔ 双曲刀乱舞')))))}!! ${hits.join(' / ')}`);
                     } else {
                         const h = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
                         const st = getHeroStats(h);
                         const bf = battle.buffs[h.id];
                         const atkEff = e.atk * (e.atkDown > 0 ? 0.65 : 1.0);
                         const defEff = st.def * (bf.def > 0 ? 1.45 : 1.0);
-                        const powerMult = (mv === 'hell_blade' || mv === 'dark_sword' || mv === 'reaper_scythe' || mv === 'clock_crush' || mv === 'prism_lance' || mv === 'void_cleave') ? 1.58 : ((mv === 'mace_slam' || mv === 'crunch' || mv === 'club_smash' || mv === 'ice_lance' || mv === 'dark_bolt' || mv === 'venom_pincer') ? 1.38 : 1.08);
+                        const powerMult = (mv === 'hell_blade' || mv === 'dark_sword' || mv === 'reaper_scythe' || mv === 'clock_crush' || mv === 'prism_lance' || mv === 'void_cleave' || mv === 'anvil_smash') ? 1.62 : ((mv === 'mace_slam' || mv === 'crunch' || mv === 'club_smash' || mv === 'ice_lance' || mv === 'dark_bolt' || mv === 'venom_pincer') ? 1.38 : 1.08);
                         const dmg = Math.max(1, Math.round((atkEff * powerMult - defEff * 0.55) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.48 : 1.0)));
                         h.hp = Math.max(0, h.hp - dmg);
                         addHeroLimit(h, 20);
@@ -3145,7 +3363,7 @@
                         if ((mv === 'poison_spore' || mv === 'poison_sting' || mv === 'venom_pincer') && !h.poison && !bf.guard && Math.random() < (0.40 * (1 - eqBp.poisonResist))) {
                             h.poison = true; extra = ' ☠毒を受けた！';
                         }
-                        const mvName = mv === 'hell_blade' ? '🔥 獄炎斬『ヘルブレイド』' : (mv === 'dark_sword' ? '🌑 黒曜魔剣斬' : (mv === 'reaper_scythe' ? '💀 冥砂の大鎌斬り' : (mv === 'venom_pincer' ? '🦂 黄金毒鋏' : (mv === 'clock_crush' ? '⏰ 凍時砕きハンマー' : (mv === 'prism_lance' ? '💠 プリズムランス' : (mv === 'void_cleave' ? '🌌 虚空星斧断ち' : (mv === 'bounce' ? '体当たり' : (mv === 'horn' ? 'ツノ突き' : (mv === 'poison_spore' ? 'どくのほうし' : (mv === 'poison_sting' ? 'どくばり' : (mv === 'mace_slam' ? '鉄球スマッシュ' : '攻撃')))))))))));
+                        const mvName = mv === 'hell_blade' ? '🔥 獄炎斬『ヘルブレイド』' : (mv === 'dark_sword' ? '🌑 黒曜魔剣斬' : (mv === 'reaper_scythe' ? '💀 冥砂の大鎌斬り' : (mv === 'venom_pincer' ? '🦂 黄金毒鋏' : (mv === 'clock_crush' ? '⏰ 凍時砕きハンマー' : (mv === 'prism_lance' ? '💠 プリズムランス' : (mv === 'void_cleave' ? '🌌 虚空星斧断ち' : (mv === 'anvil_smash' ? '🔨 神鉄の剛槌' : (mv === 'bounce' ? '体当たり' : (mv === 'horn' ? 'ツノ突き' : (mv === 'poison_spore' ? 'どくのほうし' : (mv === 'poison_sting' ? 'どくばり' : (mv === 'mace_slam' ? '鉄球スマッシュ' : '攻撃'))))))))))));
                         setBattleLog(`${e.name}の ${mvName}！ ${h.name}に ${dmg} のダメージ！${extra}`);
                     }
                 }
@@ -3168,6 +3386,7 @@
             if (e.defDown > 0) e.defDown--;
             if (e.atkDown > 0) e.atkDown--;
             if (e.reflect > 0) e.reflect--;
+            if (e.forgeCounter > 0) e.forgeCounter--;
         });
 
         if (battle.enemies.every((e) => e.hp <= 0)) {
@@ -3778,7 +3997,8 @@
         advanceDialog() { renderNextDialog(); },
         partyTalk() {
             if (mode !== 'explore' || !state) return;
-            const aex = window.DQ_MAPS_ASTRAL_EX && window.DQ_MAPS_ASTRAL_EX.getPartyTalkAstralEx(state);
+            const vex = window.DQ_MAPS_VULCAN_EX && window.DQ_MAPS_VULCAN_EX.getPartyTalkVulcanEx(state);
+            const aex = (vex && vex.length) ? vex : (window.DQ_MAPS_ASTRAL_EX && window.DQ_MAPS_ASTRAL_EX.getPartyTalkAstralEx(state));
             const fex = (aex && aex.length) ? aex : (window.DQ_MAPS_FROST_EX && window.DQ_MAPS_FROST_EX.getPartyTalkFrostEx(state));
             const dex = (fex && fex.length) ? fex : (window.DQ_MAPS_DESERT_EX && window.DQ_MAPS_DESERT_EX.getPartyTalkDesertEx(state));
             const ch67 = (dex && dex.length) ? dex : (window.DQ_MAPS_CH67 && window.DQ_MAPS_CH67.getPartyTalkCh67(state));
@@ -4134,6 +4354,27 @@
         const map = getCurMap(); if (!map) return;
         stepNpcWander(map);
 
+        // ★龍頭マグマ砲台（火炎ジェット）接触判定（シールド柱で遮断されていない射線上で火傷！）
+        if (jetCooldown > 0) jetCooldown--;
+        if (map.flameJets && jetCooldown <= 0 && !moveState.moving) {
+            for (let ji = 0; ji < map.flameJets.length; ji++) {
+                const jt = map.flameJets[ji];
+                if (!getFlameJetState(jt, frameCount).active) continue;
+                const tiles = getFlameJetTiles(map, jt);
+                if (tiles.some((t) => t.x === state.px && t.y === state.py)) {
+                    jetCooldown = 60;
+                    audio.fire();
+                    audio.enemyHitParty();
+                    state.party.slice(0, 4).forEach((h) => {
+                        if (h.hp > 1) h.hp = Math.max(1, h.hp - Math.max(12, Math.round(h.maxHp * 0.15)));
+                    });
+                    warpToast = { text: '🔥 龍頭マグマ砲の業火!! 耐熱シールド柱で炎を遮れ！', timer: 76, isRed: true };
+                    refreshFieldHUD();
+                    break;
+                }
+            }
+        }
+
         // ★巡回防衛ドローン移動＆赤色スキャナー検知判定
         if (droneCooldown > 0) droneCooldown--;
         if (droneRuntime.length > 0) {
@@ -4201,6 +4442,35 @@
                 }
 
                 revealAroundPlayer(map, state.px, state.py);
+
+                // ★歩数連動・溶岩タイド（干満の床）判定
+                if (map.lavaTides && map.lavaTides.length > 0) {
+                    lavaTideStep++;
+                    const tdHit = map.lavaTides.find((td) => td.x === state.px && td.y === state.py && getLavaTideState(td).flooded);
+                    if (tdHit) {
+                        audio.fire();
+                        audio.enemyHitParty();
+                        state.party.slice(0, 4).forEach((h) => {
+                            if (h.hp > 1) h.hp = Math.max(1, h.hp - Math.max(12, Math.round(h.maxHp * 0.14)));
+                        });
+                        if (tdHit.safeX != null && tdHit.safeY != null) {
+                            state.px = tdHit.safeX; state.py = tdHit.safeY;
+                            trail = [{ x: state.px, y: state.py, dir: state.dir }];
+                        }
+                        warpToast = { text: '🌋 溶岩の満ち潮に呑まれた!! 灼熱ダメージ＆安全高台へ退避！', timer: 84, isRed: true };
+                        refreshFieldHUD();
+                    }
+                }
+
+                // ★星鉄鍛造クラフト：運搬中の赤熱星鉄の温度カウントダウン
+                if (forgeCarry) {
+                    forgeCarry.heat--;
+                    if (forgeCarry.heat <= 0) {
+                        forgeCarry = null;
+                        audio.cancel();
+                        warpToast = { text: '💨 運んでいた星鉄が冷えて固まってしまった！ 溶鉱炉からやり直そう！', timer: 90, isRed: true };
+                    }
+                }
 
                 // ★薄氷の亀裂＆落とし穴ギミック（離れた瞬間に砕けて穴に、穴を踏むと地下氷牢へ落下！）
                 if (map.thinIce) {
@@ -4342,6 +4612,18 @@
         if (dx !== 0 || dy !== 0) {
             state.dir = ndir;
             const nx = state.px + dx, ny = state.py + dy;
+            // ★レール可動・黒曜耐熱シールド柱の押し移動判定
+            const shp = shieldRuntime.find((sp) => sp.x === nx && sp.y === ny);
+            if (shp) {
+                const sx2 = nx + dx, sy2 = ny + dy;
+                const inRail = sx2 >= shp.minX && sx2 <= shp.maxX && sy2 >= shp.minY && sy2 <= shp.maxY;
+                if (inRail && !isBlocked(map, sx2, sy2)) {
+                    shp.x = sx2; shp.y = sy2;
+                    audio.potPush();
+                    moveState = { moving: true, sx: state.px, sy: state.py, tx: nx, ty: ny, prog: 0 };
+                }
+                return;
+            }
             // ★氷塊ブロック押し（倉庫番式パズル）判定
             const pb = blockRuntime.find((b) => b.x === nx && b.y === ny);
             if (pb) {
@@ -4434,6 +4716,73 @@
                     PX.drawPixelTile(ctx, 'S', map, p.revealWarp.x, p.revealWarp.y, TILE, frameCount);
                 }
             }
+        }
+
+        // 2A00. 紅蓮の鍛冶神殿：歩数連動・溶岩タイド＆耐熱シールドレール＆火炎ジェット描画
+        if (map.lavaTides) {
+            for (let i = 0; i < map.lavaTides.length; i++) {
+                const td = map.lavaTides[i];
+                const ts = getLavaTideState(td);
+                const bx = td.x * TILE, by = td.y * TILE;
+                ctx.save();
+                if (ts.flooded) {
+                    ctx.fillStyle = (Math.floor(frameCount / 10) % 2 === 0) ? '#dc2626' : '#ea580c';
+                    ctx.fillRect(bx + 1, by + 1, TILE - 2, TILE - 2);
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillRect(bx + 8, by + 10, 10, 5);
+                    ctx.fillRect(bx + 20, by + 24, 11, 5);
+                } else if (ts.warn) {
+                    ctx.fillStyle = 'rgba(234, 88, 12, 0.45)';
+                    ctx.fillRect(bx + 2, by + 2, TILE - 4, TILE - 4);
+                    ctx.strokeStyle = (frameCount % 10 < 5) ? '#fef08a' : '#ef4444';
+                    ctx.lineWidth = 2.6;
+                    ctx.strokeRect(bx + 3, by + 3, TILE - 6, TILE - 6);
+                } else {
+                    ctx.fillStyle = 'rgba(68, 34, 24, 0.55)';
+                    ctx.fillRect(bx + 2, by + 2, TILE - 4, TILE - 4);
+                    ctx.strokeStyle = 'rgba(249, 115, 22, 0.55)';
+                    ctx.lineWidth = 1.6;
+                    ctx.strokeRect(bx + 3, by + 3, TILE - 6, TILE - 6);
+                    ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillStyle = 'rgba(254, 215, 170, 0.85)';
+                    ctx.fillText(String(ts.remain), bx + TILE * 0.5, by + TILE * 0.52);
+                }
+                ctx.restore();
+            }
+        }
+        if (shieldRuntime.length > 0) {
+            ctx.save();
+            shieldRuntime.forEach((sp) => {
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+                ctx.lineWidth = 4;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo((sp.minX + 0.5) * TILE, (sp.minY + 0.5) * TILE);
+                ctx.lineTo((sp.maxX + 0.5) * TILE, (sp.maxY + 0.5) * TILE);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+        if (map.flameJets) {
+            map.flameJets.forEach((jt) => {
+                const js = getFlameJetState(jt, frameCount);
+                const tiles = getFlameJetTiles(map, jt);
+                ctx.save();
+                if (js.warn) {
+                    tiles.forEach((t) => {
+                        ctx.fillStyle = (frameCount % 8 < 4) ? 'rgba(251, 146, 60, 0.34)' : 'rgba(253, 224, 71, 0.22)';
+                        ctx.fillRect(t.x * TILE + 3, t.y * TILE + 3, TILE - 6, TILE - 6);
+                    });
+                } else if (js.active) {
+                    tiles.forEach((t) => {
+                        ctx.fillStyle = (Math.floor(frameCount / 6) % 2 === 0) ? 'rgba(239, 68, 68, 0.82)' : 'rgba(249, 115, 22, 0.86)';
+                        ctx.fillRect(t.x * TILE + 2, t.y * TILE + 2, TILE - 4, TILE - 4);
+                        ctx.fillStyle = '#fef08a';
+                        ctx.fillRect(t.x * TILE + 8, t.y * TILE + 12, TILE - 16, TILE - 24);
+                    });
+                }
+                ctx.restore();
+            });
         }
 
         // 2A0. 虚空の星暦神殿：星流コンベア床・透過中位相壁・ドローン赤色スキャナー描画
@@ -4823,6 +5172,19 @@
                         const im = window.DQ_SPRITE_IMGS && ((window.DQ_SPRITE_IMGS.bosses && window.DQ_SPRITE_IMGS.bosses[bKey]) || (window.DQ_SPRITE_IMGS.monsters && window.DQ_SPRITE_IMGS.monsters[bKey]));
                         if (im && im.complete && im.naturalWidth > 0) {
                             ctx.imageSmoothingEnabled = true;
+                            if (bKey === 'vulcanus1' || bKey === 'vulcanus2') {
+                                const cxV = nx * TILE + 20;
+                                const bob = -5 + Math.sin(frameCount * 0.09) * 3.5;
+                                ctx.save();
+                                ctx.strokeStyle = bKey === 'vulcanus2' ? 'rgba(254, 240, 138, 0.94)' : 'rgba(249, 115, 22, 0.90)';
+                                ctx.lineWidth = 2.6;
+                                ctx.beginPath(); ctx.ellipse(cxV, ny * TILE + 36, 34, 10, 0, 0, Math.PI * 2); ctx.stroke();
+                                ctx.shadowColor = bKey === 'vulcanus2' ? 'rgba(239, 68, 68, 0.95)' : 'rgba(249, 115, 22, 0.90)';
+                                ctx.shadowBlur = 18;
+                                ctx.drawImage(im, nx * TILE - 22, ny * TILE - 38 + bob, 84, 84);
+                                ctx.restore();
+                                return;
+                            }
                             if (bKey === 'chrono_omega1' || bKey === 'chrono_omega2') {
                                 const cxC = nx * TILE + 20;
                                 const bob = -6 + Math.sin(frameCount * 0.08) * 3.5;
@@ -4889,7 +5251,7 @@
                             ctx.drawImage(im, nx * TILE - 14, ny * TILE - 28 + bob, 68, 72);
                             return;
                         }
-                        if (bKey === 'chrono_omega1' || bKey === 'chrono_omega2' || bKey === 'seraphina1' || bKey === 'seraphina2' || bKey === 'anubis_ra' || bKey === 'verdallos') {
+                        if (bKey === 'vulcanus1' || bKey === 'vulcanus2' || bKey === 'chrono_omega1' || bKey === 'chrono_omega2' || bKey === 'seraphina1' || bKey === 'seraphina2' || bKey === 'anubis_ra' || bKey === 'verdallos') {
                             ctx.save();
                             ctx.fillStyle = bKey === 'anubis_ra' ? '#f59e0b' : (bKey === 'verdallos' ? '#a855f7' : '#38bdf8');
                             ctx.beginPath(); ctx.arc(nx * TILE + 20, ny * TILE + 18, 16, 0, Math.PI * 2); ctx.fill();
@@ -5189,6 +5551,72 @@
                 else { ctx.moveTo(bx + 9, by + 9); ctx.lineTo(bx + 31, by + 31); }
                 ctx.stroke();
             });
+            ctx.restore();
+        }
+
+        // ★紅蓮の鍛冶神殿：鍛造ステーション・龍頭砲台・耐熱シールド柱・運搬温度バー・火の粉演出
+        if (map.forgeStations) {
+            map.forgeStations.forEach((fs) => {
+                const bx = fs.x * TILE, by = fs.y * TILE;
+                ctx.save();
+                ctx.fillStyle = fs.kind === 'furnace' ? '#991b1b' : (fs.kind === 'anvil' ? '#334155' : '#0369a1');
+                ctx.strokeStyle = fs.kind === 'furnace' ? '#facc15' : (fs.kind === 'anvil' ? '#fb923c' : '#7dd3fc');
+                ctx.lineWidth = 2.6;
+                ctx.beginPath(); ctx.roundRect(bx + 3, by + 3, TILE - 6, TILE - 6, 7); ctx.fill(); ctx.stroke();
+                ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(fs.kind === 'furnace' ? '🔥' : (fs.kind === 'anvil' ? '🔨' : '💧'), bx + TILE * 0.5, by + TILE * 0.52);
+                ctx.restore();
+            });
+        }
+        if (map.flameJets) {
+            map.flameJets.forEach((jt) => {
+                const bx = jt.x * TILE, by = jt.y * TILE;
+                const js = getFlameJetState(jt, frameCount);
+                ctx.save();
+                ctx.fillStyle = '#1f0b0b'; ctx.strokeStyle = js.active ? '#fef08a' : (js.warn ? '#f97316' : '#7f1d1d');
+                ctx.lineWidth = 2.6;
+                ctx.beginPath(); ctx.roundRect(bx + 3, by + 3, TILE - 6, TILE - 6, 6); ctx.fill(); ctx.stroke();
+                ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('🐉', bx + TILE * 0.5, by + TILE * 0.52);
+                ctx.restore();
+            });
+        }
+        if (shieldRuntime.length > 0) {
+            shieldRuntime.forEach((sp) => {
+                const bx = sp.x * TILE, by = sp.y * TILE;
+                ctx.save();
+                ctx.fillStyle = '#292524'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.8;
+                ctx.beginPath(); ctx.roundRect(bx + 4, by + 4, TILE - 8, TILE - 8, 5); ctx.fill(); ctx.stroke();
+                ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('🛡️', bx + TILE * 0.5, by + TILE * 0.52);
+                ctx.restore();
+            });
+        }
+        if (forgeCarry) {
+            const pxDraw = (moveState.moving ? (moveState.sx + (moveState.tx - moveState.sx) * moveState.prog) : state.px) * TILE;
+            const pyDraw = (moveState.moving ? (moveState.sy + (moveState.ty - moveState.sy) * moveState.prog) : state.py) * TILE;
+            const pct = Math.max(0, Math.min(1, forgeCarry.heat / (forgeCarry.maxHeat || 26)));
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.fillRect(pxDraw - 6, pyDraw - 18, TILE + 12, 12);
+            ctx.fillStyle = forgeCarry.stage === 'forged' ? '#38bdf8' : (pct > 0.35 ? '#f97316' : '#ef4444');
+            ctx.fillRect(pxDraw - 4, pyDraw - 16, Math.round((TILE + 8) * pct), 8);
+            ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText(`${forgeCarry.stage === 'forged' ? '🔨楔' : '🔥鉄'} ${forgeCarry.heat}`, pxDraw + TILE * 0.5, pyDraw - 20);
+            ctx.restore();
+        }
+        if (map.forgeEmbers) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(69, 10, 10, 0.10)';
+            ctx.fillRect(camX, camY, V_W, V_H);
+            for (let si = 0; si < 22; si++) {
+                const spx = camX + ((si * 137 + Math.sin(frameCount * 0.04 + si) * 20) % V_W + V_W) % V_W;
+                const spy = camY + ((si * 83 - frameCount * (0.65 + (si % 3) * 0.25)) % V_H + V_H) % V_H;
+                const al = 0.32 + 0.42 * Math.abs(Math.sin(frameCount * 0.08 + si));
+                ctx.fillStyle = si % 3 === 0 ? `rgba(254, 240, 138, ${al.toFixed(2)})` : (si % 2 === 0 ? `rgba(249, 115, 22, ${al.toFixed(2)})` : `rgba(239, 68, 68, ${al.toFixed(2)})`);
+                ctx.beginPath(); ctx.arc(spx, spy, si % 4 === 0 ? 2.5 : 1.6, 0, Math.PI * 2); ctx.fill();
+            }
             ctx.restore();
         }
 

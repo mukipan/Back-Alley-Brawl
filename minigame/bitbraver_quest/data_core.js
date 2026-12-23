@@ -225,6 +225,9 @@
         w_astral_rod:  { id: 'w_astral_rod',  name: '星詠みの大杖',     cat: 'weapon', price: 780,  atk: 18, matk: 40, healBonus: 0.30, trait: '最高峰魔杖（魔力極大＆回復+30%）', desc: '星々の魔力を集束する古代の結晶杖' },
         w_titan_fist:  { id: 'w_titan_fist',  name: '古代巨人の鉄拳',   cat: 'weapon', price: 740,  atk: 58, critBonus: 0.08, trait: '超怪力（ゴロスケ向け破壊鉄拳）', desc: '古代ルーンが輝く超重量級の巨石拳' },
         w_vulcan_axe:  { id: 'w_vulcan_axe',  name: '炎帝のバトルアックス', cat: 'weapon', price: 960, atk: 62, critBonus: 0.08, trait: '灼熱重斧（超火力＆会心+8%）', desc: '鍛冶里バルカンの黒曜鋼から鍛えた炎を纏う大戦斧' },
+        w_solaris_blade: { id: 'w_solaris_blade', name: '創炎の神剣ソラリス', cat: 'weapon', price: 0, atk: 132, matk: 48, critBonus: 0.26, trait: '創炎の頂点剣（攻+132・魔+48・会心+26%）', desc: '紅蓮の阿修羅鍛冶神を打ち破った証。原初の星鉄から鍛えられた究極神剣' },
+        w_kain_axe:      { id: 'w_kain_axe',      name: '誓いの星鉄戦斧',     cat: 'weapon', price: 0, atk: 138, def: 24,  critBonus: 0.24, trait: 'カインの魂（攻+138・守+24・会心+24%）', desc: '亡き親友カインの誓いを継ぐガルド究極の星鉄大戦斧' },
+        w_prometheus_rod:{ id: 'w_prometheus_rod',name: '創炎の賢者杖',       cat: 'weapon', price: 0, atk: 48,  matk: 82, healBonus: 0.55, trait: '究極神杖（魔+82＆回復呪文+55%）', desc: '原初の神炉の星炎を封じた究極魔杖。セレス・ミラ最高峰装備' },
         w_chrono_sword:  { id: 'w_chrono_sword',  name: '星暦の創世剣',       cat: 'weapon', price: 0, atk: 112, matk: 40, critBonus: 0.22, trait: '創世の究極剣（攻+112・魔+40・会心+22%）', desc: '虚空星神クロノ＝エターナルを撃破した証たる星暦の究極大剣' },
         w_proto_fist:    { id: 'w_proto_fist',    name: 'プロト・ルーン鉄拳', cat: 'weapon', price: 0, atk: 118, def: 18,  critBonus: 0.18, trait: '試作1号の魂（攻+118・守+18・会心+18%）', desc: 'ゴロスケの原型コアと共鳴する古代星暦文明の最高傑作鉄拳' },
         w_eternal_dagger:{ id: 'w_eternal_dagger',name: 'エターナル・ダガー', cat: 'weapon', price: 0, atk: 98,  spd: 32,  critBonus: 0.28, trait: '神速会心双剣（攻+98・速+32・会心+28%）', desc: '時空を切り裂く虚空の双短剣。ピピン最速最強の切り札' },
@@ -247,6 +250,7 @@
         a_star_plate:  { id: 'a_star_plate',  name: 'アストラルメイル', cat: 'armor', price: 720,  def: 45, magicCut: 0.18, regenHp: 5, trait: '古代星鎧（特殊18%軽減＆毎T HP+5）', desc: '古代の星銀で鍛えられた自己修復機能付き鎧' },
         a_astral_robe: { id: 'a_astral_robe', name: '星天の法衣',       cat: 'armor', price: 680,  def: 36, matk: 18, magicCut: 0.22, trait: '極上魔導衣（高魔力＆特殊22%軽減）', desc: '星屑の糸で織られた大魔導士のための法衣' },
         a_magma_mail:  { id: 'a_magma_mail',  name: '炎獄の黒曜メイル', cat: 'armor', price: 880, def: 46, magicCut: 0.20, poisonResist: 0.50, trait: '黒曜重鎧（特殊20%軽減＆毒50%耐性）', desc: '灼熱の溶岩にも耐えるバルカン秘伝の黒曜装甲鎧' },
+        a_vulcan_aegis:  { id: 'a_vulcan_aegis',  name: 'ヴルカヌスの不滅神鎧', cat: 'armor', price: 0, def: 102, matk: 32, magicCut: 0.38, poisonResist: 1.0, regenHp: 30, trait: '鍛冶神の頂点鎧（守+102・魔+32・特殊38%軽減・毒無効＆毎T HP+30）', desc: '原初の神炉で鍛え上げられた不滅の黒曜神鎧' },
         a_chrono_mantle: { id: 'a_chrono_mantle', name: '星暦の万象鎧',       cat: 'armor', price: 0, def: 86, matk: 26, magicCut: 0.34, poisonResist: 1.0, regenHp: 24, trait: '星暦の究極鎧（守+86・魔+26・特殊34%軽減・毒無効＆毎T HP+24）', desc: '銀河の星屑を織り上げた虚空神殿の最高峰装甲マント' },
         a_aurora_robe: { id: 'a_aurora_robe', name: '蒼鏡のオーロラ聖鎧',   cat: 'armor', price: 0, def: 72, matk: 22, magicCut: 0.30, regenHp: 18, trait: '蒼鏡の究極鎧（守+72・魔+22・特殊30%軽減＆毎T HP+18）', desc: 'あらゆる冷気と呪文を跳ね返すオーロラ結晶の究極聖鎧' },
         a_radiant:     { id: 'a_radiant',     name: '光輝の鎧',         cat: 'armor', price: 0,    def: 54, magicCut: 0.25, regenHp: 10, trait: '伝説の聖鎧（特殊25%軽減＆毎T HP+10）', desc: '魔王城に封じられていた伝説の勇者の鎧' },
@@ -263,6 +267,7 @@
         acc_mist_ring: { id: 'acc_mist_ring', name: '霧除けのリング',   cat: 'acc', price: 0, def: 6, matk: 7, poisonResist: 0.50, trait: '耐毒＆魔力（毒耐性50%＆魔力UP）', desc: '水没神殿に眠っていた蒼い宝石の指輪' },
         acc_oasis_am:  { id: 'acc_oasis_am',  name: 'オアシスの護符',   cat: 'acc', price: 0, atk: 5, def: 9, spd: 5, poisonResist: 1.0, trait: '万能秘宝（全能力強化＆毒完全無効）', desc: '砂漠の秘宝！心身ともに軽くなる護符' },
         acc_frost_bro: { id: 'acc_frost_bro', name: '雪結晶のブローチ', cat: 'acc', price: 0, def: 10, matk: 12, magicCut: 0.14, trait: '氷晶魔力（魔力大幅UP＆特殊14%軽減）', desc: '凍てつく古城の隠し部屋に眠っていた氷晶飾り' },
+        acc_forge_core:  { id: 'acc_forge_core',  name: '創炎神の炉心リング', cat: 'acc', price: 0, atk: 34, matk: 34, def: 34, spd: 24, magicCut: 0.32, regenHp: 26, trait: '阿修羅鍛冶神の証（全能力+34・速+24・特殊32%軽減＆毎T HP+26）', desc: '原初の神炉の鼓動を宿す、アルカディア最高峰の炉心リング' },
         acc_chrono_ring: { id: 'acc_chrono_ring', name: '永遠の星暦リング',   cat: 'acc', price: 0, atk: 26, matk: 26, def: 26, spd: 18, magicCut: 0.28, regenHp: 20, trait: '虚空星神の証（全能力+26・速+18・特殊28%軽減＆毎T HP+20）', desc: '黄道十二宮の祝福を宿す、アルカディア究極の秘宝リング' },
         acc_seraph_wing:{ id: 'acc_seraph_wing', name: '熾天使の六翼ブローチ', cat: 'acc', price: 0, atk: 20, matk: 20, def: 20, spd: 14, magicCut: 0.24, regenHp: 16, trait: '蒼鏡戦神の証（全能力+20・速+14・特殊24%軽減＆毎T HP+16）', desc: '覚醒戦神セラフィナ＝アルテマを打ち破った最強の勇者の証' },
         acc_anubis_crown: { id: 'acc_anubis_crown', name: '冥砂神の王冠', cat: 'acc', price: 0, atk: 16, matk: 16, def: 16, spd: 8, magicCut: 0.20, regenHp: 14, trait: '裏最強の秘宝（全能力+16・特殊20%軽減＆毎T HP+14）', desc: '滅砂の禁忌迷宮の最奥に眠っていた太陽神王の黄金冠' },
@@ -422,6 +427,26 @@
             hp: 30000, atk: 236, def: 100, spd: 46, exp: 32000, gold: 40000, weak: ['light', 'dark'],
             moves: ['atk', 'hourglass_slash', 'void_dimension', 'gravity_press', 'time_rewind', 'freeze_wave', 'charge_warn'],
             intro: '「面白イ……『心』ト呼ブ不確定要素ガ、我ガ星暦ノ演算ヲ超エルト言ウノカ!! ナラバ創世ノ星神トシテ、貴様ラノ存在ソノモノヲ裁コウ!!」'
+        },
+        // ★紅蓮の鍛冶神殿（Lv.45〜スタート適正・Lv.60〜99育成対応：新雑魚6体＋オリハルコンキング＋2形態鍛冶神ボス!!）
+        magma_salamander:{ id: 'magma_salamander',name: 'マグマ・サラマンダー',   sp: 'magma_salamander', hp: 2350, atk: 232, def: 96,  spd: 44, exp: 2100, gold: 1750, weak: ['ice'],            drop: 'hi_herb',     steal: 'power_seed', moves: ['atk', 'magma_quake', 'crunch', 'fire_breath'] },
+        obsidian_spider: { id: 'obsidian_spider', name: 'オブシディアン・スパイダー', sp: 'obsidian_spider',  hp: 2180, atk: 226, def: 92,  spd: 52, exp: 1980, gold: 1680, weak: ['ice', 'thunder'], drop: 'antidote',    steal: 'ygg_leaf',   moves: ['atk', 'cinder_web', 'venom_pincer', 'curse'] },
+        inferno_phoenix: { id: 'inferno_phoenix', name: 'インフェルノ・フェニックス', sp: 'inferno_phoenix',  hp: 2240, atk: 228, def: 88,  spd: 56, exp: 2250, gold: 1880, weak: ['ice', 'dark'],    drop: 'ygg_leaf',    steal: 'ygg_leaf',   moves: ['atk', 'fire_breath', 'phoenix_heal', 'blue_flare'] },
+        hell_minotaur:   { id: 'hell_minotaur',   name: 'ヘル・ミノタウロス',     sp: 'hell_minotaur',    hp: 2850, atk: 254, def: 102, spd: 38, exp: 2550, gold: 2150, weak: ['ice', 'light'],   drop: 'power_seed',  steal: 'power_seed', moves: ['atk', 'anvil_smash', 'magma_quake', 'charge_warn'] },
+        cinder_witch:    { id: 'cinder_witch',    name: 'シンダー・ウィッチ',     sp: 'cinder_witch',     hp: 2100, atk: 238, def: 86,  spd: 50, exp: 2350, gold: 1960, weak: ['ice', 'light'],   drop: 'magic_water', steal: 'life_nut',   moves: ['atk', 'blue_flare', 'mirror_reflect', 'mp_drain_chill'] },
+        crimson_paladin: { id: 'crimson_paladin', name: 'クリムゾン・パラディン', sp: 'crimson_paladin',  hp: 2680, atk: 248, def: 112, spd: 46, exp: 2650, gold: 2250, weak: ['ice', 'thunder'], drop: 'life_nut',    steal: 'ygg_leaf',   moves: ['atk', 'flame_slash_double', 'forge_guard', 'hell_blade'] },
+        orichalcum_king: { id: 'orichalcum_king', name: 'オリハルコンキング',     sp: 'metalslime',       hp: 16,   atk: 120, def: 999, spd: 76, exp: 11500,gold: 1800, weak: [], isMetal: true,   drop: 'life_nut',    steal: 'power_seed', moves: ['flee', 'atk', 'flee'] },
+        boss_vulcanus1: {
+            id: 'boss_vulcanus1', name: '紅蓮の鍛冶巨神 ヴルカヌス', sp: 'vulcanus1', isBoss: true,
+            hp: 26000, atk: 248, def: 108, spd: 44, exp: 26000, gold: 32000, weak: ['ice', 'thunder'],
+            moves: ['atk', 'anvil_smash', 'forge_guard', 'magma_quake', 'freeze_wave'],
+            intro: '「ガァァァッ!! 我は星鉄の源流を司る鍛冶巨神『ヴルカヌス』!! 親父ゴウも亡き騎士カインも挑んだこの神炉――貴様らの魂が真に星鉄を継ぐ器か、我が剛槌で叩き試してくれるわ!!」'
+        },
+        boss_vulcanus2: {
+            id: 'boss_vulcanus2', name: '紅蓮の阿修羅鍛冶神 ヴルカヌス＝アシュラ', sp: 'vulcanus2', isBoss: true,
+            hp: 40000, atk: 274, def: 116, spd: 50, exp: 48000, gold: 60000, weak: ['ice', 'light'],
+            moves: ['atk', 'asura_four_strike', 'smokestack_burst', 'forge_guard', 'forge_purify', 'magma_quake', 'charge_warn'],
+            intro: '「ガハハハハ!! 見事だ、我が黒曜鎧を砕いたか!! ならば双煙突を全開にし、四腕の『阿修羅鍛冶神』として貴様らの魂を極限まで鍛え上げてやろうぞォォォ!!」'
         },
 
         // ボスモンスター（HP50%以下で本気モード発動！弱点・バフ・防御が活きる手応え設計！）
@@ -725,6 +750,27 @@
             { enemies: ['orion_sentinel', 'orion_sentinel'], w: 22 },
             { enemies: ['eclipse_chimera', 'eclipse_chimera'], w: 16 },
             { enemies: ['stardust_king', 'stardust_king'], w: 10 }
+        ],
+        vulcan_ex_1f: [
+            { enemies: ['magma_salamander', 'obsidian_spider'], w: 26 },
+            { enemies: ['inferno_phoenix', 'magma_salamander'], w: 24 },
+            { enemies: ['cinder_witch', 'obsidian_spider'], w: 22 },
+            { enemies: ['hell_minotaur'], w: 20 },
+            { enemies: ['orichalcum_king'], w: 8 }
+        ],
+        vulcan_ex_2f: [
+            { enemies: ['crimson_paladin', 'cinder_witch'], w: 26 },
+            { enemies: ['hell_minotaur', 'inferno_phoenix'], w: 26 },
+            { enemies: ['magma_salamander', 'crimson_paladin'], w: 22 },
+            { enemies: ['obsidian_spider', 'cinder_witch'], w: 16 },
+            { enemies: ['orichalcum_king', 'cinder_witch'], w: 10 }
+        ],
+        vulcan_ex_3f: [
+            { enemies: ['crimson_paladin', 'hell_minotaur'], w: 28 },
+            { enemies: ['inferno_phoenix', 'cinder_witch'], w: 24 },
+            { enemies: ['hell_minotaur', 'hell_minotaur'], w: 22 },
+            { enemies: ['crimson_paladin', 'crimson_paladin'], w: 16 },
+            { enemies: ['orichalcum_king', 'orichalcum_king'], w: 10 }
         ]
     };
 
