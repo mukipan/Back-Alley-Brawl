@@ -1971,6 +1971,17 @@ const CHAR_CUSTOM_VARIANTS = {
         heavy2:      { name: '境界破断・暗黒兜割り〆', rangeAdd: 48, dmgMult: 1.26, lungeMin: 11.8, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.6, fxId: 'vargos_orb_break' },
         comboFinish: { name: '真・滅界魔竜・アビス滅界〆', rangeAdd: 54, dmgMult: 1.34, lungeMin: 12.6, pushMult: 1.58, hitLevel: 'mid', causesKnockdown: true, launchVy: -13.4, fxId: 'vargos_abyss_finish' }
     },
+    // --- No.78 腐蝕の始祖菌母：マザー・キノコ婆（四腕ゾンビ＆毒胞子＆地下菌糸 7段コンボフル実装） ---
+    mother_kinoko: {
+        light2:      { name: '「そんなん知らんし！💢」腐蝕フック連打', rangeAdd: 24, dmgMult: 1.07, fxId: 'mother_kinoko_claw' },
+        light3:      { name: '「聞いてへんわ！💢」菌糸叩きつけ〆', rangeAdd: 34, dmgMult: 1.20, lungeMin: 10.0, causesKnockdown: true, fxId: 'mother_kinoko_slam' },
+        comboHeavy:  { name: '「自分でやりぃや！💢」四腕同時なぎ払い', rangeAdd: 40, dmgMult: 1.11, lungeMin: 10.2, pushMult: 0.34, hitstunAdd: 14, hitLevel: 'mid', causesKnockdown: false, fxId: 'mother_kinoko_claw' },
+        chainLight:  { name: '腐蝕四腕・超速ゾンビ引っ掻き', startupAdd: -1, startupMin: 3, rangeAdd: 34, dmgMult: 1.05, lungeMin: 9.0, pushMult: 0.30, hitstunAdd: 13, hitLevel: 'high', causesKnockdown: false, fxId: 'mother_kinoko_claw' },
+        chainLow:    { name: '地下菌糸の根・足元突き上げリフト', rangeAdd: 42, dmgMult: 1.11, lungeMin: 9.4, pushMult: 0.30, hitstunAdd: 16, hitLevel: 'low', causesKnockdown: false, popVy: -5.4, fxId: 'mother_kinoko_root' },
+        chainFwd:    { name: '四腕ゾンビ突貫・毒胞子バラマキ', rangeAdd: 46, dmgMult: 1.15, lungeMin: 13.8, pushMult: 0.32, hitstunAdd: 16, hitLevel: 'mid', causesKnockdown: false, fxId: 'mother_kinoko_spore' },
+        heavy2:      { name: '絶叫クレーム大地震・胞子爆散〆', rangeAdd: 48, dmgMult: 1.27, lungeMin: 11.4, pushMult: 1.50, hitLevel: 'mid', causesKnockdown: true, launchVy: -11.8, fxId: 'mother_kinoko_slam' },
+        comboFinish: { name: '終末菌界・パンデミック腐蝕〆', rangeAdd: 54, dmgMult: 1.36, lungeMin: 12.2, pushMult: 1.60, hitLevel: 'mid', causesKnockdown: true, launchVy: -13.6, fxId: 'mother_kinoko_pandemic' }
+    },
     // --- No.07 生物兵器：タイラント（鉄拳風・伸縮長肢＆鮮魚バタつき 7段コンボフル実装） ---
     tyrant: {
         light:       { name: '異形長腕・鳳凰鞭拳', rangeAdd: 10 },

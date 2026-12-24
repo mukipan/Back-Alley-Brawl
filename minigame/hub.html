@@ -339,16 +339,25 @@
             const bitSt = document.getElementById('hub-bit-status');
             const bitBtn = document.getElementById('hub-bit-btn');
             let vargosDone = (localStorage.getItem('back_alley_bitbraver_quest_unlocked_v1') === '1');
-            let dqChap = 0;
+            let motherDone = (localStorage.getItem('bab_unlock_mother_kinoko') === '1');
+            let dqChap = 0, dqPct = 0;
             try {
                 const rawDq = localStorage.getItem('back_alley_bitbraver_quest_meta_v1');
-                if (rawDq) { const pd = JSON.parse(rawDq); if (pd.vargosDefeated) vargosDone = true; dqChap = Number(pd.maxChapter) || 0; }
+                if (rawDq) {
+                    const pd = JSON.parse(rawDq);
+                    if (pd.vargosDefeated) vargosDone = true;
+                    if (pd.motherKinokoDefeated) motherDone = true;
+                    dqChap = Number(pd.maxChapter) || 0;
+                    dqPct = Number(pd.completionPct) || 0;
+                }
             } catch (e) {}
             if (bitUnlocked) {
                 bitSt.className = 'status-line status-ok';
-                bitSt.textContent = vargosDone
-                    ? '🎉 全章制覇済！本編に No.77『魔王ヴァルゴス』解放中！'
-                    : (dqChap > 0 ? `⚔️ 冒険中（第${dqChap}章まで到達）／ 続きからプレイ可能！` : '✅ 本編『ドット・ブレイバー』解放済！冒険に出発できます');
+                bitSt.textContent = motherDone
+                    ? '🏆 100%完全制覇済！本編に『魔王ヴァルゴス』＆ No.78『マザー・キノコ婆』解放中！'
+                    : (vargosDone
+                        ? `🎉 本編クリア済（達成率${dqPct || 45}%）！『魔王ヴァルゴス』解放中 ／ 100%達成で『マザー・キノコ婆』解放！`
+                        : (dqChap > 0 ? `⚔️ 冒険中（第${dqChap}章・達成率${dqPct}%）／ 続きからプレイ可能！` : '✅ 本編『ドット・ブレイバー』解放済！冒険に出発できます'));
                 bitBtn.className = 'play-btn';
                 bitBtn.disabled = false;
                 bitBtn.textContent = dqChap > 0 ? '⚔️ 『ドットクエスト!!』の続きから遊ぶ ▶' : '⚔️ 『ドットクエスト!!』へ出発する ▶';

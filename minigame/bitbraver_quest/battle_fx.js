@@ -51,7 +51,9 @@
         if (mapId.includes('ruins') || mapId.includes('stardust_tower') || mapId.startsWith('field_ch5')) return 'ruins';
         if (mapId.startsWith('vulcan_ex_')) return 'crimson_forge';
         if (mapId.includes('vulcan') || mapId.includes('lava') || mapId.startsWith('field_ch6')) return 'volcano';
-        if (mapId.includes('demon') || mapId === 'field_ch7') return 'demon_castle';
+        if (mapId === 'fountain_abyss_vault') return 'kinoko_vault';
+        if (mapId.startsWith('abyss_ex_')) return 'abyss_sanctuary';
+        if (mapId.includes('demon') || mapId.startsWith('field_ch7')) return 'demon_castle';
         return 'field';
     }
 
@@ -509,6 +511,61 @@
             c.strokeStyle = 'rgba(254, 240, 138, 0.45)'; c.lineWidth = 2.5;
             c.beginPath(); c.arc(0, 0, 145, 0, Math.PI * 2); c.stroke();
             c.restore();
+        } else if (theme === 'abyss_sanctuary') {
+            // === 終焉の境界聖域：裂け目の巨大ブラックホール・紅紫の次元稲妻・浮遊する黒曜断片 ===
+            const sky = c.createLinearGradient(0, 0, 0, horY);
+            sky.addColorStop(0, '#03010a'); sky.addColorStop(0.5, '#1c0633'); sky.addColorStop(1, '#3b0764');
+            c.fillStyle = sky; c.fillRect(0, 0, W, horY);
+            // 中央の巨大次元裂け目（黒蝕ボルテックス）
+            const bh = c.createRadialGradient(480, 126, 22, 480, 126, 230);
+            bh.addColorStop(0, '#000000');
+            bh.addColorStop(0.24, '#090212');
+            bh.addColorStop(0.36, 'rgba(244, 63, 94, 0.72)');
+            bh.addColorStop(0.55, 'rgba(192, 38, 211, 0.40)');
+            bh.addColorStop(0.82, 'rgba(88, 28, 135, 0.18)');
+            bh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            c.fillStyle = bh; c.fillRect(0, 0, W, horY);
+            // 裂け目の外周リング
+            c.save(); c.translate(480, 126);
+            c.strokeStyle = 'rgba(251, 113, 133, 0.55)'; c.lineWidth = 3;
+            c.beginPath(); c.ellipse(0, 0, 155, 58, -0.18, 0, Math.PI * 2); c.stroke();
+            c.strokeStyle = 'rgba(232, 121, 249, 0.45)'; c.lineWidth = 2;
+            c.beginPath(); c.ellipse(0, 0, 128, 42, 0.22, 0, Math.PI * 2); c.stroke();
+            c.restore();
+            // 境界聖域の黒曜星床
+            const fl = c.createLinearGradient(0, horY, 0, H);
+            fl.addColorStop(0, '#220b3b'); fl.addColorStop(0.5, '#120521'); fl.addColorStop(1, '#05010d');
+            c.fillStyle = fl; c.fillRect(0, horY, W, H - horY);
+            c.save(); c.translate(480, 326); c.scale(1, 0.30);
+            c.strokeStyle = 'rgba(232, 121, 249, 0.58)'; c.lineWidth = 4.5;
+            c.beginPath(); c.arc(0, 0, 214, 0, Math.PI * 2); c.stroke();
+            c.strokeStyle = 'rgba(251, 113, 133, 0.45)'; c.lineWidth = 2.5;
+            c.beginPath(); c.arc(0, 0, 148, 0, Math.PI * 2); c.stroke();
+            c.restore();
+        } else if (theme === 'kinoko_vault') {
+            // === 腐蝕の菌糸宝庫：陥没した噴水から降り注ぐ一筋の陽光・毒キノコ巨菌糸・黄金の山 ===
+            const sky = c.createLinearGradient(0, 0, 0, horY);
+            sky.addColorStop(0, '#090e08'); sky.addColorStop(0.5, '#1e162e'); sky.addColorStop(1, '#26381c');
+            c.fillStyle = sky; c.fillRect(0, 0, W, horY);
+            const beam = c.createLinearGradient(480, 0, 480, H);
+            beam.addColorStop(0, 'rgba(254, 249, 195, 0.50)');
+            beam.addColorStop(0.55, 'rgba(190, 242, 100, 0.24)');
+            beam.addColorStop(1, 'rgba(168, 85, 247, 0.05)');
+            c.fillStyle = beam;
+            c.beginPath(); c.moveTo(410, 0); c.lineTo(550, 0); c.lineTo(680, H); c.lineTo(280, H); c.closePath(); c.fill();
+            [[130, horY - 10, 62, '#a855f7'], [240, horY - 5, 42, '#84cc16'], [730, horY - 8, 54, '#ec4899'], [845, horY - 12, 66, '#a855f7']].forEach(([mx, my, mr, col]) => {
+                c.fillStyle = '#3f2e22'; c.fillRect(mx - 10, my - mr * 0.5, 20, mr * 0.6);
+                c.fillStyle = col; c.beginPath(); c.arc(mx, my - mr * 0.45, mr * 0.65, Math.PI, 0); c.closePath(); c.fill();
+            });
+            const fl = c.createLinearGradient(0, horY, 0, H);
+            fl.addColorStop(0, '#2e3824'); fl.addColorStop(0.5, '#1b2216'); fl.addColorStop(1, '#0c100a');
+            c.fillStyle = fl; c.fillRect(0, horY, W, H - horY);
+            c.save(); c.translate(480, 326); c.scale(1, 0.30);
+            c.strokeStyle = 'rgba(163, 230, 53, 0.58)'; c.lineWidth = 4.5;
+            c.beginPath(); c.arc(0, 0, 214, 0, Math.PI * 2); c.stroke();
+            c.strokeStyle = 'rgba(232, 121, 249, 0.45)'; c.lineWidth = 2.5;
+            c.beginPath(); c.arc(0, 0, 152, 0, Math.PI * 2); c.stroke();
+            c.restore();
         } else {
             // 汎用ファンタジー石床（城・将来エリア用）
             const bg = c.createLinearGradient(0, 0, 0, H);
@@ -632,7 +689,21 @@
         c.drawImage(bg, 0, 0);
 
         // 環境アニメーション（草原の舞う風びら／洞窟の松明ゆらぎ／祭壇の昇る聖光）
-        if (bfx.theme === 'crimson_forge') {
+        if (bfx.theme === 'kinoko_vault') {
+            for (let i = 0; i < 32; i++) {
+                const sxF = ((i * 109 + Math.sin(bfx.frame * 0.03 + i) * 34) % W + W) % W;
+                const syF = ((i * 61 - bfx.frame * (0.7 + (i % 3) * 0.25)) % (H - 60) + (H - 60)) % (H - 60);
+                c.fillStyle = i % 3 === 0 ? 'rgba(190, 242, 100, 0.85)' : (i % 2 === 0 ? 'rgba(232, 121, 249, 0.80)' : 'rgba(251, 113, 133, 0.72)');
+                c.beginPath(); c.arc(sxF, syF, i % 4 === 0 ? 3.2 : 2.0, 0, Math.PI * 2); c.fill();
+            }
+        } else if (bfx.theme === 'abyss_sanctuary') {
+            for (let i = 0; i < 28; i++) {
+                const sxF = ((i * 119 + Math.cos(bfx.frame * 0.03 + i) * 32) % W + W) % W;
+                const syF = ((i * 73 - bfx.frame * (0.9 + (i % 3) * 0.35)) % (H - 70) + (H - 70)) % (H - 70);
+                c.fillStyle = i % 3 === 0 ? 'rgba(244, 63, 94, 0.82)' : (i % 3 === 1 ? 'rgba(232, 121, 249, 0.82)' : 'rgba(253, 224, 71, 0.78)');
+                c.beginPath(); c.arc(sxF, syF, i % 4 === 0 ? 2.8 : 1.8, 0, Math.PI * 2); c.fill();
+            }
+        } else if (bfx.theme === 'crimson_forge') {
             for (let i = 0; i < 28; i++) {
                 const sxF = ((i * 107 + Math.sin(bfx.frame * 0.04 + i) * 24) % W + W) % W;
                 const syF = ((i * 67 - bfx.frame * (1.1 + (i % 3) * 0.4)) % (H - 70) + (H - 70)) % (H - 70);
@@ -811,6 +882,53 @@
                     const py = vcY + Math.sin(ang * 1.3) * 58;
                     c.fillStyle = pi % 2 === 0 ? 'rgba(216, 180, 254, 0.80)' : 'rgba(244, 63, 94, 0.65)';
                     c.beginPath(); c.arc(px, py, 2.5 + (pi % 2), 0, Math.PI * 2); c.fill();
+                }
+            }
+            const isMotherK = (e.sp === 'mother_kinoko' && e.hp > 0);
+            if (isMotherK) {
+                const mkX = v.cx + hitOffX * 0.5, mkY = v.footY - v.maxH * 0.50;
+                const mkr = 178 + Math.sin(bfx.frame * 0.14) * 12;
+                const mkg = c.createRadialGradient(mkX, mkY, 18, mkX, mkY, mkr);
+                mkg.addColorStop(0, 'rgba(163, 230, 53, 0.46)');
+                mkg.addColorStop(0.48, 'rgba(192, 38, 211, 0.34)');
+                mkg.addColorStop(0.82, 'rgba(244, 63, 94, 0.18)');
+                mkg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                c.fillStyle = mkg; c.beginPath(); c.arc(mkX, mkY, mkr, 0, Math.PI * 2); c.fill();
+                for (let si = 0; si < 18; si++) {
+                    const ang = bfx.frame * 0.035 + si * 0.7;
+                    const sx = mkX + Math.cos(ang) * (76 + (si % 4) * 28);
+                    const sy = mkY + Math.sin(ang * 1.4) * 78 - ((bfx.frame * 0.8 + si * 15) % 45);
+                    c.fillStyle = si % 3 === 0 ? 'rgba(190, 242, 100, 0.88)' : (si % 2 === 0 ? 'rgba(232, 121, 249, 0.82)' : 'rgba(244, 114, 182, 0.78)');
+                    c.beginPath(); c.arc(sx, sy, 3.2 + (si % 3), 0, Math.PI * 2); c.fill();
+                }
+            }
+            const isAbyss1 = (e.sp === 'abyss_nova' && e.hp > 0);
+            const isAbyss2 = (e.sp === 'ouroboros_omega' && e.hp > 0);
+            if (isAbyss1 || isAbyss2) {
+                const acX2 = v.cx + hitOffX * 0.5, acY2 = v.footY - v.maxH * 0.52;
+                const ar2 = (isAbyss2 ? 176 : 144) + Math.sin(bfx.frame * 0.13) * 10;
+                const ag2 = c.createRadialGradient(acX2, acY2, 18, acX2, acY2, ar2);
+                ag2.addColorStop(0, isAbyss2 ? 'rgba(244, 63, 94, 0.45)' : 'rgba(192, 38, 211, 0.42)');
+                ag2.addColorStop(0.5, isAbyss2 ? 'rgba(168, 85, 247, 0.36)' : 'rgba(88, 28, 135, 0.28)');
+                ag2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                c.fillStyle = ag2; c.beginPath(); c.arc(acX2, acY2, ar2, 0, Math.PI * 2); c.fill();
+                // 逆回転する次元亀裂リング
+                c.save(); c.translate(acX2, acY2); c.rotate(-bfx.frame * (isAbyss2 ? 0.025 : 0.015));
+                c.strokeStyle = isAbyss2 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(232, 121, 249, 0.80)';
+                c.lineWidth = isAbyss2 ? 3.2 : 2.4;
+                c.setLineDash([14, 7]);
+                c.beginPath(); c.arc(0, 0, isAbyss2 ? 144 : 118, 0, Math.PI * 2); c.stroke();
+                c.restore();
+                // 紅蓮・虚無・星光の三色オーブがウロボロスの周囲を旋回！
+                if (isAbyss2) {
+                    const cols = ['#f43f5e', '#c084fc', '#fde047'];
+                    for (let oi = 0; oi < 9; oi++) {
+                        const oa = bfx.frame * 0.042 + (Math.PI * 2 * oi) / 9;
+                        const ox = acX2 + Math.cos(oa) * 144;
+                        const oy = acY2 + Math.sin(oa) * 72;
+                        c.fillStyle = cols[oi % 3];
+                        c.beginPath(); c.arc(ox, oy, 4.2, 0, Math.PI * 2); c.fill();
+                    }
                 }
             }
             const isVulc1 = (e.sp === 'vulcanus1' && e.hp > 0);

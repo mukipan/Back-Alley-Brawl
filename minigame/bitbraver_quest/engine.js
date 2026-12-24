@@ -18,7 +18,7 @@
     const DQ_UNLOCK_KEY = 'back_alley_bitbraver_quest_unlocked_v1';
 
     const CORE = window.DQ_CORE;
-    const ALL_MAPS = Object.assign({}, (window.DQ_MAPS_CH1 && window.DQ_MAPS_CH1.MAPS) || {}, (window.DQ_MAPS_CH23 && window.DQ_MAPS_CH23.MAPS) || {}, (window.DQ_MAPS_CH45 && window.DQ_MAPS_CH45.MAPS) || {}, (window.DQ_MAPS_CH67 && window.DQ_MAPS_CH67.MAPS) || {}, (window.DQ_MAPS_DESERT_EX && window.DQ_MAPS_DESERT_EX.MAPS) || {}, (window.DQ_MAPS_FROST_EX && window.DQ_MAPS_FROST_EX.MAPS) || {}, (window.DQ_MAPS_ASTRAL_EX && window.DQ_MAPS_ASTRAL_EX.MAPS) || {}, (window.DQ_MAPS_VULCAN_EX && window.DQ_MAPS_VULCAN_EX.MAPS) || {});
+    const ALL_MAPS = Object.assign({}, (window.DQ_MAPS_CH1 && window.DQ_MAPS_CH1.MAPS) || {}, (window.DQ_MAPS_CH23 && window.DQ_MAPS_CH23.MAPS) || {}, (window.DQ_MAPS_CH45 && window.DQ_MAPS_CH45.MAPS) || {}, (window.DQ_MAPS_CH67 && window.DQ_MAPS_CH67.MAPS) || {}, (window.DQ_MAPS_DESERT_EX && window.DQ_MAPS_DESERT_EX.MAPS) || {}, (window.DQ_MAPS_FROST_EX && window.DQ_MAPS_FROST_EX.MAPS) || {}, (window.DQ_MAPS_ASTRAL_EX && window.DQ_MAPS_ASTRAL_EX.MAPS) || {}, (window.DQ_MAPS_VULCAN_EX && window.DQ_MAPS_VULCAN_EX.MAPS) || {}, (window.DQ_MAPS_ABYSS_EX && window.DQ_MAPS_ABYSS_EX.MAPS) || {}, (window.DQ_MAPS_KINOKO_EX && window.DQ_MAPS_KINOKO_EX.MAPS) || {});
     const SOLID_TILES = new Set(['#', '~', '^', 'W', 'R', 'X', 'B', 'K', 'T', 'L', 'C', 'H', 'P', 'A', 'I', 'G', 'O', 'M', 'V', 'J', 'Z', 'N', 'o']);
 
     // =========================================================================
@@ -607,6 +607,100 @@
                 ),
                 drm: 'K K S . K K S K K . S K K S S S '.repeat(4).trim().split(/\s+/)
             },
+            // 23. 終焉の境界聖域：深淵と星光の鎮魂歌（ハ短調・荘厳で神秘的な最終聖域テーマ）
+            abyss_sanctuary: {
+                tempo: 192, leadWave: 'triangle', leadVol: 0.044, arpWave: 'sine', arpVol: 0.022, bassVol: 0.036,
+                mel: parseSeq(
+                    'C5 - - G4 Ab4 - G4 - F4 - - Eb4 D4 - - - ' +
+                    'Eb5 - - D5 C5 - B4 - C5 - - G4 Ab4 - G4 - ' +
+                    'F5 - - Eb5 D5 - C5 - B4 - - C5 D5 - Eb5 - ' +
+                    'G5 - - F5 Eb5 - D5 - C5 - - B4 C5 - - -'
+                ),
+                arp: parseSeq(
+                    'C4 G4 Eb5 G4 C4 G4 Eb5 G4 Ab3 Eb4 C5 Eb4 G3 D4 B4 D4 ' +
+                    'F3 C4 Ab4 C4 G3 D4 B4 D4 C4 G4 Eb5 G4 C4 G4 Eb5 G4 ' +
+                    'F3 C4 Ab4 C4 D3 A3 F4 A3 G3 D4 B4 D4 G3 D4 B4 D4 ' +
+                    'Ab3 Eb4 C5 Eb4 F3 C4 Ab4 C4 G3 D4 B4 D4 C4 G4 Eb5 -'
+                ),
+                bas: parseSeq(
+                    'C2 - - - C2 - - - Ab1 - - - G1 - - - ' +
+                    'F1 - - - G1 - - - C2 - - - C2 - - - ' +
+                    'F1 - - - D1 - - - G1 - - - G1 - - - ' +
+                    'Ab1 - - - F1 - - - G1 - - - C2 - - -'
+                ),
+                drm: null
+            },
+
+            // 24. 終焉の境界神獣 ウロボロス＝オメガ戦：集大成・超高速プログレッシブ決戦曲（嬰ヘ短調）
+            ouroboros_boss: {
+                tempo: 94, leadWave: 'sawtooth', leadVol: 0.025, arpWave: 'square', arpVol: 0.016, bassVol: 0.046,
+                mel: parseSeq(
+                    'F#5 F#5 A5 B5 C#6 - B5 A5 G#5 A5 B5 C#6 F#6 - E6 - ' +
+                    'D6 C#6 B5 A5 G#5 F#5 E#5 G#5 C#6 - B5 A5 G#5 - - - ' +
+                    'F#5 A5 C#6 F#6 E6 D6 C#6 B5 A5 B5 C#6 D6 C#6 - B5 A5 ' +
+                    'G#5 B5 A5 G#5 E#5 G#5 C#5 E#5 F#5 - - - - - - -'
+                ),
+                arp: parseSeq(
+                    'F#4 C#5 A4 C#5 F#4 C#5 A4 C#5 E4 B4 G#4 B4 E4 B4 G#4 B4 ' +
+                    'D4 A4 F#4 A4 C#4 G#4 E#4 G#4 C#4 G#4 E#4 G#4 C#4 G#4 B4 C#5 ' +
+                    'F#4 C#5 A4 C#5 D4 A4 F#4 A4 B3 F#4 D4 F#4 A3 E4 C#4 E4 ' +
+                    'G#3 D4 B3 D4 C#4 G#4 E#4 G#4 F#4 C#5 A4 C#5 F#4 - - -'
+                ),
+                bas: parseSeq(
+                    'F#2 F#2 F#3 F#2 F#2 F#2 F#3 F#2 E2 E2 E3 E2 E2 E2 E3 E2 ' +
+                    'D2 D2 D3 D2 C#2 C#2 C#3 C#2 C#2 C#2 C#3 C#2 C#2 C#2 C#3 C#2 ' +
+                    'F#2 F#2 F#3 F#2 D2 D2 D3 D2 B1 B1 B2 B1 A1 A1 A2 A1 ' +
+                    'G#1 G#1 G#2 G#1 C#2 C#2 C#3 C#2 F#2 F#2 F#3 F#2 F#2 - - -'
+                ),
+                drm: 'K K S K K . S K K K S . K S S S '.repeat(4).trim().split(/\s+/)
+            },
+            // 25. 腐蝕の菌糸宝庫：不気味に輝く地下宝物迷宮ワルツ（ト短調）
+            kinoko_vault: {
+                tempo: 178, leadWave: 'triangle', leadVol: 0.044, arpWave: 'sine', arpVol: 0.022, bassVol: 0.036,
+                mel: parseSeq(
+                    'G4 - Bb4 - D5 - C#5 - D5 - Bb4 - A4 - G4 - ' +
+                    'F#4 - A4 - D5 - C5 - Bb4 - A4 - G4 - - - ' +
+                    'Bb4 - D5 - G5 - F#5 - G5 - Eb5 - D5 - C5 - ' +
+                    'A4 - C5 - F#5 - E5 - D5 - A4 - G4 - - -'
+                ),
+                arp: parseSeq(
+                    'G3 D4 Bb4 D4 G3 D4 Bb4 D4 Eb3 Bb3 G4 Bb3 D3 A3 F#4 A3 ' +
+                    'D3 A3 F#4 A3 C3 G3 Eb4 G3 D3 A3 F#4 A3 G3 D4 Bb4 D4 ' +
+                    'G3 D4 Bb4 D4 C4 G4 Eb5 G4 Eb3 Bb3 G4 Bb3 C3 G3 Eb4 G3 ' +
+                    'D3 A3 F#4 A3 D3 A3 F#4 A3 D3 A3 F#4 A3 G3 D4 Bb4 -'
+                ),
+                bas: parseSeq(
+                    'G2 - - - G2 - - - Eb2 - - - D2 - - - ' +
+                    'D2 - - - C2 - - - D2 - - - G2 - - - ' +
+                    'G2 - - - C2 - - - Eb2 - - - C2 - - - ' +
+                    'D2 - - - D2 - - - D2 - - - G2 - - -'
+                ),
+                drm: null
+            },
+
+            // 26. 腐蝕の始祖菌母 マザー・キノコ婆戦：狂気のキノコワルツ＆真・最終決戦メタル（嬰ハ短調）
+            kinoko_mother_boss: {
+                tempo: 92, leadWave: 'sawtooth', leadVol: 0.026, arpWave: 'square', arpVol: 0.017, bassVol: 0.046,
+                mel: parseSeq(
+                    'C#5 C#5 E5 F#5 G5 F#5 E5 D#5 C#5 E5 G5 B5 A5 - G5 - ' +
+                    'F#5 E5 D#5 C#5 B4 C#5 D#5 F#5 G#5 - F#5 E5 D#5 - - - ' +
+                    'C#5 E5 G#5 C#6 B5 A5 G#5 F#5 E5 F#5 G#5 A5 G#5 - F#5 E5 ' +
+                    'D#5 F#5 E5 D#5 B4 D#5 G#4 B4 C#5 - - - - - - -'
+                ),
+                arp: parseSeq(
+                    'C#4 G#4 E4 G#4 C#4 G#4 E4 G#4 B3 F#4 D#4 F#4 B3 F#4 D#4 F#4 ' +
+                    'A3 E4 C#4 E4 G#3 D#4 B3 D#4 G#3 D#4 B3 D#4 G#3 D#4 F#4 G#4 ' +
+                    'C#4 G#4 E4 G#4 A3 E4 C#4 E4 F#3 C#4 A3 C#4 E3 B3 G#3 B3 ' +
+                    'D#3 A3 F#3 A3 G#3 D#4 B3 D#4 C#4 G#4 E4 G#4 C#4 - - -'
+                ),
+                bas: parseSeq(
+                    'C#2 C#2 C#3 C#2 C#2 C#2 C#3 C#2 B1 B1 B2 B1 B1 B1 B2 B1 ' +
+                    'A1 A1 A2 A1 G#1 G#1 G#2 G#1 G#1 G#1 G#2 G#1 G#1 G#1 G#2 G#1 ' +
+                    'C#2 C#2 C#3 C#2 A1 A1 A2 A1 F#1 F#1 F#2 F#1 E1 E1 E2 E1 ' +
+                    'D#1 D#1 D#2 D#1 G#1 G#1 G#2 G#1 C#2 C#2 C#3 C#2 C#2 - - -'
+                ),
+                drm: 'K K S K K S K S K K S K K S S S '.repeat(4).trim().split(/\s+/)
+            },
             boss: {
                 tempo: 110, leadWave: 'sawtooth', leadVol: 0.024, arpWave: 'square', arpVol: 0.014, bassVol: 0.042,
                 mel: parseSeq(
@@ -801,6 +895,8 @@
     let forgeCarry = null;
     let shieldRuntime = [];
     let jetCooldown = 0;
+    let twinState = null;
+    let darkCanvas = null;
     let activeSign = null;
     let isWarping = false;
     let encounterSteps = 0;
@@ -840,7 +936,11 @@
         forgeCarry = null;
         shieldRuntime = [];
         jetCooldown = 0;
+        twinState = null;
         if (!map) return;
+        if (map.mirrorTwin) {
+            twinState = { x: map.mirrorTwin.startX, y: map.mirrorTwin.startY, dir: 'up' };
+        }
         if (map.shieldPillars) {
             map.shieldPillars.forEach((sp) => {
                 shieldRuntime.push({
@@ -1042,6 +1142,23 @@
         return out;
     }
 
+
+    // ★終焉の境界聖域：次元回転ブリッジ座標計算ヘルパー
+    function getRotBridgeTiles(rb) {
+        const rot = ((state && state.rotStates && typeof state.rotStates[rb.id] === 'number') ? state.rotStates[rb.id] : (rb.initRot || 0)) % 4;
+        const baseArms = rb.arms || [[0, -1], [0, -2], [1, 0], [2, 0]];
+        const out = [{ x: rb.cx, y: rb.cy }];
+        baseArms.forEach(([ox, oy]) => {
+            let rx = ox, ry = oy;
+            for (let r = 0; r < rot; r++) {
+                const nx = -ry, ny = rx;
+                rx = nx; ry = ny;
+            }
+            out.push({ x: rb.cx + rx, y: rb.cy + ry });
+        });
+        return out;
+    }
+
     function isSpikeActive(sp, fc) {
         const period = sp.period || 130;
         const activeLen = sp.activeLen || 42;
@@ -1209,6 +1326,8 @@
         if (!state.mirrorStates) state.mirrorStates = {};
         if (!state.astralPhase) state.astralPhase = 'emerald';
         if (typeof state.forgedWedges !== 'number') state.forgedWedges = 0;
+        if (!state.litBeacons) state.litBeacons = {};
+        if (!state.rotStates) state.rotStates = {};
         if (!state.litBraziers) state.litBraziers = {};
         if (!state.plateStates) state.plateStates = {};
         if (!state.solvedRiddles) state.solvedRiddles = {};
@@ -1263,15 +1382,68 @@
         refreshFieldHUD();
     }
 
+    // ★ゲーム開始時から完全クリア(100%)まで常時算出する達成率システム！
+    const COMPLETION_TASKS = [
+        { cat: 'main', pts: 2, label: 'アルカディア国王から使命を受ける',         check: (s) => !!(s.flags && s.flags.king_talked) },
+        { cat: 'main', pts: 2, label: 'セレスが仲間になる',                       check: (s) => !!(s.flags && s.flags.ceres_joined) || (s.party || []).some((h) => h.id === 'ceres') },
+        { cat: 'main', pts: 4, label: '【第1章】鉄甲ガーディアン撃破',            check: (s) => !!(s.flags && s.flags.ch1_boss_clear) },
+        { cat: 'main', pts: 2, label: '元王国騎士ガルドが仲間になる',             check: (s) => !!(s.flags && s.flags.gald_joined) || (s.party || []).some((h) => h.id === 'gald') },
+        { cat: 'main', pts: 4, label: '【第2章】魔海将クラーケス撃破',            check: (s) => !!(s.flags && s.flags.ch2_boss_clear) },
+        { cat: 'main', pts: 2, label: '義賊少年ピピンが仲間になる',               check: (s) => !!(s.flags && s.flags.pippin_joined) || (s.party || []).some((h) => h.id === 'pippin') },
+        { cat: 'main', pts: 4, label: '【第3章】砂嵐の魔人ザハーク撃破',          check: (s) => !!(s.flags && s.flags.ch3_boss_clear) },
+        { cat: 'main', pts: 2, label: '黒魔導士ミラが仲間になる',                 check: (s) => !!(s.flags && s.flags.mira_joined) || (s.party || []).some((h) => h.id === 'mira') },
+        { cat: 'main', pts: 4, label: '【第4章】氷雪の魔女フリージア撃破',        check: (s) => !!(s.flags && s.flags.ch4_boss_clear) },
+        { cat: 'main', pts: 2, label: '古代ゴーレム・ゴロスケが仲間になる',       check: (s) => !!(s.flags && s.flags.gorosuke_joined) || (s.party || []).some((h) => h.id === 'gorosuke') },
+        { cat: 'main', pts: 4, label: '【第5章】星穹の守護者アストラル撃破',      check: (s) => !!(s.flags && s.flags.ch5_boss_clear) },
+        { cat: 'main', pts: 4, label: '【第6章】炎獄騎士イグニス撃破',            check: (s) => !!(s.flags && s.flags.ch6_boss_clear) },
+        { cat: 'main', pts: 3, label: '伝説の聖剣【星屑の剣】を鍛造',             check: (s) => !!(s.flags && s.flags.stardust_forged) },
+        { cat: 'main', pts: 6, label: '【第7章】真・滅界魔竜ヴァルゴス撃破',      check: (s) => !!(s.flags && s.flags.vargos_defeated) },
+        { cat: 'ex',   pts: 5, label: '【禁断の森】古森の呪樹王ヴェルダロス撃破', check: (s) => !!(s.flags && s.flags.forest_lord_clear) },
+        { cat: 'ex',   pts: 6, label: '【滅砂迷宮】太陽神王アヌビス・ラー撃破',   check: (s) => !!(s.flags && s.flags.anubis_ra_clear) },
+        { cat: 'ex',   pts: 6, label: '【蒼鏡宮】蒼鏡の戦神セラフィナ撃破',       check: (s) => !!(s.flags && s.flags.seraphina_clear) },
+        { cat: 'ex',   pts: 6, label: '【星暦神殿】虚空星神クロノ撃破',           check: (s) => !!(s.flags && s.flags.chrono_clear) },
+        { cat: 'ex',   pts: 6, label: '【鍛冶神殿】阿修羅鍛冶神ヴルカヌス撃破',   check: (s) => !!(s.flags && s.flags.vulcanus_clear) },
+        { cat: 'ex',   pts: 6, label: '【境界聖域】終焉神獣ウロボロス撃破',       check: (s) => !!(s.flags && s.flags.abyss_clear) },
+        { cat: 'fin',  pts: 5, label: '【最終章】国王へ報告・噴水広場陥没発生',   check: (s) => !!(s.flags && s.flags.fountain_sinkhole_open) },
+        { cat: 'fin',  pts: 3, label: '【最終章】噴水地下『腐蝕の菌糸宝庫』到達', check: (s) => !!(s.visitedMaps && s.visitedMaps.fountain_abyss_vault) },
+        { cat: 'fin',  pts: 12,label: '【完全クリア】腐蝕の始祖菌母マザー・キノコ婆撃破', check: (s) => !!(s.flags && s.flags.mother_kinoko_clear) }
+    ];
+
+    function calcCompletion(s) {
+        if (!s) return { pct: 0, done: 0, total: 100, items: [] };
+        let pts = 0;
+        const items = COMPLETION_TASKS.map((t) => {
+            const ok = !!t.check(s);
+            if (ok) pts += t.pts;
+            return { cat: t.cat, pts: t.pts, label: t.label, ok };
+        });
+        return { pct: Math.min(100, pts), done: pts, total: 100, items };
+    }
+
     function syncMeta() {
         if (!state) return;
         try {
             const prev = JSON.parse(localStorage.getItem(DQ_META_KEY) || '{}');
+            const mkCleared = !!(prev.motherKinokoDefeated || state.flags.mother_kinoko_clear);
             const meta = {
                 maxChapter: Math.max(Number(prev.maxChapter) || 1, state.chapter || 1),
-                vargosDefeated: !!(prev.vargosDefeated || state.flags.vargos_defeated)
+                vargosDefeated: !!(prev.vargosDefeated || state.flags.vargos_defeated),
+                motherKinokoDefeated: mkCleared,
+                completionPct: Math.max(Number(prev.completionPct) || 0, calcCompletion(state).pct)
             };
             localStorage.setItem(DQ_META_KEY, JSON.stringify(meta));
+            if (mkCleared) {
+                localStorage.setItem('bab_unlock_mother_kinoko', '1');
+                try {
+                    const rawMain = localStorage.getItem(MAIN_SAVE_KEY);
+                    if (rawMain) {
+                        const parsed = JSON.parse(rawMain);
+                        if (!parsed.unlocked) parsed.unlocked = {};
+                        parsed.unlocked.mother_kinoko = true;
+                        localStorage.setItem(MAIN_SAVE_KEY, JSON.stringify(parsed));
+                    }
+                } catch (_) {}
+            }
         } catch (e) {}
     }
 
@@ -1345,6 +1517,11 @@
 
     function getTileChar(map, x, y) {
         if (!map || y < 0 || y >= map.grid.length || x < 0 || x >= map.grid[0].length) return '#';
+        if (map.id === 'arcadia_town' && state && state.flags && state.flags.fountain_sinkhole_open) {
+            if (x === 16 && y === 11) return 'S';
+            if ((x === 15 || x === 17) && (y === 10 || y === 12)) return '~';
+            if ((x === 16 && (y === 10 || y === 12)) || (y === 11 && (x === 15 || x === 17))) return ',';
+        }
         // Check pushed pot wall reveals
         if (map.pots) {
             for (let i = 0; i < map.pots.length; i++) {
@@ -1363,6 +1540,26 @@
                         const dt = lv.drainTiles[j];
                         if (dt.x === x && dt.y === y) return dt.tile || ':';
                     }
+                }
+            }
+        }
+        // ★終焉の境界聖域：星灯ビーコンで実体化した幻影の星橋
+        if (map.starBeacons && state && state.litBeacons) {
+            for (let i = 0; i < map.starBeacons.length; i++) {
+                const bc = map.starBeacons[i];
+                if (state.litBeacons[bc.id] && bc.bridgeTiles) {
+                    for (let j = 0; j < bc.bridgeTiles.length; j++) {
+                        if (bc.bridgeTiles[j].x === x && bc.bridgeTiles[j].y === y) return ':';
+                    }
+                }
+            }
+        }
+        // ★終焉の境界聖域：次元回転ブリッジ（現在回転角にある浮遊橋タイル）
+        if (map.rotBridges) {
+            for (let i = 0; i < map.rotBridges.length; i++) {
+                const tiles = getRotBridgeTiles(map.rotBridges[i]);
+                for (let j = 0; j < tiles.length; j++) {
+                    if (tiles[j].x === x && tiles[j].y === y) return ':';
                 }
             }
         }
@@ -1425,13 +1622,17 @@
         if (map.forgeStations)   { for (let i = 0; i < map.forgeStations.length; i++)   { if (map.forgeStations[i].x === x && map.forgeStations[i].y === y) return true; } }
         if (map.flameJets)       { for (let i = 0; i < map.flameJets.length; i++)       { if (map.flameJets[i].x === x && map.flameJets[i].y === y) return true; } }
         for (let i = 0; i < shieldRuntime.length; i++) { if (shieldRuntime[i].x === x && shieldRuntime[i].y === y) return true; }
+        if (map.starBeacons) { for (let i = 0; i < map.starBeacons.length; i++) { if (map.starBeacons[i].x === x && map.starBeacons[i].y === y) return true; } }
+        if (map.rotDials)    { for (let i = 0; i < map.rotDials.length; i++)    { if (map.rotDials[i].x === x && map.rotDials[i].y === y) return true; } }
         return false;
     }
 
     function findWarpAt(map, x, y) {
         if (map.warps) {
             for (let i = 0; i < map.warps.length; i++) {
-                if (map.warps[i].x === x && map.warps[i].y === y) return map.warps[i];
+                const w = map.warps[i];
+                if (w.reqFlag && (!state || !state.flags || !state.flags[w.reqFlag])) continue;
+                if (w.x === x && w.y === y) return w;
             }
         }
         if (map.pots) {
@@ -1739,6 +1940,14 @@
             renderNextDialog();
             return;
         }
+        if (entry.action === 'complete_abyss') {
+            state.flags.abyss_clear = true;
+            addMemo('abyss_ex_clear', '【終焉の境界聖域 完全制覇!!】真の最終存在『終焉の境界神獣 ウロボロス＝オメガ』を撃破し、アルカディアと異世界の境界を永遠に守り抜いた!!');
+            syncMeta();
+            saveGame('auto');
+            renderNextDialog();
+            return;
+        }
         if (entry.action === 'complete_vulcanus') {
             state.flags.vulcanus_clear = true;
             addMemo('vulcan_ex_clear', '【紅蓮の鍛冶神殿 完全制覇!!】紅蓮の阿修羅鍛冶神『ヴルカヌス＝アシュラ』を撃破し、親父ゴウと亡きカインの誓いを証明した!!');
@@ -1859,11 +2068,40 @@
             renderNextDialog();
             return;
         }
+        if (entry.action === 'open_fountain_sinkhole') {
+            state.flags.fountain_sinkhole_open = true;
+            addMemo('fountain_sinkhole', '【緊急異変!!】王への報告直後に大地震が発生し、王都アルカディアの噴水広場一帯が陥没!! 地下に巨大な宝物迷宮が出現した！');
+            syncMeta();
+            saveGame('auto');
+            refreshFieldHUD();
+            renderNextDialog();
+            return;
+        }
+        if (entry.action === 'true_final_blessing') {
+            state.party.forEach((h) => { h.hp = h.maxHp; h.mp = h.maxMp; h.poison = false; });
+            audio.heal();
+            refreshFieldHUD();
+            renderNextDialog();
+            return;
+        }
+        if (entry.action === 'show_true_ending') {
+            state.flags.mother_kinoko_clear = true;
+            addMemo('true_grand_clear', '【100% 完全クリア達成!!】噴水地下迷宮の親玉『腐蝕の始祖菌母 マザー・キノコ婆』を撃破し、真・最終エンディングに到達!!');
+            syncMeta();
+            saveGame('auto');
+            refreshFieldHUD();
+            document.getElementById('dialog-box').classList.add('hidden');
+            openTrueEndingOverlay();
+            return;
+        }
         if (entry.action === 'boss_battle') {
             document.getElementById('dialog-box').classList.add('hidden');
-            startBattle([entry.enemyId], true, () => {
+            const eList = Array.isArray(entry.enemies) && entry.enemies.length ? entry.enemies : [entry.enemyId];
+            startBattle(eList, true, () => {
                 if (entry.onWinFlag) state.flags[entry.onWinFlag] = true;
+                syncMeta();
                 saveGame('auto');
+                refreshFieldHUD();
                 if (entry.afterWin) showDialog(entry.afterWin);
             });
             return;
@@ -2291,6 +2529,36 @@
             }
         }
 
+        // 5J. Check Star Beacons (暗闇照らし＆幻影星橋) & Dimension Rotation Dials (次元回転ブリッジ)
+        if (map.starBeacons) {
+            const bc = map.starBeacons.find((b) => b.x === fx && b.y === fy);
+            if (bc) {
+                if (state.litBeacons[bc.id]) {
+                    showDialog([{ sp: null, name: bc.name || '星灯ビーコン', text: '澄み渡る星光を放ち、闇に隠れていた幻影の星橋を照らし出している！' }]);
+                } else {
+                    state.litBeacons[bc.id] = true;
+                    audio.secret();
+                    audio.light();
+                    showDialog([{ sp: null, name: bc.name || '星灯ビーコン', text: bc.lightMsg || '✨ 星灯ビーコンに火が灯った!! 闇が晴れ、隠されていた【幻影の星橋】が実体化した!!' }]);
+                }
+                return;
+            }
+        }
+        if (map.rotDials) {
+            const dl = map.rotDials.find((d) => d.x === fx && d.y === fy);
+            if (dl) {
+                const rb = (map.rotBridges || []).find((b) => b.id === dl.bridgeId);
+                if (rb) {
+                    const curR = typeof state.rotStates[rb.id] === 'number' ? state.rotStates[rb.id] : (rb.initRot || 0);
+                    state.rotStates[rb.id] = (curR + 1) % 4;
+                    audio.potPush();
+                    audio.magic();
+                    warpToast = { text: `🔄 ${dl.name || '次元ダイヤル'}を90°回転させた！ 浮遊橋の向きが変わった！`, timer: 72, isRed: false };
+                }
+                return;
+            }
+        }
+
         // 5I. Check Star-Iron Forge Stations (溶鉱炉 ➔ 神の金床 ➔ 聖水冷却槽の3工程鍛造!)
         if (map.forgeStations) {
             const fs = map.forgeStations.find((f) => f.x === fx && f.y === fy);
@@ -2406,6 +2674,13 @@
                         showDialog([{ sp: 'braver', name: 'ブレイバー', text: sg.text }], () => {
                             doWarp(sg.to, sg.tx, sg.ty, 'up', '王都・古井戸の底');
                         });
+                    } else if (sg.resetTwin && map.mirrorTwin) {
+                        twinState = { x: map.mirrorTwin.startX, y: map.mirrorTwin.startY, dir: 'up' };
+                        audio.blip();
+                        showDialog([
+                            { sp: null, name: sg.title || '鏡界の石碑', text: sg.text },
+                            { sp: null, name: 'システム', text: '🔄 対岸の『鏡写しの影』が初期位置へ戻った！' }
+                        ]);
                     } else if (sg.resetBlocks && map.pushBlocks) {
                         const fks = Array.from(new Set((map.blockTargets || []).map((t) => t.flagKey).filter(Boolean)));
                         if (fks.length > 0 && fks.every((fk) => state.flags[fk])) {
@@ -2533,7 +2808,7 @@
                 <div style="margin-top:10px;padding:8px;background:#0f172a;border-radius:8px;border:1px solid #334155;">
                     <b>🌟 次のレベルまでの経験値</b><br>`;
             state.party.forEach((h) => {
-                if (h.lv >= 99) {
+                if (h.lv >= 200) {
                     html += `<div style="font-size:12px;margin-top:3px;">${h.name}（Lv.${h.lv}）：<b style="color:#fde047;">LEVEL MAX!!</b></div>`;
                 } else {
                     const rem = Math.max(0, expForLevel(h.lv + 1) - h.exp);
@@ -2628,7 +2903,7 @@
         encounterSteps = 0;
         ensureExploreStructs();
         audio.encounter();
-        audio.playBgm((enemyIds.includes('boss_vulcanus1') || enemyIds.includes('boss_vulcanus2')) ? 'vulcan_boss' : ((enemyIds.includes('boss_chrono1') || enemyIds.includes('boss_chrono2')) ? 'chrono_boss' : ((enemyIds.includes('boss_seraphina1') || enemyIds.includes('boss_seraphina2')) ? 'seraphina_boss' : ((enemyIds.includes('boss_vargos2') || enemyIds.includes('boss_anubis_ra')) ? 'last_boss' : (isBoss ? 'boss' : 'battle')))));
+        audio.playBgm((enemyIds.includes('boss_mother_kinoko') || enemyIds.includes('kinokobaa_clone')) ? 'kinoko_mother_boss' : ((enemyIds.includes('boss_abyss1') || enemyIds.includes('boss_abyss2')) ? 'ouroboros_boss' : ((enemyIds.includes('boss_vulcanus1') || enemyIds.includes('boss_vulcanus2')) ? 'vulcan_boss' : ((enemyIds.includes('boss_chrono1') || enemyIds.includes('boss_chrono2')) ? 'chrono_boss' : ((enemyIds.includes('boss_seraphina1') || enemyIds.includes('boss_seraphina2')) ? 'seraphina_boss' : ((enemyIds.includes('boss_vargos2') || enemyIds.includes('boss_anubis_ra')) ? 'last_boss' : (isBoss ? 'boss' : 'battle')))))));
 
         const enemies = enemyIds.map((eid, idx) => {
             const def = CORE.MONSTERS[eid];
@@ -3077,7 +3352,8 @@
                         state.inventory[it.id]--;
                         const a = c.allyTarget || h;
                         audio.heal();
-                        if (it.healHp && a.hp > 0) { a.hp = Math.min(a.maxHp, a.hp + it.healHp); setBattleLog(`${h.name}は ${it.name}を使った！ ${a.name}のHPが${it.healHp}回復！`); }
+                        if (it.healAllParty) { battle.activeParty.forEach((p) => { p.hp = p.maxHp; p.mp = p.maxMp; p.poison = false; flashHeroCard(p.id, 'healed'); }); setBattleLog(`✨ ${h.name}は ${it.name}を使った!! 味方全員のHP・MPが全回復した!!`); }
+                        else if (it.healHp && a.hp > 0) { a.hp = Math.min(a.maxHp, a.hp + it.healHp); setBattleLog(`${h.name}は ${it.name}を使った！ ${a.name}のHPが${it.healHp}回復！`); }
                         else if (it.healMp) { a.mp = Math.min(a.maxMp, a.mp + it.healMp); setBattleLog(`${h.name}は ${it.name}を使った！ ${a.name}のMPが${it.healMp}回復！`); }
                         else if (it.curePoison) { a.poison = false; setBattleLog(`${h.name}は ${it.name}を使った！ ${a.name}の毒が消えた！`); }
                         else if (it.revive && a.hp <= 0) { a.hp = a.maxHp; setBattleLog(`${h.name}は ${it.name}を使った！ ${a.name}が全快で生き返った！`); }
@@ -3107,7 +3383,7 @@
                         addHeroLimit(h, 24);
                         hitLog.push(`${h.name}に${dmg}${bf.guard ? '(🛡軽減!)' : ''}`);
                     });
-                    const chargeLabel = e.sp === 'vulcanus2' ? '🌋 阿修羅奥義『創炎の大鍛造・極』' : (e.sp === 'chrono_omega2' ? '🌠 創世奥義『ビッグバン・クロニクル』' : (e.sp === 'seraphina2' ? '🌈 戦神奥義『オーロラ・ジャッジメント』' : (e.sp === 'anubis_ra' ? '☀️ 太陽神王奥義『オベリスク・アポカリプス』' : (e.sp === 'verdallos' ? '🌿 呪樹奥義『古森の終焉根』' : (e.sp === 'vargos2' ? '☄️ 滅界奥義『エクリプス・カタストロフ』' : (e.sp === 'astral_guardian' ? '🌟 極大星光『アストラル・ノヴァ』' : '💥 渾身メガクラッシュ'))))));
+                    const chargeLabel = e.sp === 'mother_kinoko' ? '💀 終末菌界『パンデミック・ロトン』' : (e.sp === 'ouroboros_omega' ? '🌌 終焉奥義『ビッグクランチ・オメガ』' : (e.sp === 'vulcanus2' ? '🌋 阿修羅奥義『創炎の大鍛造・極』' : (e.sp === 'chrono_omega2' ? '🌠 創世奥義『ビッグバン・クロニクル』' : (e.sp === 'seraphina2' ? '🌈 戦神奥義『オーロラ・ジャッジメント』' : (e.sp === 'anubis_ra' ? '☀️ 太陽神王奥義『オベリスク・アポカリプス』' : (e.sp === 'verdallos' ? '🌿 呪樹奥義『古森の終焉根』' : (e.sp === 'vargos2' ? '☄️ 滅界奥義『エクリプス・カタストロフ』' : (e.sp === 'astral_guardian' ? '🌟 極大星光『アストラル・ノヴァ』' : '💥 渾身メガクラッシュ'))))))));
                     setBattleLog(`${chargeLabel}!! ${e.name}の奥義!! ${hitLog.join(' / ')}`);
                 } else {
                     const mv = e.moves[Math.floor(Math.random() * e.moves.length)];
@@ -3126,6 +3402,105 @@
                     } else if (mv === 'iron_guard') {
                         e.guarding = true;
                         setBattleLog(`🛡 ${e.name}は 守りを固めた！`);
+                    } else if (mv === 'rotten_regen') {
+                        const healAmt = Math.min(e.maxHp - e.hp, Math.round(e.maxHp * 0.06));
+                        e.hp += healAmt;
+                        e.defDown = 0; e.atkDown = 0;
+                        audio.heal();
+                        setBattleLog(`☣️ ${e.name}の『ゾンビ再生・腐敗粘液』!! 弱体を溶かしHPが ${healAmt} 再生した!!`);
+                    } else if (mv === 'mycelium_crush') {
+                        const h = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
+                        const st = getHeroStats(h);
+                        const bf = battle.buffs[h.id];
+                        const dmg = Math.max(24, Math.round((e.atk * 1.72 - st.def * 0.45) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.45 : 1.0)));
+                        h.hp = Math.max(0, h.hp - dmg);
+                        const drain = Math.min(e.maxHp - e.hp, Math.round(dmg * 1.6));
+                        e.hp += drain;
+                        audio.enemyHitParty(); audio.dark();
+                        if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, false);
+                        flashHeroCard(h.id, 'hurt');
+                        setBattleLog(`🌿 ${e.name}の『腐蝕菌糸の絞殺』!! ${h.name}に${dmg}ダメージ＆HPを${drain}吸収した!!`);
+                    } else if (mv === 'spore_pandemic' || mv === 'spore_cloud') {
+                        audio.enemyHitParty(); audio.dark();
+                        if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
+                        const hitLog = [];
+                        aliveHeroes.forEach((h) => {
+                            const st = getHeroStats(h);
+                            const bf = battle.buffs[h.id];
+                            const eqB = getHeroEquipBonuses(h);
+                            const mult = mv === 'spore_pandemic' ? 1.56 : 1.32;
+                            const dmg = Math.max(18, Math.round((e.atk * mult - st.def * 0.42) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.48 : 1.0) * (1 - eqB.magicCut)));
+                            h.hp = Math.max(0, h.hp - dmg);
+                            let pTag = '';
+                            if (!h.poison && Math.random() < (0.45 * (1 - (eqB.poisonResist || 0)))) { h.poison = true; pTag = '(毒!)'; }
+                            if (mv === 'spore_pandemic') { bf.atk = 0; bf.def = 0; }
+                            addHeroLimit(h, 22);
+                            flashHeroCard(h.id, 'hurt');
+                            hitLog.push(`${h.name}に${dmg}${pTag}`);
+                        });
+                        setBattleLog(mv === 'spore_pandemic' ? `🍄 ${e.name}の『胞子大増殖・スポアバースト』!! 猛毒の胞子嵐!! ${hitLog.join(' / ')}` : `🍄 ${e.name}の『毒胞子バラマキ』!! ${hitLog.join(' / ')}`);
+                    } else if (mv === 'kinoko_complaint' || mv === 'complaint_quake') {
+                        const shouts = ['「それ私がしなあかんの？💢」', '「はぁ、なんでなん？💢」', '「そんなん知らんし！💢」', '「自分でやりぃや！💢」', '「聞いてへんわ！💢」'];
+                        const shout = shouts[Math.floor(Math.random() * shouts.length)];
+                        audio.enemyHitParty(); audio.crit();
+                        if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
+                        const hitLog = [];
+                        aliveHeroes.forEach((h) => {
+                            const st = getHeroStats(h);
+                            const bf = battle.buffs[h.id];
+                            const eqB = getHeroEquipBonuses(h);
+                            const mult = mv === 'complaint_quake' ? 1.62 : 1.34;
+                            const dmg = Math.max(18, Math.round((e.atk * mult - st.def * 0.42) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.48 : 1.0) * (1 - eqB.magicCut)));
+                            h.hp = Math.max(0, h.hp - dmg);
+                            addHeroLimit(h, 22);
+                            flashHeroCard(h.id, 'hurt');
+                            hitLog.push(`${h.name}に${dmg}`);
+                        });
+                        setBattleLog(`💢 ${e.name}の${mv === 'complaint_quake' ? '『絶叫クレーム大地震』' : '『文句具現化弾』'}!! ${shout} ${hitLog.join(' / ')}`);
+                    } else if (mv === 'abyss_veil') {
+                        e.reflect = 3;
+                        e.guarding = true;
+                        audio.dark();
+                        setBattleLog(`🪞 ${e.name}は『アビス・ベール』を展開した!!（2Tの間、呪文を反射＆守備UP!! 物理で攻めろ！）`);
+                    } else if (mv === 'ouroboros_cycle') {
+                        const healAmt = Math.min(e.maxHp - e.hp, Math.round(e.maxHp * 0.06));
+                        e.hp += healAmt;
+                        e.defDown = 0; e.atkDown = 0;
+                        audio.magic();
+                        setBattleLog(`♾️ ${e.name}の『ウロボロス・サイクル』!! 輪廻の力で弱体解除＆HPが ${healAmt} 回復した!!`);
+                    } else if (mv === 'reality_break') {
+                        audio.enemyHitParty(); audio.dark();
+                        if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
+                        const hitLog = [];
+                        aliveHeroes.forEach((h) => {
+                            const st = getHeroStats(h);
+                            const bf = battle.buffs[h.id];
+                            const eqB = getHeroEquipBonuses(h);
+                            const dmg = Math.max(24, Math.round((e.atk * 1.54 - st.def * 0.40) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.45 : 1.0) * (1 - eqB.magicCut)));
+                            h.hp = Math.max(0, h.hp - dmg);
+                            bf.atk = 0; bf.def = 0; bf.matk = 0;
+                            addHeroLimit(h, 25);
+                            flashHeroCard(h.id, 'hurt');
+                            hitLog.push(`${h.name}に${dmg}`);
+                        });
+                        setBattleLog(`⚡ ${e.name}の『境界崩壊（リアリティ・ブレイク）』!! 補助全消去＆次元破砕!! ${hitLog.join(' / ')}`);
+                    } else if (mv === 'trinity_fang' || mv === 'hydra_tri_bite') {
+                        audio.enemyHitParty(); audio.crit();
+                        if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
+                        const hitLog = [];
+                        for (let k = 0; k < 3; k++) {
+                            const liv = aliveHeroes.filter((x) => x.hp > 0);
+                            if (!liv.length) break;
+                            const h = liv[Math.floor(Math.random() * liv.length)];
+                            const st = getHeroStats(h);
+                            const bf = battle.buffs[h.id];
+                            const dmg = Math.max(16, Math.round((e.atk * 1.15 - st.def * 0.45) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.48 : 1.0)));
+                            h.hp = Math.max(0, h.hp - dmg);
+                            addHeroLimit(h, 16);
+                            flashHeroCard(h.id, 'hurt');
+                            hitLog.push(`${h.name}:${dmg}`);
+                        }
+                        setBattleLog(mv === 'trinity_fang' ? `🔥 ${e.name}の『三頭連撃・トリニティ・ファング』!! 紅蓮・虚無・星光の3連撃!! ${hitLog.join(' / ')}` : `🐉 ${e.name}の『混沌三頭噛み砕き』!! ${hitLog.join(' / ')}`);
                     } else if (mv === 'forge_guard') {
                         e.forgeCounter = 3;
                         e.guarding = true;
@@ -3295,7 +3670,7 @@
                         if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, false);
                         flashHeroCard(h.id, 'hurt');
                         setBattleLog(`☠️ ${e.name}の『暗黒の呪い』！ ${h.name}に ${dmg} のダメージ＆必殺ゲージ減少！${extra}`);
-                    } else if (['tidal_wave', 'sand_storm', 'needle_rain', 'frost_breath', 'blizzard_nova', 'star_beam', 'fire_breath', 'abyss_wave', 'dragon_breath', 'spore_storm', 'acid_breath', 'solar_flare', 'solar_judgment', 'sand_apocalypse', 'prism_ray', 'absolute_zero', 'avalanche_roar', 'aurora_judgment', 'astral_cannon', 'nebula_surge', 'star_arrow_rain', 'eclipse_flare', 'magma_quake', 'smokestack_burst', 'blue_flare', 'cinder_web'].includes(mv)) {
+                    } else if (['tidal_wave', 'sand_storm', 'needle_rain', 'frost_breath', 'blizzard_nova', 'star_beam', 'fire_breath', 'abyss_wave', 'dragon_breath', 'spore_storm', 'acid_breath', 'solar_flare', 'solar_judgment', 'sand_apocalypse', 'prism_ray', 'absolute_zero', 'avalanche_roar', 'aurora_judgment', 'astral_cannon', 'nebula_surge', 'star_arrow_rain', 'eclipse_flare', 'magma_quake', 'smokestack_burst', 'blue_flare', 'cinder_web', 'blackhole_vortex', 'abyss_gaze_ray', 'chaos_thunder', 'nightmare_trample'].includes(mv)) {
                         audio.enemyHitParty();
                         if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, true);
                         const hitLog = [];
@@ -3305,7 +3680,7 @@
                             const defEff = st.def * (bf.def > 0 ? 1.45 : 1.0);
                             const eqB = getHeroEquipBonuses(h);
                             const mult = (mv === 'needle_rain' || mv === 'frost_breath') ? 0.98
-                                : ((mv === 'dragon_breath' || mv === 'solar_judgment' || mv === 'sand_apocalypse' || mv === 'absolute_zero' || mv === 'aurora_judgment' || mv === 'astral_cannon' || mv === 'eclipse_flare' || mv === 'smokestack_burst' || mv === 'magma_quake') ? 1.60
+                                : ((mv === 'dragon_breath' || mv === 'solar_judgment' || mv === 'sand_apocalypse' || mv === 'absolute_zero' || mv === 'aurora_judgment' || mv === 'astral_cannon' || mv === 'eclipse_flare' || mv === 'smokestack_burst' || mv === 'magma_quake' || mv === 'blackhole_vortex' || mv === 'chaos_thunder') ? 1.64
                                 : ((mv === 'blizzard_nova' || mv === 'star_beam' || mv === 'abyss_wave' || mv === 'solar_flare' || mv === 'spore_storm' || mv === 'acid_breath') ? 1.34 : 1.24));
                             const dmg = Math.max(4, Math.round((e.atk * mult - defEff * 0.46) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.44 : 1.0) * (1 - eqB.magicCut)));
                             h.hp = Math.max(0, h.hp - dmg);
@@ -3324,10 +3699,10 @@
                             abyss_wave: '🌑 深淵の暗黒波動『アビスウェーブ』', dragon_breath: '🔥 滅界の終焉ブレス',
                             spore_storm: '☠️ 呪縛の胞子嵐', acid_breath: '🧪 猛毒の砂酸ブレス',
                             solar_flare: '☀️ 太陽フレア砲', solar_judgment: '☀️ 太陽輪の裁き',
-                            sand_apocalypse: '🌪️ 滅砂の終焉嵐', prism_ray: '🔷 プリズムレイ', absolute_zero: '❄️ 絶対零度『アブソリュート・ゼロ』', avalanche_roar: '🏔 雪崩の咆哮', aurora_judgment: '🌈 オーロラ・ジャッジメント', astral_cannon: '⚡ アストラル・キャノン', nebula_surge: '🌌 ネビュラサージ', star_arrow_rain: '🏹 星矢の流星雨', eclipse_flare: '🌘 エクリプス・フレア', magma_quake: '🌋 マグマ・クエイク', smokestack_burst: '🏭 煙突噴火・スモークバースト', blue_flare: '💙 蒼炎の極大魔火', cinder_web: '🕸️ 灼熱の黒曜糸'
+                            sand_apocalypse: '🌪️ 滅砂の終焉嵐', prism_ray: '🔷 プリズムレイ', absolute_zero: '❄️ 絶対零度『アブソリュート・ゼロ』', avalanche_roar: '🏔 雪崩の咆哮', aurora_judgment: '🌈 オーロラ・ジャッジメント', astral_cannon: '⚡ アストラル・キャノン', nebula_surge: '🌌 ネビュラサージ', star_arrow_rain: '🏹 星矢の流星雨', eclipse_flare: '🌘 エクリプス・フレア', magma_quake: '🌋 マグマ・クエイク', smokestack_burst: '🏭 煙突噴火・スモークバースト', blue_flare: '💙 蒼炎の極大魔火', cinder_web: '🕸️ 灼熱の黒曜糸', blackhole_vortex: '🌑 ブラックホール・ヴォーテックス', abyss_gaze_ray: '👁️ 深淵の魔眼光', chaos_thunder: '⚡ 混沌の紫雷嵐', nightmare_trample: '🐴 悪夢の黒炎蹂躙'
                         };
                         setBattleLog(`${labelMap[mv] || '全体攻撃'}!! ${e.name}の全体攻撃！ ${hitLog.join(' / ')}`);
-                    } else if (mv === 'tentacle_lash' || mv === 'scimitar_dance' || mv === 'root_lash' || mv === 'blade_storm_ice' || mv === 'chrono_claws' || mv === 'hourglass_slash' || mv === 'flame_slash_double') {
+                    } else if (mv === 'tentacle_lash' || mv === 'scimitar_dance' || mv === 'root_lash' || mv === 'blade_storm_ice' || mv === 'chrono_claws' || mv === 'hourglass_slash' || mv === 'flame_slash_double' || mv === 'twin_scythe_abyss' || mv === 'kinoko_slap') {
                         audio.enemyHitParty();
                         if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.playEnemyAttack(e.uid, false);
                         const hits = [];
@@ -3344,14 +3719,14 @@
                             flashHeroCard(h.id, 'hurt');
                             hits.push(`${h.name}に${dmg}`);
                         }
-                        setBattleLog(`${e.name}の ${mv === 'tentacle_lash' ? '🐙 連続触手乱打' : (mv === 'root_lash' ? '🌿 巨根なぎ払い' : (mv === 'blade_storm_ice' ? '⚔ 氷刃連舞' : (mv === 'chrono_claws' ? '🦁 星暦連爪撃' : (mv === 'hourglass_slash' ? '⏳ 星暦断罪・砂時計斬' : (mv === 'flame_slash_double' ? '🔥 紅蓮二連斬' : '⚔ 双曲刀乱舞')))))}!! ${hits.join(' / ')}`);
+                        setBattleLog(`${e.name}の ${mv === 'tentacle_lash' ? '🐙 連続触手乱打' : (mv === 'root_lash' ? '🌿 巨根なぎ払い' : (mv === 'blade_storm_ice' ? '⚔ 氷刃連舞' : (mv === 'chrono_claws' ? '🦁 星暦連爪撃' : (mv === 'hourglass_slash' ? '⏳ 星暦断罪・砂時計斬' : (mv === 'flame_slash_double' ? '🔥 紅蓮二連斬' : (mv === 'twin_scythe_abyss' ? '💀 終焉の双大鎌連斬' : (mv === 'kinoko_slap' ? '💢「そんなん知らんし！」袋ビンタ連撃' : '⚔ 双曲刀乱舞')))))))}!! ${hits.join(' / ')}`);
                     } else {
                         const h = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
                         const st = getHeroStats(h);
                         const bf = battle.buffs[h.id];
                         const atkEff = e.atk * (e.atkDown > 0 ? 0.65 : 1.0);
                         const defEff = st.def * (bf.def > 0 ? 1.45 : 1.0);
-                        const powerMult = (mv === 'hell_blade' || mv === 'dark_sword' || mv === 'reaper_scythe' || mv === 'clock_crush' || mv === 'prism_lance' || mv === 'void_cleave' || mv === 'anvil_smash') ? 1.62 : ((mv === 'mace_slam' || mv === 'crunch' || mv === 'club_smash' || mv === 'ice_lance' || mv === 'dark_bolt' || mv === 'venom_pincer') ? 1.38 : 1.08);
+                        const powerMult = (mv === 'hell_blade' || mv === 'dark_sword' || mv === 'reaper_scythe' || mv === 'clock_crush' || mv === 'prism_lance' || mv === 'void_cleave' || mv === 'anvil_smash' || mv === 'dimension_grab') ? 1.66 : ((mv === 'mace_slam' || mv === 'crunch' || mv === 'club_smash' || mv === 'ice_lance' || mv === 'dark_bolt' || mv === 'venom_pincer') ? 1.38 : 1.08);
                         const dmg = Math.max(1, Math.round((atkEff * powerMult - defEff * 0.55) * (0.9 + Math.random() * 0.2) * (bf.guard ? 0.48 : 1.0)));
                         h.hp = Math.max(0, h.hp - dmg);
                         addHeroLimit(h, 20);
@@ -3363,7 +3738,7 @@
                         if ((mv === 'poison_spore' || mv === 'poison_sting' || mv === 'venom_pincer') && !h.poison && !bf.guard && Math.random() < (0.40 * (1 - eqBp.poisonResist))) {
                             h.poison = true; extra = ' ☠毒を受けた！';
                         }
-                        const mvName = mv === 'hell_blade' ? '🔥 獄炎斬『ヘルブレイド』' : (mv === 'dark_sword' ? '🌑 黒曜魔剣斬' : (mv === 'reaper_scythe' ? '💀 冥砂の大鎌斬り' : (mv === 'venom_pincer' ? '🦂 黄金毒鋏' : (mv === 'clock_crush' ? '⏰ 凍時砕きハンマー' : (mv === 'prism_lance' ? '💠 プリズムランス' : (mv === 'void_cleave' ? '🌌 虚空星斧断ち' : (mv === 'anvil_smash' ? '🔨 神鉄の剛槌' : (mv === 'bounce' ? '体当たり' : (mv === 'horn' ? 'ツノ突き' : (mv === 'poison_spore' ? 'どくのほうし' : (mv === 'poison_sting' ? 'どくばり' : (mv === 'mace_slam' ? '鉄球スマッシュ' : '攻撃'))))))))))));
+                        const mvName = mv === 'hell_blade' ? '🔥 獄炎斬『ヘルブレイド』' : (mv === 'dark_sword' ? '🌑 黒曜魔剣斬' : (mv === 'reaper_scythe' ? '💀 冥砂の大鎌斬り' : (mv === 'venom_pincer' ? '🦂 黄金毒鋏' : (mv === 'clock_crush' ? '⏰ 凍時砕きハンマー' : (mv === 'prism_lance' ? '💠 プリズムランス' : (mv === 'void_cleave' ? '🌌 虚空星斧断ち' : (mv === 'anvil_smash' ? '🔨 神鉄の剛槌' : (mv === 'dimension_grab' ? '🌀 次元の巨手' : (mv === 'bounce' ? '体当たり' : (mv === 'horn' ? 'ツノ突き' : (mv === 'poison_spore' ? 'どくのほうし' : (mv === 'poison_sting' ? 'どくばり' : (mv === 'mace_slam' ? '鉄球スマッシュ' : '攻撃')))))))))))));
                         setBattleLog(`${e.name}の ${mvName}！ ${h.name}に ${dmg} のダメージ！${extra}`);
                     }
                 }
@@ -3422,7 +3797,7 @@
                 if (h.hp <= 0 && !battle.isBoss) continue;
                 const gainExp = totalExp > 0 ? (pi < 4 ? totalExp : Math.max(1, Math.round(totalExp * 0.75))) : 0;
                 h.exp += gainExp;
-                while (h.exp >= expForLevel(h.lv + 1) && h.lv < 99) {
+                while (h.exp >= expForLevel(h.lv + 1) && h.lv < 200) {
                     h.lv++;
                     const def = CORE.HERO_DEFS[h.id];
                     h.maxHp += def.growth.hp;
@@ -3730,6 +4105,12 @@
         document.getElementById('hud-loc').textContent = m ? m.name : '';
         document.getElementById('hud-gold').textContent = `💰 ${state.gold}G`;
         document.getElementById('hud-medal').textContent = `🏅 ${state.medals}`;
+        const pctEl = document.getElementById('hud-pct');
+        if (pctEl) {
+            const cp = calcCompletion(state);
+            pctEl.textContent = `🏆 ${cp.pct}%`;
+            pctEl.style.color = cp.pct >= 100 ? '#fde047' : '#a3e635';
+        }
         const bfEl = document.getElementById('hud-buff');
         bfEl.textContent = (state.mealBuff && state.mealBuff.battles > 0)
             ? (state.mealBuff.stat === 'atk' ? `🍖攻UP(${state.mealBuff.battles})` : `🌶速UP(${state.mealBuff.battles})`)
@@ -3814,7 +4195,7 @@
                 const traitBadge = it.trait ? `<span class="eq-trait-badge">★ ${it.trait}</span>` : '';
                 return `<div class="item-row">
                     <div><b>${it.name}</b> ×${state.inventory[id]}${baseBadge}${traitBadge}<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">${it.desc}</div></div>
-                    ${canUse ? `<button type="button" class="dq-btn gold sm" onclick="DQ_UI.useFieldItem('${id}')">使う</button>` : '<span style="font-size:11px;color:#94a3b8;">装備品</span>'}
+                    ${canUse ? `<button type="button" class="dq-btn gold sm" onclick="DQ_UI.useFieldItem('${id}')">使う</button>` : (it.cat === 'treasure' ? `<span style="font-size:11px;color:#fde047;font-weight:900;">💰 財宝(売${Math.floor(it.price*0.5)}G)</span>` : '<span style="font-size:11px;color:#94a3b8;">装備品</span>')}
                 </div>`;
             }).join('');
         } else if (tab === 'spell') {
@@ -3871,11 +4252,22 @@
         body.innerHTML = html;
     }
 
+    // ★第7章・魔王ヴァルゴス討伐エンディング（表クリア：ここから各地の五大秘境＆真の最終章へ！）
     function openEndingOverlay() {
         mode = 'ending';
         audio.playBgm('ending');
         const faces = (window.DQ_SPRITE_DATA && window.DQ_SPRITE_DATA.faces) || {};
         const bosses = (window.DQ_SPRITE_DATA && window.DQ_SPRITE_DATA.bosses) || {};
+
+        const kicker = document.querySelector('#ending-overlay .ending-kicker');
+        const title = document.querySelector('#ending-overlay .ending-title');
+        if (kicker) kicker.textContent = '✨ MAIN STORY CLEARED — CHAPTER 7 FINALE ✨';
+        if (title) title.textContent = '⚔️ ドットクエスト!! 本編クリア!! ⚔️';
+
+        const contBtn = document.getElementById('ending-continue-btn');
+        const mainBtn = document.getElementById('ending-main-btn');
+        if (contBtn) contBtn.textContent = '🌍 クリア後の世界へ（各地の秘境＆達成率100%を目指す！）';
+        if (mainBtn) mainBtn.textContent = '🥊 本編で『魔王ヴァルゴス』を使う！';
 
         const lineup = document.getElementById('ending-hero-lineup');
         if (lineup) {
@@ -3894,10 +4286,10 @@
                 `星屑の剣と6人の絆の光が、300年のあいだ境界の闇に囚われていた先代勇者ヴァルゴスの魂を解き放った。<br><br>` +
                 `砕け散った『境界のオーブ』から溢れた温かな星光は、アルカディア大陸の空に満天の星空を取り戻し――<br>` +
                 `ブレイバー、セレス、ガルド、ピピン、ミラ、そして古代ゴーレム・ゴロスケの冒険は、語り継がれる伝説となった。<br><br>` +
-                `<span style="color:#bae6fd;">……しかし、平和が戻ったのも束の間。砕け散った『境界のオーブ』の最後の欠片が突如として時空の裂け目をこじ開け、` +
-                `仲間たちを庇ったブレイバーただ一人だけが、見知らぬ異世界――ネオンと熱気が渦巻く『路地裏』へと飛ばされてしまうのだった……。</span><br>` +
-                `<span style="color:#cbd5e1;font-size:12px;">（そして不思議なことに、かつて王都から姿を消したあのキノコ婆の姿も、その街のどこかにあるという――。）</span><br><br>` +
-                `<b style="color:#fde047;">Thank you for playing『ドットクエスト!! ～星屑の勇者と境界の門～』!!</b>`;
+                `<span style="color:#bae6fd;">……だが、砕け散った『境界のオーブ』の波動が、世界各地の果てに封印されていた太古の秘境――` +
+                `サハラの南、フロストの北、古代遺跡の東、火山島の東、そして魔王島の東――を呼び覚まし始めていた。</span><br>` +
+                `<span style="color:#cbd5e1;font-size:12px;">（さらなる強敵と、まだ見ぬ真の結末へ――ブレイバーたちの冒険は、ここから最終章へと続いてゆく！）</span><br><br>` +
+                `<b style="color:#fde047;">Congratulations!! 本編ストーリークリア達成!!</b>`;
         }
 
         const unlock = document.getElementById('ending-unlock-banner');
@@ -3916,13 +4308,85 @@
         const stats = document.getElementById('ending-stats');
         if (stats) {
             const brv = state.party.find((h) => h.id === 'braver') || state.party[0];
+            const cp = calcCompletion(state);
             const mins = Math.floor((state.playSeconds || 0) / 60);
             const secs = Math.floor((state.playSeconds || 0) % 60);
             const tStr = `${mins}分${String(secs).padStart(2, '0')}秒`;
             stats.innerHTML = `
+                <span class="ending-stat-pill" style="border-color:#a3e635;color:#bef264;">🏆 達成率: ${cp.pct}%</span>
                 <span class="ending-stat-pill">⚔️ 勇者レベル: Lv.${brv ? brv.lv : 1}</span>
                 <span class="ending-stat-pill">🏅 小さなメダル: ${state.medals || 0}枚</span>
-                <span class="ending-stat-pill">💰 累計獲得: ${state.totalGoldEarned || 0}G</span>
+                <span class="ending-stat-pill">⏱ 冒険時間: ${tStr}</span>
+            `;
+        }
+
+        document.getElementById('ending-overlay').classList.remove('hidden');
+    }
+
+    // ★真・最終エンディング（マザー・キノコ婆撃破 ➔ 平和な日常 ➔ 仲間を庇って初めて本編『BACK ALLEY BRAWL』の路地裏へ!!）
+    function openTrueEndingOverlay() {
+        mode = 'ending';
+        audio.playBgm('ending');
+        const faces = (window.DQ_SPRITE_DATA && window.DQ_SPRITE_DATA.faces) || {};
+        const bosses = (window.DQ_SPRITE_DATA && window.DQ_SPRITE_DATA.bosses) || {};
+
+        const kicker = document.querySelector('#ending-overlay .ending-kicker');
+        const title = document.querySelector('#ending-overlay .ending-title');
+        if (kicker) kicker.textContent = '🏆 TRUE GRAND FINALE — COMPLETE 100% 🏆';
+        if (title) title.textContent = '🌟 ドットクエスト!! 真・完全制覇!! 🌟';
+
+        const contBtn = document.getElementById('ending-continue-btn');
+        const mainBtn = document.getElementById('ending-main-btn');
+        if (contBtn) contBtn.textContent = '🌍 アルカディアへ戻る（完全クリア後・再戦＆宝箱回収）';
+        if (mainBtn) mainBtn.textContent = '🥊 本編『BACK ALLEY BRAWL』の世界へ！';
+
+        const lineup = document.getElementById('ending-hero-lineup');
+        if (lineup) {
+            lineup.innerHTML = state.party.map((h) => `
+                <div class="hero-badge" style="border-color:#a3e635;">
+                    <img src="${faces[h.id] || ''}" alt="${h.name}">
+                    <div style="color:#fef08a;">${h.name}</div>
+                    <div style="font-size:10px;color:#7dd3fc;">Lv.${h.lv} ${h.job}</div>
+                </div>
+            `).join('');
+        }
+
+        const story = document.getElementById('ending-story-body');
+        if (story) {
+            story.innerHTML =
+                `アルカディア噴水広場の地下深くに眠っていた『腐蝕の始祖菌母 マザー・キノコ婆』がついに打ち倒され、すべての災厄と胞子は星光の中へと霧散した。<br><br>` +
+                `陥没した噴水広場も美しく再建され、王様の祝福、親父ゴウの笑い声、そしてセレス・ガルド・ピピン・ミラ・ゴロスケと囲む食卓――<br>` +
+                `誰もが待ち望んだ、温かく幸せな平和な日常がようやく訪れた……かに思われた。<br><br>` +
+                `<span style="color:#bae6fd;">……しかし、その矢先。消え去ったはずの境界の最後の残滓が突如として空に『時空の裂け目』をこじ開け、仲間たちを呑み込もうと襲いかかった!!<br>` +
+                `ブレイバーは迷わず仲間たちを突き飛ばして庇い、ただ一人その裂け目の向こう――ネオンと熱気が渦巻く『路地裏』の世界へと飛ばされてしまうのだった……。</span><br>` +
+                `<span style="color:#cbd5e1;font-size:12px;">（そして不思議なことに、消滅したマザー・キノコ婆の最後の胞子と、かつて王都から姿を消したキノコ婆もまた、同じ裂け目からその街へ流れ着いたという――。）</span><br><br>` +
+                `<b style="color:#fde047;">――星屑の勇者の大冒険はここに完結し、物語は本編『BACK ALLEY BRAWL』へと繋がる!!<br>Thank you for playing『ドットクエスト!! ～星屑の勇者と境界の門～』100% COMPLETE!!</b>`;
+        }
+
+        const unlock = document.getElementById('ending-unlock-banner');
+        if (unlock) {
+            const mkImg = bosses.mother_kinoko || '';
+            unlock.innerHTML = `
+                ${mkImg ? `<img src="${mkImg}" alt="マザー・キノコ婆" style="border-color:#a3e635;">` : ''}
+                <div style="text-align:left;">
+                    <div style="font-size:11px;font-weight:900;color:#bef264;letter-spacing:0.08em;">🍄 100% 完全クリア特別報酬・本編連動フラグ解放!!</div>
+                    <div style="font-size:15px;font-weight:900;color:#ffffff;margin-top:2px;">真・親玉『マザー・キノコ婆』本編プレイアブル解放権を獲得!!</div>
+                    <div style="font-size:11px;color:#e2e8f0;margin-top:2px;">セーブデータに完全クリア証（bab_unlock_mother_kinoko）を記録しました！</div>
+                </div>
+            `;
+        }
+
+        const stats = document.getElementById('ending-stats');
+        if (stats) {
+            const brv = state.party.find((h) => h.id === 'braver') || state.party[0];
+            const cp = calcCompletion(state);
+            const mins = Math.floor((state.playSeconds || 0) / 60);
+            const secs = Math.floor((state.playSeconds || 0) % 60);
+            const tStr = `${mins}分${String(secs).padStart(2, '0')}秒`;
+            stats.innerHTML = `
+                <span class="ending-stat-pill" style="border-color:#a3e635;color:#bef264;">🏆 達成率: ${cp.pct}%</span>
+                <span class="ending-stat-pill">⚔️ 勇者レベル: Lv.${brv ? brv.lv : 1}</span>
+                <span class="ending-stat-pill">🏅 小さなメダル: ${state.medals || 0}枚</span>
                 <span class="ending-stat-pill">⏱ 冒険時間: ${tStr}</span>
             `;
         }
@@ -3931,6 +4395,45 @@
     }
 
     window.DQ_UI = {
+        openCompletion() {
+            if (!state) return;
+            audio.blip();
+            mode = 'modal';
+            const cp = calcCompletion(state);
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.getElementById('modal-title').textContent = `🏆 冒険達成率：${cp.pct}% / 100%`;
+            document.getElementById('modal-tabs').innerHTML = '';
+            const body = document.getElementById('modal-body');
+            const cats = [
+                { key: 'main', title: '⚔️ メインストーリー＆魔王討伐（計45%）' },
+                { key: 'ex',   title: '🌌 隠しボス＆五大裏秘境 制覇（計35%）' },
+                { key: 'fin',  title: '🍄 最終章・噴水陥没迷宮＆真ラスボス（計20%）' }
+            ];
+            let html = `
+                <div style="background:#0f172a;border:2px solid ${cp.pct >= 100 ? '#fde047' : '#38bdf8'};border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;margin-bottom:6px;">
+                        <span style="color:${cp.pct >= 100 ? '#fde047' : '#e2e8f0'};">${cp.pct >= 100 ? '🌟 GRAND COMPLETE!! 完全制覇達成!!' : '完全クリア（100%）までの進捗'}</span>
+                        <span style="font-size:18px;color:${cp.pct >= 100 ? '#fde047' : '#a3e635'};">${cp.pct}%</span>
+                    </div>
+                    <div style="height:12px;background:#1e293b;border-radius:999px;overflow:hidden;border:1px solid #475569;">
+                        <div style="width:${cp.pct}%;height:100%;background:linear-gradient(90deg,#38bdf8,#a3e635,#fde047);transition:width 0.3s;"></div>
+                    </div>
+                </div>
+            `;
+            cats.forEach((cObj) => {
+                const sub = cp.items.filter((x) => x.cat === cObj.key);
+                const got = sub.filter((x) => x.ok).reduce((a, b) => a + b.pts, 0);
+                const tot = sub.reduce((a, b) => a + b.pts, 0);
+                html += `<div style="font-weight:900;color:#fde047;font-size:12px;margin:10px 0 4px;">${cObj.title} — ${got}/${tot}%</div>`;
+                sub.forEach((it) => {
+                    html += `<div class="item-row" style="padding:5px 8px;border-color:${it.ok ? '#365314' : '#334155'};background:${it.ok ? 'rgba(20,40,18,0.65)' : 'rgba(15,23,42,0.75)'};">
+                        <span style="color:${it.ok ? '#bef264' : '#94a3b8'};font-size:12px;">${it.ok ? '✅' : '⬜'} ${it.label}</span>
+                        <span style="font-size:11px;font-weight:900;color:${it.ok ? '#fde047' : '#64748b'};">+${it.pts}%</span>
+                    </div>`;
+                });
+            });
+            body.innerHTML = html;
+        },
         continueAfterEnding() {
             document.getElementById('ending-overlay').classList.add('hidden');
             audio.confirm();
@@ -3997,7 +4500,9 @@
         advanceDialog() { renderNextDialog(); },
         partyTalk() {
             if (mode !== 'explore' || !state) return;
-            const vex = window.DQ_MAPS_VULCAN_EX && window.DQ_MAPS_VULCAN_EX.getPartyTalkVulcanEx(state);
+            const kex = window.DQ_MAPS_KINOKO_EX && window.DQ_MAPS_KINOKO_EX.getPartyTalkKinokoEx(state);
+            const abx = (kex && kex.length) ? kex : (window.DQ_MAPS_ABYSS_EX && window.DQ_MAPS_ABYSS_EX.getPartyTalkAbyssEx(state));
+            const vex = (abx && abx.length) ? abx : (window.DQ_MAPS_VULCAN_EX && window.DQ_MAPS_VULCAN_EX.getPartyTalkVulcanEx(state));
             const aex = (vex && vex.length) ? vex : (window.DQ_MAPS_ASTRAL_EX && window.DQ_MAPS_ASTRAL_EX.getPartyTalkAstralEx(state));
             const fex = (aex && aex.length) ? aex : (window.DQ_MAPS_FROST_EX && window.DQ_MAPS_FROST_EX.getPartyTalkFrostEx(state));
             const dex = (fex && fex.length) ? fex : (window.DQ_MAPS_DESERT_EX && window.DQ_MAPS_DESERT_EX.getPartyTalkDesertEx(state));
@@ -4182,6 +4687,14 @@
             const it = CORE.ITEMS[itemId];
             if (!it || (state.inventory[itemId] || 0) <= 0) return;
             if (it.warp) { openMenuTab('rura'); return; }
+            if (it.healAllParty) {
+                state.inventory[itemId]--;
+                state.party.forEach((h) => { h.hp = h.maxHp; h.mp = h.maxMp; h.poison = false; });
+                audio.heal();
+                refreshFieldHUD();
+                openMenuTab('item');
+                return;
+            }
             const body = document.getElementById('modal-body');
             body.innerHTML = `<p style="margin-bottom:8px;"><b>${it.name}</b> を誰に使いますか？</p>` +
                 state.party.map((h, hi) => `<div class="item-row"><div><b>${h.name}</b> (HP ${h.hp}/${h.maxHp} MP ${h.mp}/${h.maxMp})</div>
@@ -4197,7 +4710,11 @@
             if (it.curePoison) h.poison = false;
             if (it.revive && h.hp <= 0) h.hp = h.maxHp;
             if (it.permStat === 'atk') h.baseAtk += it.permVal;
+            if (it.permStat === 'def') h.baseDef += it.permVal;
+            if (it.permStat === 'spd') h.baseSpd += it.permVal;
+            if (it.permStat === 'matk') h.baseMatk += it.permVal;
             if (it.permStat === 'hp') { h.maxHp += it.permVal; h.hp += it.permVal; }
+            if (it.permStat === 'mp') { h.maxMp += it.permVal; h.mp += it.permVal; }
             audio.heal();
             refreshFieldHUD();
             openMenuTab('item');
@@ -4442,6 +4959,33 @@
                 }
 
                 revealAroundPlayer(map, state.px, state.py);
+
+                // ★鏡界の双子影（ドッペルゲンガー左右反転連動パズル）
+                if (map.mirrorTwin && twinState) {
+                    const mdx = state.px - moveState.sx;
+                    const mdy = state.py - moveState.sy;
+                    const tdx = -mdx, tdy = mdy;
+                    const tnx = twinState.x + tdx, tny = twinState.y + tdy;
+                    if (tdx < 0) twinState.dir = 'left';
+                    else if (tdx > 0) twinState.dir = 'right';
+                    else if (tdy < 0) twinState.dir = 'up';
+                    else if (tdy > 0) twinState.dir = 'down';
+                    if (!isBlocked(map, tnx, tny)) {
+                        twinState.x = tnx; twinState.y = tny;
+                    }
+                    const pads = map.mirrorTwin.pads || [];
+                    for (let pi = 0; pi < pads.length; pi++) {
+                        const pd = pads[pi];
+                        if (pd.flagKey && !state.flags[pd.flagKey]) {
+                            if (state.px === pd.playerX && state.py === pd.playerY && twinState.x === pd.twinX && twinState.y === pd.twinY) {
+                                state.flags[pd.flagKey] = true;
+                                if (map.doors) map.doors.forEach((d) => { if (d.reqFlag === pd.flagKey || d.autoOpenFlag === pd.flagKey) state.openedDoors[d.id] = true; });
+                                audio.secret();
+                                showDialog([{ sp: null, name: '鏡界の双子紋章', text: pd.completeMsg || '✨ プレイヤーと鏡写しの影が同時に紋章を踏み、封印扉が開かれた!!' }]);
+                            }
+                        }
+                    }
+                }
 
                 // ★歩数連動・溶岩タイド（干満の床）判定
                 if (map.lavaTides && map.lavaTides.length > 0) {
@@ -4716,6 +5260,52 @@
                     PX.drawPixelTile(ctx, 'S', map, p.revealWarp.x, p.revealWarp.y, TILE, frameCount);
                 }
             }
+        }
+
+        // 2A000. 終焉の境界聖域：幻影の星橋・次元回転ブリッジ・双子影スイッチ描画
+        if (map.starBeacons && state && state.litBeacons) {
+            map.starBeacons.forEach((bc) => {
+                if (!state.litBeacons[bc.id] || !bc.bridgeTiles) return;
+                bc.bridgeTiles.forEach((bt) => {
+                    const bx = bt.x * TILE, by = bt.y * TILE;
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(253, 224, 71, 0.34)';
+                    ctx.fillRect(bx + 2, by + 2, TILE - 4, TILE - 4);
+                    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+                    ctx.strokeRect(bx + 3, by + 3, TILE - 6, TILE - 6);
+                    ctx.restore();
+                });
+            });
+        }
+        if (map.rotBridges) {
+            map.rotBridges.forEach((rb) => {
+                const tiles = getRotBridgeTiles(rb);
+                tiles.forEach((t, idxT) => {
+                    const bx = t.x * TILE, by = t.y * TILE;
+                    ctx.save();
+                    ctx.fillStyle = idxT === 0 ? 'rgba(217, 70, 239, 0.48)' : 'rgba(168, 85, 247, 0.38)';
+                    ctx.fillRect(bx + 2, by + 2, TILE - 4, TILE - 4);
+                    ctx.strokeStyle = idxT === 0 ? '#fde047' : '#e879f9'; ctx.lineWidth = 2.2;
+                    ctx.strokeRect(bx + 3, by + 3, TILE - 6, TILE - 6);
+                    ctx.restore();
+                });
+            });
+        }
+        if (map.mirrorTwin && map.mirrorTwin.pads) {
+            map.mirrorTwin.pads.forEach((pd) => {
+                const solved = !!(pd.flagKey && state.flags[pd.flagKey]);
+                [[pd.playerX, pd.playerY, '#38bdf8'], [pd.twinX, pd.twinY, '#e879f9']].forEach(([px, py, col]) => {
+                    const bx = px * TILE, by = py * TILE;
+                    ctx.save();
+                    ctx.fillStyle = solved ? 'rgba(74, 222, 128, 0.40)' : 'rgba(192, 38, 211, 0.28)';
+                    ctx.fillRect(bx + 4, by + 4, TILE - 8, TILE - 8);
+                    ctx.strokeStyle = solved ? '#4ade80' : col; ctx.lineWidth = 2.6;
+                    ctx.strokeRect(bx + 5, by + 5, TILE - 10, TILE - 10);
+                    ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#fef08a'; ctx.fillText(solved ? '★' : '◈', bx + TILE * 0.5, by + TILE * 0.52);
+                    ctx.restore();
+                });
+            });
         }
 
         // 2A00. 紅蓮の鍛冶神殿：歩数連動・溶岩タイド＆耐熱シールドレール＆火炎ジェット描画
@@ -5172,6 +5762,33 @@
                         const im = window.DQ_SPRITE_IMGS && ((window.DQ_SPRITE_IMGS.bosses && window.DQ_SPRITE_IMGS.bosses[bKey]) || (window.DQ_SPRITE_IMGS.monsters && window.DQ_SPRITE_IMGS.monsters[bKey]));
                         if (im && im.complete && im.naturalWidth > 0) {
                             ctx.imageSmoothingEnabled = true;
+                            if (bKey === 'mother_kinoko' || bKey === 'mother_kinoko_dry') {
+                                const cxM = nx * TILE + 20;
+                                const isDry = (bKey === 'mother_kinoko_dry');
+                                const bob = isDry ? 0 : (-4 + Math.sin(frameCount * 0.09) * 3);
+                                ctx.save();
+                                ctx.strokeStyle = isDry ? 'rgba(180, 150, 110, 0.65)' : 'rgba(163, 230, 53, 0.92)';
+                                ctx.lineWidth = 2.8;
+                                ctx.beginPath(); ctx.ellipse(cxM, ny * TILE + 36, 42, 13, 0, 0, Math.PI * 2); ctx.stroke();
+                                ctx.shadowColor = isDry ? 'rgba(161, 130, 90, 0.55)' : 'rgba(192, 38, 211, 0.95)';
+                                ctx.shadowBlur = isDry ? 10 : 22;
+                                ctx.drawImage(im, nx * TILE - 32, ny * TILE - 52 + bob, 104, 104);
+                                ctx.restore();
+                                return;
+                            }
+                            if (bKey === 'abyss_nova' || bKey === 'ouroboros_omega') {
+                                const cxAb = nx * TILE + 20;
+                                const bob = -6 + Math.sin(frameCount * 0.08) * 4;
+                                ctx.save();
+                                ctx.strokeStyle = bKey === 'ouroboros_omega' ? 'rgba(253, 224, 71, 0.94)' : 'rgba(232, 121, 249, 0.92)';
+                                ctx.lineWidth = 2.8;
+                                ctx.beginPath(); ctx.ellipse(cxAb, ny * TILE + 36, 36, 11, 0, 0, Math.PI * 2); ctx.stroke();
+                                ctx.shadowColor = bKey === 'ouroboros_omega' ? 'rgba(244, 63, 94, 0.95)' : 'rgba(192, 38, 211, 0.92)';
+                                ctx.shadowBlur = 20;
+                                ctx.drawImage(im, nx * TILE - 24, ny * TILE - 40 + bob, 88, 88);
+                                ctx.restore();
+                                return;
+                            }
                             if (bKey === 'vulcanus1' || bKey === 'vulcanus2') {
                                 const cxV = nx * TILE + 20;
                                 const bob = -5 + Math.sin(frameCount * 0.09) * 3.5;
@@ -5251,7 +5868,7 @@
                             ctx.drawImage(im, nx * TILE - 14, ny * TILE - 28 + bob, 68, 72);
                             return;
                         }
-                        if (bKey === 'vulcanus1' || bKey === 'vulcanus2' || bKey === 'chrono_omega1' || bKey === 'chrono_omega2' || bKey === 'seraphina1' || bKey === 'seraphina2' || bKey === 'anubis_ra' || bKey === 'verdallos') {
+                        if (bKey === 'mother_kinoko' || bKey === 'mother_kinoko_dry' || bKey === 'abyss_nova' || bKey === 'ouroboros_omega' || bKey === 'vulcanus1' || bKey === 'vulcanus2' || bKey === 'chrono_omega1' || bKey === 'chrono_omega2' || bKey === 'seraphina1' || bKey === 'seraphina2' || bKey === 'anubis_ra' || bKey === 'verdallos') {
                             ctx.save();
                             ctx.fillStyle = bKey === 'anubis_ra' ? '#f59e0b' : (bKey === 'verdallos' ? '#a855f7' : '#38bdf8');
                             ctx.beginPath(); ctx.arc(nx * TILE + 20, ny * TILE + 18, 16, 0, Math.PI * 2); ctx.fill();
@@ -5554,6 +6171,109 @@
             ctx.restore();
         }
 
+        // ★最終章：王都アルカディア噴水陥没クレーター演出 ＆ 腐蝕の菌糸宝庫（陽光シャフト＆胞子霧）
+        if (map.id === 'arcadia_town' && state && state.flags && state.flags.fountain_sinkhole_open) {
+            const cxK = 16.5 * TILE, cyK = 11.5 * TILE;
+            ctx.save();
+            const gCr = ctx.createRadialGradient(cxK, cyK, 14, cxK, cyK, 76);
+            gCr.addColorStop(0, 'rgba(168, 85, 247, 0.42)');
+            gCr.addColorStop(0.6, 'rgba(132, 204, 22, 0.25)');
+            gCr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = gCr; ctx.beginPath(); ctx.arc(cxK, cyK, 76, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2.6;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath(); ctx.arc(cxK, cyK, 48 + Math.sin(frameCount * 0.1) * 3, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            for (let si = 0; si < 8; si++) {
+                const sx = cxK + Math.cos(frameCount * 0.04 + si * 0.8) * 36;
+                const sy = cyK - ((frameCount * 0.7 + si * 13) % 52);
+                ctx.fillStyle = si % 2 === 0 ? '#bef264' : '#e879f9';
+                ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.font = '900 12px "Hiragino Kaku Gothic ProN", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+            ctx.lineWidth = 4; ctx.strokeStyle = '#090d1a';
+            ctx.strokeText('🕳️ 陥没迷宮へ', cxK, 10 * TILE - 4);
+            ctx.fillStyle = '#bef264';
+            ctx.fillText('🕳️ 陥没迷宮へ', cxK, 10 * TILE - 4);
+            ctx.restore();
+        }
+        if (map.sunbeamCenter) {
+            const sx = (map.sunbeamCenter.x + 0.5) * TILE;
+            const sy = (map.sunbeamCenter.y + 0.5) * TILE;
+            ctx.save();
+            const sg = ctx.createLinearGradient(sx, sy - 260, sx, sy + 70);
+            sg.addColorStop(0, 'rgba(254, 249, 195, 0.42)');
+            sg.addColorStop(0.6, 'rgba(217, 249, 157, 0.22)');
+            sg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath(); ctx.moveTo(sx - 44, sy - 260); ctx.lineTo(sx + 44, sy - 260); ctx.lineTo(sx + 88, sy + 64); ctx.lineTo(sx - 88, sy + 64); ctx.closePath(); ctx.fill();
+            ctx.restore();
+        }
+        if (map.sporeMist) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(26, 16, 36, 0.12)';
+            ctx.fillRect(camX, camY, V_W, V_H);
+            for (let si = 0; si < 26; si++) {
+                const spx = camX + ((si * 131 + Math.sin(frameCount * 0.03 + si) * 28) % V_W + V_W) % V_W;
+                const spy = camY + ((si * 79 - frameCount * (0.45 + (si % 3) * 0.2)) % V_H + V_H) % V_H;
+                const al = 0.34 + 0.44 * Math.abs(Math.sin(frameCount * 0.07 + si));
+                ctx.fillStyle = si % 3 === 0 ? `rgba(190, 242, 100, ${al.toFixed(2)})` : (si % 2 === 0 ? `rgba(232, 121, 249, ${al.toFixed(2)})` : `rgba(251, 113, 133, ${al.toFixed(2)})`);
+                ctx.beginPath(); ctx.arc(spx, spy, si % 4 === 0 ? 3.0 : 1.8, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // ★終焉の境界聖域：星灯ビーコン・次元ダイヤル・鏡写しの双子影・深淵オーラ描画
+        if (map.starBeacons) {
+            map.starBeacons.forEach((bc) => {
+                const lit = !!(state && state.litBeacons && state.litBeacons[bc.id]);
+                const cx = (bc.x + 0.5) * TILE, cy = (bc.y + 0.5) * TILE;
+                ctx.save();
+                ctx.fillStyle = lit ? '#451a03' : '#1e1b4b';
+                ctx.strokeStyle = lit ? '#fde047' : '#a855f7'; ctx.lineWidth = 2.6;
+                ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(lit ? '🌟' : '🕯️', cx, cy + 1);
+                ctx.restore();
+            });
+        }
+        if (map.rotDials) {
+            map.rotDials.forEach((dl) => {
+                const cx = (dl.x + 0.5) * TILE, cy = (dl.y + 0.5) * TILE;
+                ctx.save();
+                ctx.fillStyle = '#2e1065'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.6;
+                ctx.beginPath(); ctx.roundRect(dl.x * TILE + 5, dl.y * TILE + 5, TILE - 10, TILE - 10, 7); ctx.fill(); ctx.stroke();
+                ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('⚙️', cx, cy + 1);
+                ctx.restore();
+            });
+        }
+        if (map.mirrorTwin && twinState) {
+            const tx = twinState.x * TILE, ty = twinState.y * TILE;
+            ctx.save();
+            ctx.shadowColor = 'rgba(232, 121, 249, 0.95)';
+            ctx.shadowBlur = 14;
+            ctx.globalAlpha = 0.85;
+            PX.drawPixelChar(ctx, 'ghost', twinState.dir, Math.floor(frameCount / 14) % 2, tx, ty, TILE);
+            ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(tx + TILE * 0.5, ty + TILE - 4, 14, 5, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+        }
+        if (map.abyssAura) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(24, 6, 46, 0.12)';
+            ctx.fillRect(camX, camY, V_W, V_H);
+            for (let si = 0; si < 22; si++) {
+                const spx = camX + ((si * 149 + Math.cos(frameCount * 0.03 + si) * 24) % V_W + V_W) % V_W;
+                const spy = camY + ((si * 91 - frameCount * (0.55 + (si % 3) * 0.2)) % V_H + V_H) % V_H;
+                const al = 0.30 + 0.42 * Math.abs(Math.sin(frameCount * 0.07 + si));
+                ctx.fillStyle = si % 3 === 0 ? `rgba(244, 63, 94, ${al.toFixed(2)})` : (si % 2 === 0 ? `rgba(232, 121, 249, ${al.toFixed(2)})` : `rgba(253, 224, 71, ${al.toFixed(2)})`);
+                ctx.beginPath(); ctx.arc(spx, spy, si % 4 === 0 ? 2.6 : 1.6, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
         // ★紅蓮の鍛冶神殿：鍛造ステーション・龍頭砲台・耐熱シールド柱・運搬温度バー・火の粉演出
         if (map.forgeStations) {
             map.forgeStations.forEach((fs) => {
@@ -5793,6 +6513,45 @@
             const crTxt = ` ／ ★結晶 ${litCnt}/${crys.length}`;
             ctx.fillText(phTxt + crTxt, V_W * 0.5, by + bh * 0.5 + 0.5);
             ctx.restore();
+        }
+
+        // ★終焉の境界聖域 1F：深淵の暗闇視界マスク（オフスクリーン合成でプレイヤー＆点灯ビーコン周囲を照らす！）
+        if (map.darkness) {
+            const litCnt = (map.starBeacons || []).filter((b) => state && state.litBeacons && state.litBeacons[b.id]).length;
+            const totalB = (map.starBeacons || []).length || 1;
+            if (litCnt < totalB) {
+            if (!darkCanvas) {
+                darkCanvas = document.createElement('canvas');
+                darkCanvas.width = V_W; darkCanvas.height = V_H;
+            }
+            const dctx = darkCanvas.getContext('2d');
+            dctx.globalCompositeOperation = 'source-over';
+            dctx.clearRect(0, 0, V_W, V_H);
+            const darkAlpha = Math.max(0.32, 0.88 - (litCnt / totalB) * 0.54);
+            dctx.fillStyle = `rgba(4, 2, 14, ${darkAlpha.toFixed(2)})`;
+            dctx.fillRect(0, 0, V_W, V_H);
+            dctx.globalCompositeOperation = 'destination-out';
+            const punchLight = (wx, wy, rad) => {
+                const sx = wx - camX, sy = wy - camY;
+                const g = dctx.createRadialGradient(sx, sy, rad * 0.22, sx, sy, rad);
+                g.addColorStop(0, 'rgba(0,0,0,1)');
+                g.addColorStop(0.65, 'rgba(0,0,0,0.82)');
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                dctx.fillStyle = g;
+                dctx.beginPath(); dctx.arc(sx, sy, rad, 0, Math.PI * 2); dctx.fill();
+            };
+            const pDrawX = (moveState.moving ? (moveState.sx + (moveState.tx - moveState.sx) * moveState.prog) : state.px) * TILE + TILE * 0.5;
+            const pDrawY = (moveState.moving ? (moveState.sy + (moveState.ty - moveState.sy) * moveState.prog) : state.py) * TILE + TILE * 0.5;
+            punchLight(pDrawX, pDrawY, 155 + Math.sin(frameCount * 0.08) * 6);
+            (map.starBeacons || []).forEach((bc) => {
+                if (state && state.litBeacons && state.litBeacons[bc.id]) {
+                    punchLight((bc.x + 0.5) * TILE, (bc.y + 0.5) * TILE, 210);
+                } else {
+                    punchLight((bc.x + 0.5) * TILE, (bc.y + 0.5) * TILE, 54);
+                }
+            });
+            ctx.drawImage(darkCanvas, 0, 0);
+            }
         }
 
         // ★ワープ転移時の行き先ルーム名トースト（今どの部屋に飛んだか一目でわかる！）

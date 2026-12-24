@@ -2092,6 +2092,160 @@
         'dddddddddddddddd'
     ], { d: '#991b1b', f: '#f97316', y: '#fef08a' });
 
+    // ★最終裏ダンジョン『終焉の境界聖域』専用タイル（見やすい淡紫・白銀の境界石床 vs 深淵黒曜＆紅紫亀裂壁！）
+    BASE_TILES.abyss_ex_floor = makeGridCanvas([
+        'gggggggggggggggg',
+        'glllllllgllllllg',
+        'glmmmmmmlmmmmmml',
+        'glmmRmmmlmmmmmml',
+        'glmmmmmmlmmmmmml',
+        'glmmmmmmlmmPmmml',
+        'glmmmmmmlmmmmmml',
+        'gddddddggddddddg',
+        'gggggggggggggggg',
+        'glllllllgllllllg',
+        'glmmmmmmlmmmmmml',
+        'glmmmmmmlmmRmmml',
+        'glmmmmmmlmmmmmml',
+        'glmmPmmmlmmmmmml',
+        'gddddddggddddddg',
+        'gggggggggggggggg'
+    ], { g: '#4c2c66', l: '#e9dff5', m: '#cbbbe0', d: '#9c86bd', R: '#f43f5e', P: '#c084fc' });
+
+    BASE_TILES.abyss_ex_wall = makeGridCanvas([
+        'kkkkkkkkkkkkkkkk',
+        'kttttttttttttttk',
+        'ktbbbbbbbbbbbbtk',
+        'kbbbbbbbbbbbbbbk',
+        'kbbPPbbbbbbPPbbk',
+        'kbbRRbbbbbbRRbbk',
+        'kbbbbbbbbbbbbbbk',
+        'kkkkkkkkkkkkkkkk',
+        'kssPPssssssPPssk',
+        'kssssssssssssssk',
+        'ksskkkkkkkkkkssk',
+        'kssddddddddddssk',
+        'kssddddddddddssk',
+        'kssddddddddddssk',
+        'kddddddddddddddk',
+        'kkkkkkkkkkkkkkkk'
+    ], { k: '#06030d', t: '#7e22ce', b: '#1a0b2e', s: '#120720', d: '#0a0414', P: '#d946ef', R: '#fb7185' });
+
+    BASE_TILES.abyss_rift0 = makeGridCanvas([
+        'dddddddddddddddd',
+        'ddpddddddddddddp',
+        'ddppddddddRddddd',
+        'ddpddddddddddddd',
+        'ddddddddppppdddd',
+        'dddRdddpddddpddd',
+        'ddddddddppppdddd',
+        'dddddddddddddddd',
+        'ddppddddddddPddd',
+        'dppppddddddddddd',
+        'ddppdddddddRdddd',
+        'dddddddddddddddd',
+        'dddddddppddddddd',
+        'ddPdddppppdddddd',
+        'dddddddppddddRdd',
+        'dddddddddddddddd'
+    ], { d: '#04020a', p: '#3b0764', P: '#e879f9', R: '#f43f5e' });
+
+    BASE_TILES.abyss_rift1 = makeGridCanvas([
+        'dddddddddddddddd',
+        'ddpdddddddRddddp',
+        'ddppdddddddddddd',
+        'ddpdddPddddddddd',
+        'ddddddddppppdddd',
+        'dddddddpddddpddd',
+        'ddddddddppppddRd',
+        'dddddddddddddddd',
+        'ddppdddddddddddd',
+        'dppppdddRddddddd',
+        'ddppdddddddddddd',
+        'ddPddddddddddddd',
+        'dddddddppddddPdd',
+        'ddddddppppdddddd',
+        'dddddddppddddddd',
+        'dddddddddddddddd'
+    ], { d: '#060310', p: '#4c1d95', P: '#f0abfc', R: '#fb7185' });
+
+    // ★最終章・噴水陥没迷宮『腐蝕の菌糸宝庫』専用タイル（苔むした古代王家石床 vs 菌糸と毒キノコが這う腐蝕壁！）
+    BASE_TILES.kinoko_floor = makeGridCanvas([
+        'gggggggggggggggg',
+        'glllllllgllllllg',
+        'glmmmmmmlmmmmmml',
+        'glmmMmmmlmmmmmml',
+        'glmmmmmmlmmmmmml',
+        'glmmmmmmlmmPmmml',
+        'glmmmmmmlmmmmmml',
+        'gddddddggddddddg',
+        'gggggggggggggggg',
+        'glllllllgllllllg',
+        'glmmmmmmlmmmmmml',
+        'glmmmmmmlmmMmmml',
+        'glmmmmmmlmmmmmml',
+        'glmmPmmmlmmmmmml',
+        'gddddddggddddddg',
+        'gggggggggggggggg'
+    ], { g: '#4b5542', l: '#dce6cf', m: '#bac9a8', d: '#8fa37c', M: '#84cc16', P: '#c084fc' });
+
+    BASE_TILES.kinoko_wall = makeGridCanvas([
+        'kkkkkkkkkkkkkkkk',
+        'kttttttttttttttk',
+        'ktbbbbbbbbbbbbtk',
+        'kbbbbbbbbbbbbbbk',
+        'kbbPPbbbbbbGGbbk',
+        'kbbRRbbbbbbYYbbk',
+        'kbbbbbbbbbbbbbbk',
+        'kkkkkkkkkkkkkkkk',
+        'kssGGssssssPPssk',
+        'kssssssssssssssk',
+        'ksskkkkkkkkkkssk',
+        'kssddddddddddssk',
+        'kssddddddddddssk',
+        'kssddddddddddssk',
+        'kddddddddddddddk',
+        'kkkkkkkkkkkkkkkk'
+    ], { k: '#090d07', t: '#3f6212', b: '#1e2618', s: '#151c11', d: '#0d120a', P: '#a855f7', R: '#ec4899', G: '#84cc16', Y: '#bef264' });
+
+    BASE_TILES.kinoko_chasm0 = makeGridCanvas([
+        'dddddddddddddddd',
+        'ddgddddddddddddp',
+        'ddggddddddPddddd',
+        'ddgddddddddddddd',
+        'ddddddddggggdddd',
+        'dddPdddgddddgddd',
+        'ddddddddggggdddd',
+        'dddddddddddddddd',
+        'ddppddddddddGddd',
+        'dppppddddddddddd',
+        'ddppdddddddPdddd',
+        'dddddddddddddddd',
+        'dddddddggddddddd',
+        'ddGdddggggdddddd',
+        'dddddddggddddPdd',
+        'dddddddddddddddd'
+    ], { d: '#080e07', g: '#365314', p: '#581c87', G: '#a3e635', P: '#e879f9' });
+
+    BASE_TILES.kinoko_chasm1 = makeGridCanvas([
+        'dddddddddddddddd',
+        'ddgdddddddPddddp',
+        'ddggdddddddddddd',
+        'ddgdddGddddddddd',
+        'ddddddddggggdddd',
+        'dddddddgddddgddd',
+        'ddddddddggggddPd',
+        'dddddddddddddddd',
+        'ddppdddddddddddd',
+        'dppppdddGddddddd',
+        'ddppdddddddddddd',
+        'ddPddddddddddddd',
+        'dddddddggddddGdd',
+        'ddddddggggdddddd',
+        'dddddddggddddddd',
+        'dddddddddddddddd'
+    ], { d: '#0b1209', g: '#4d7c0f', p: '#6b21a8', G: '#bef264', P: '#f0abfc' });
+
     // =========================================================================
     // 3. 本格16x16 ドット絵キャラクター（全15種 × 4方向 × 2コマ歩行アニメ！）
     // =========================================================================
@@ -2331,7 +2485,9 @@
         const isVulcan = (map.id.startsWith('field_ch6') || map.id === 'vulcan_village' || map.id.startsWith('vulcan_inn') || map.id.startsWith('vulcan_eatery') || map.id.startsWith('vulcan_shop') || map.id.startsWith('vulcan_church') || map.id === 'vulcan_forge');
         const isVulcanEx = map.id.startsWith('vulcan_ex_');
         const isLavaCave = map.id.startsWith('lava_cave');
-        const isDemonCastle = map.id.startsWith('demon_castle') || map.id === 'field_ch7';
+        const isAbyssEx = map.id.startsWith('abyss_ex_');
+        const isKinokoVault = map.id === 'fountain_abyss_vault';
+        const isDemonCastle = map.id.startsWith('demon_castle') || map.id.startsWith('field_ch7');
         const isSnow = (map.id.startsWith('field_ch4') || map.id === 'frost_village');
         const isIceCastle = map.id.startsWith('frost_castle');
         const isFrostEx = map.id.startsWith('frost_ex_');
@@ -2345,15 +2501,15 @@
         const isDesert = (map.id.startsWith('field_ch3') || map.id === 'sahara_town');
         const isPyramid = map.id.startsWith('pyramid_');
         const isDesertEx = map.id.startsWith('desert_ex_');
-        const isIndoor = !isTown && !map.id.startsWith('field_') && !map.id.startsWith('cave_') && !isTemple && !isPyramid && !isDesertEx && !isIceCastle && !isFrostEx && !isAstralEx && !isVulcanEx && !isTower && !isLavaCave && !map.id.startsWith('demon_castle') && !map.id.endsWith('_well') && !map.id.endsWith('_cellar');
+        const isIndoor = !isTown && !map.id.startsWith('field_') && !map.id.startsWith('cave_') && !isTemple && !isPyramid && !isDesertEx && !isIceCastle && !isFrostEx && !isAstralEx && !isVulcanEx && !isAbyssEx && !isKinokoVault && !isTower && !isLavaCave && !map.id.startsWith('demon_castle') && !map.id.endsWith('_well') && !map.id.endsWith('_cellar');
 
-        const isDungeon = map.id.startsWith('cave_') || isTemple || isPyramid || isDesertEx || isIceCastle || isFrostEx || isAstralEx || isVulcanEx || isTower || isLavaCave || map.id.startsWith('demon_castle') || map.id.endsWith('_well') || map.id.endsWith('_cellar');
-        const dungeonFloor = isTemple ? BASE_TILES.temple_floor : (isDesertEx ? BASE_TILES.desert_ex_floor : (isPyramid ? BASE_TILES.pyramid_floor : (isFrostEx ? BASE_TILES.frost_palace_floor : (isIceCastle ? BASE_TILES.ice_floor : (isAstralEx ? BASE_TILES.astral_ex_floor : (isTower ? BASE_TILES.ruins_floor : (isVulcanEx ? BASE_TILES.vulcan_ex_floor : (isLavaCave ? BASE_TILES.lava_floor : (map.id.startsWith('demon_castle') ? BASE_TILES.demon_floor : (isCastle ? BASE_TILES.marble : BASE_TILES.cave_floor))))))))));
+        const isDungeon = map.id.startsWith('cave_') || isTemple || isPyramid || isDesertEx || isIceCastle || isFrostEx || isAstralEx || isVulcanEx || isAbyssEx || isKinokoVault || isTower || isLavaCave || map.id.startsWith('demon_castle') || map.id.endsWith('_well') || map.id.endsWith('_cellar');
+        const dungeonFloor = isTemple ? BASE_TILES.temple_floor : (isDesertEx ? BASE_TILES.desert_ex_floor : (isPyramid ? BASE_TILES.pyramid_floor : (isFrostEx ? BASE_TILES.frost_palace_floor : (isIceCastle ? BASE_TILES.ice_floor : (isAstralEx ? BASE_TILES.astral_ex_floor : (isTower ? BASE_TILES.ruins_floor : (isVulcanEx ? BASE_TILES.vulcan_ex_floor : (isLavaCave ? BASE_TILES.lava_floor : (isKinokoVault ? BASE_TILES.kinoko_floor : (isAbyssEx ? BASE_TILES.abyss_ex_floor : (map.id.startsWith('demon_castle') ? BASE_TILES.demon_floor : (isCastle ? BASE_TILES.marble : BASE_TILES.cave_floor))))))))))));
 
         const isField = map.id.startsWith('field_');
         const outdoorGround = isDesert ? (((x + y) % 2 === 0) ? BASE_TILES.sand0 : BASE_TILES.sand1)
             : (isSnow ? (((x + y) % 2 === 0) ? BASE_TILES.snow0 : BASE_TILES.snow1)
-            : (map.id === 'field_ch7' ? BASE_TILES.demon_floor : (isVulcan ? BASE_TILES.volcano_ground : (isRuins ? BASE_TILES.ruins_ground : (((x + y) % 2 === 0) ? BASE_TILES.grass0 : BASE_TILES.grass1)))));
+            : (map.id.startsWith('field_ch7') ? BASE_TILES.demon_floor : (isVulcan ? BASE_TILES.volcano_ground : (isRuins ? BASE_TILES.ruins_ground : (((x + y) % 2 === 0) ? BASE_TILES.grass0 : BASE_TILES.grass1)))));
 
         // 1. 下地床
         let baseImg = null;
@@ -2369,7 +2525,7 @@
             if (isBalcony) baseImg = BASE_TILES.marble;
             else if (isDesert) baseImg = ((x + y) % 2 === 0) ? BASE_TILES.sand0 : BASE_TILES.sand1;
             else if (isSnow) baseImg = ((x + y) % 2 === 0) ? BASE_TILES.snow0 : BASE_TILES.snow1;
-            else if (map.id === 'field_ch7') baseImg = BASE_TILES.demon_floor;
+            else if (map.id.startsWith('field_ch7')) baseImg = BASE_TILES.demon_floor;
             else if (isVulcan) baseImg = BASE_TILES.volcano_ground;
             else if (isRuins) baseImg = BASE_TILES.ruins_ground;
             else baseImg = ((x + y) % 2 === 0) ? BASE_TILES.grass0 : BASE_TILES.grass1;
@@ -2391,7 +2547,9 @@
         } else if (ch === ':' || ch === 'S' || ch === 'U' || ch === 'G' || ch === 'N') {
             baseImg = dungeonFloor;
         } else if (ch === '~') {
-            if (isVulcanEx) baseImg = (Math.floor(frameCount / 16) % 2 === 0) ? BASE_TILES.forge_lava0 : BASE_TILES.forge_lava1;
+            if (isKinokoVault) baseImg = (Math.floor(frameCount / 18) % 2 === 0) ? BASE_TILES.kinoko_chasm0 : BASE_TILES.kinoko_chasm1;
+            else if (isAbyssEx) baseImg = (Math.floor(frameCount / 18) % 2 === 0) ? BASE_TILES.abyss_rift0 : BASE_TILES.abyss_rift1;
+            else if (isVulcanEx) baseImg = (Math.floor(frameCount / 16) % 2 === 0) ? BASE_TILES.forge_lava0 : BASE_TILES.forge_lava1;
             else if (isAstralEx) baseImg = (Math.floor(frameCount / 20) % 2 === 0) ? BASE_TILES.cosmic_void0 : BASE_TILES.cosmic_void1;
             else if (isFrostEx) baseImg = (Math.floor(frameCount / 22) % 2 === 0) ? BASE_TILES.frost_chasm0 : BASE_TILES.frost_chasm1;
             else if (isDesertEx) baseImg = (Math.floor(frameCount / 18) % 2 === 0) ? BASE_TILES.quicksand0 : BASE_TILES.quicksand1;
@@ -2404,6 +2562,8 @@
             else if (isPyramid) baseImg = BASE_TILES.pyramid_wall;
             else if (isFrostEx || map.id === 'field_ch4_north') baseImg = BASE_TILES.frost_palace_wall;
             else if (isIceCastle) baseImg = BASE_TILES.ice_wall;
+            else if (isKinokoVault) baseImg = BASE_TILES.kinoko_wall;
+            else if (isAbyssEx || map.id === 'field_ch7_east') baseImg = BASE_TILES.abyss_ex_wall;
             else if (isVulcanEx || map.id === 'field_ch6_east') baseImg = BASE_TILES.vulcan_ex_wall;
             else if (isAstralEx || map.id === 'field_ch5_east') baseImg = BASE_TILES.astral_ex_wall;
             else if (isTower) baseImg = BASE_TILES.ruins_wall;
@@ -2421,7 +2581,7 @@
             else baseImg = ((x % 2 === 1) && y !== 6 && y !== 12 && y !== 18) ? BASE_TILES.wall_town_win : BASE_TILES.wall_town;
         } else if (ch === 'D') {
             if (map.id === 'arcadia_town' && y <= 1) baseImg = BASE_TILES.door_castle;
-            else if (map.id.startsWith('field_') && ((map.id === 'field_ch1' && x > 18) || (map.id === 'field_ch2' && x > 18) || (map.id === 'field_ch3' && x < 10) || map.id === 'field_ch3_south' || (map.id === 'field_ch4' && x < 10) || map.id === 'field_ch4_north' || (map.id === 'field_ch5' && x > 18) || map.id === 'field_ch5_east' || (map.id === 'field_ch6' && x > 18) || map.id === 'field_ch6_east' || map.id === 'field_ch7')) baseImg = BASE_TILES.door_castle;
+            else if (map.id.startsWith('field_') && ((map.id === 'field_ch1' && x > 18) || (map.id === 'field_ch2' && x > 18) || (map.id === 'field_ch3' && x < 10) || map.id === 'field_ch3_south' || (map.id === 'field_ch4' && x < 10) || map.id === 'field_ch4_north' || (map.id === 'field_ch5' && x > 18) || map.id === 'field_ch5_east' || (map.id === 'field_ch6' && x > 18) || map.id === 'field_ch6_east' || map.id.startsWith('field_ch7'))) baseImg = BASE_TILES.door_castle;
             else baseImg = BASE_TILES.door_town;
         }
 

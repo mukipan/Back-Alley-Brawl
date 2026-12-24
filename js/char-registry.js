@@ -750,7 +750,7 @@
         };
         const aikiStoryOrder = ['sanpachi', 'yamakage', 'unko', 'drkirameki'];
         const isAikiStoryChar = (cid) => aikiStoryOrder.includes(cid);
-        const isSpecialTailChar = (cid) => cid === 'kinokobaa' || cid === 'darkunko' || cid === 'vargos';
+        const isSpecialTailChar = (cid) => cid === 'kinokobaa' || cid === 'darkunko' || cid === 'vargos' || cid === 'mother_kinoko';
         // ボス軍団の並び順：魔王→アザゼル / 黒龍→千手観音 / 百鬼夜行 / シナリオボス第1〜9弾 / 天体3ボス(ヴィーナス→アビス→ヘリオス) / 最後尾にキノコばぁ→看護師長
         const bossOrder = [
             'maou', 'azazel',
@@ -758,7 +758,7 @@
             'hyakki',
             'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado',
             'venus', 'abyss', 'helios',
-            'kinokobaa', 'darkunko', 'vargos',
+            'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko',
             'matron'
         ];
         const bossPinnedIds = new Set(bossOrder);
@@ -809,7 +809,7 @@
         }
 
         // 4. ボス軍団を最後尾に集結！（最後尾はヴィーナス→アビス→ヘリオス→キノコばぁ→看護師長で終了）
-        const finalTail = new Set(['venus', 'abyss', 'helios', 'kinokobaa', 'darkunko', 'vargos', 'matron']);
+        const finalTail = new Set(['venus', 'abyss', 'helios', 'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko', 'matron']);
         for (let i = 0; i < bossOrder.length; i++) {
             if (!finalTail.has(bossOrder[i])) addIfPresent(bossOrder[i]);
         }
@@ -824,6 +824,7 @@
         addIfPresent('kinokobaa');
         addIfPresent('darkunko');
         addIfPresent('vargos');
+        addIfPresent('mother_kinoko');
         addIfPresent('matron');
         for (let i = 0; i < currentIds.length; i++) addIfPresent(currentIds[i]);
 

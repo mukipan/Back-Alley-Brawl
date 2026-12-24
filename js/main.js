@@ -1150,7 +1150,7 @@ function selectRandomCharacter(side) {
             return;
         }
         let pool = gameMode === 'survival'
-            ? getSurvivalAllowedPool(1).filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(id))
+            ? getSurvivalAllowedPool(1).filter(id => vsUnlocked[id] && !['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko', 'matron', ...SECRET_ONLY_IDS].includes(id))
             : ALL_CHAR_IDS.filter(id => isCharUnlockedForCurrentMode(id, false));
         if (pool.length === 0) pool = ['takeshi'];
         const choices = pool.length > 1 ? pool.filter(id => id !== selectedP2Id) : pool;
@@ -1564,12 +1564,12 @@ function refreshCharacterCardsUI() {
         const p2Name = document.getElementById('p2-name-' + id);
         const p2Desc = document.getElementById('p2-desc-' + id);
         if (p2Card && p2Role && p2Name && p2Desc) {
-            if ((isPasscodeOnlyChar(id) || id === 'kinokobaa' || id === 'darkunko' || id === 'vargos') && (gameMode === 'challenge' || gameMode === 'survival')) {
-                const isMgReward = (id === 'kinokobaa' || id === 'darkunko' || id === 'vargos');
+            if ((isPasscodeOnlyChar(id) || id === 'kinokobaa' || id === 'darkunko' || id === 'vargos' || id === 'mother_kinoko') && (gameMode === 'challenge' || gameMode === 'survival')) {
+                const isMgReward = (id === 'kinokobaa' || id === 'darkunko' || id === 'vargos' || id === 'mother_kinoko');
                 const specialOwned = isMgReward
                     ? !!(vsUnlocked[id] || challengeUnlocked[id])
                     : !!(isSecretPassUnlocked || vsUnlocked[id] || challengeUnlocked[id]);
-                p2Role.textContent = specialOwned ? (id === 'vargos' ? '🐉 自機専用' : (id === 'darkunko' ? '👹 自機専用' : (id === 'kinokobaa' ? '🍄 自機専用' : '⚔️ 自機専用'))) : (id === 'darkunko' ? '🧖 魔界サウナ特典' : (id === 'kinokobaa' ? '🍄 ミニゲーム特典' : '👓 SECRET'));
+                p2Role.textContent = specialOwned ? (id === 'mother_kinoko' ? '🍄💀 自機専用' : (id === 'vargos' ? '🐉 自機専用' : (id === 'darkunko' ? '👹 自機専用' : (id === 'kinokobaa' ? '🍄 自機専用' : '⚔️ 自機専用')))) : (id === 'mother_kinoko' ? '🏆 RPG100%特典' : (id === 'vargos' ? '⚔️ RPGクリア特典' : (id === 'darkunko' ? '🧖 魔界サウナ特典' : (id === 'kinokobaa' ? '🍄 ミニゲーム特典' : '👓 SECRET'))));
                 p2Role.className = 'text-[9px] font-bold text-zinc-500';
                 p2Name.textContent = specialOwned ? meta.name : '？？？';
                 p2Desc.textContent = isMgReward ? '敵出現なし(ミニゲーム解放)' : '敵出現なし(自機専用)';
@@ -1783,7 +1783,7 @@ function openMode(mode) {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (mode === 'training') {
@@ -1819,7 +1819,7 @@ function openCharacterSelect() {
         if (!isCharUnlockedForCurrentMode(selectedP1Id, false)) selectedP1Id = 'ryuji';
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     } else if (gameMode === 'training') {
@@ -1867,7 +1867,7 @@ function backToSelect() {
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool();
         const isHiddenLocked = (typeof isIntrusionCharId === 'function' ? isIntrusionCharId : (typeof isHiddenIntrusionChar === 'function' ? isHiddenIntrusionChar : () => false))(selectedP2Id) && !(vsUnlocked[selectedP2Id] || challengeUnlocked[selectedP2Id]);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || isHiddenLocked || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -1930,7 +1930,7 @@ function selectP2(charId) {
         selectP1(charId);
         return;
     }
-    if ((isPasscodeOnlyChar(charId) || charId === 'kinokobaa' || charId === 'darkunko' || charId === 'vargos') && (gameMode === 'challenge' || gameMode === 'survival')) {
+    if ((isPasscodeOnlyChar(charId) || charId === 'kinokobaa' || charId === 'darkunko' || charId === 'vargos' || charId === 'mother_kinoko') && (gameMode === 'challenge' || gameMode === 'survival')) {
         sfx.block();
         showSecretToast(charId);
         return;
@@ -2798,7 +2798,8 @@ function renderTrainingGuide() {
         matron:        '👓 看護師長7段：弱→弱→強(総回診カルテ)→弱(赤ペン添削連打)→↓強(報告書突き上げ)→→強(緊急総回診突貫)→強(絶対指導インシデント嵐〆)→超必殺',
         kinokobaa:     '🍄 キノコばぁ7段：弱→弱→強(文句具現化打)→弱(クレーム連打)→↓強(胞子ニョキ上げ)→→強(激おこ突貫)→強(わからんわ大噴火〆)→超必殺',
         darkunko:      '👹 闇落ちUNKO7段：弱→弱→強(狂気噛みつき)→弱(4本腕爪)→↓強(窃盗HP吸収)→→強(噛みつき突貫)→強(叩き潰し大窃盗〆)→超必殺',
-        vargos:        '🐉 魔王ヴァルゴス7段：弱→弱→強(ルーン突き)→弱(黒曜連斬)→↓強(いてつく波動)→→強(魔竜ダイブ)→強(アビス滅界〆)→超必殺'
+        vargos:        '🐉 魔王ヴァルゴス7段：弱→弱→強(ルーン突き)→弱(黒曜連斬)→↓強(いてつく波動)→→強(魔竜ダイブ)→強(アビス滅界〆)→超必殺',
+        mother_kinoko: '🍄💀 マザー・キノコ婆7段：弱→弱→強(四腕なぎ払い)→弱(四腕引っ掻き)→↓強(地下菌糸吸収)→→強(ゾンビ突貫)→強(パンデミック〆)→超必殺'
     };
     const sampleCombo = sampleComboMap[id]
         || '🔥 おすすめ多段コンボ：弱→弱→強(中継)→弱→↓＋強(浮かせ)→→＋強→強(〆) ／ 強→強(2段〆)';
@@ -2930,7 +2931,7 @@ function startGame() {
 
     if (gameMode === 'survival') {
         const pool = getSurvivalAllowedPool(1);
-        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
+        if (!pool.includes(selectedP2Id) || !vsUnlocked[selectedP2Id] || ['maou', 'venus', 'abyss', 'helios', 'hyakki', 'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko', 'matron', ...SECRET_ONLY_IDS].includes(selectedP2Id)) {
             selectedP2Id = pool[Math.floor(Math.random() * pool.length)];
         }
     }
@@ -3848,7 +3849,7 @@ function startNextSurvivalOpponent() {
     }
 
     // 最終安全ガード：看護師長とキノコばぁはサバイバルの敵として絶対に出現させない
-    if ((typeof isSurvivalExcludedEnemy === 'function' && isSurvivalExcludedEnemy(nextCpuId)) || nextCpuId === 'matron' || nextCpuId === 'kinokobaa' || nextCpuId === 'darkunko' || nextCpuId === 'vargos') {
+    if ((typeof isSurvivalExcludedEnemy === 'function' && isSurvivalExcludedEnemy(nextCpuId)) || nextCpuId === 'matron' || nextCpuId === 'kinokobaa' || nextCpuId === 'darkunko' || nextCpuId === 'vargos' || nextCpuId === 'mother_kinoko') {
         nextCpuId = 'takeshi';
     }
 

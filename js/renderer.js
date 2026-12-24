@@ -16124,6 +16124,32 @@ function drawVariantAttackFX(fighter, mv, ctx, bossScale) {
         ctx.restore();
         return;
     }
+    if (fxId === 'mother_kinoko_claw' || fxId === 'mother_kinoko_slam' || fxId === 'mother_kinoko_root' || fxId === 'mother_kinoko_spore' || fxId === 'mother_kinoko_pandemic') {
+        if (fxId === 'mother_kinoko_pandemic' || fxId === 'mother_kinoko_slam') {
+            const cx = 144 + prog * 24, cy = -112;
+            ctx.fillStyle = 'rgba(132, 204, 22, 0.44)'; ctx.beginPath(); ctx.arc(cx, cy, 68 + prog * 40, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 7.5; ctx.beginPath(); ctx.arc(cx, cy, 80 + prog * 28, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#bef264'; ctx.lineWidth = 6;
+            for (let k = -1; k <= 1; k++) {
+                ctx.beginPath(); ctx.moveTo(cx - 70, cy + k * 24 - 30); ctx.lineTo(cx + 76, cy + k * 24 + 34); ctx.stroke();
+            }
+        } else if (fxId === 'mother_kinoko_root') {
+            ctx.strokeStyle = '#84cc16'; ctx.lineWidth = 8.5;
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.moveTo(72 + k * 22, 0); ctx.lineTo(86 + k * 24, -108 - prog * 36); ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(232, 121, 249, 0.55)';
+            ctx.beginPath(); ctx.arc(110, -78, 34 + prog * 18, 0, Math.PI * 2); ctx.fill();
+        } else {
+            ctx.strokeStyle = fxId === 'mother_kinoko_spore' ? '#e879f9' : '#a3e635';
+            ctx.lineWidth = 8.5;
+            ctx.beginPath(); ctx.arc(76 + prog * 20, -108, 86, -1.15, 0.95); ctx.stroke();
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.arc(82 + prog * 20, -108, 68, -0.95, 0.78); ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
     if (fxId === 'vargos_dark_slash' || fxId === 'vargos_rune_upper' || fxId === 'vargos_ice_wave' || fxId === 'vargos_dragon_dive' || fxId === 'vargos_orb_break' || fxId === 'vargos_abyss_finish') {
         if (fxId === 'vargos_abyss_finish' || fxId === 'vargos_orb_break') {
             const cx = 140 + prog * 24, cy = -118;

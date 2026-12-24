@@ -93,6 +93,7 @@
             kinokobaa: '🍄💢 激おこクレーマー大暴走',
             darkunko: '👹🚨 最終異形・第3形態(4本腕化け物)',
             vargos: '🐉🔥 真・滅界魔竜 覚醒形態',
+            mother_kinoko: '🍄💀 終末菌界・パンデミック覚醒',
             tanaka: '🔥 24:00 有給覚醒',
             kouramaru: '🐢 甲羅大破（露出）'
         };
@@ -204,6 +205,9 @@
         } else if (id === 'vargos') {
             cs.forcedForm = 2;
             cs.dragonAwakened = true;
+        } else if (id === 'mother_kinoko') {
+            cs.pandemicAwakened = true;
+            cs.mutterText = 'もう堪忍袋の緒が切れたわぁぁ!!💢';
         }
     }
 

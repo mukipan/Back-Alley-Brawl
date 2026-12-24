@@ -57,6 +57,7 @@
             ],
             warps: [
                 { x: 16, y: 1,  to: 'arcadia_castle_hall', tx: 10, ty: 13, dir: 'up' },
+                { x: 16, y: 11, to: 'fountain_abyss_vault', tx: 15, ty: 22, dir: 'up', reqFlag: 'fountain_sinkhole_open' },
                 { x: 5,  y: 6,  to: 'arcadia_inn',         tx: 6,  ty: 8,  dir: 'up' },
                 { x: 27, y: 6,  to: 'arcadia_eatery',      tx: 6,  ty: 8,  dir: 'up' },
                 { x: 5,  y: 12, to: 'arcadia_shop',        tx: 6,  ty: 8,  dir: 'up' },
@@ -79,6 +80,12 @@
                 {
                     id: 'npc_villager_a', name: '村人A', x: 13, y: 12, sprite: 'villager', wander: true, wanderR: 3,
                     talk(s) {
+                        if (s.flags.mother_kinoko_clear) return [
+                            { sp: null, name: '村人A', text: '噴水の下にとんでもねぇ巨大ゾンビキノコ婆が眠ってたなんてな!! それをぶっ倒して完全クリアしちまうブレイバー、マジで神だぜ!!' }
+                        ];
+                        if (s.flags.fountain_sinkhole_open) return [
+                            { sp: null, name: '村人A', text: 'うわあああっ大変だブレイバー!! 俺がいつものんびりうろついてた噴水広場が、大地震でドカーンと陥没して巨大な地下迷宮が出てきやがったぞ!!' }
+                        ];
                         if (s.flags.vargos_defeated) return [
                             { sp: null, name: '村人A', text: 'おおおおっ!! 本当に魔王ヴァルゴスを倒して世界を救っちまったのかよブレイバー!! 俺も記念に噴水広場で10周くらいうろついて祝うぜ!!' },
                             { sp: 'braver', name: 'ブレイバー', text: 'ははっ、平和になっても相変わらずだな！' }
@@ -96,6 +103,12 @@
                 {
                     id: 'npc_guard_gate', name: '王城の門番', x: 14, y: 3, sprite: 'soldier', wander: false,
                     talk(s) {
+                        if (s.flags.mother_kinoko_clear) return [
+                            { sp: null, name: '王城の門番', text: '敬礼!! 魔王も裏秘境も噴水地下の巨大キノコ婆もすべて制覇された真の英雄ブレイバー殿!! 永遠の栄光を!!' }
+                        ];
+                        if (s.flags.fountain_sinkhole_open) return [
+                            { sp: null, name: '王城の門番', text: 'ブレイバー殿!! 城下町中央の噴水広場が陥没して巨大な地下迷宮が現れました!! 真ん中の階段から降りられるようです、どうか頼みます!!' }
+                        ];
                         if (s.flags.vargos_defeated) return [
                             { sp: null, name: '王城の門番', text: '敬礼!! アルカディアを救った伝説の星屑の勇者ブレイバー殿、お帰りなさいませ!! 王様も2階の王の間で大変喜んでおられますぞ!!' }
                         ];
@@ -314,11 +327,39 @@
                 {
                     id: 'npc_king', name: 'アルカディア国王', x: 8, y: 2, sprite: 'king', wander: false,
                     talk(s) {
+                        if (s.flags.mother_kinoko_clear) {
+                            return [
+                                { sp: null, name: 'アルカディア国王', text: 'おおおおおっ!! 噴水地下に300年間封印されていた最凶の怪異『腐蝕の始祖菌母 マザー・キノコ婆』まで完全に討伐してくれたか!!' },
+                                { sp: null, name: 'アルカディア国王', text: '星屑の勇者ブレイバー、そして6人の英雄たちよ……そなたたちの偉業は100%の完全伝説として、アルカディアと異世界の彼方まで永遠に語り継がれるであろう!! 本当にありがとう!!' }
+                            ];
+                        }
+                        if (s.flags.abyss_clear && !s.flags.fountain_sinkhole_open) {
+                            return [
+                                { sp: 'braver', name: 'ブレイバー', text: '王様!! 魔王島のさらに奥『終焉の境界聖域』で、境界の元凶『ウロボロス＝オメガ』を打ち倒してきました!!' },
+                                { sp: null, name: 'アルカディア国王', text: 'おおおっ!! ついに300年の境界の謎まで完全に終わらせてくれたか!! これぞ真の平和の訪れじゃ、盛大な祝賀の宴を――' },
+                                { action: 'cutscene', steps: [
+                                    { type: 'shake', frames: 32, mag: 11, sfx: 'crit' },
+                                    { type: 'player_emote', text: '❗', frames: 34, wait: 16 },
+                                    { type: 'shake', frames: 24, mag: 8, sfx: 'dark' }
+                                ] },
+                                { sp: null, name: 'アルカディア国王', text: 'ぐわっ!? な、何という凄まじい大地震じゃ!! 城全体が揺れておるぞ!!' },
+                                { sp: null, name: '伝令の兵士', text: '陛下、大変です!! 今の大地震で、城下町の中央にある『噴水広場』一帯が大きく陥没し、地下から見たこともない巨大な迷宮が口を開けました!!' },
+                                { sp: null, name: '伝令の兵士', text: 'しかも陥没した穴の奥から、眩い金銀財宝の輝きと一緒に、身の毛もよだつ毒々しい胞子の気配が立ち昇っています!!' },
+                                { sp: 'ceres', name: 'セレス', text: '噴水広場が陥没して地下迷宮が……!? ブレイバー、急いで外に出て噴水広場へ向かいましょう!!' },
+                                { sp: null, name: 'アルカディア国王', text: 'すまぬブレイバー!! これが本当の最後の危機に違いない……急ぎ城を出て、陥没した噴水広場の地下迷宮を調査してくれ!!' },
+                                { action: 'open_fountain_sinkhole' }
+                            ];
+                        }
+                        if (s.flags.fountain_sinkhole_open) {
+                            return [
+                                { sp: null, name: 'アルカディア国王', text: '急いでくれブレイバー!! 城を出て城下町の中央――陥没した『噴水広場』の穴から地下迷宮へ降り、胞子の元凶を突き止めてくれ!!' }
+                            ];
+                        }
                         if (s.flags.vargos_defeated) {
-                            const allEx = !!(s.flags.anubis_ra_clear && s.flags.seraphina_clear && s.flags.chrono_clear && s.flags.vulcanus_clear);
+                            const allEx = !!(s.flags.anubis_ra_clear && s.flags.seraphina_clear && s.flags.chrono_clear && s.flags.vulcanus_clear && s.flags.abyss_clear);
                             if (allEx) {
                                 return [
-                                    { sp: null, name: 'アルカディア国王', text: 'おおおっ!! 魔王ヴァルゴスの魂を救ったばかりか、砂漠・極北・虚空・紅蓮の四大秘境の神々すべてを打ち破ったと聞いたぞ!!' },
+                                    { sp: null, name: 'アルカディア国王', text: 'おおおっ!! 魔王ヴァルゴスの魂を救ったばかりか、砂漠・極北・虚空・紅蓮・そして終焉の境界聖域――五大秘境すべての神々を打ち破り、真の完全制覇を成し遂げたと聞いたぞ!!' },
                                     { sp: null, name: 'アルカディア国王', text: 'ブレイバー、そして6人の英雄たちよ……そなたたちの名は、アルカディア永遠の伝説として語り継がれるであろう!! 心より感謝するぞ!!' }
                                 ];
                             }
@@ -362,6 +403,12 @@
                 {
                     id: 'npc_minister', name: '大臣', x: 6, y: 3, sprite: 'minister', wander: false,
                     talk(s) {
+                        if (s.flags.mother_kinoko_clear) return [
+                            { sp: null, name: '大臣', text: '噴水の下の巨大キノコ婆まで討伐されるとは……!! 達成率100%の偉業、歴史書に金文字で刻んでおきますぞ!!' }
+                        ];
+                        if (s.flags.fountain_sinkhole_open) return [
+                            { sp: null, name: '大臣', text: 'ひぃぃっ、今の大地震でまた玉座の後ろに隠れてしまいました!! ブレイバー殿、どうか城下町の陥没した噴水広場を調べてくだされ!!' }
+                        ];
                         if (s.flags.vargos_defeated) return [
                             { sp: null, name: '大臣', text: 'おおおっブレイバー殿!! 魔王ヴァルゴスを討伐されたとは、私が最初から見込んでいた通りですぞ!! ……え？ 玉座の後ろに隠れていた件？ いやあ、あれは戦略的撤退でしてなハハハ！' },
                             { sp: 'braver', name: 'ブレイバー', text: 'ははっ、平和になった証拠だな、大臣！' }
@@ -1818,6 +1865,26 @@
             }
             return [
                 { sp: 'ceres', name: 'セレス', text: '西の方へ行くほど怖い警告看板が増えてるわね……！ でもこの辺りは程よい強さだから、レベル上げにはぴったりよ♪' }
+            ];
+        }
+
+        // ★最終章：ウロボロス撃破後（王への報告）＆噴水陥没発生中＆完全クリア後の最優先会話！
+        if (state.flags.mother_kinoko_clear) {
+            return [
+                { sp: 'ceres', name: 'セレス', text: '噴水地下のマザー・キノコ婆まで打ち倒して、ついに本当の100%完全クリアね!! ブレイバー、長い旅を一緒に歩けて本当に幸せだったわ♪' },
+                { sp: 'braver', name: 'ブレイバー', text: 'へへっ、俺たちの伝説はここから『BACK ALLEY BRAWL』の本編へも続いていくんだぜ!! ありがとうみんな!!' }
+            ];
+        }
+        if (state.flags.fountain_sinkhole_open) {
+            return [
+                { sp: 'ceres', name: 'セレス', text: '大変よブレイバー!! 大地震でアルカディア城下町の中央にある『噴水広場』が陥没して、巨大な地下迷宮が出現したわ!!' },
+                { sp: 'braver', name: 'ブレイバー', text: 'よしっ、城下町の噴水広場にある陥没穴から地下へ降りて、最後の異変の正体を突き止めるぞ!!' }
+            ];
+        }
+        if (state.flags.abyss_clear) {
+            return [
+                { sp: 'ceres', name: 'セレス', text: '『終焉の境界聖域』のウロボロス＝オメガを倒したわね！ さあ、アルカディア城の2階・王の間へ行って、王様に報告しましょう♪' },
+                { sp: 'braver', name: 'ブレイバー', text: 'おうっ!! アルカディア城の王様に報告しに行くぜ!!' }
             ];
         }
 

@@ -458,6 +458,17 @@ function loadGameProgress() {
             challengeUnlocked.vargos = true;
             vsUnlocked.vargos = true;
         }
+        // ドットクエスト!! 100%完全クリア特典：No.78『マザー・キノコ婆』自動解放同期
+        let mgMotherKinokoUnlocked = (localStorage.getItem('bab_unlock_mother_kinoko') === '1');
+        try {
+            const rawDqM = localStorage.getItem('back_alley_bitbraver_quest_meta_v1');
+            if (rawDqM && JSON.parse(rawDqM).motherKinokoDefeated) mgMotherKinokoUnlocked = true;
+        } catch (e) {}
+        if (vsUnlocked.mother_kinoko || challengeUnlocked.mother_kinoko) mgMotherKinokoUnlocked = true;
+        if (mgMotherKinokoUnlocked) {
+            challengeUnlocked.mother_kinoko = true;
+            vsUnlocked.mother_kinoko = true;
+        }
     } catch (e) {}
 
     if (isSecretPassUnlocked) {
@@ -1057,7 +1068,7 @@ function showSecretToast(charId = null) {
     secretToastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
 }
 
-const SURVIVAL_EXCLUDED_ENEMY_IDS = new Set(['matron', 'kinokobaa', 'darkunko', 'vargos']);
+const SURVIVAL_EXCLUDED_ENEMY_IDS = new Set(['matron', 'kinokobaa', 'darkunko', 'vargos', 'mother_kinoko']);
 const SURVIVAL_BOSS_CLASS_IDS = [
     'maou', 'azazel', 'kokuryu', 'senju', 'hyakki',
     'amaterasu', 'drpest', 'megamart', 'bsodzero', 'vulcan', 'hakuryu', 'brokerleak', 'ringmaster', 'eldorado',

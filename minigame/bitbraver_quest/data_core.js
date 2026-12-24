@@ -202,7 +202,15 @@
         ygg_leaf:      { id: 'ygg_leaf',      name: 'せかいじゅの葉',   cat: 'item', price: 320, revive: true, desc: '倒れた味方1人をHP全快で蘇生する秘宝' },
         chimera_wing:  { id: 'chimera_wing',  name: 'キメラのつばさ',   cat: 'item', price: 35,  warp: true, desc: '訪れたことのある町へ一瞬で飛べる' },
         power_seed:    { id: 'power_seed',    name: 'ちからのたね',     cat: 'item', price: 0,   permStat: 'atk', permVal: 3, desc: '食べると攻撃力が永久に+3上がる不思議な種！' },
-        life_nut:      { id: 'life_nut',      name: 'いのちのきのみ',   cat: 'item', price: 0,   permStat: 'hp',  permVal: 12, desc: '食べると最大HPが永久に+12上がる木の実！' },
+        life_nut:      { id: 'life_nut',      name: 'いのちのきのみ',   cat: 'item', price: 0,   permStat: 'hp',   permVal: 12, desc: '食べると最大HPが永久に+12上がる木の実！' },
+        mystic_nut:    { id: 'mystic_nut',    name: 'ふしぎなきのみ',   cat: 'item', price: 0,   permStat: 'mp',   permVal: 10, desc: '食べると最大MPが永久に+10上がる不思議な木の実！' },
+        magic_seed:    { id: 'magic_seed',    name: 'まりょくのたね',   cat: 'item', price: 0,   permStat: 'matk', permVal: 3,  desc: '食べると魔力が永久に+3上がる輝く種！' },
+        guard_seed:    { id: 'guard_seed',    name: 'まもりのたね',     cat: 'item', price: 0,   permStat: 'def',  permVal: 3,  desc: '食べると守備力が永久に+3上がる硬い種！' },
+        speed_seed:    { id: 'speed_seed',    name: 'すばやさのたね',   cat: 'item', price: 0,   permStat: 'spd',  permVal: 3,  desc: '食べると素早さが永久に+3上がる軽い種！' },
+        elixir_drop:   { id: 'elixir_drop',   name: 'せかいじゅのしずく', cat: 'item', price: 2400, healAllParty: true, desc: '味方全員のHPとMPを完全回復する究極の霊薬！' },
+        treasure_chalice:{ id: 'treasure_chalice', name: '古代の白銀聖杯', cat: 'treasure', price: 20000, desc: '噴水地下宝庫に眠っていた白銀の聖杯。お店で10,000Gで売れる金銀財宝！' },
+        treasure_goldbar:{ id: 'treasure_goldbar', name: '王家の純金塊',   cat: 'treasure', price: 30000, desc: '眩しく輝く純金の延べ棒。お店で15,000Gで売れる極上の財宝！' },
+        treasure_crown:  { id: 'treasure_crown',   name: '星屑の宝石王冠', cat: 'treasure', price: 50000, desc: '無数の宝石が嵌め込まれた古代王家の冠。お店で25,000Gで売れる至宝！' },
 
         w_hinoki:      { id: 'w_hinoki',      name: 'ひのきの剣',       cat: 'weapon', price: 30,   atk: 6,  trait: '入門剣（クセのない初期武器）', desc: '鍛冶屋の親父が最初に削ってくれた練習剣' },
         w_copper:      { id: 'w_copper',      name: 'どうのつるぎ',     cat: 'weapon', price: 95,   atk: 13, trait: '物理標準（前衛の序盤主力）', desc: '冒険者の定番！しっかり鍛えられた銅の剣' },
@@ -225,6 +233,11 @@
         w_astral_rod:  { id: 'w_astral_rod',  name: '星詠みの大杖',     cat: 'weapon', price: 780,  atk: 18, matk: 40, healBonus: 0.30, trait: '最高峰魔杖（魔力極大＆回復+30%）', desc: '星々の魔力を集束する古代の結晶杖' },
         w_titan_fist:  { id: 'w_titan_fist',  name: '古代巨人の鉄拳',   cat: 'weapon', price: 740,  atk: 58, critBonus: 0.08, trait: '超怪力（ゴロスケ向け破壊鉄拳）', desc: '古代ルーンが輝く超重量級の巨石拳' },
         w_vulcan_axe:  { id: 'w_vulcan_axe',  name: '炎帝のバトルアックス', cat: 'weapon', price: 960, atk: 62, critBonus: 0.08, trait: '灼熱重斧（超火力＆会心+8%）', desc: '鍛冶里バルカンの黒曜鋼から鍛えた炎を纏う大戦斧' },
+        w_kinoko_parasol:{ id: 'w_kinoko_parasol',name: '🍄 キノコ婆の呪い毒傘', cat: 'weapon', price: 0, atk: 148, matk: 88, critBonus: 0.28, trait: '異色の究極傘（攻+148・魔+88・会心+28%）', desc: '噴水地下宝庫の秘宝。毒胞子と関西弁の念が宿る強烈な怪異傘' },
+        w_grand_halberd: { id: 'w_grand_halberd', name: '王家秘蔵の星龍戟',     cat: 'weapon', price: 0, atk: 154, def: 20,  critBonus: 0.26, trait: '王家の究極戟（攻+154・守+20・会心+26%）', desc: 'アルカディア王都の地下宝庫に封じられていた伝説の星龍長戟' },
+        w_arcadia_omega: { id: 'w_arcadia_omega', name: '終焉の境界剣オメガ',   cat: 'weapon', price: 0, atk: 160, matk: 62, critBonus: 0.30, trait: '真・最終神剣（攻+160・魔+62・会心+30%）', desc: '終焉の境界神獣ウロボロス＝オメガを撃破した証。アルカディア最強の境界神剣' },
+        w_celestia_ark:  { id: 'w_celestia_ark',  name: '星光巫女の聖杖',       cat: 'weapon', price: 0, atk: 56,  matk: 104, healBonus: 0.70, trait: '星光の究極聖杖（魔+104＆回復呪文+70%）', desc: 'セレス一族の星光の祈りが極致に至った最終聖杖' },
+        w_eclipse_twin:  { id: 'w_eclipse_twin',  name: '境界断ちの双影刃',     cat: 'weapon', price: 0, atk: 146, spd: 44,  critBonus: 0.34, trait: '究極神速双刃（攻+146・速+44・会心+34%）', desc: '次元の裂け目すら切り裂くピピン最終到達点の双短剣' },
         w_solaris_blade: { id: 'w_solaris_blade', name: '創炎の神剣ソラリス', cat: 'weapon', price: 0, atk: 132, matk: 48, critBonus: 0.26, trait: '創炎の頂点剣（攻+132・魔+48・会心+26%）', desc: '紅蓮の阿修羅鍛冶神を打ち破った証。原初の星鉄から鍛えられた究極神剣' },
         w_kain_axe:      { id: 'w_kain_axe',      name: '誓いの星鉄戦斧',     cat: 'weapon', price: 0, atk: 138, def: 24,  critBonus: 0.24, trait: 'カインの魂（攻+138・守+24・会心+24%）', desc: '亡き親友カインの誓いを継ぐガルド究極の星鉄大戦斧' },
         w_prometheus_rod:{ id: 'w_prometheus_rod',name: '創炎の賢者杖',       cat: 'weapon', price: 0, atk: 48,  matk: 82, healBonus: 0.55, trait: '究極神杖（魔+82＆回復呪文+55%）', desc: '原初の神炉の星炎を封じた究極魔杖。セレス・ミラ最高峰装備' },
@@ -250,6 +263,8 @@
         a_star_plate:  { id: 'a_star_plate',  name: 'アストラルメイル', cat: 'armor', price: 720,  def: 45, magicCut: 0.18, regenHp: 5, trait: '古代星鎧（特殊18%軽減＆毎T HP+5）', desc: '古代の星銀で鍛えられた自己修復機能付き鎧' },
         a_astral_robe: { id: 'a_astral_robe', name: '星天の法衣',       cat: 'armor', price: 680,  def: 36, matk: 18, magicCut: 0.22, trait: '極上魔導衣（高魔力＆特殊22%軽減）', desc: '星屑の糸で織られた大魔導士のための法衣' },
         a_magma_mail:  { id: 'a_magma_mail',  name: '炎獄の黒曜メイル', cat: 'armor', price: 880, def: 46, magicCut: 0.20, poisonResist: 0.50, trait: '黒曜重鎧（特殊20%軽減＆毒50%耐性）', desc: '灼熱の溶岩にも耐えるバルカン秘伝の黒曜装甲鎧' },
+        a_emperor_plate: { id: 'a_emperor_plate', name: 'アルカディア皇帝鎧',   cat: 'armor', price: 0, def: 130, matk: 36, magicCut: 0.40, poisonResist: 1.0, regenHp: 36, trait: '王都秘蔵の究極鎧（守+130・魔+36・特殊40%軽減・毒無効＆毎T HP+36）', desc: '初代アルカディア王が地下宝庫へ遺した白銀と黄金の皇帝鎧' },
+        a_omega_cloak:   { id: 'a_omega_cloak',   name: '永遠の境界神衣',       cat: 'armor', price: 0, def: 124, matk: 44, magicCut: 0.42, poisonResist: 1.0, regenHp: 40, trait: '真・最終神衣（守+124・魔+44・特殊42%軽減・毒無効＆毎T HP+40）', desc: 'あらゆる次元の闇と災厄を退ける究極の境界神衣' },
         a_vulcan_aegis:  { id: 'a_vulcan_aegis',  name: 'ヴルカヌスの不滅神鎧', cat: 'armor', price: 0, def: 102, matk: 32, magicCut: 0.38, poisonResist: 1.0, regenHp: 30, trait: '鍛冶神の頂点鎧（守+102・魔+32・特殊38%軽減・毒無効＆毎T HP+30）', desc: '原初の神炉で鍛え上げられた不滅の黒曜神鎧' },
         a_chrono_mantle: { id: 'a_chrono_mantle', name: '星暦の万象鎧',       cat: 'armor', price: 0, def: 86, matk: 26, magicCut: 0.34, poisonResist: 1.0, regenHp: 24, trait: '星暦の究極鎧（守+86・魔+26・特殊34%軽減・毒無効＆毎T HP+24）', desc: '銀河の星屑を織り上げた虚空神殿の最高峰装甲マント' },
         a_aurora_robe: { id: 'a_aurora_robe', name: '蒼鏡のオーロラ聖鎧',   cat: 'armor', price: 0, def: 72, matk: 22, magicCut: 0.30, regenHp: 18, trait: '蒼鏡の究極鎧（守+72・魔+22・特殊30%軽減＆毎T HP+18）', desc: 'あらゆる冷気と呪文を跳ね返すオーロラ結晶の究極聖鎧' },
@@ -258,6 +273,7 @@
         s_leather:     { id: 's_leather',     name: 'かわのたて',       cat: 'shield', price: 80,  def: 7,  trait: '基本盾（序盤の守備底上げ）', desc: '王都の井戸の底にも眠っている丈夫な革の盾' },
         s_iron:        { id: 's_iron',        name: 'てつのたて',       cat: 'shield', price: 210, def: 14, trait: '重盾（物理攻撃をしっかり防ぐ）', desc: 'モンスターの爪や牙をしっかり弾く鉄の盾' },
         s_magic:       { id: 's_magic',       name: 'まほうのたて',     cat: 'shield', price: 480, def: 22, magicCut: 0.20, trait: '耐魔法盾（全体・特殊ダメ20%軽減）', desc: '呪文やブレスのダメージも和らげる魔導の盾' },
+        s_divine_mirror: { id: 's_divine_mirror', name: '星光の神鏡盾',         cat: 'shield', price: 0, def: 62, magicCut: 0.34, trait: '本作最強の盾（守+62・特殊34%軽減）', desc: '地下宝庫に眠っていた星光を映す究極の大盾' },
         s_mirror_aegis:{ id: 's_mirror_aegis',name: '蒼鏡のイージス盾',     cat: 'shield', price: 0, def: 44, magicCut: 0.28, trait: '蒼鏡の究極盾（守+44・特殊28%軽減）', desc: '零度の蒼鏡宮の秘宝。魔力を映し返す白銀結晶の大盾' },
         s_star_shield: { id: 's_star_shield', name: '星銀の大盾',       cat: 'shield', price: 690, def: 30, magicCut: 0.24, trait: '古代聖盾（高守備＆特殊ダメ24%軽減）', desc: '古代遺跡で発掘された星銀の輝きを放つ大盾' },
 
@@ -267,6 +283,8 @@
         acc_mist_ring: { id: 'acc_mist_ring', name: '霧除けのリング',   cat: 'acc', price: 0, def: 6, matk: 7, poisonResist: 0.50, trait: '耐毒＆魔力（毒耐性50%＆魔力UP）', desc: '水没神殿に眠っていた蒼い宝石の指輪' },
         acc_oasis_am:  { id: 'acc_oasis_am',  name: 'オアシスの護符',   cat: 'acc', price: 0, atk: 5, def: 9, spd: 5, poisonResist: 1.0, trait: '万能秘宝（全能力強化＆毒完全無効）', desc: '砂漠の秘宝！心身ともに軽くなる護符' },
         acc_frost_bro: { id: 'acc_frost_bro', name: '雪結晶のブローチ', cat: 'acc', price: 0, def: 10, matk: 12, magicCut: 0.14, trait: '氷晶魔力（魔力大幅UP＆特殊14%軽減）', desc: '凍てつく古城の隠し部屋に眠っていた氷晶飾り' },
+        acc_king_crest:  { id: 'acc_king_crest',  name: 'アルカディア王家の紋章', cat: 'acc', price: 0, atk: 38, matk: 38, def: 38, spd: 28, magicCut: 0.32, regenHp: 30, trait: '王家至宝（全能力+38・速+28・特殊32%軽減＆毎T HP+30）', desc: '王都地下宝庫に封じられていた歴代国王の証' },
+        acc_ouroboros:   { id: 'acc_ouroboros',   name: 'ウロボロスの無限輪',   cat: 'acc', price: 0, atk: 44, matk: 44, def: 44, spd: 32, magicCut: 0.36, regenHp: 35, trait: '終焉神獣の秘宝（全能力+44・速+32・特殊36%軽減＆毎T HP+35）', desc: '永遠の輪廻を司る終焉の境界聖域の最高峰秘宝リング' },
         acc_forge_core:  { id: 'acc_forge_core',  name: '創炎神の炉心リング', cat: 'acc', price: 0, atk: 34, matk: 34, def: 34, spd: 24, magicCut: 0.32, regenHp: 26, trait: '阿修羅鍛冶神の証（全能力+34・速+24・特殊32%軽減＆毎T HP+26）', desc: '原初の神炉の鼓動を宿す、アルカディア最高峰の炉心リング' },
         acc_chrono_ring: { id: 'acc_chrono_ring', name: '永遠の星暦リング',   cat: 'acc', price: 0, atk: 26, matk: 26, def: 26, spd: 18, magicCut: 0.28, regenHp: 20, trait: '虚空星神の証（全能力+26・速+18・特殊28%軽減＆毎T HP+20）', desc: '黄道十二宮の祝福を宿す、アルカディア究極の秘宝リング' },
         acc_seraph_wing:{ id: 'acc_seraph_wing', name: '熾天使の六翼ブローチ', cat: 'acc', price: 0, atk: 20, matk: 20, def: 20, spd: 14, magicCut: 0.24, regenHp: 16, trait: '蒼鏡戦神の証（全能力+20・速+14・特殊24%軽減＆毎T HP+16）', desc: '覚醒戦神セラフィナ＝アルテマを打ち破った最強の勇者の証' },
@@ -447,6 +465,39 @@
             hp: 40000, atk: 274, def: 116, spd: 50, exp: 48000, gold: 60000, weak: ['ice', 'light'],
             moves: ['atk', 'asura_four_strike', 'smokestack_burst', 'forge_guard', 'forge_purify', 'magma_quake', 'charge_warn'],
             intro: '「ガハハハハ!! 見事だ、我が黒曜鎧を砕いたか!! ならば双煙突を全開にし、四腕の『阿修羅鍛冶神』として貴様らの魂を極限まで鍛え上げてやろうぞォォォ!!」'
+        },
+        // ★終焉の境界聖域（Lv.50〜スタート適正・Lv.200育成対応：新雑魚6体＋アビスメタルキング＋2形態最終真裏ボス!!）
+        abyss_eye:       { id: 'abyss_eye',       name: 'アビス・アイ',           sp: 'abyss_eye',       hp: 2950, atk: 272, def: 112, spd: 56, exp: 3100,  gold: 2600, weak: ['light'],            drop: 'magic_water', steal: 'ygg_leaf',   moves: ['atk', 'abyss_gaze_ray', 'mp_drain_chill', 'curse'] },
+        nightmare_horse: { id: 'nightmare_horse', name: 'ナイトメア・ホース',     sp: 'nightmare_horse', hp: 3280, atk: 286, def: 116, spd: 64, exp: 3350,  gold: 2800, weak: ['light', 'ice'],     drop: 'hi_herb',     steal: 'power_seed', moves: ['atk', 'nightmare_trample', 'abyss_wave', 'dark_bolt'] },
+        shadow_reaper:   { id: 'shadow_reaper',   name: 'シャドウ・リーパー',     sp: 'shadow_reaper',   hp: 3120, atk: 296, def: 114, spd: 60, exp: 3500,  gold: 2950, weak: ['light', 'fire'],    drop: 'ygg_leaf',    steal: 'power_seed', moves: ['atk', 'twin_scythe_abyss', 'reaper_scythe', 'curse'] },
+        chaos_hydra:     { id: 'chaos_hydra',     name: 'カオス・ヒドラ',         sp: 'chaos_hydra',     hp: 3850, atk: 302, def: 122, spd: 50, exp: 3850,  gold: 3250, weak: ['ice', 'light'],     drop: 'power_seed',  steal: 'life_nut',   moves: ['atk', 'hydra_tri_bite', 'chaos_thunder', 'charge_warn'] },
+        dimension_mimic: { id: 'dimension_mimic', name: 'ディメンション・ミミック', sp: 'dimension_mimic', hp: 3450, atk: 292, def: 128, spd: 54, exp: 3700,  gold: 6800, weak: ['light', 'thunder'], drop: 'ygg_leaf',    steal: 'life_nut',   moves: ['atk', 'dimension_grab', 'mirror_reflect', 'crunch'] },
+        eclipse_dragon:  { id: 'eclipse_dragon',  name: 'エクリプス・ドラゴン',   sp: 'eclipse_dragon',  hp: 4250, atk: 312, def: 126, spd: 52, exp: 4200,  gold: 3600, weak: ['light'],            drop: 'life_nut',    steal: 'power_seed', moves: ['atk', 'blackhole_vortex', 'dragon_breath', 'charge_warn'] },
+        abyss_metal_king:{ id: 'abyss_metal_king',name: 'アビスメタルキング',     sp: 'metalslime',      hp: 18,   atk: 150, def: 999, spd: 86, exp: 18000, gold: 3000, weak: [], isMetal: true,    drop: 'life_nut',    steal: 'power_seed', moves: ['flee', 'atk', 'flee'] },
+        boss_abyss1: {
+            id: 'boss_abyss1', name: '境界の深淵帝 アビス・ノヴァ', sp: 'abyss_nova', isBoss: true,
+            hp: 34000, atk: 296, def: 126, spd: 54, exp: 42000, gold: 50000, weak: ['light'],
+            moves: ['atk', 'dimension_grab', 'blackhole_vortex', 'abyss_veil', 'freeze_wave'],
+            intro: '「……星光ノ巫女ト、星屑ノ勇者ヨ。我ハ境界ノ裂ケ目ソノモノヨリ生マレシ深淵帝『アビス・ノヴァ』……コノ世界モ向コウ側ノ世界モ、スベテ無へ還シ境界ヲ閉ジン!!」'
+        },
+        boss_abyss2: {
+            id: 'boss_abyss2', name: '終焉の境界神獣 ウロボロス＝オメガ', sp: 'ouroboros_omega', isBoss: true,
+            hp: 55000, atk: 326, def: 136, spd: 60, exp: 80000, gold: 100000, weak: ['light', 'ice'],
+            moves: ['atk', 'trinity_fang', 'reality_break', 'ouroboros_cycle', 'blackhole_vortex', 'freeze_wave', 'charge_warn'],
+            intro: '「グォォォォォッ!! 紅蓮・虚無・星光――三ツノ終焉ヲ統ベル永遠ノ輪廻『ウロボロス＝オメガ』ノ前ニ、貴様ラノ絆ト希望ヲ喰ライ尽クシテクレヨウ!!」'
+        },
+        // ★最終章・噴水地下宝庫（真・最終ボス：増殖キノコばぁ3体 ➔ 腐蝕の始祖菌母 マザー・キノコ婆!!）
+        kinokobaa_clone: {
+            id: 'kinokobaa_clone', name: '増殖キノコばぁ', sp: 'kinokobaa_clone', isBoss: false,
+            hp: 13500, atk: 288, def: 118, spd: 58, exp: 12000, gold: 10000, weak: ['fire', 'light'],
+            drop: 'elixir_drop', steal: 'power_seed',
+            moves: ['atk', 'kinoko_complaint', 'spore_cloud', 'kinoko_slap']
+        },
+        boss_mother_kinoko: {
+            id: 'boss_mother_kinoko', name: '腐蝕の始祖菌母 マザー・キノコ婆', sp: 'mother_kinoko', isBoss: true,
+            hp: 75000, atk: 348, def: 142, spd: 60, exp: 120000, gold: 200000, weak: ['fire', 'light'],
+            moves: ['atk', 'spore_pandemic', 'mycelium_crush', 'rotten_regen', 'complaint_quake', 'freeze_wave', 'charge_warn'],
+            intro: '「グォォォ……『それ私がしなあかんの？💢』……300年モ地下デ干カラビテタワシヲ起コシタ報イ、腐蝕ノ胞子ト四本腕デタップリ味ワワセテヤルワァァァ!!」'
         },
 
         // ボスモンスター（HP50%以下で本気モード発動！弱点・バフ・防御が活きる手応え設計！）
@@ -771,6 +822,27 @@
             { enemies: ['hell_minotaur', 'hell_minotaur'], w: 22 },
             { enemies: ['crimson_paladin', 'crimson_paladin'], w: 16 },
             { enemies: ['orichalcum_king', 'orichalcum_king'], w: 10 }
+        ],
+        abyss_ex_1f: [
+            { enemies: ['abyss_eye', 'nightmare_horse'], w: 26 },
+            { enemies: ['shadow_reaper', 'abyss_eye'], w: 24 },
+            { enemies: ['dimension_mimic', 'nightmare_horse'], w: 22 },
+            { enemies: ['chaos_hydra'], w: 20 },
+            { enemies: ['abyss_metal_king'], w: 8 }
+        ],
+        abyss_ex_2f: [
+            { enemies: ['chaos_hydra', 'shadow_reaper'], w: 26 },
+            { enemies: ['eclipse_dragon', 'abyss_eye'], w: 24 },
+            { enemies: ['dimension_mimic', 'shadow_reaper'], w: 22 },
+            { enemies: ['nightmare_horse', 'eclipse_dragon'], w: 18 },
+            { enemies: ['abyss_metal_king', 'abyss_eye'], w: 10 }
+        ],
+        abyss_ex_3f: [
+            { enemies: ['eclipse_dragon', 'chaos_hydra'], w: 28 },
+            { enemies: ['shadow_reaper', 'shadow_reaper'], w: 24 },
+            { enemies: ['eclipse_dragon', 'dimension_mimic'], w: 22 },
+            { enemies: ['eclipse_dragon', 'eclipse_dragon'], w: 16 },
+            { enemies: ['abyss_metal_king', 'abyss_metal_king'], w: 10 }
         ]
     };
 

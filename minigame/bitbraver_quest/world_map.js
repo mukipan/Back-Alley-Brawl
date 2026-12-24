@@ -18,7 +18,7 @@
     const WORLD_NODES = [
         {
             id: 'node_arcadia', name: '王都アルカディア', icon: '🏰', x: 350, y: 470, r: 120,
-            maps: ['arcadia_town', 'arcadia_castle_hall', 'arcadia_castle_throne', 'arcadia_castle_armory', 'arcadia_castle_vault', 'arcadia_castle_study', 'arcadia_castle_cellar', 'arcadia_castle_balcony', 'arcadia_inn', 'arcadia_inn_cellar', 'arcadia_eatery', 'arcadia_shop', 'arcadia_church', 'arcadia_home', 'arcadia_house2', 'arcadia_well'],
+            maps: ['arcadia_town', 'arcadia_castle_hall', 'arcadia_castle_throne', 'arcadia_castle_armory', 'arcadia_castle_vault', 'arcadia_castle_study', 'arcadia_castle_cellar', 'arcadia_castle_balcony', 'arcadia_inn', 'arcadia_inn_cellar', 'arcadia_eatery', 'arcadia_shop', 'arcadia_church', 'arcadia_home', 'arcadia_house2', 'arcadia_well', 'fountain_abyss_vault'],
             drill: { level: 'town', id: 'arcadia_town', label: '王都アルカディア' }
         },
         {
@@ -121,6 +121,11 @@
             id: 'node_maou', name: '漆黒の魔王城', icon: '👹', x: 630, y: 135, r: 125,
             maps: ['field_ch7', 'demon_castle_1f', 'demon_castle_2f', 'demon_castle_throne'],
             drill: { level: 'demon', id: 'demon_castle', label: '👹 漆黒の魔王城' }
+        },
+        {
+            id: 'node_abyss_ex', name: '🌑 黒曜岬・終焉の境界聖域', icon: '♾️', x: 845, y: 125, r: 104,
+            maps: ['field_ch7_east', 'abyss_ex_1f', 'abyss_ex_2f', 'abyss_ex_3f', 'abyss_ex_throne'],
+            drill: { level: 'abyss_ex', id: 'abyss_ex', label: '🌑 黒曜岬・終焉の境界聖域（Lv50+）' }
         }
     ];
 
@@ -172,7 +177,14 @@
             id: 'hs_well', label: '王都の古井戸', icon: '🕳',
             tx: 10.2, ty: 5.2, tw: 2.6, th: 2.2,
             maps: ['arcadia_well'],
-            drill: { level: 'room', id: 'arcadia_well', label: '王都・古井戸の底' }
+            drill: { level: 'room', id: 'arcadia_well', label:,
+        {
+            id: 'hs_kvault', label: '噴水陥没迷宮', icon: '🍄',
+            tx: 15, ty: 10, tw: 3, th: 3,
+            maps: ['fountain_abyss_vault'],
+            drill: { level: 'room', id: 'fountain_abyss_vault', label: '🍄 腐蝕の菌糸宝庫' }
+        }
+ '王都・古井戸の底' }
         }
     ];
 
@@ -305,6 +317,23 @@
             { id: 'lava_cave_b2', label: '🔥 B2F・星鉄の火口',         x: 468, y: 56, w: 330, h: 270 }
         ],
         links: [{ from: 'lava_cave_1f', to: 'lava_cave_b2', x1: 372, y1: 190, x2: 468, y2: 190, lbl: '火口下り階段' }]
+    };
+
+    const ABYSS_EX_LAYOUT = {
+        w: 1120, h: 500,
+        rooms: [
+            { id: 'field_ch7_east',  label: '🌑 境界の黒曜岬',        x: 24,  y: 138, w: 220, h: 215 },
+            { id: 'abyss_ex_1f',     label: '🕯️ 1F・暗闇の星灯回廊',  x: 286, y: 44,  w: 230, h: 200 },
+            { id: 'abyss_ex_2f',     label: '🪞 2F・鏡界の双影回廊',  x: 286, y: 274, w: 230, h: 200 },
+            { id: 'abyss_ex_3f',     label: '⚙️ 3F・次元の回転回廊',  x: 560, y: 138, w: 235, h: 215 },
+            { id: 'abyss_ex_throne', label: '♾️ 最奥・終焉の境界座',  x: 842, y: 138, w: 245, h: 215 }
+        ],
+        links: [
+            { from: 'field_ch7_east', to: 'abyss_ex_1f',     x1: 244, y1: 210, x2: 286, y2: 150, lbl: '聖域正門' },
+            { from: 'abyss_ex_1f',    to: 'abyss_ex_2f',     x1: 401, y1: 244, x2: 401, y2: 274, lbl: '2F階段' },
+            { from: 'abyss_ex_2f',    to: 'abyss_ex_3f',     x1: 516, y1: 350, x2: 560, y2: 270, lbl: '3F階段' },
+            { from: 'abyss_ex_3f',    to: 'abyss_ex_throne', x1: 795, y1: 246, x2: 842, y2: 246, lbl: '境界座へ' }
+        ]
     };
 
     const VULCAN_EX_LAYOUT = {
@@ -560,7 +589,7 @@
         if (ch === ':') return '#5c524a';
         if (ch === 'i') return '#7dd3fc';
         if (ch === 'o') return '#2dd4bf';
-        if (ch === '~') return map.id.startsWith('astral_ex_') ? '#1e1042' : (map.id.startsWith('frost_ex_') ? '#0c2342' : (map.id.startsWith('desert_ex_') ? '#92400e' : (map.id.startsWith('demon_castle') ? '#581c87' : ((map.id.startsWith('lava_cave') || map.id === 'vulcan_village' || map.id === 'field_ch6_east' || map.id.startsWith('vulcan_ex_')) ? '#ea580c' : (map.id === 'arcadia_castle_balcony' ? '#38bdf8' : '#1d75c2')))));
+        if (ch === '~') return map.id === 'fountain_abyss_vault' ? '#365314' : (map.id.startsWith('astral_ex_') ? '#1e1042' : (map.id.startsWith('frost_ex_') ? '#0c2342' : (map.id.startsWith('desert_ex_') ? '#92400e' : ((map.id.startsWith('demon_castle') || map.id.startsWith('abyss_ex_') || map.id === 'field_ch7_east') ? '#581c87' : ((map.id.startsWith('lava_cave') || map.id === 'vulcan_village' || map.id === 'field_ch6_east' || map.id.startsWith('vulcan_ex_')) ? '#ea580c' : (map.id === 'arcadia_castle_balcony' ? '#38bdf8' : '#1d75c2'))))));
         if (ch === '#' || ch === '^') return '#1c4f24';
         if (ch === 'R') return '#b91c1c';
         if (ch === 'W' || ch === 'X' || ch === 'J') return '#334155';
@@ -715,8 +744,8 @@
                 if (hs) centerCamOn(20 + (hs.tx + hs.tw * 0.5) * cell, 20 + (hs.ty + hs.th * 0.5) * cell);
                 else centerCamOn(mv.contentW * 0.5, mv.contentH * 0.5);
             }
-        } else if (cur.level === 'temple' || cur.level === 'pyramid' || cur.level === 'pinn' || cur.level === 'icecastle' || cur.level === 'finn' || cur.level === 'tower' || cur.level === 'lava' || cur.level === 'demon' || cur.level === 'desert_ex' || cur.level === 'frost_ex' || cur.level === 'astral_ex' || cur.level === 'vulcan_ex') {
-            const lay = cur.level === 'temple' ? TEMPLE_LAYOUT : (cur.level === 'pyramid' ? PYRAMID_LAYOUT : (cur.level === 'pinn' ? PINN_LAYOUT : (cur.level === 'icecastle' ? ICECASTLE_LAYOUT : (cur.level === 'finn' ? FINN_LAYOUT : (cur.level === 'lava' ? LAVA_LAYOUT : (cur.level === 'demon' ? DEMON_LAYOUT : (cur.level === 'desert_ex' ? DESERT_EX_LAYOUT : (cur.level === 'frost_ex' ? FROST_EX_LAYOUT : (cur.level === 'astral_ex' ? ASTRAL_EX_LAYOUT : (cur.level === 'vulcan_ex' ? VULCAN_EX_LAYOUT : TOWER_LAYOUT))))))))));
+        } else if (cur.level === 'temple' || cur.level === 'pyramid' || cur.level === 'pinn' || cur.level === 'icecastle' || cur.level === 'finn' || cur.level === 'tower' || cur.level === 'lava' || cur.level === 'demon' || cur.level === 'desert_ex' || cur.level === 'frost_ex' || cur.level === 'astral_ex' || cur.level === 'vulcan_ex' || cur.level === 'abyss_ex') {
+            const lay = cur.level === 'temple' ? TEMPLE_LAYOUT : (cur.level === 'pyramid' ? PYRAMID_LAYOUT : (cur.level === 'pinn' ? PINN_LAYOUT : (cur.level === 'icecastle' ? ICECASTLE_LAYOUT : (cur.level === 'finn' ? FINN_LAYOUT : (cur.level === 'lava' ? LAVA_LAYOUT : (cur.level === 'demon' ? DEMON_LAYOUT : (cur.level === 'desert_ex' ? DESERT_EX_LAYOUT : (cur.level === 'frost_ex' ? FROST_EX_LAYOUT : (cur.level === 'astral_ex' ? ASTRAL_EX_LAYOUT : (cur.level === 'vulcan_ex' ? VULCAN_EX_LAYOUT : (cur.level === 'abyss_ex' ? ABYSS_EX_LAYOUT : TOWER_LAYOUT)))))))))));
             mv.contentW = lay.w; mv.contentH = lay.h;
             const rm = lay.rooms.find((r) => r.id === state.mapId) || lay.rooms[0];
             centerCamOn(rm.x + rm.w * 0.5, rm.y + rm.h * 0.5);
@@ -759,7 +788,11 @@
         if (backBtn) backBtn.disabled = (mv.stack.length <= 1);
         if (st && mv.deps) {
             const curMap = mv.deps.allMaps[mv.deps.state.mapId];
-            st.textContent = mv.statusMsg || `📍 現在地：${curMap ? curMap.name : ''} ／ 十字キー・WASD・ドラッグで移動 ／ 場所をタップで詳細へ`;
+            const visCnt = WORLD_NODES.filter((nd) => isAnyMapVisited(nd.maps, mv.deps.state)).length;
+            const progTxt = visCnt >= WORLD_NODES.length
+                ? `🌟 全${WORLD_NODES.length}エリア踏破・世界の雲が完全に晴れた！`
+                : `🗺 踏破エリア：${visCnt}/${WORLD_NODES.length}`;
+            st.textContent = mv.statusMsg || `${progTxt} ／ 📍 現在地：${curMap ? curMap.name : ''} ／ タップで詳細へ`;
         }
     }
 
@@ -960,31 +993,37 @@
             const bg = buildWorldContinentCanvas();
             c.drawImage(bg, 0, 0);
 
-            // Cached Fog of War overlay canvas (zero per-frame allocations!)
-            const visSig = WORLD_NODES.map((nd) => isAnyMapVisited(nd.maps, state) ? '1' : '0').join('');
-            if (!mv._fogCv || mv._fogSig !== visSig) {
-                mv._fogSig = visSig;
-                if (!mv._fogCv) {
-                    mv._fogCv = document.createElement('canvas');
-                    mv._fogCv.width = WORLD_W; mv._fogCv.height = WORLD_H;
+            // Cached Fog of War overlay canvas (★全エリア踏破で黒い雲・靄を完全消去!!)
+            const visFlags = WORLD_NODES.map((nd) => isAnyMapVisited(nd.maps, state));
+            const allWorldVisited = visFlags.every(Boolean);
+            const visSig = visFlags.map((v) => v ? '1' : '0').join('');
+            if (!allWorldVisited) {
+                if (!mv._fogCv || mv._fogSig !== visSig) {
+                    mv._fogSig = visSig;
+                    if (!mv._fogCv) {
+                        mv._fogCv = document.createElement('canvas');
+                        mv._fogCv.width = WORLD_W; mv._fogCv.height = WORLD_H;
+                    }
+                    const fc = mv._fogCv.getContext('2d');
+                    fc.globalCompositeOperation = 'source-over';
+                    fc.clearRect(0, 0, WORLD_W, WORLD_H);
+                    fc.fillStyle = '#04060d';
+                    fc.fillRect(0, 0, WORLD_W, WORLD_H);
+                    fc.globalCompositeOperation = 'destination-out';
+                    WORLD_NODES.forEach((nd, idxN) => {
+                        if (!visFlags[idxN]) return;
+                        const g = fc.createRadialGradient(nd.x, nd.y, nd.r * 0.88, nd.x, nd.y, nd.r * 1.52);
+                        g.addColorStop(0, 'rgba(0,0,0,1)');
+                        g.addColorStop(0.75, 'rgba(0,0,0,0.92)');
+                        g.addColorStop(1, 'rgba(0,0,0,0)');
+                        fc.fillStyle = g;
+                        fc.beginPath(); fc.arc(nd.x, nd.y, nd.r * 1.52, 0, Math.PI * 2); fc.fill();
+                    });
                 }
-                const fc = mv._fogCv.getContext('2d');
-                fc.globalCompositeOperation = 'source-over';
-                fc.clearRect(0, 0, WORLD_W, WORLD_H);
-                fc.fillStyle = '#04060d';
-                fc.fillRect(0, 0, WORLD_W, WORLD_H);
-                fc.globalCompositeOperation = 'destination-out';
-                WORLD_NODES.forEach((nd) => {
-                    if (!isAnyMapVisited(nd.maps, state)) return;
-                    const g = fc.createRadialGradient(nd.x, nd.y, nd.r * 0.58, nd.x, nd.y, nd.r * 1.18);
-                    g.addColorStop(0, 'rgba(0,0,0,1)');
-                    g.addColorStop(0.75, 'rgba(0,0,0,0.92)');
-                    g.addColorStop(1, 'rgba(0,0,0,0)');
-                    fc.fillStyle = g;
-                    fc.beginPath(); fc.arc(nd.x, nd.y, nd.r * 1.18, 0, Math.PI * 2); fc.fill();
-                });
+                c.drawImage(mv._fogCv, 0, 0);
+            } else {
+                mv._fogSig = visSig;
             }
-            c.drawImage(mv._fogCv, 0, 0);
 
             // Draw Landmark Pins & Labels (Visited = bright clickable badge / Unvisited = dark ？？？)
             WORLD_NODES.forEach((nd) => {
@@ -1102,6 +1141,8 @@
             drawMultiRoomLayout(c, ASTRAL_EX_LAYOUT, '🌌 星墜断崖・虚空の星暦神殿 構造', frameCount);
         } else if (cur.level === 'vulcan_ex') {
             drawMultiRoomLayout(c, VULCAN_EX_LAYOUT, '🔥 溶岩外縁・紅蓮の鍛冶神殿 構造', frameCount);
+        } else if (cur.level === 'abyss_ex') {
+            drawMultiRoomLayout(c, ABYSS_EX_LAYOUT, '🌑 黒曜岬・終焉の境界聖域 構造', frameCount);
         } else if (cur.level === 'room') {
             // === LEVEL 2/3: 部屋・草原・ダンジョン階層の拡大詳細マップ ===
             const m = allMaps[cur.id];
@@ -1211,6 +1252,9 @@
                 path.push({ level: 'ruins', id: 'ruins_camp', label: '🏛 星見の観測キャンプ' });
             } else if (mapId.startsWith('ruins_')) {
                 path.push({ level: 'ruins', id: 'ruins_camp', label: '🏛 星見の観測キャンプ' });
+                path.push({ level: 'room', id: mapId, label: mv.deps.allMaps[mapId].name });
+            } else if (mapId === 'field_ch7_east' || mapId.startsWith('abyss_ex_')) {
+                path.push({ level: 'abyss_ex', id: 'abyss_ex', label: '🌑 黒曜岬・終焉の境界聖域（Lv50+）' });
                 path.push({ level: 'room', id: mapId, label: mv.deps.allMaps[mapId].name });
             } else if (mapId === 'field_ch6_east' || mapId.startsWith('vulcan_ex_')) {
                 path.push({ level: 'vulcan_ex', id: 'vulcan_ex', label: '🔥 溶岩外縁・紅蓮の鍛冶神殿（Lv45+）' });
