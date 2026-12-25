@@ -835,115 +835,164 @@
 
     const touchState = { left: false, right: false, up: false, down: false, jump: false, punch: false };
 
-    // ★本編『BACK ALLEY BRAWL』準拠：高感度スライド8方向クロス十字キー＆マルチタッチ対応アクションボタン！
+    // ★フローティング式バーチャルスティック（左右＋しゃがみ特化・追従型）＆広判定斜めボタン！
     (function setupAlleyRunTouchControls() {
-        const dirBtns = {
-            up: document.getElementById('pad-up'),
-            down: document.getElementById('pad-down'),
-            left: document.getElementById('pad-left'),
-            right: document.getElementById('pad-right')
-        };
-        const dpadZone = document.getElementById('dpad-zone');
-        let lastDpadTouch = 0;
-        let dpadTouchId = null;
-        let dpadPointerId = null;
+        const stickZone = document.getElementById('stick-zone');
+        const stickBase = document.getElementById('stick-base');
+        const stickKnob = document.getElementById('stick-knob');
+        const dirIndL = document.getElementById('stick-dir-l');
+        const dirIndR = document.getElementById('stick-dir-r');
+        const dirIndD = document.getElementById('stick-dir-d');
 
-        function computePlatformerDpad(dx, dy, radius) {
-            const dist = Math.hypot(dx, dy);
-            const deadR = Math.max(7, (radius || 72) * 0.13);
-            if (dist < deadR) return { up: false, down: false, left: false, right: false };
-            const deg = Math.atan2(dy, dx) * (180 / Math.PI);
+        let lastStickTouch = 0;
+        let stickTouchId = null;
+        let stickPointerId = null;
+        let anchorX = 0;
+        let anchorY = 0;
+        const MAX_R = 40;
+        const FOLLOW_R = 52;
+        const DEAD_X = 11;
+        const DOWN_Y = 22;
+
+        function clampBaseToZone(lx, ly, rect) {
+            const pad = 54;
             return {
-                right: Math.abs(deg) <= 67.5,
-                left:  Math.abs(deg) >= 112.5,
-                down:  deg >= 38 && deg <= 142,
-                up:    deg <= -38 && deg >= -142
+                x: Math.max(pad, Math.min(Math.max(pad, rect.width - pad), lx)),
+                y: Math.max(pad, Math.min(Math.max(pad, rect.height - pad), ly))
             };
         }
 
-        function applyDpadState(next) {
-            const wasUp = !!touchState.up;
-            ['up', 'down', 'left', 'right'].forEach((d) => {
-                const val = !!(next && next[d]);
-                touchState[d] = val;
-                const el = dirBtns[d];
-                if (el) {
-                    el.classList.toggle('pressed', val);
-                    el.classList.toggle('active', val);
-                }
-            });
-            if (!wasUp && touchState.up) input.jumpPressed = true;
+        function applyStickVisual(kx, ky, leftOn, rightOn, downOn) {
+            if (stickKnob) stickKnob.style.transform = `translate3d(${kx.toFixed(1)}px, ${ky.toFixed(1)}px, 0)`;
+            if (dirIndL) dirIndL.classList.toggle('on', !!leftOn);
+            if (dirIndR) dirIndR.classList.toggle('on', !!rightOn);
+            if (dirIndD) dirIndD.classList.toggle('on', !!downOn);
+        }
+
+        function applyStickDirs(leftOn, rightOn, downOn) {
+            touchState.left = !!leftOn;
+            touchState.right = !!rightOn;
+            touchState.down = !!downOn;
+            touchState.up = false; // スティック上での誤ジャンプを完全防止！
             syncKeyInputs();
         }
 
-        function updateFromPoint(clientX, clientY) {
-            if (!dpadZone) return;
-            const rect = dpadZone.getBoundingClientRect();
-            const cx = rect.left + rect.width * 0.5;
-            const cy = rect.top + rect.height * 0.5;
-            const radius = Math.max(24, Math.min(rect.width, rect.height) * 0.5);
-            applyDpadState(computePlatformerDpad(clientX - cx, clientY - cy, radius));
+        function startStickAt(clientX, clientY) {
+            if (!stickZone || !stickBase) return;
+            const rect = stickZone.getBoundingClientRect();
+            const pos = clampBaseToZone(clientX - rect.left, clientY - rect.top, rect);
+            anchorX = rect.left + pos.x;
+            anchorY = rect.top + pos.y;
+            stickBase.style.left = `${pos.x.toFixed(1)}px`;
+            stickBase.style.top = `${pos.y.toFixed(1)}px`;
+            stickZone.classList.add('active');
+            applyStickVisual(0, 0, false, false, false);
+            applyStickDirs(false, false, false);
         }
 
-        if (dpadZone) {
-            dpadZone.addEventListener('touchstart', (e) => {
+        function moveStickTo(clientX, clientY) {
+            if (!stickZone || !stickBase) return;
+            const rect = stickZone.getBoundingClientRect();
+            let dx = clientX - anchorX;
+            let dy = clientY - anchorY;
+            let dist = Math.hypot(dx, dy);
+
+            // 指を大きくスライドした際に中心も優しく追従（左右切り返しの反応速度を最大化！）
+            if (dist > FOLLOW_R) {
+                const shift = dist - FOLLOW_R;
+                const nx = anchorX + (dx / dist) * shift;
+                const ny = anchorY + (dy / dist) * shift;
+                const clamped = clampBaseToZone(nx - rect.left, ny - rect.top, rect);
+                anchorX = rect.left + clamped.x;
+                anchorY = rect.top + clamped.y;
+                stickBase.style.left = `${clamped.x.toFixed(1)}px`;
+                stickBase.style.top = `${clamped.y.toFixed(1)}px`;
+                dx = clientX - anchorX;
+                dy = clientY - anchorY;
+                dist = Math.hypot(dx, dy);
+            }
+
+            const kDist = Math.min(MAX_R, dist);
+            const kx = dist > 0.001 ? (dx / dist) * kDist : 0;
+            const ky = dist > 0.001 ? (dy / dist) * kDist : 0;
+
+            const leftOn  = (dx <= -DEAD_X);
+            const rightOn = (dx >= DEAD_X);
+            const downOn  = (dy >= DOWN_Y) && (Math.abs(dy) >= Math.abs(dx) * 0.62);
+
+            applyStickVisual(kx, ky, leftOn, rightOn, downOn);
+            applyStickDirs(leftOn, rightOn, downOn);
+        }
+
+        function releaseStick() {
+            if (stickZone) stickZone.classList.remove('active');
+            if (stickBase) {
+                stickBase.style.left = '';
+                stickBase.style.top = '';
+            }
+            applyStickVisual(0, 0, false, false, false);
+            applyStickDirs(false, false, false);
+        }
+
+        if (stickZone) {
+            stickZone.addEventListener('touchstart', (e) => {
                 if (e.cancelable) e.preventDefault();
                 audio.init();
-                lastDpadTouch = performance.now();
-                if (dpadTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+                lastStickTouch = performance.now();
+                if (stickTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
                     const t = e.changedTouches[0];
-                    dpadTouchId = t.identifier;
-                    updateFromPoint(t.clientX, t.clientY);
+                    stickTouchId = t.identifier;
+                    startStickAt(t.clientX, t.clientY);
                 }
             }, { passive: false });
 
-            dpadZone.addEventListener('touchmove', (e) => {
+            stickZone.addEventListener('touchmove', (e) => {
                 if (e.cancelable) e.preventDefault();
-                lastDpadTouch = performance.now();
-                if (dpadTouchId === null || !e.changedTouches) return;
+                lastStickTouch = performance.now();
+                if (stickTouchId === null || !e.changedTouches) return;
                 for (let i = 0; i < e.changedTouches.length; i++) {
-                    if (e.changedTouches[i].identifier === dpadTouchId) {
-                        updateFromPoint(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                    if (e.changedTouches[i].identifier === stickTouchId) {
+                        moveStickTo(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
                         break;
                     }
                 }
             }, { passive: false });
 
-            const releaseDpadTouch = (e) => {
+            const endStickTouch = (e) => {
                 if (e.cancelable) e.preventDefault();
-                lastDpadTouch = performance.now();
-                if (dpadTouchId === null || !e.changedTouches) return;
+                lastStickTouch = performance.now();
+                if (stickTouchId === null || !e.changedTouches) return;
                 for (let i = 0; i < e.changedTouches.length; i++) {
-                    if (e.changedTouches[i].identifier === dpadTouchId) {
-                        dpadTouchId = null;
-                        applyDpadState(null);
+                    if (e.changedTouches[i].identifier === stickTouchId) {
+                        stickTouchId = null;
+                        releaseStick();
                         break;
                     }
                 }
             };
-            dpadZone.addEventListener('touchend', releaseDpadTouch, { passive: false });
-            dpadZone.addEventListener('touchcancel', releaseDpadTouch, { passive: false });
+            stickZone.addEventListener('touchend', endStickTouch, { passive: false });
+            stickZone.addEventListener('touchcancel', endStickTouch, { passive: false });
 
-            dpadZone.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'touch' || performance.now() - lastDpadTouch < 450) return;
+            stickZone.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastStickTouch < 450) return;
                 e.preventDefault();
                 audio.init();
-                dpadPointerId = e.pointerId;
-                try { dpadZone.setPointerCapture(e.pointerId); } catch (_) {}
-                updateFromPoint(e.clientX, e.clientY);
+                stickPointerId = e.pointerId;
+                try { stickZone.setPointerCapture(e.pointerId); } catch (_) {}
+                startStickAt(e.clientX, e.clientY);
             });
-            dpadZone.addEventListener('pointermove', (e) => {
-                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+            stickZone.addEventListener('pointermove', (e) => {
+                if (stickPointerId === null || e.pointerId !== stickPointerId) return;
                 e.preventDefault();
-                updateFromPoint(e.clientX, e.clientY);
+                moveStickTo(e.clientX, e.clientY);
             });
-            const releaseDpadPtr = (e) => {
-                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
-                dpadPointerId = null;
-                applyDpadState(null);
+            const endStickPtr = (e) => {
+                if (stickPointerId === null || e.pointerId !== stickPointerId) return;
+                stickPointerId = null;
+                releaseStick();
             };
-            dpadZone.addEventListener('pointerup', releaseDpadPtr);
-            dpadZone.addEventListener('pointercancel', releaseDpadPtr);
+            stickZone.addEventListener('pointerup', endStickPtr);
+            stickZone.addEventListener('pointercancel', endStickPtr);
         }
 
         function bindActionButton(id, keyName, triggerEdge) {
@@ -1011,10 +1060,30 @@
         bindActionButton('pad-jump', 'jump', 'jump');
         bindActionButton('pad-punch', 'punch', 'punch');
 
+        // パッド表示モード（薄 → 濃 → OFF）をローカル保存して復元
+        const PAD_MODE_KEY = 'bab_mg_pad_mode_v1';
+        window.__mgApplyPadMode = function(modeVal) {
+            const pad = document.getElementById('touch-controls');
+            const btn = document.getElementById('btn-toggle-pad');
+            const m = (modeVal === 'bold' || modeVal === 'off') ? modeVal : 'thin';
+            if (pad) {
+                pad.classList.toggle('hidden-pad', m === 'off');
+                pad.classList.toggle('pad-bold', m === 'bold');
+            }
+            if (btn) {
+                btn.textContent = m === 'thin' ? '🎮 パッド:薄' : (m === 'bold' ? '🎮 パッド:濃' : '🎮 パッド:OFF');
+            }
+            try { localStorage.setItem(PAD_MODE_KEY, m); } catch (_) {}
+            return m;
+        };
+        try {
+            window.__mgApplyPadMode(localStorage.getItem(PAD_MODE_KEY) || 'thin');
+        } catch (_) {}
+
         const resetAllInputs = () => {
-            dpadTouchId = null;
-            dpadPointerId = null;
-            applyDpadState(null);
+            stickTouchId = null;
+            stickPointerId = null;
+            releaseStick();
             touchState.jump = false;
             touchState.punch = false;
             ['pad-jump', 'pad-punch'].forEach((id) => {
@@ -2921,7 +2990,10 @@
 
     window.toggleTouchPad = function() {
         const pad = document.getElementById('touch-controls');
-        if (pad) pad.classList.toggle('hidden-pad');
+        if (!pad) return;
+        const cur = pad.classList.contains('hidden-pad') ? 'off' : (pad.classList.contains('pad-bold') ? 'bold' : 'thin');
+        const next = cur === 'thin' ? 'bold' : (cur === 'bold' ? 'off' : 'thin');
+        if (typeof window.__mgApplyPadMode === 'function') window.__mgApplyPadMode(next);
     };
 
     window.goBackToHub = function() {
