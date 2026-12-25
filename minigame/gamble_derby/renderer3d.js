@@ -928,15 +928,18 @@
         const SIM = window.GD_SIM;
         const D = race.distance;
 
-        // Compute leader & pack center distance
-        let leadD = 0, packSum = 0;
+        // Compute leader, trailer & pack center distance
+        let leadD = 0, trailD = 99999, packSum = 0;
         for (let i = 0; i < runnersState.length; i++) {
             const d = runnersState[i].dist;
             if (d > leadD) leadD = d;
+            if (d < trailD) trailD = d;
             packSum += d;
         }
         const avgD = packSum / Math.max(1, runnersState.length);
-        const focusD = leadD * 0.72 + avgD * 0.28;
+        const spread = Math.max(0, Math.min(45, leadD - trailD));
+        const extraPull = spread * 0.42;
+        const focusD = leadD * 0.64 + avgD * 0.36;
         const focusS = SIM.distToS(D, focusD);
         const leadS = SIM.distToS(D, leadD);
         const rem = D - leadD;
@@ -944,35 +947,36 @@
         const fp = SIM.sampleTrack(focusS, 0.48, race.course.id);
 
         if (isVtr) {
-            // Dramatic tight telephoto VTR Finish Line Camera!
-            const finP = SIM.sampleTrack(SIM.FINISH_S + 8, 0.0, race.course.id);
-            const camPos = { x: finP.x + 14, y: 5.2, z: finP.z + 32 };
+            // Dramatic VTR Finish Line Camera (framed wide enough to capture top finishers!)
+            const finP = SIM.sampleTrack(SIM.FINISH_S + 6, 0.20, race.course.id);
+            const camPos = { x: finP.x + 18, y: 6.2, z: finP.z + 40 };
             const tgt = { x: Math.min(148, fp.x + 2), y: fp.y + 2.2, z: fp.z };
-            return buildCamera(camPos, tgt, 34, W, H);
+            return buildCamera(camPos, tgt, 38, W, H);
         }
 
         if (mode === 'aerial') {
             const camPos = {
-                x: fp.x - fp.nx * 78 - fp.tx * 16,
-                y: 52,
-                z: fp.z - fp.nz * 78 - fp.tz * 16
+                x: fp.x - fp.nx * (82 + extraPull * 0.5) - fp.tx * 16,
+                y: 54,
+                z: fp.z - fp.nz * (82 + extraPull * 0.5) - fp.tz * 16
             };
-            return buildCamera(camPos, { x: fp.x, y: fp.y + 1, z: fp.z }, 48, W, H);
+            return buildCamera(camPos, { x: fp.x, y: fp.y + 1, z: fp.z }, 50, W, H);
         }
 
         if (mode === 'straight') {
             const finP = SIM.sampleTrack(SIM.FINISH_S + 18, 0.35, race.course.id);
-            const camPos = { x: finP.x + 18, y: 7.4, z: finP.z + 44 };
-            return buildCamera(camPos, { x: fp.x, y: fp.y + 2.0, z: fp.z }, 38, W, H);
+            const camPos = { x: finP.x + 20, y: 8.2, z: finP.z + 48 };
+            return buildCamera(camPos, { x: fp.x, y: fp.y + 2.0, z: fp.z }, 42, W, H);
         }
 
         if (mode === 'side') {
+            const distSide = 60 + extraPull;
             const camPos = {
-                x: fp.x - fp.nx * 54 + fp.tx * 8,
-                y: 12.8,
-                z: fp.z - fp.nz * 54 + fp.tz * 8
+                x: fp.x - fp.nx * distSide + fp.tx * 6,
+                y: 14.5 + extraPull * 0.12,
+                z: fp.z - fp.nz * distSide + fp.tz * 6
             };
-            return buildCamera(camPos, { x: fp.x + fp.tx * 4, y: fp.y + 2.2, z: fp.z + fp.tz * 4 }, 44, W, H);
+            return buildCamera(camPos, { x: fp.x + fp.tx * 3, y: fp.y + 2.0, z: fp.z + fp.tz * 3 }, 48, W, H);
         }
 
         // AUTO TV DIRECTOR: Authentic broadcast angle cuts by race segment!
@@ -980,24 +984,24 @@
             // 1. Start Gate Diagonal Camera
             const sp = SIM.sampleTrack(SIM.distToS(D, 14), 0.45, race.course.id);
             const camPos = {
-                x: sp.x - sp.nx * 38 + sp.tx * 16,
-                y: 9.2,
-                z: sp.z - sp.nz * 38 + sp.tz * 16
+                x: sp.x - sp.nx * 46 + sp.tx * 18,
+                y: 10.5,
+                z: sp.z - sp.nz * 46 + sp.tz * 18
             };
-            return buildCamera(camPos, { x: fp.x + fp.tx * 4, y: fp.y + 2.2, z: fp.z + fp.tz * 4 }, 44, W, H);
+            return buildCamera(camPos, { x: fp.x + fp.tx * 4, y: fp.y + 2.2, z: fp.z + fp.tz * 4 }, 46, W, H);
         }
 
         if (rem <= 345) {
-            // 4. Final Home Stretch Dramatic Broadcast Tower + Low-Angle Finish Pan!
+            // 4. Final Home Stretch Broadcast Tower + Low-Angle Finish Pan!
             const finP = SIM.sampleTrack(SIM.FINISH_S, 0.35, race.course.id);
             const blend = Math.max(0, Math.min(1, (345 - rem) / 280));
-            const camX = (finP.x - 40) * (1 - blend) + (finP.x + 18) * blend;
-            const camY = 10.5 * (1 - blend) + 6.4 * blend;
-            const camZ = 48 * (1 - blend) + 36 * blend;
+            const camX = (finP.x - 42) * (1 - blend) + (finP.x + 20) * blend;
+            const camY = 11.6 * (1 - blend) + 7.2 * blend;
+            const camZ = (54 + extraPull * 0.3) * (1 - blend) + 42 * blend;
             return buildCamera(
                 { x: camX, y: camY, z: camZ },
                 { x: Math.min(165, fp.x + 3), y: fp.y + 2.2, z: fp.z },
-                41 - blend * 5,
+                44 - blend * 4,
                 W, H
             );
         }
@@ -1005,21 +1009,23 @@
         if (rem <= 590) {
             // 3. 4th Corner Sweeping Turn Camera (captures outside charges!)
             const p4 = SIM.sampleTrack(leadS + 26, 0.5, race.course.id);
+            const d4 = 52 + extraPull * 0.7;
             const camPos = {
-                x: p4.x - p4.nx * 46,
-                y: 11.2,
-                z: p4.z - p4.nz * 46
+                x: p4.x - p4.nx * d4,
+                y: 12.6,
+                z: p4.z - p4.nz * d4
             };
-            return buildCamera(camPos, { x: fp.x + fp.tx * 5, y: fp.y + 2.2, z: fp.z + fp.tz * 5 }, 44, W, H);
+            return buildCamera(camPos, { x: fp.x + fp.tx * 4, y: fp.y + 2.2, z: fp.z + fp.tz * 4 }, 47, W, H);
         }
 
-        // 2. Backstretch / 1st-3rd Corner Crane Tracking Camera
+        // 2. Backstretch / 1st-3rd Corner Crane Tracking Camera (wide pack view)
+        const dBack = 62 + extraPull;
         const camPos = {
-            x: fp.x - fp.nx * 56 + fp.tx * 10,
-            y: 14.2,
-            z: fp.z - fp.nz * 56 + fp.tz * 10
+            x: fp.x - fp.nx * dBack + fp.tx * 8,
+            y: 15.6 + extraPull * 0.12,
+            z: fp.z - fp.nz * dBack + fp.tz * 8
         };
-        return buildCamera(camPos, { x: fp.x + fp.tx * 4, y: fp.y + 2.2, z: fp.z + fp.tz * 4 }, 44, W, H);
+        return buildCamera(camPos, { x: fp.x + fp.tx * 3, y: fp.y + 2.2, z: fp.z + fp.tz * 3 }, 48, W, H);
     }
 
     // =========================================================================
@@ -1126,33 +1132,17 @@
             ctx.fillRect(0, 0, W, H);
         }
 
-        // 7. Broadcast Slow-Motion VTR Overlay (TV Scanlines + Blinking ● VTR Badge)
+        // 7. Broadcast Slow-Motion VTR Overlay (Cinematic Vignette & TV Scanlines; Badge is DOM #tv-vtr-pill)
         if (isVtr) {
             ctx.save();
-            // Subtle cinematic letterbox vignette
             const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.28, W * 0.5, H * 0.5, W * 0.65);
             vig.addColorStop(0, 'rgba(0,0,0,0)');
-            vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+            vig.addColorStop(1, 'rgba(0,0,0,0.40)');
             ctx.fillStyle = vig;
             ctx.fillRect(0, 0, W, H);
 
-            // Subtle TV scanlines
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
             for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
-
-            // Top-center VTR REPLAY bug
-            const bw = 204, bh = 30, bx = (W - bw) * 0.5, by = 12;
-            ctx.fillStyle = 'rgba(9, 13, 24, 0.86)';
-            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
-            if (Math.floor(timeSec * 3) % 2 === 0) {
-                ctx.fillStyle = '#ef4444';
-                ctx.beginPath(); ctx.arc(bx + 18, by + 15, 5.5, 0, Math.PI * 2); ctx.fill();
-            }
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 13px "Black Ops One", "Noto Sans JP", sans-serif';
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('VTR SLOW REPLAY 0.25x', bx + bw * 0.5 + 8, by + 15.5);
             ctx.restore();
         }
     }
@@ -1165,11 +1155,13 @@
         ctx.fillStyle = 'rgba(6, 10, 18, 0.86)';
         ctx.fillRect(0, 0, W, H);
 
-        // Photo strip frame
-        const padX = Math.max(18, W * 0.06);
-        const padY = Math.max(18, H * 0.11);
+        // Photo strip frame (adapts cleanly to any viewport aspect ratio, never hidden under top HUD)
+        const padX = Math.max(12, W * 0.04);
+        const topPad = Math.max(16, H * 0.12);
+        const botPad = Math.max(14, H * 0.08);
+        const padY = topPad;
         const fw = W - padX * 2;
-        const fh = H - padY * 2;
+        const fh = Math.max(160, H - topPad - botPad);
 
         // Warm vintage photo-finish strip background
         const bg = ctx.createLinearGradient(padX, padY, padX, padY + fh);
@@ -1195,7 +1187,7 @@
         ctx.fillText(`📷 写真判定（PHOTO FINISH） — ${race.grade} ${race.name}`, padX + 14, padY + 18);
 
         // Red Slit Finish Wire!
-        const wireX = padX + fw * 0.72;
+        const wireX = padX + fw * 0.64;
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(wireX, padY + 36); ctx.lineTo(wireX, padY + fh); ctx.stroke();

@@ -479,22 +479,55 @@
         refreshBpBadges();
     }
 
+    function syncCanvasToDisplay(cv, baseH, maxW) {
+        if (!cv) return false;
+        const cw = cv.clientWidth || 0;
+        const ch = cv.clientHeight || 0;
+        if (cw < 20 || ch < 20) return false;
+        const aspect = cw / ch;
+        const targetH = baseH;
+        const targetW = Math.max(240, Math.min(maxW || 1440, Math.round(targetH * aspect)));
+        if (Math.abs(cv.width - targetW) > 4 || Math.abs(cv.height - targetH) > 4) {
+            cv.width = targetW;
+            cv.height = targetH;
+        }
+        return true;
+    }
+
+    function renderDedicatedMinimap(runnersState, betSet) {
+        const mCv = document.getElementById('minimapCanvas');
+        if (!mCv || mCv.clientWidth < 20 || mCv.clientHeight < 20) return;
+        const mw = Math.max(120, Math.min(360, Math.round(mCv.clientWidth * 1.5)));
+        const mh = Math.max(56,  Math.min(220, Math.round(mCv.clientHeight * 1.5)));
+        if (Math.abs(mCv.width - mw) > 4 || Math.abs(mCv.height - mh) > 4) {
+            mCv.width = mw; mCv.height = mh;
+        }
+        const mCtx = mCv.getContext('2d');
+        if (!mCtx) return;
+        mCtx.clearRect(0, 0, mCv.width, mCv.height);
+        window.GD_RENDER.drawMinimap(mCtx, 2, 2, mCv.width - 4, mCv.height - 4, currentRace, runnersState, betSet);
+    }
+
     function tickLoop(ts) {
         if (!lastFrameTs) lastFrameTs = ts;
         const rawDt = Math.min(0.05, (ts - lastFrameTs) / 1000);
         lastFrameTs = ts;
         animTimeSec += rawDt;
 
+        const vtrPill = document.getElementById('tv-vtr-pill');
+        if (vtrPill) vtrPill.classList.toggle('hidden', appPhase !== 'vtr');
+
         if (appPhase === 'betting' && currentRace) {
             const pCv = document.getElementById('paddockCanvas');
-            if (pCv && pCv.offsetWidth > 0) {
+            if (pCv && pCv.clientWidth > 20 && pCv.clientHeight > 20) {
+                syncCanvasToDisplay(pCv, 180, 680);
                 const pCtx = pCv.getContext('2d');
                 window.GD_RENDER.renderPaddock(pCtx, pCv.width, pCv.height, currentRace, animTimeSec, getBetGatesSet());
             }
         } else if (currentRace && currentSim) {
             const cv = document.getElementById('raceCanvas');
             const ctx = cv ? cv.getContext('2d') : null;
-            if (ctx) {
+            if (ctx && syncCanvasToDisplay(cv, 540, 1440)) {
                 const W = cv.width, H = cv.height;
                 const betSet = getBetGatesSet();
 
@@ -526,7 +559,7 @@
                         betGates: betSet,
                         flashFrames: currentSim.flashFrames
                     });
-                    window.GD_RENDER.drawMinimap(ctx, 12, H - 84, 152, 72, currentRace, currentSim.runners, betSet);
+                    renderDedicatedMinimap(currentSim.runners, betSet);
                     updateBroadcastHud();
 
                     if (currentSim.phase === 'finished') {
@@ -558,6 +591,7 @@
                             betGates: betSet,
                             flashFrames: 0
                         });
+                        renderDedicatedMinimap(frame.runners, betSet);
                     }
                     if (vtrCursor >= currentSim.vtrFrames.length - 1) {
                         appPhase = 'photo';
@@ -569,12 +603,14 @@
                     }
                 } else if (appPhase === 'photo') {
                     window.GD_RENDER.renderPhotoFinish(ctx, W, H, currentRace, currentSim.finishOrder, betSet);
+                    renderDedicatedMinimap(currentSim.runners, betSet);
                     photoTimer -= rawDt;
                     if (photoTimer <= 0) {
                         showResultModal();
                     }
                 } else if (appPhase === 'result') {
                     window.GD_RENDER.renderPhotoFinish(ctx, W, H, currentRace, currentSim.finishOrder, betSet);
+                    renderDedicatedMinimap(currentSim.runners, betSet);
                 }
             }
         }
