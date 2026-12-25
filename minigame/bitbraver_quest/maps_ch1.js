@@ -371,12 +371,30 @@
                         if (!s.flags.king_talked) {
                             s.flags.king_talked = true;
                             s.gold += 100;
-                            window.DQ_ENGINE.addMemo('ch1_main', '【第1章目的】城下町の『星光の教会』でセレスと合流し、東の『試練の洞窟』で【太陽の聖印】を手に入れよう！');
+                            if (s.flags.ch1_boss_clear && !s.flags.ch1_reported) {
+                                s.flags.ch1_reported = true;
+                                s.gold += 250;
+                                s.chapter = Math.max(s.chapter, 2);
+                                window.DQ_ENGINE.syncMeta();
+                                window.DQ_ENGINE.addMemo('ch2_next', '【第1章クリア！】王様から支度金と褒美（計350G）を授かった！ お城の武器庫の門番も通してくれるはずだ！');
+                                return [
+                                    { sp: null, name: 'アルカディア国王', text: 'おお、ブレイバーにセレス！ 昨夜、魔王ヴァルゴスに『境界のオーブ』を奪われ、そなたらに頼もうとしておったのじゃが……' },
+                                    { sp: null, name: 'アルカディア国王', text: 'なんと、すでに東の『試練の洞窟』を突破して【太陽の聖印】を持ち帰ったと申すか!! なんという行動力じゃ!!' },
+                                    { sp: 'ceres', name: 'セレス', text: 'ふふっ、ブレイバーが先に飛び出しちゃったんです♪ でも無事に聖印を持ち帰れてよかったです！' },
+                                    { sp: null, name: 'アルカディア国王', text: '見事じゃ!! 支度金と褒美をあわせて【350G】を授けよう！ 次の聖印がある東の『霧の港町ポルト』へ向け、武器庫の宝も持っていくがよい！' }
+                                ];
+                            }
+                            window.DQ_ENGINE.addMemo('ch1_main', s.flags.ceres_joined
+                                ? '【第1章目的】セレスと共に、東の『試練の洞窟』で【太陽の聖印】を手に入れよう！'
+                                : '【第1章目的】城下町の『星光の教会』でセレスと合流し、東の『試練の洞窟』で【太陽の聖印】を手に入れよう！');
+                            const lastKingLine = s.flags.ceres_joined
+                                ? 'うむ、頼もしい！ すでに神殿の娘『セレス』とも合流しておるのか、実に心強いぞ！ まずは支度金として【100G】を授けよう。共に東の『試練の洞窟』から【太陽の聖印】を持ち帰るのじゃ！'
+                                : 'うむ、頼もしい！ まずは支度金として【100G】を授けよう。それと、神殿の娘『セレス』が城下町の『星光の教会』でそなたを待っておる。まずは教会へ向かい、共に東の『試練の洞窟』から【太陽の聖印】を持ち帰るのじゃ！';
                             return [
                                 { sp: null, name: 'アルカディア国王', text: 'おお、よく来てくれたブレイバーよ！ 昨夜、封印されていたはずの『漆黒の魔王 ヴァルゴス』が復活し、王家の秘宝『境界のオーブ』を奪って去ったのじゃ！' },
                                 { sp: null, name: 'アルカディア国王', text: 'このままではアルカディア全土が闇に呑まれてしまう……どうか魔王を討ち、オーブを取り戻してほしいのじゃ！' },
                                 { sp: 'braver', name: 'ブレイバー', text: '任せてください王様！ 鍛冶屋の親父に鍛えてもらったこの腕、今こそ世界のために振るってみせます！' },
-                                { sp: null, name: 'アルカディア国王', text: 'うむ、頼もしい！ まずは支度金として【100G】を授けよう。それと、神殿の娘『セレス』が城下町の『星光の教会』でそなたを待っておる。まずは教会へ向かい、共に東の『試練の洞窟』から【太陽の聖印】を持ち帰るのじゃ！' }
+                                { sp: null, name: 'アルカディア国王', text: lastKingLine }
                             ];
                         }
                         if (s.flags.ch1_boss_clear && !s.flags.ch1_reported) {
@@ -1193,6 +1211,47 @@
                 { x: 0,  y: 11, to: 'field_ch1_west',  tx: 27, ty: 10, dir: 'left' },
                 { x: 0,  y: 12, to: 'field_ch1_west',  tx: 27, ty: 11, dir: 'left' }
             ],
+            // ★教会に寄らず『試練の洞窟』の前まで来た場合、セレスが全力で追いかけて合流してくれるイベント！
+            onStep(s, px, py) {
+                if (!s.flags.ceres_joined && px === 29 && py === 4) {
+                    const talkTip = !s.flags.king_talked
+                        ? 'ちなみに、お城の王様に挨拶しておくと旅の支度金（100G）ももらえるし、洞窟の石扉の合言葉は王都の井戸端で聞けるわよ♪'
+                        : (!s.flags.learned_cave_pass
+                            ? 'あ、そうそう！ 洞窟の奥の石扉には合言葉がいるらしいから、まだなら王都の井戸端のおじいさんに聞いてから進みましょ！'
+                            : '合言葉『ほしくずのひかり』もバッチリね！ さあ、2人で『試練の洞窟』へ挑みましょ♪');
+                    const openingLine = s.flags.king_talked
+                        ? 'はぁ、はぁ……ちょっとブレイバー!! もう、教会でずっと待ってたのに置いていくなんてひどいわっ!!'
+                        : 'はぁ、はぁ……ちょっとブレイバー!! 王様がお城で待ってるのに、そのまま洞窟まで来ちゃうなんて無鉄砲すぎるわよっ!!';
+                    const reasonLine = s.flags.king_talked
+                        ? '当たり前よ！ あなた一人で『試練の洞窟』に突っ込んだら心配でしょうがないんだから！ 私も『境界のオーブ』の声を聞ける巫女として一緒に行くわよ！'
+                        : '当たり前よ！ 王様からは東の洞窟で【太陽の聖印】を取ってきてほしいって大事な依頼が出てるの！ あなた一人で行かせられないから、私も巫女として一緒に行くわよ！';
+                    return [
+                        { action: 'cutscene', steps: [
+                            { type: 'face_player', dir: 'down' },
+                            { type: 'player_emote', text: '❗', frames: 26, sfx: 'blip', wait: 10 },
+                            { type: 'spawn_actor', id: 'ceres_chase', sprite: 'ceres', x: 26, y: 8, dir: 'right' },
+                            { type: 'emote', id: 'ceres_chase', text: '💦', frames: 36 },
+                            { type: 'move', id: 'ceres_chase', path: [[28, 8], [28, 6], [29, 6], [29, 5]], dash: true, speed: 0.28 },
+                            { type: 'face_actor', id: 'ceres_chase', dir: 'up' },
+                            { type: 'emote', id: 'ceres_chase', text: '💢', frames: 30, wait: 10 }
+                        ] },
+                        { sp: 'ceres', name: 'セレス', text: openingLine },
+                        { sp: 'braver', name: 'ブレイバー', text: 'うわっ、セレス!? ここまで走って追いかけてきてくれたのか!?' },
+                        { sp: 'ceres', name: 'セレス', text: reasonLine },
+                        { sp: 'ceres', name: 'セレス', text: 'あ、それと……ほら、これ！ べ、別に徹夜して縫ったわけじゃないんだから！ 余った布で作っただけよ、はいっ！' },
+                        { sp: null, name: 'システム', text: '✨『セレスのお守り（守備+4・素早さ+3）』を受け取り、ブレイバーが装備した！' },
+                        { sp: 'braver', name: 'ブレイバー', text: 'うおお、めっちゃ精巧な刺繍じゃん！ ありがとうセレス、いい魔除けになりそうだぜ！' },
+                        { sp: 'ceres', name: 'セレス', text: `（……やっぱり気づかないのね、この鈍感勇者っ！） もうっ、行くわよ！ ${talkTip}` },
+                        { action: 'cutscene', steps: [
+                            { type: 'move', id: 'ceres_chase', path: [[29, 4]], speed: 0.24 },
+                            { type: 'remove_actor', id: 'ceres_chase' }
+                        ] },
+                        { sp: null, name: 'システム', text: '🎉 僧侶【セレス】が仲間になった！' },
+                        { action: 'join_ceres' }
+                    ];
+                }
+                return null;
+            },
             signs: [
                 {
                     x: 13, y: 14,
@@ -1670,6 +1729,19 @@
                 { x: 12, y: 18, to: 'field_ch1', tx: 29, ty: 4,  dir: 'down' },
                 { x: 22, y: 2,  to: 'cave_b2',   tx: 4,  ty: 15, dir: 'up' }
             ],
+            onEnter(s) {
+                if (!s.flags.ceres_joined) {
+                    return [
+                        { sp: 'ceres', name: 'セレス', text: 'はぁ、はぁ……ちょっとブレイバー!! もう、私を置いて洞窟に入っちゃうなんてひどいわっ!!' },
+                        { sp: 'braver', name: 'ブレイバー', text: 'うわっ、セレス!? 追いかけてきてくれたのか！' },
+                        { sp: 'ceres', name: 'セレス', text: '当たり前よ！ ほら、これもお守りよ！ 私も一緒に行くから、2人で奥まで進みましょ！' },
+                        { sp: null, name: 'システム', text: '✨『セレスのお守り（守備+4・素早さ+3）』を受け取り、ブレイバーが装備した！' },
+                        { sp: null, name: 'システム', text: '🎉 僧侶【セレス】が仲間になった！' },
+                        { action: 'join_ceres' }
+                    ];
+                }
+                return null;
+            },
             doors: [
                 {
                     id: 'cave_pass_door', x: 12, y: 12,

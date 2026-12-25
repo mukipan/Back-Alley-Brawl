@@ -2125,8 +2125,8 @@
         }
                 if (entry.action === 'join_ceres') {
             state.flags.ceres_joined = true;
-            addPartyMember('ceres', 1);
             const bHero = state.party.find((h) => h.id === 'braver');
+            addPartyMember('ceres', bHero ? Math.max(1, bHero.lv) : 1);
             if (bHero && !bHero.equip.acc) bHero.equip.acc = 'acc_charm';
             else giveItem('acc_charm', 1);
             addMemo('ceres_join', '【仲間加入】幼馴染の僧侶『セレス』が仲間に！『セレスのお守り』を受け取った！');
@@ -5440,6 +5440,17 @@
 
                 if (justWarpedPad && (justWarpedPad.x !== state.px || justWarpedPad.y !== state.py)) {
                     justWarpedPad = null;
+                }
+
+                // ★特定マス到達イベント（試練の洞窟前でセレスが追いかけて合流する等）
+                if (map && typeof map.onStep === 'function') {
+                    const stepLines = map.onStep(state, state.px, state.py);
+                    if (stepLines && stepLines.length) {
+                        slidingIce = false;
+                        revealAroundPlayer(map, state.px, state.py);
+                        showDialog(stepLines);
+                        return;
+                    }
                 }
 
                 const w = findWarpAt(map, state.px, state.py);
