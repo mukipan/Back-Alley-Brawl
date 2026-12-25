@@ -4951,7 +4951,11 @@
             document.getElementById('btn-bgm').textContent = on ? '🎵 BGM ON' : '🔇 BGM OFF';
         },
         togglePad() {
-            document.getElementById('touch-pad').classList.toggle('hidden-pad');
+            const pad = document.getElementById('touch-pad');
+            const wrap = document.getElementById('stage-wrap');
+            if (!pad) return;
+            const isHidden = pad.classList.toggle('hidden-pad');
+            if (wrap) wrap.classList.toggle('pad-hidden', isHidden);
         },
         goHub() { if (state) saveGame('auto'); audio.stopBgm(); window.location.href = '../hub.html'; },
         goMain() { if (state) saveGame('auto'); audio.stopBgm(); window.location.href = '../../index.html'; }
@@ -5226,6 +5230,70 @@
         bindMultiTouchTap(document.getElementById('sign-closeup-overlay'), () => DQ_UI.closeSignView(), { onlySelf: true });
         bindMultiTouchTap(document.getElementById('cmd-skip'), () => DQ_BATTLE.skip(), { stopProp: true });
         bindMultiTouchTap(document.getElementById('battle-log-skip'), () => DQ_BATTLE.skip(), { stopProp: true });
+
+        // ★全UIマルチタッチ対応ブリッジ（十字キー・ダッシュボタンを左指で押しっぱなしのまま、
+        //   上部メニュー・メモ・なかま・モーダル内全ボタン・戦闘コマンド・タイトル等を右指で押しても確実に反応！）
+        (function setupGlobalMultiTouchBridge() {
+            const MANAGED_SEL = '#dpad-zone, #p-act, #p-talk, #dialog-box, #dialog-skip-btn, #cutscene-skip-btn, #btn-sign-view, #btn-sign-cancel, #btn-sign-back, #cmd-skip, #battle-log-skip, #wm-dpad-zone';
+            const pendingTaps = new Map();
+
+            // ブリッジ経由で発火した直後のブラウザ由来合成click（二重発火）を完全ブロック
+            document.addEventListener('click', (ev) => {
+                if (!ev.isTrusted || !ev.target || !ev.target.closest) return;
+                const el = ev.target.closest('button, [onclick]');
+                if (el && el._dqMtBridgeAt && performance.now() - el._dqMtBridgeAt < 750) {
+                    ev.stopImmediatePropagation();
+                    ev.preventDefault();
+                }
+            }, true);
+
+            document.addEventListener('touchstart', (e) => {
+                const anotherFingerHeld = (dpadTouchId !== null || actTouchHeld || (e.touches && e.touches.length >= 2));
+                if (!anotherFingerHeld || !e.changedTouches) return;
+
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === dpadTouchId) continue;
+                    const rawTarget = document.elementFromPoint(t.clientX, t.clientY) || t.target;
+                    if (!rawTarget || !rawTarget.closest) continue;
+                    if (rawTarget.closest(MANAGED_SEL)) continue;
+
+                    const btn = rawTarget.closest('button:not(:disabled), [onclick]');
+                    if (!btn || btn.disabled) continue;
+
+                    // スクロール不要な固定バー（上部HUD・戦闘コマンド等）は即時感重視、モーダル内はスクロール誤爆防止で指離し判定
+                    pendingTaps.set(t.identifier, {
+                        el: btn,
+                        sx: t.clientX,
+                        sy: t.clientY,
+                        inScroll: !!btn.closest('.modal-body, .ending-card, .title-card')
+                    });
+                }
+            }, { passive: true, capture: true });
+
+            const finishMultiTap = (e, cancelled) => {
+                if (!e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    const rec = pendingTaps.get(t.identifier);
+                    if (!rec) continue;
+                    pendingTaps.delete(t.identifier);
+                    if (cancelled) continue;
+
+                    const moved = Math.hypot(t.clientX - rec.sx, t.clientY - rec.sy);
+                    const maxMove = rec.inScroll ? 14 : 28;
+                    if (moved > maxMove) continue;
+                    if (!rec.el || !rec.el.isConnected || rec.el.disabled) continue;
+
+                    if (e.cancelable) e.preventDefault();
+                    rec.el._dqMtBridgeAt = performance.now();
+                    audio.init();
+                    try { rec.el.click(); } catch (_) {}
+                }
+            };
+            document.addEventListener('touchend', (e) => finishMultiTap(e, false), { passive: false, capture: true });
+            document.addEventListener('touchcancel', (e) => finishMultiTap(e, true), { passive: true, capture: true });
+        })();
 
         const clearAllInput = () => {
             dpadTouchId = null;
