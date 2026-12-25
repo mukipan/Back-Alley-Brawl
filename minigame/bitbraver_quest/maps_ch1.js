@@ -328,12 +328,14 @@
                     id: 'npc_king', name: 'アルカディア国王', x: 8, y: 2, sprite: 'king', wander: false,
                     talk(s) {
                         if (s.flags.mother_kinoko_clear) {
+                            s.flags.king_talked = true;
                             return [
                                 { sp: null, name: 'アルカディア国王', text: 'おおおおおっ!! 噴水地下に300年間封印されていた最凶の怪異『腐蝕の始祖菌母 マザー・キノコ婆』まで完全に討伐してくれたか!!' },
                                 { sp: null, name: 'アルカディア国王', text: '星屑の勇者ブレイバー、そして6人の英雄たちよ……そなたたちの偉業は100%の完全伝説として、アルカディアと異世界の彼方まで永遠に語り継がれるであろう!! 本当にありがとう!!' }
                             ];
                         }
                         if (s.flags.abyss_clear && !s.flags.fountain_sinkhole_open) {
+                            s.flags.king_talked = true;
                             return [
                                 { sp: 'braver', name: 'ブレイバー', text: '王様!! 魔王島のさらに奥『終焉の境界聖域』で、境界の元凶『ウロボロス＝オメガ』を打ち倒してきました!!' },
                                 { sp: null, name: 'アルカディア国王', text: 'おおおっ!! ついに300年の境界の謎まで完全に終わらせてくれたか!! これぞ真の平和の訪れじゃ、盛大な祝賀の宴を――' },
@@ -351,11 +353,13 @@
                             ];
                         }
                         if (s.flags.fountain_sinkhole_open) {
+                            s.flags.king_talked = true;
                             return [
                                 { sp: null, name: 'アルカディア国王', text: '急いでくれブレイバー!! 城を出て城下町の中央――陥没した『噴水広場』の穴から地下迷宮へ降り、胞子の元凶を突き止めてくれ!!' }
                             ];
                         }
                         if (s.flags.vargos_defeated) {
+                            s.flags.king_talked = true;
                             const allEx = !!(s.flags.anubis_ra_clear && s.flags.seraphina_clear && s.flags.chrono_clear && s.flags.vulcanus_clear && s.flags.abyss_clear);
                             if (allEx) {
                                 return [
@@ -413,6 +417,16 @@
                         if (s.flags.ch1_reported) return [
                             { sp: null, name: 'アルカディア国王', text: 'よくぞ第1章を突破した！ 東の関所はもう通れるはずじゃ。霧の樹海を越え、『霧の港町ポルト』で2つ目の聖印を探して参れ！' }
                         ];
+                        if (s.flags.ceres_joined) {
+                            return [
+                                {
+                                    sp: null, name: 'アルカディア国王',
+                                    text: s.flags.learned_cave_pass
+                                        ? 'セレスと共に東の『試練の洞窟』を目指すがよい！ 合言葉もわかったのなら、きっと【太陽の聖印】を持ち帰れるはずじゃ。'
+                                        : 'セレスと共に東の『試練の洞窟』を目指すがよい。洞窟の合言葉は城下町の井戸端にいる老人が知っておるはずじゃ。'
+                                }
+                            ];
+                        }
                         return [
                             { sp: null, name: 'アルカディア国王', text: 'まずは城下町の『星光の教会』でセレスと合流し、東の『試練の洞窟』を目指すがよい。洞窟の合言葉は井戸端の老人が知っておるはずじゃ。' }
                         ];

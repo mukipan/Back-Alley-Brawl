@@ -1389,6 +1389,11 @@
         state.inventory[itemId] = (state.inventory[itemId] || 0) + qty;
     }
 
+    function getScaledJoinLevel(minLv) {
+        const bHero = state && state.party && state.party.find((h) => h.id === 'braver');
+        return Math.max(minLv || 1, bHero ? (bHero.lv || 1) : 1);
+    }
+
     function addPartyMember(heroId, lv) {
         if (!state || state.party.some((h) => h.id === heroId)) return;
         state.party.push(makeHeroInstance(heroId, lv));
@@ -1397,7 +1402,7 @@
 
     // ★ゲーム開始時から完全クリア(100%)まで常時算出する達成率システム！
     const COMPLETION_TASKS = [
-        { cat: 'main', pts: 2, label: 'アルカディア国王から使命を受ける',         check: (s) => !!(s.flags && s.flags.king_talked) },
+        { cat: 'main', pts: 2, label: 'アルカディア国王から使命を受ける',         check: (s) => !!(s.flags && (s.flags.king_talked || s.flags.vargos_defeated || s.flags.fountain_sinkhole_open || s.flags.mother_kinoko_clear)) },
         { cat: 'main', pts: 2, label: 'セレスが仲間になる',                       check: (s) => !!(s.flags && s.flags.ceres_joined) || (s.party || []).some((h) => h.id === 'ceres') },
         { cat: 'main', pts: 4, label: '【第1章】鉄甲ガーディアン撃破',            check: (s) => !!(s.flags && s.flags.ch1_boss_clear) },
         { cat: 'main', pts: 2, label: '元王国騎士ガルドが仲間になる',             check: (s) => !!(s.flags && s.flags.gald_joined) || (s.party || []).some((h) => h.id === 'gald') },
@@ -1919,15 +1924,16 @@
         if (entry.action === 'mira_rescue_battle') {
             document.getElementById('dialog-box').classList.add('hidden');
             const hadMira = state.party.some((h) => h.id === 'mira');
-            if (!hadMira) addPartyMember('mira', 12);
+            if (!hadMira) addPartyMember('mira', getScaledJoinLevel(12));
             startBattle(entry.enemies, false, () => {
                 if (entry.afterWin) showDialog(entry.afterWin);
             });
             return;
         }
         if (entry.action === 'join_mira') {
+            state.flags.mira_met_village = true;
             state.flags.mira_joined = true;
-            addPartyMember('mira', 12);
+            addPartyMember('mira', getScaledJoinLevel(12));
             addMemo('mira_join', '【仲間加入】黒魔導士『ミラ』がガルドと和解して仲間に！ 2階の氷雪の魔女フリージアを倒そう！');
             audio.secret();
             saveGame('auto');
@@ -1937,7 +1943,7 @@
         if (entry.action === 'gorosuke_wake_battle') {
             document.getElementById('dialog-box').classList.add('hidden');
             const hadGoro = state.party.some((h) => h.id === 'gorosuke');
-            if (!hadGoro) addPartyMember('gorosuke', 14);
+            if (!hadGoro) addPartyMember('gorosuke', getScaledJoinLevel(14));
             startBattle(entry.enemies, false, () => {
                 if (entry.afterWin) showDialog(entry.afterWin);
             });
@@ -1945,7 +1951,7 @@
         }
         if (entry.action === 'join_gorosuke') {
             state.flags.gorosuke_joined = true;
-            addPartyMember('gorosuke', 14);
+            addPartyMember('gorosuke', getScaledJoinLevel(14));
             addMemo('goro_join', '【全6人勢揃い！】古代ゴーレム『ゴロスケ』が仲間に！ 星屑の塔の最上階を目指そう！');
             audio.secret();
             saveGame('auto');
@@ -2066,8 +2072,9 @@
             return;
         }
         if (entry.action === 'join_gald') {
+            state.flags.gald_pier_event = true;
             state.flags.gald_joined = true;
-            addPartyMember('gald', 5);
+            addPartyMember('gald', getScaledJoinLevel(5));
             addMemo('gald_join', '【仲間加入】元王国騎士『ガルド』が仲間に！ 北東の『水没の古神殿』で魔海将クラーケスを倒そう！');
             audio.secret();
             saveGame('auto');
@@ -2078,15 +2085,16 @@
             document.getElementById('dialog-box').classList.add('hidden');
             // ガルドが仮参戦して一緒に戦う！
             const hadGald = state.party.some((h) => h.id === 'gald');
-            if (!hadGald) addPartyMember('gald', 5);
+            if (!hadGald) addPartyMember('gald', getScaledJoinLevel(5));
             startBattle(entry.enemies, false, () => {
                 if (entry.afterWin) showDialog(entry.afterWin);
             });
             return;
         }
         if (entry.action === 'join_pippin') {
+            state.flags.pippin_chase_start = true;
             state.flags.pippin_joined = true;
-            addPartyMember('pippin', 8);
+            addPartyMember('pippin', getScaledJoinLevel(8));
             addMemo('pippin_join', '【仲間加入】義賊の少年『ピピン』が仲間に！ 北西の『盗賊王のピラミッド』で砂嵐の魔人ザハークを倒そう！');
             audio.secret();
             saveGame('auto');
@@ -2096,7 +2104,7 @@
         if (entry.action === 'pippin_defense_battle') {
             document.getElementById('dialog-box').classList.add('hidden');
             const hadPip = state.party.some((h) => h.id === 'pippin');
-            if (!hadPip) addPartyMember('pippin', 8);
+            if (!hadPip) addPartyMember('pippin', getScaledJoinLevel(8));
             startBattle(entry.enemies, false, () => {
                 if (entry.afterWin) showDialog(entry.afterWin);
             });
@@ -2126,7 +2134,7 @@
                 if (entry.action === 'join_ceres') {
             state.flags.ceres_joined = true;
             const bHero = state.party.find((h) => h.id === 'braver');
-            addPartyMember('ceres', bHero ? Math.max(1, bHero.lv) : 1);
+            addPartyMember('ceres', getScaledJoinLevel(1));
             if (bHero && !bHero.equip.acc) bHero.equip.acc = 'acc_charm';
             else giveItem('acc_charm', 1);
             addMemo('ceres_join', '【仲間加入】幼馴染の僧侶『セレス』が仲間に！『セレスのお守り』を受け取った！');
@@ -2903,9 +2911,12 @@
         } else if (sv.type === 'church') {
             title.textContent = '⛪ 星光の教会';
             const needCure = state.party.some((h) => h.poison || h.hp <= 0);
-            const guideNote = !state.flags.king_talked
-                ? '<div style="margin-bottom:8px;padding:7px 10px;background:#1e293b;border-left:4px solid #fde047;border-radius:6px;font-size:12px;">神父様「おやブレイバーよ、北のお城（2階・王の間）で国王陛下がお呼びのようですぞ。まずは陛下のもとへ参られよ。」</div>'
-                : (!state.flags.ceres_joined ? '<div style="margin-bottom:8px;padding:7px 10px;background:#1e293b;border-left:4px solid #38bdf8;border-radius:6px;font-size:12px;">神父様「娘のセレスが教会の礼拝席でそなたを待っておりますぞ。」</div>' : '');
+            const isArcadiaChurch = (state.mapId === 'arcadia_church');
+            const guideNote = (!isArcadiaChurch || state.flags.vargos_defeated || state.flags.ch1_boss_clear)
+                ? ''
+                : (!state.flags.king_talked
+                    ? '<div style="margin-bottom:8px;padding:7px 10px;background:#1e293b;border-left:4px solid #fde047;border-radius:6px;font-size:12px;">神父様「おやブレイバーよ、北のお城（2階・王の間）で国王陛下がお呼びのようですぞ。まずは陛下のもとへ参られよ。」</div>'
+                    : (!state.flags.ceres_joined ? '<div style="margin-bottom:8px;padding:7px 10px;background:#1e293b;border-left:4px solid #38bdf8;border-radius:6px;font-size:12px;">神父様「娘のセレスが教会の礼拝席でそなたを待っておりますぞ。」</div>' : ''));
             let html = `${guideNote}<p style="margin-bottom:10px;">${sv.greeting}</p>
                 <div class="item-row">
                     <div><b>📖 冒険の書に記録する（3スロット保存＋本編BP自動還元）</b></div>

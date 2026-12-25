@@ -22,7 +22,7 @@
                 { sp: 'braver', name: 'ブレイバー', text: 'すげえ一撃だったぜガルドさん!! やっぱりあんたは本物の騎士だ!!' },
                 { sp: 'gald', name: 'ガルド', text: 'ガハハッ！ 乗せ上手な勇者クンだぜ！ よーし、決めた！ 俺もあんたたちの旅に付き合ってやるよ！ まずは北の『水没の古神殿』でタコ野郎をシメに行くぞ!!' },
                 { sp: 'ceres', name: 'セレス', text: 'わぁ、心強いわ！ よろしくお願いします、ガルドさん♪' },
-                { sp: null, name: 'システム', text: '🎉 元王国騎士【ガルド（Lv.5）】が正式に仲間になった!!' },
+                { sp: null, name: 'システム', text: '🎉 元王国騎士【ガルド】が正式に仲間になった!!' },
                 { action: 'join_gald' }
             ] }
         ];
@@ -61,6 +61,36 @@
                 { x: 26, y: 9, to: 'porto_town',       tx: 1,  ty: 10, dir: 'right' },
                 { x: 22, y: 2, to: 'sunken_temple_1f', tx: 13, ty: 17, dir: 'up' }
             ],
+            // ★酒場に寄らず『水没の古神殿』の前まで来た場合、噂を聞きつけたガルドが追いかけて合流！
+            onStep(s, px, py) {
+                if (!s.flags.gald_joined && px === 22 && py === 3) {
+                    const introGald = s.flags.gald_pier_event
+                        ? 'おいおいブレイバー、セレス!! 桟橋の魔物も片付けて追いかけてきたぜ！ まさか俺を置いて『水没の古神殿』へ乗り込むつもりじゃねえだろうな？'
+                        : 'おい待てブレイバー、セレス!! 港で噂を聞いて追いかけてきたぜ！ 元王国騎士の俺を差し置いて、2人だけで『水没の古神殿』へ突っ込むつもりか!?';
+                    return [
+                        { action: 'cutscene', steps: [
+                            { type: 'face_player', dir: 'down' },
+                            { type: 'player_emote', text: '❗', frames: 26, sfx: 'blip', wait: 10 },
+                            { type: 'spawn_actor', id: 'gald_chase', sprite: 'gald', x: 19, y: 7, dir: 'right' },
+                            { type: 'move', id: 'gald_chase', path: [[20, 7], [21, 7], [21, 6], [21, 5], [22, 5], [22, 4]], dash: true, speed: 0.30 },
+                            { type: 'face_actor', id: 'gald_chase', dir: 'up' },
+                            { type: 'emote', id: 'gald_chase', text: '💢', frames: 28, wait: 10 }
+                        ] },
+                        { sp: 'gald', name: 'ガルド', text: introGald },
+                        { sp: 'braver', name: 'ブレイバー', text: 'うわっ、ガルドさん!? ここまで追いかけてきてくれたのか!!' },
+                        { sp: 'gald', name: 'ガルド', text: 'ガハハッ！ 酒場でくすぶってたら船長に怒鳴られちまってな！ やっぱり大剣を握って誰かを守る方が俺らしいや……って、おい!! 神殿から魔物が飛び出してきたぞ!!' },
+                        { sp: 'ceres', name: 'セレス', text: 'きゃっ、神殿の番人たちです!! ガルドさん、ブレイバー、3人で迎え撃ちましょう!!' },
+                        { action: 'gald_rescue_battle', enemies: ['crab', 'eye'], afterWin: [
+                            { sp: 'gald', name: 'ガルド', text: 'ガハハッ!! どうだ、この『鉄壁のガルド』の腕前はまだまだ現役だろ!!' },
+                            { sp: 'braver', name: 'ブレイバー', text: 'すげえ頼もしさだぜガルドさん!! 一緒に『水没の古神殿』の魔海将クラーケスをぶっ倒そうぜ!!' },
+                            { sp: 'ceres', name: 'セレス', text: 'よろしくお願いします、ガルドさん♪' },
+                            { sp: null, name: 'システム', text: '🎉 元王国騎士【ガルド】が正式に仲間になった!!' },
+                            { action: 'join_gald' }
+                        ] }
+                    ];
+                }
+                return null;
+            },
             signs: [
                 { x: 17, y: 13, text: '【道標】西：王都アルカディア領 ／ 東：霧の港町ポルト ／ 北東の岬：水没の古神殿' }
             ],
@@ -572,6 +602,17 @@
                 { x: 13, y: 18, to: 'field_ch2',        tx: 22, ty: 3,  dir: 'down' },
                 { x: 13, y: 2,  to: 'sunken_temple_b2', tx: 12, ty: 15, dir: 'up' }
             ],
+            onEnter(s) {
+                if (!s.flags.gald_joined) {
+                    return [
+                        { sp: 'gald', name: 'ガルド', text: 'おいおいブレイバー、セレス!! 俺を置いて神殿の中まで入っちまうとは水くさいじゃねえか!!' },
+                        { sp: 'gald', name: 'ガルド', text: 'ガハハッ、ここから先は元王国騎士『鉄壁のガルド』に背中を任せな！ 行くぞ!!' },
+                        { sp: null, name: 'システム', text: '🎉 元王国騎士【ガルド】が正式に仲間になった!!' },
+                        { action: 'join_gald' }
+                    ];
+                }
+                return null;
+            },
             doors: [
                 {
                     id: 'temple_water_gate', x: 13, y: 4,
@@ -725,6 +766,43 @@
                 { x: 13, y: 14, to: 'field_ch3_south', tx: 14, ty: 1,  dir: 'down' },
                 { x: 14, y: 14, to: 'field_ch3_south', tx: 15, ty: 1,  dir: 'down' }
             ],
+            // ★孤児院に寄らず『盗賊王のピラミッド』の前まで来た場合、ピピンが魔物に追われながら駆けつけて合流！
+            onStep(s, px, py) {
+                if (!s.flags.pippin_joined && px === 4 && py === 5) {
+                    const hadChase = !!s.flags.pippin_chase_start;
+                    const firstLine = hadChase
+                        ? 'うわわっ、待ってくれ勇者の兄ちゃんたち!! さっきバザールでスっちまったお守りと財布、返しに来たんだ――って後ろから領主の魔物が追っかけてきたぁ!!'
+                        : 'うわわっ、そこの強そうな兄ちゃんたち助けてくれ!! 孤児院のチビたちの薬代を悪徳領主から取り返そうとしたら、ピラミッドの魔物までけしかけられたんだ!!';
+                    const secondLine = hadChase
+                        ? '悪ぃな！ 孤児院のチビたちの薬代を悪徳領主から分捕るつもりで間違えちまったんだ！ ほら、一文も手をつけてないから全部返すぜ!!'
+                        : '俺はサハラの義賊少年『ピピン』だ！ ……くそっ、追っ手がすぐ後ろまで来た!! 借りっぱなしは性分じゃねえ、一緒に戦わせてくれ!!';
+                    return [
+                        { action: 'cutscene', steps: [
+                            { type: 'face_player', dir: 'down' },
+                            { type: 'player_emote', text: '❗', frames: 26, sfx: 'blip', wait: 8 },
+                            { type: 'spawn_actor', id: 'pip_chase', sprite: 'pippin', x: 9, y: 9, dir: 'left' },
+                            { type: 'emote', id: 'pip_chase', text: '💦', frames: 34 },
+                            { type: 'move', id: 'pip_chase', path: [[8, 9], [7, 9], [6, 9], [6, 8], [5, 8], [5, 7], [4, 7], [4, 6]], dash: true, speed: 0.34 },
+                            { type: 'face_actor', id: 'pip_chase', dir: 'up' },
+                            { type: 'spawn_actor', id: 'pip_m1', sprite: 'mon_scorpion', x: 5, y: 7, dir: 'up', sfx: 'encounter' },
+                            { type: 'spawn_actor', id: 'pip_m2', sprite: 'mon_mummy',    x: 3, y: 7, dir: 'up' },
+                            { type: 'shake', frames: 10, mag: 5, wait: 10 }
+                        ] },
+                        { sp: 'pippin', name: 'ピピン', text: firstLine },
+                        { sp: 'pippin', name: 'ピピン', text: secondLine },
+                        { sp: 'ceres', name: 'セレス', text: 'まあ、孤児院の子供たちのために……！ ブレイバー、ガルドさん、この子を助けましょう!!' },
+                        { sp: 'braver', name: 'ブレイバー', text: 'おうっ!! 悪徳領主の手先も魔物も、まとめてぶっ飛ばしてやるぜ!!' },
+                        { action: 'pippin_defense_battle', enemies: ['scorpion', 'mummy'], afterWin: [
+                            { sp: 'pippin', name: 'ピピン', text: 'へへっ、俺たちの圧勝だな!! ……なあブレイバー、このピラミッドの奥に町を苦しめてる黒幕『砂嵐の魔人ザハーク』がいるんだ！' },
+                            { sp: 'pippin', name: 'ピピン', text: 'お詫びと恩返しだ！ 俺もあんたらのパーティに入れてくれよ！ 罠解除も『ぬすむ』も、大怪盗ピピン様にお任せだぜ!!' },
+                            { sp: 'braver', name: 'ブレイバー', text: 'よしっ、頼りにしてるぜピピン!! 4人揃ってピラミッドへ突入だ!!' },
+                            { sp: null, name: 'システム', text: '🎉 義賊の少年【ピピン】が仲間になった!!' },
+                            { action: 'join_pippin' }
+                        ] }
+                    ];
+                }
+                return null;
+            },
             signs: [
                 { x: 15, y: 12, text: '【道標】中央：熱砂のバザール・サハラ ／ 北東の桟橋：ポルト行き帆船 ／ 北西の砂丘：盗賊王のピラミッド ／ 南の道：熱砂の大砂丘（奥地に危険遺跡あり！）' }
             ],
@@ -795,7 +873,7 @@
                 { x: 23, y: 18, to: 'sahara_orphanage', tx: 5,  ty: 7, dir: 'up' }
             ],
             onEnter(s) {
-                if (!s.flags.pippin_chase_start) {
+                if (!s.flags.pippin_chase_start && !s.flags.pippin_joined) {
                     s.flags.pippin_chase_start = true;
                     window.DQ_ENGINE.addMemo('pippin_chase', '【第3章騒動】バザールに入った瞬間、赤いバンダナの盗賊少年にセレスのお守りをスられた！ 町で聞き込んで追いかけよう！');
                     return [
@@ -1126,7 +1204,7 @@
                                 { sp: 'pippin', name: 'ピピン', text: 'へへっ、俺たちの圧勝だな!! ……なあブレイバー、この町を苦しめてる黒幕『砂嵐の魔人ザハーク』が北西のピラミッドにいるんだ。' },
                                 { sp: 'pippin', name: 'ピピン', text: 'お詫びと恩返しだ！ 俺もあんたらのパーティに入れてくれよ！ 罠解除も『ぬすむ』も、大怪盗ピピン様にお任せだぜ!!' },
                                 { sp: 'braver', name: 'ブレイバー', text: 'おおっ、大歓迎だぜピピン!! これで4人パーティ勢揃いだ!!' },
-                                { sp: null, name: 'システム', text: '🎉 義賊の少年【ピピン（Lv.8）】が仲間になった!!' },
+                                { sp: null, name: 'システム', text: '🎉 義賊の少年【ピピン】が仲間になった!!' },
                                 { action: 'join_pippin' }
                             ] }
                         ];
@@ -1178,6 +1256,17 @@
                 { x: 13, y: 18, to: 'field_ch3',  tx: 4,  ty: 5,  dir: 'down' },
                 { x: 23, y: 2,  to: 'pyramid_b2', tx: 12, ty: 15, dir: 'up' }
             ],
+            onEnter(s) {
+                if (!s.flags.pippin_joined) {
+                    return [
+                        { sp: 'pippin', name: 'ピピン', text: 'おいおい勇者の兄ちゃんたち、早いって!! 俺もピラミッドの案内役＆恩返しで着いてきたぜ!!' },
+                        { sp: 'pippin', name: 'ピピン', text: 'お守りもちゃんと返すからな！ 罠解除も『ぬすむ』も、大怪盗ピピン様にお任せだぜ!!' },
+                        { sp: null, name: 'システム', text: '🎉 義賊の少年【ピピン】が仲間になった!!' },
+                        { action: 'join_pippin' }
+                    ];
+                }
+                return null;
+            },
             doors: [
                 {
                     id: 'pyr1_sun_gate', x: 13, y: 4,

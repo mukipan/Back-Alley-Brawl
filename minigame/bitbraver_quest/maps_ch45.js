@@ -31,7 +31,7 @@
                 { sp: 'pippin', name: 'ピピン', text: 'よっしゃ！ しんみりタイム終了だ！ ミラの姉ちゃん、あんたの炎魔法があれば氷の魔女フリージアも一発だぜ!!' },
                 { sp: 'mira', name: 'ミラ', text: 'ええ、私もあなたたちと一緒に行くわ！ ただし、道案内だけは他の人に任せること……いいね？' },
                 { sp: 'braver', name: 'ブレイバー', text: 'あはは、そこは任せろ!! ようこそ俺たちのパーティへ、ミラ!!' },
-                { sp: null, name: 'システム', text: '🎉 黒魔導士【ミラ（Lv.12）】が仲間になった!!（※5人以上になったため、メニューの「ステータス」から前衛4人・馬車の入れ替えができます！）' },
+                { sp: null, name: 'システム', text: '🎉 黒魔導士【ミラ】が仲間になった!!（※5人以上になったため、メニューの「ステータス」から前衛4人・馬車の入れ替えができます！）' },
                 { action: 'join_mira' }
             ] }
         ];
@@ -61,7 +61,7 @@
                 { sp: 'gorosuke', name: 'ゴロスケ', text: 'お花、無事ダッタゴロ!! 勇者サマタチ、優シクテ強イゴロ！ ワシモ一緒ニ旅ニ連レテ行ッテホシイゴロ!!' },
                 { sp: 'pippin', name: 'ピピン', text: 'すげえ怪力だったぜゴロスケ!! 頼もしすぎる助っ人だな!!' },
                 { sp: 'mira', name: 'ミラ', text: '300年前の生き証人……この塔の最上階に、魔王ヴァルゴスの真実が眠っているのね。行きましょう！' },
-                { sp: null, name: 'システム', text: '🎉 古代ゴーレム【ゴロスケ（Lv.14）】が仲間になり、全6人のパーティが勢揃いした!!' },
+                { sp: null, name: 'システム', text: '🎉 古代ゴーレム【ゴロスケ】が仲間になり、全6人のパーティが勢揃いした!!' },
                 { action: 'join_gorosuke' }
             ] }
         ];
@@ -172,7 +172,7 @@
                 { x: 23, y: 13, to: 'frost_church',      tx: 6,  ty: 8, dir: 'up' }
             ],
             onEnter(s) {
-                if (!s.flags.mira_met_village) {
+                if (!s.flags.mira_met_village && !s.flags.mira_joined) {
                     s.flags.mira_met_village = true;
                     window.DQ_ENGINE.addMemo('mira_chase', '【第4章】黒魔導士ミラは5年前に命を落とした騎士カインの妹だった！ 一人で北西の『凍てつく古城』へ向かってしまったミラを追いかけよう！');
                     return [
@@ -441,6 +441,13 @@
                 { x: 13, y: 20, to: 'field_ch4',       tx: 5,  ty: 3,  dir: 'down' },
                 { x: 13, y: 2,  to: 'frost_castle_2f', tx: 12, ty: 15, dir: 'up' }
             ],
+            // ★中央広間へ踏み込んだ瞬間（または左右から回り込もうとした瞬間）にミラ救出イベントを自動発生！
+            onStep(s, px, py) {
+                if (!s.flags.mira_joined && ((py <= 16 && px >= 8 && px <= 18) || py <= 13)) {
+                    return buildMiraRescueDialog();
+                }
+                return null;
+            },
             doors: [
                 {
                     id: 'fc1_ice_gate', x: 13, y: 4,
@@ -530,6 +537,17 @@
                 'XXXXXXXXXXXXUXXXXXXXXXXXX'
             ],
             warps: [{ x: 12, y: 16, to: 'frost_castle_1f', tx: 13, ty: 3, dir: 'down' }],
+            onEnter(s) {
+                if (!s.flags.mira_joined) {
+                    return [
+                        { sp: 'mira', name: 'ミラ', text: 'はぁ、はぁ……ちょっと待ってよブレイバー、ガルド!! 1階で魔物を蹴散らして追いついたわよ!!' },
+                        { sp: 'gald', name: 'ガルド', text: 'おっ、無事だったかミラ！ カインとの約束通り、お前の背中は俺が守るぜ！ 行くぞ、2階の魔女フリージアをぶっ倒す!!' },
+                        { sp: null, name: 'システム', text: '🎉 黒魔導士【ミラ】が仲間になった!!（※メニューの「ステータス」から前衛4人・馬車の入れ替えができます！）' },
+                        { action: 'join_mira' }
+                    ];
+                }
+                return null;
+            },
             chests: [
                 { id: 'fc2_c1',   x: 2,  y: 2,  item: 'ygg_leaf',   msg: '北西の氷の宝箱から【せかいじゅの葉】を手に入れた!!' },
                 { id: 'fc2_c2',   x: 22, y: 2,  medal: 1,           msg: '北東の氷晶宝箱から【小さなメダル】を発見した!!' },
@@ -773,6 +791,13 @@
                 { x: 12, y: 18, to: 'field_ch5',         tx: 21, ty: 4,  dir: 'down' },
                 { x: 22, y: 2,  to: 'stardust_tower_2f', tx: 13, ty: 19, dir: 'up' }
             ],
+            // ★中央の花壇広場へ入った瞬間（または脇道から2F階段へ向かおうとした瞬間）に星屑のアザが共鳴しゴロスケが自動覚醒！
+            onStep(s, px, py) {
+                if (!s.flags.gorosuke_joined && ((py <= 12 && px >= 7 && px <= 17) || py <= 4)) {
+                    return buildGorosukeAwakenDialog();
+                }
+                return null;
+            },
             chests: [
                 { id: 'tw1_c1',    x: 2,  y: 1,  item: 'hi_herb',     msg: '北西の宝箱から【上やくそう】を手に入れた！' },
                 { id: 'tw1_c2',    x: 21, y: 8,  item: 'power_seed',  msg: '東回廊の古代箱から【ちからのたね（攻撃永久+3）】を手に入れた!!' },
@@ -829,6 +854,17 @@
                 { x: 13, y: 20, to: 'stardust_tower_1f',  tx: 21, ty: 2,  dir: 'left' },
                 { x: 13, y: 2,  to: 'stardust_tower_top', tx: 10, ty: 13, dir: 'up' }
             ],
+            onEnter(s) {
+                if (!s.flags.gorosuke_joined) {
+                    return [
+                        { sp: 'gorosuke', name: 'ゴロスケ', text: 'ゴゴゴ……待ッテタゴロ、星屑ノ勇者サマ!! 1階ノ花壇デ目覚メテ追イカケテ来タゴロ!!' },
+                        { sp: 'gorosuke', name: 'ゴロスケ', text: 'ワシハ古代ゴーレム『ゴロスケ』ゴロ！ 300年前ノ真実ヲ案内スルタメ、一緒ニ最上階ヘ行クゴロ!!' },
+                        { sp: null, name: 'システム', text: '🎉 古代ゴーレム【ゴロスケ】が仲間になり、全6人のパーティが勢揃いした!!' },
+                        { action: 'join_gorosuke' }
+                    ];
+                }
+                return null;
+            },
             doors: [
                 {
                     id: 'tower_rune_gate_v2', x: 13, y: 4,
