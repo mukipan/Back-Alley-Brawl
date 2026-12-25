@@ -1168,6 +1168,13 @@
 
     const keys = {};
     const touchDirs = { up: false, down: false, left: false, right: false };
+    let actTouchHeld = false;
+    let autoInteractLockKey = null;
+    let skippingDialog = false;
+
+    function isDashActHeld() {
+        return !!(actTouchHeld || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ || keys.Space);
+    }
 
     function makeHeroInstance(id, lv = 1) {
         const def = CORE.HERO_DEFS[id];
@@ -1698,6 +1705,8 @@
 
     function startCutscene(steps) {
         document.getElementById('dialog-box').classList.add('hidden');
+        const csSkip = document.getElementById('cutscene-skip-btn');
+        if (csSkip) csSkip.classList.remove('hidden');
         mode = 'cutscene';
         const prevActors = (cutscene && cutscene.actors) ? cutscene.actors : {};
         const prevHidden = (cutscene && cutscene.hiddenNpcs) ? cutscene.hiddenNpcs : {};
@@ -1747,6 +1756,8 @@
 
         while (!cutscene.cur) {
             if (cutscene.idx >= cutscene.steps.length) {
+                const csSkip = document.getElementById('cutscene-skip-btn');
+                if (csSkip) csSkip.classList.add('hidden');
                 mode = 'dialog';
                 renderNextDialog();
                 return;
@@ -1832,12 +1843,43 @@
         }
     }
 
+    function applyCutsceneFlagsOnly(steps) {
+        if (!Array.isArray(steps) || !state) return;
+        for (let i = 0; i < steps.length; i++) {
+            const st = steps[i];
+            if (st && st.type === 'set_flag' && st.flag) {
+                state.flags[st.flag] = (st.val !== undefined ? st.val : true);
+            }
+        }
+    }
+
     function renderNextDialog() {
+        // ★スキップ実行中はテキスト行とカットシーン演出だけを安全に早送り（仲間加入・フラグ・バトル開始は確実に実行！）
+        if (skippingDialog) {
+            while (dialogQueue.length > 0) {
+                const peek = dialogQueue[0];
+                if (!peek || !peek.action) {
+                    dialogQueue.shift();
+                    continue;
+                }
+                if (peek.action === 'cutscene') {
+                    dialogQueue.shift();
+                    applyCutsceneFlagsOnly(peek.steps);
+                    continue;
+                }
+                break;
+            }
+        }
         if (dialogQueue.length === 0) {
+            skippingDialog = false;
             document.getElementById('dialog-box').classList.add('hidden');
+            const dSkip = document.getElementById('dialog-skip-btn');
+            if (dSkip) dSkip.classList.add('hidden');
+            const csSkip = document.getElementById('cutscene-skip-btn');
+            if (csSkip) csSkip.classList.add('hidden');
             const cb = dialogCallback;
             dialogCallback = null;
-            if (mode === 'dialog') mode = 'explore';
+            if (mode === 'dialog' || mode === 'cutscene') mode = 'explore';
             cutscene = null;
             if (state) saveGame('auto');
             refreshFieldHUD();
@@ -1845,6 +1887,22 @@
             return;
         }
         const entry = dialogQueue.shift();
+        if (entry.action && (
+            entry.action === 'boss_battle' ||
+            entry.action === 'mira_rescue_battle' ||
+            entry.action === 'gorosuke_wake_battle' ||
+            entry.action === 'gald_rescue_battle' ||
+            entry.action === 'pippin_defense_battle' ||
+            entry.action === 'open_ship_menu' ||
+            entry.action === 'show_ending' ||
+            entry.action === 'show_true_ending'
+        )) {
+            skippingDialog = false;
+            const dSkip = document.getElementById('dialog-skip-btn');
+            if (dSkip) dSkip.classList.add('hidden');
+            const csSkip = document.getElementById('cutscene-skip-btn');
+            if (csSkip) csSkip.classList.add('hidden');
+        }
         if (entry.action === 'cutscene') {
             startCutscene(entry.steps || []);
             return;
@@ -2111,6 +2169,8 @@
         const spk = document.getElementById('dialog-speaker');
         const txt = document.getElementById('dialog-text');
         box.classList.remove('hidden');
+        const dSkipBtn = document.getElementById('dialog-skip-btn');
+        if (dSkipBtn) dSkipBtn.classList.toggle('hidden', dialogQueue.length === 0);
         spk.textContent = entry.name || '';
         txt.textContent = entry.text || '';
         const faceData = window.DQ_SPRITE_DATA && window.DQ_SPRITE_DATA.faces;
@@ -2180,6 +2240,46 @@
             audio.cancel();
             mode = 'explore';
         }
+    }
+
+    // ★「調べる・話す」長押しダッシュ中にぶつかったとき、自動調べ対象があるか判定（空の宝箱・空ツボ・壁には無反応！）
+    function hasAutoInteractableAt(map, fx, fy) {
+        if (!map || !state) return false;
+        const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[state.dir] || [0, 1];
+        // 1. 未開封の宝箱
+        if (map.chests && map.chests.some((ch) => ch.x === fx && ch.y === fy && !state.openedChests[ch.id])) return true;
+        // 2. 未調査のツボ・タル・未押しの隠しツボ
+        if (map.pots && map.pots.some((p) => {
+            const pos = getPotPos(p);
+            if (pos.x !== fx || pos.y !== fy) return false;
+            return p.kind === 'push_pot' ? !state.pushedPots[p.id] : !state.inspectedPots[p.id];
+        })) return true;
+        // 3. 未調査のアイテム入り家具（タンス等）
+        if (map.furniture && map.furniture.some((fn) => fn.x === fx && fn.y === fy && fn.item && fn.id && !state.inspectedPots[fn.id])) return true;
+        // 4. 癒やしの泉
+        if (getTileChar(map, fx, fy) === 'o') return true;
+        // 5. 未解放の石扉・各種ダンジョンギミック
+        if (map.doors && map.doors.some((dr) => dr.x === fx && dr.y === fy && !state.openedDoors[dr.id] && !(dr.autoOpenFlag && state.flags[dr.autoOpenFlag]))) return true;
+        if (map.bells && map.bells.some((bl) => bl.x === fx && bl.y === fy && !state.flags[bl.flagKey || 'temple_bells_solved'])) return true;
+        if (map.braziers && map.braziers.some((bz) => bz.x === fx && bz.y === fy && !state.flags[bz.flagKey || 'cave_braziers_solved'])) return true;
+        if (map.levers && map.levers.some((lv) => lv.x === fx && lv.y === fy && (lv.toggleFlag || !state.activeLevers[lv.id]))) return true;
+        if (map.crystals && map.crystals.some((cr) => cr.x === fx && cr.y === fy && !state.flags[cr.flagKey] && !state.activeCrystals[cr.id])) return true;
+        if (map.riddles && map.riddles.some((rd) => rd.x === fx && rd.y === fy && !state.solvedRiddles[rd.group])) return true;
+        if (map.starBeacons && map.starBeacons.some((bc) => bc.x === fx && bc.y === fy && !state.litBeacons[bc.id])) return true;
+        if (map.rotDials && map.rotDials.some((dl) => dl.x === fx && dl.y === fy)) return true;
+        if (map.forgeStations && map.forgeStations.some((fs) => fs.x === fx && fs.y === fy && !state.flags.ve2_forge_solved)) return true;
+        if (map.phaseSwitches && map.phaseSwitches.some((sw) => sw.x === fx && sw.y === fy)) return true;
+        if (map.gravitySwitches && map.gravitySwitches.some((sw) => sw.x === fx && sw.y === fy)) return true;
+        if (map.mirrors && map.mirrors.some((mr) => mr.x === fx && mr.y === fy)) return true;
+        // 6. 看板・古井戸
+        if (map.signs && map.signs.some((sg) => sg.x === fx && sg.y === fy)) return true;
+        // 7. NPC（正面またはカウンター越し）
+        const hasNpcAt = (nx, ny) => npcRuntime.some((rt) => isNpcActive(rt.def) && ((rt.x === nx && rt.y === ny) || (rt.moving && rt.tx === nx && rt.ty === ny)));
+        if (hasNpcAt(fx, fy)) return true;
+        if (getTileChar(map, fx, fy) === 'C') {
+            if (hasNpcAt(fx + d[0], fy + d[1]) || hasNpcAt(fx + d[0] - 1, fy + d[1]) || hasNpcAt(fx + d[0] + 1, fy + d[1])) return true;
+        }
+        return false;
     }
 
     function interactFront() {
@@ -2973,6 +3073,7 @@
             executeBattleRound();
         } else {
             battle.phase = 'input';
+            battle.skipNow = false;
             const h = battle.activeParty[idx];
             const lbTip = (h.limit >= 100) ? ' 🔥【ひっさつ】発動可能!!' : '';
             setBattleLog(`▶ ${h.name}（${h.job}）はどうする？${lbTip}`);
@@ -3052,9 +3153,39 @@
             lbBtn.classList.toggle('limit-ready', !disableCmds && canLimit);
             lbBtn.textContent = canLimit ? '🔥 ひっさつ!!' : `🔥 必殺(${curH ? Math.floor(curH.limit || 0) : 0}%)`;
         }
+
+        const showSkip = !!(battle && (battle.phase === 'anim' || battle.inVictory));
+        const topSkip = document.getElementById('cmd-skip');
+        if (topSkip) topSkip.style.display = showSkip ? '' : 'none';
+        const logSkip = document.getElementById('battle-log-skip');
+        if (logSkip) logSkip.classList.toggle('hidden', !showSkip);
     }
 
-    const waitMs = (ms) => new Promise((r) => setTimeout(r, battle && battle.fast ? Math.round(ms * 0.45) : ms));
+    let _battleWaitTimer = null;
+    let _battleWaitResolve = null;
+    function cancelBattleWait() {
+        if (_battleWaitTimer !== null) {
+            clearTimeout(_battleWaitTimer);
+            _battleWaitTimer = null;
+        }
+        if (_battleWaitResolve) {
+            const r = _battleWaitResolve;
+            _battleWaitResolve = null;
+            r();
+        }
+    }
+    const waitMs = (ms) => {
+        if (battle && battle.skipNow) return Promise.resolve();
+        const dur = (battle && battle.fast) ? Math.round(ms * 0.45) : ms;
+        return new Promise((resolve) => {
+            _battleWaitResolve = resolve;
+            _battleWaitTimer = setTimeout(() => {
+                _battleWaitTimer = null;
+                _battleWaitResolve = null;
+                resolve();
+            }, dur);
+        });
+    };
 
     async function playLimitCutin(hero, lb) {
         const box = document.getElementById('battle-cutin');
@@ -3098,6 +3229,7 @@
 
     async function executeBattleRound() {
         battle.phase = 'anim';
+        battle.skipNow = false;
         document.getElementById('battle-subpanel').innerHTML = '';
         renderBattleUI();
 
@@ -3787,16 +3919,20 @@
                 state.mealBuff.battles--;
                 if (state.mealBuff.battles <= 0) state.mealBuff = null;
             }
+            battle.inVictory = true;
             audio.chest();
             setBattleLog(`🎉 勝利！ ${totalExp} EXP と ${totalGold} G を手に入れた！${drops.length ? ` 宝箱から【${drops.join('・')}】！` : ''}`);
             renderBattleUI();
             await waitMs(1050);
 
+            const lvUpSummary = [];
             for (let pi = 0; pi < state.party.length; pi++) {
                 const h = state.party[pi];
                 if (h.hp <= 0 && !battle.isBoss) continue;
                 const gainExp = totalExp > 0 ? (pi < 4 ? totalExp : Math.max(1, Math.round(totalExp * 0.75))) : 0;
                 h.exp += gainExp;
+                const startLv = h.lv;
+                const allLearned = [];
                 while (h.exp >= expForLevel(h.lv + 1) && h.lv < 200) {
                     h.lv++;
                     const def = CORE.HERO_DEFS[h.id];
@@ -3809,15 +3945,26 @@
                     h.baseAtk += def.growth.atk; h.baseDef += def.growth.def;
                     h.baseSpd += def.growth.spd; h.baseMatk += def.growth.matk;
                     const learned = def.learn.filter((l) => l.lv === h.lv).map((l) => CORE.SKILLS[l.id].name);
-                    audio.levelUp();
-                    flashHeroCard(h.id, 'healed');
-                    setBattleLog(`⭐ ${h.name}は レベル ${h.lv} に上がった!! HP・MPが全回復した!!${learned.length ? ` ✨【${learned.join('・')}】を覚えた!!` : ''}`);
-                    renderBattleUI();
-                    await waitMs(1100);
+                    if (learned.length) allLearned.push(...learned);
+                    if (!battle.skipNow) {
+                        audio.levelUp();
+                        flashHeroCard(h.id, 'healed');
+                        setBattleLog(`⭐ ${h.name}は レベル ${h.lv} に上がった!! HP・MPが全回復した!!${learned.length ? ` ✨【${learned.join('・')}】を覚えた!!` : ''}`);
+                        renderBattleUI();
+                        await waitMs(1100);
+                    }
+                }
+                if (h.lv > startLv) {
+                    lvUpSummary.push(`${h.name} Lv${h.lv}${allLearned.length ? `(+${allLearned.join('・')})` : ''}`);
                 }
             }
+            const wasSkipped = !!(battle && battle.skipNow);
             const cb = battle.onVictory;
             endBattle(true);
+            if (wasSkipped && lvUpSummary.length > 0) {
+                audio.levelUp();
+                warpToast = { text: `⭐ LvUP完了！ ${lvUpSummary.join(' / ')}`, timer: 110, isRed: false };
+            }
             if (cb) cb();
             return;
         }
@@ -3878,11 +4025,16 @@
     }
 
     function endBattle(won) {
+        cancelBattleWait();
         if (window.DQ_BATTLE_FX) window.DQ_BATTLE_FX.stop();
         battle = null;
         encounterSteps = 0;
         document.getElementById('battle-overlay').classList.add('hidden');
         document.getElementById('battle-cutin').classList.add('hidden');
+        const topSkip = document.getElementById('cmd-skip');
+        if (topSkip) topSkip.style.display = 'none';
+        const logSkip = document.getElementById('battle-log-skip');
+        if (logSkip) logSkip.classList.add('hidden');
         mode = 'explore';
         const m = getCurMap();
         if (m && m.bgm) audio.playBgm(m.bgm);
@@ -3902,6 +4054,14 @@
             battle.fast = !battle.fast;
             document.getElementById('cmd-spd').textContent = battle.fast ? '⏩ 速度:高速' : '⏩ 速度:通常';
             audio.blip();
+        },
+        skip() {
+            if (!battle) return;
+            battle.skipNow = true;
+            const cutin = document.getElementById('battle-cutin');
+            if (cutin) cutin.classList.add('hidden');
+            audio.blip();
+            cancelBattleWait();
         },
         openSwap() {
             if (!battle || battle.phase !== 'input' || state.party.length <= 4) return;
@@ -4498,6 +4658,19 @@
             refreshFieldHUD();
         },
         advanceDialog() { renderNextDialog(); },
+        skipDialog() {
+            audio.blip();
+            if (mode === 'cutscene' && cutscene) {
+                applyCutsceneFlagsOnly((cutscene.steps || []).slice(cutscene.idx));
+                cutscene = null;
+                const csSkip = document.getElementById('cutscene-skip-btn');
+                if (csSkip) csSkip.classList.add('hidden');
+                mode = 'dialog';
+            }
+            if (mode !== 'dialog') return;
+            skippingDialog = true;
+            renderNextDialog();
+        },
         partyTalk() {
             if (mode !== 'explore' || !state) return;
             const kex = window.DQ_MAPS_KINOKO_EX && window.DQ_MAPS_KINOKO_EX.getPartyTalkKinokoEx(state);
@@ -4803,7 +4976,10 @@
     document.addEventListener('click', (e) => {
         if (e.target && e.target.tagName === 'BUTTON') e.target.blur();
     });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+        if (!isDashActHeld()) autoInteractLockKey = null;
+    });
 
     // ★本編『BACK ALLEY BRAWL』準拠：高感度スライド連続入力クロス十字キー！
     (function setupResponsiveDpad() {
@@ -4930,10 +5106,74 @@
             el.addEventListener('pointerleave', endT);
         }
 
-        bindInstantAction(document.getElementById('p-act'), () => {
-            if (mode === 'dialog') { DQ_UI.advanceDialog(); return; }
-            interactFront();
-        });
+        // ★「調べる・話す」ボタン：タップで即調べる／長押しで高速ダッシュ＆ぶつかり自動調べ（マルチタッチ対応！）
+        const actEl = document.getElementById('p-act');
+        if (actEl) {
+            let actTouchId = null;
+            let actPointerId = null;
+            let lastActTouch = 0;
+
+            const pressAct = () => {
+                audio.init();
+                actTouchHeld = true;
+                actEl.classList.add('pressed', 'dash-held');
+                if (mode === 'dialog') { DQ_UI.advanceDialog(); return; }
+                if (mode === 'sign_choice' || mode === 'sign_closeup') { interactFront(); return; }
+                if (mode === 'explore' && !moveState.moving) {
+                    const map = getCurMap();
+                    const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[state.dir] || [0, 1];
+                    const fx = state.px + d[0], fy = state.py + d[1];
+                    if (map && hasAutoInteractableAt(map, fx, fy)) {
+                        autoInteractLockKey = `${map.id}:${fx},${fy}`;
+                    }
+                    interactFront();
+                }
+            };
+            const releaseAct = () => {
+                actTouchHeld = false;
+                autoInteractLockKey = null;
+                actEl.classList.remove('pressed', 'dash-held');
+            };
+
+            actEl.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastActTouch = performance.now();
+                if (actTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+                    actTouchId = e.changedTouches[0].identifier;
+                    pressAct();
+                }
+            }, { passive: false });
+            const endActTouch = (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastActTouch = performance.now();
+                if (actTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === actTouchId) {
+                        actTouchId = null;
+                        releaseAct();
+                        break;
+                    }
+                }
+            };
+            actEl.addEventListener('touchend', endActTouch, { passive: false });
+            actEl.addEventListener('touchcancel', endActTouch, { passive: false });
+
+            actEl.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastActTouch < 450) return;
+                e.preventDefault();
+                actPointerId = e.pointerId;
+                try { actEl.setPointerCapture(e.pointerId); } catch (_) {}
+                pressAct();
+            });
+            const endActPtr = (e) => {
+                if (actPointerId === null || e.pointerId !== actPointerId) return;
+                actPointerId = null;
+                releaseAct();
+            };
+            actEl.addEventListener('pointerup', endActPtr);
+            actEl.addEventListener('pointercancel', endActPtr);
+        }
+
         bindInstantAction(document.getElementById('p-talk'), () => {
             if (mode === 'explore') DQ_UI.partyTalk();
         });
@@ -4941,6 +5181,9 @@
         const clearAllInput = () => {
             dpadTouchId = null;
             dpadPointerId = null;
+            actTouchHeld = false;
+            autoInteractLockKey = null;
+            if (actEl) actEl.classList.remove('pressed', 'dash-held');
             applyDpad(null);
             Object.keys(keys).forEach((k) => { keys[k] = false; });
         };
@@ -5071,7 +5314,7 @@
         }
 
         if (moveState.moving) {
-            moveState.prog += slidingIce ? 0.25 : 0.145;
+            moveState.prog += slidingIce ? 0.25 : (isDashActHeld() ? 0.275 : 0.145);
             if (moveState.prog >= 1) {
                 moveState.moving = false;
                 trail.unshift({ x: state.px, y: state.py, dir: state.dir });
@@ -5343,7 +5586,14 @@
                     }
                 }
             } else if (!isBlocked(map, nx, ny)) {
+                autoInteractLockKey = null;
                 moveState = { moving: true, sx: state.px, sy: state.py, tx: nx, ty: ny, prog: 0 };
+            } else if (isDashActHeld()) {
+                const lockKey = `${map.id}:${nx},${ny}`;
+                if (autoInteractLockKey !== lockKey && hasAutoInteractableAt(map, nx, ny)) {
+                    autoInteractLockKey = lockKey;
+                    interactFront();
+                }
             }
         }
     }
