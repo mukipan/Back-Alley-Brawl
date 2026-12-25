@@ -47,7 +47,7 @@
         .back-btn:active { transform: scale(0.95); }
 
         .game-grid {
-            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
             width: 100%;
         }
         @media (max-width: 720px) and (orientation: portrait), (max-width: 560px) {
@@ -67,6 +67,7 @@
         .game-card.ryuji { border-color: rgba(251, 146, 60, 0.85); }
         .game-card.aiki  { border-color: rgba(192, 132, 252, 0.75); }
         .game-card.bit   { border-color: rgba(56, 189, 248, 0.75); }
+        .game-card.keita { border-color: rgba(52, 211, 153, 0.82); }
         .game-card.locked { filter: grayscale(0.35); opacity: 0.9; }
 
         .card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -84,6 +85,7 @@
         .tag-ryuji { background: rgba(251, 146, 60, 0.25); color: #fed7aa; border: 1px solid #fb923c; }
         .tag-aiki  { background: rgba(192, 132, 252, 0.25); color: #e9d5ff; border: 1px solid #c084fc; }
         .tag-bit   { background: rgba(56, 189, 248, 0.25); color: #bae6fd; border: 1px solid #38bdf8; }
+        .tag-keita { background: rgba(16, 185, 129, 0.25); color: #a7f3d0; border: 1px solid #34d399; }
 
         .card-title { font-size: 18px; font-weight: 900; color: #fff; line-height: 1.2; }
         .card-char { font-size: 11px; color: #fde68a; font-weight: 700; margin-top: 2px; }
@@ -217,6 +219,29 @@
                     </div>
                     <div class="status-line status-lock" id="hub-bit-status">🔒 本編で『ドット・ブレイバー』を解放するとプレイ可能</div>
                     <button type="button" class="play-btn disabled" id="hub-bit-btn" disabled>🔒 ドット・ブレイバー未解放</button>
+                </div>
+            </section>
+
+            <!-- 4. ギャンブル兄やん専用（gamble_derby/） -->
+            <section class="game-card keita" id="card-keita">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-keita" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-keita">🐎 ギャンブル兄やん専用</span>
+                            <div class="card-title">路地裏ダービー!!</div>
+                            <div class="card-char">出走：ギャンブル兄やん（馬人）＆本格競走馬7頭</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">本編の強化ポイント(BP)を賭けて楽しむ本格TV中継・競馬ゲーム！ケンタウロス姿の『ギャンブル兄やん』が名馬＆珍名馬とガチ疾走！パドック・リアルオッズ・単勝〜3連単・スローVTR＆写真判定まで完全再現！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">💰 本編BP完全連動（単勝〜3連単・万馬券あり！）</div>
+                        <div id="hub-keita-reward">所持BPをそのまま馬券に投資！的中払戻は即時本編へ反映！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-keita-status">🔒 本編で『ギャンブル兄やん』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-keita-btn" disabled>🔒 ギャンブル兄やん未解放</button>
                 </div>
             </section>
         </main>
@@ -387,6 +412,34 @@
                 bitSt.textContent = '🔒 未解放：本編で『ドット・ブレイバー』を解放すると遊べます';
             }
 
+            // 4B. Keita unlock check (本編で『ギャンブル兄やん』解放が必要！)
+            const keitaUnlocked = isMainCharUnlocked('keita');
+            const keitaCard = document.getElementById('card-keita');
+            const keitaSt = document.getElementById('hub-keita-status');
+            const keitaBtn = document.getElementById('hub-keita-btn');
+            const keitaRewardEl = document.getElementById('hub-keita-reward');
+            try {
+                const rawDb = localStorage.getItem('back_alley_gamble_derby_save_v1');
+                if (rawDb && keitaRewardEl) {
+                    const db = JSON.parse(rawDb);
+                    if (db && db.races > 0) {
+                        keitaRewardEl.textContent = `🏆 通算${db.races}戦 ${db.wins}的中 ／ 最高倍率 ${Number(db.bestOdds || 0).toFixed(1)}倍 ／ 兄やん優勝 ${db.keitaWins || 0}回`;
+                    }
+                }
+            } catch (e) {}
+            if (keitaUnlocked) {
+                keitaSt.className = 'status-line status-open';
+                keitaSt.textContent = '✅ プレイ可能（本編『ギャンブル兄やん』解放済み！）';
+                keitaBtn.disabled = false;
+                keitaBtn.classList.remove('disabled');
+                keitaBtn.textContent = '🐎 『路地裏ダービー!!』へ入場する ▶';
+                keitaBtn.onclick = function() { window.location.href = 'gamble_derby/index.html'; };
+            } else {
+                keitaCard.classList.add('locked');
+                keitaSt.className = 'status-line status-lock';
+                keitaSt.textContent = '🔒 未解放：本編で『ギャンブル兄やん』を解放すると遊べます';
+            }
+
             // 5. Render authentic main-game portraits
             function drawPortrait(canvasId, charId, locked) {
                 const cv = document.getElementById(canvasId);
@@ -416,6 +469,7 @@
                 drawPortrait('hub-cv-ryuji', 'ryuji', false);
                 drawPortrait('hub-cv-aiki', 'aiki', !aikiUnlocked);
                 drawPortrait('hub-cv-bitbraver', 'bitbraver', !bitUnlocked);
+                drawPortrait('hub-cv-keita', 'keita', !keitaUnlocked);
             };
             renderAll();
             setTimeout(renderAll, 150);
