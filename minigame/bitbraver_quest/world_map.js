@@ -806,9 +806,9 @@
                         <button type="button" class="dq-btn gold sm" onclick="DQ_MAP_VIEWER.focusCurrent()">📍 現在地へ</button>
                     </div>
                 </div>
-                <div style="position:relative;flex:1;min-height:280px;background:#04060d;border:2px solid #475569;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;">
+                <div style="position:relative;flex:1;min-height:140px;background:#04060d;border:2px solid #475569;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;">
                     <canvas id="wm-canvas" width="${VIEW_W}" height="${VIEW_H}" style="width:100%;height:100%;display:block;cursor:grab;touch-action:none;"></canvas>
-                    <div style="position:absolute;left:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,28px);grid-template-rows:repeat(3,28px);gap:2px;opacity:0.86;">
+                    <div id="wm-dpad-zone" style="position:absolute;left:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px);gap:2px;opacity:0.88;touch-action:none;">
                         <div></div><button type="button" class="pad-btn" id="wmp-up" style="font-size:11px;">▲</button><div></div>
                         <button type="button" class="pad-btn" id="wmp-left" style="font-size:11px;">◀</button><div></div><button type="button" class="pad-btn" id="wmp-right" style="font-size:11px;">▶</button>
                         <div></div><button type="button" class="pad-btn" id="wmp-down" style="font-size:11px;">▼</button><div></div>
@@ -859,14 +859,49 @@
         cv.addEventListener('pointerup', endDrag);
         cv.addEventListener('pointercancel', endDrag);
 
-        // Mini D-pad buttons inside map viewport
-        [['wmp-up', 'up'], ['wmp-down', 'down'], ['wmp-left', 'left'], ['wmp-right', 'right']].forEach(([bid, dir]) => {
-            const el = document.getElementById(bid); if (!el) return;
-            const dn = (e) => { e.preventDefault(); mv.padDirs[dir] = true; el.classList.add('active'); };
-            const up = (e) => { e.preventDefault(); mv.padDirs[dir] = false; el.classList.remove('active'); };
-            el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', up);
-            el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-        });
+        // Mini D-pad inside map viewport (slide-responsive continuous touch/pointer tracking)
+        const wmZone = document.getElementById('wm-dpad-zone');
+        if (wmZone) {
+            const wmBtns = {
+                up: document.getElementById('wmp-up'), down: document.getElementById('wmp-down'),
+                left: document.getElementById('wmp-left'), right: document.getElementById('wmp-right')
+            };
+            let wmPid = null;
+            const setWmDirs = (dx, dy) => {
+                const dist = Math.hypot(dx, dy);
+                const on = dist >= 8;
+                const next = {
+                    right: on && dx > 6, left: on && dx < -6,
+                    down: on && dy > 6, up: on && dy < -6
+                };
+                ['up', 'down', 'left', 'right'].forEach((d) => {
+                    mv.padDirs[d] = !!next[d];
+                    if (wmBtns[d]) wmBtns[d].classList.toggle('active', !!next[d]);
+                });
+            };
+            const clearWmDirs = () => {
+                ['up', 'down', 'left', 'right'].forEach((d) => {
+                    mv.padDirs[d] = false;
+                    if (wmBtns[d]) wmBtns[d].classList.remove('active');
+                });
+            };
+            const updateWmPt = (cx0, cy0) => {
+                const r = wmZone.getBoundingClientRect();
+                setWmDirs(cx0 - (r.left + r.width * 0.5), cy0 - (r.top + r.height * 0.5));
+            };
+            wmZone.addEventListener('pointerdown', (e) => {
+                e.preventDefault(); wmPid = e.pointerId;
+                try { wmZone.setPointerCapture(e.pointerId); } catch (_) {}
+                updateWmPt(e.clientX, e.clientY);
+            });
+            wmZone.addEventListener('pointermove', (e) => {
+                if (wmPid === null || e.pointerId !== wmPid) return;
+                e.preventDefault(); updateWmPt(e.clientX, e.clientY);
+            });
+            const endWm = (e) => { if (wmPid === null || e.pointerId !== wmPid) return; wmPid = null; clearWmDirs(); };
+            wmZone.addEventListener('pointerup', endWm);
+            wmZone.addEventListener('pointercancel', endWm);
+        }
     }
 
     function handleMapTap(wx, wy) {

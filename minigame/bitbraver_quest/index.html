@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ドットクエスト!! ～星屑の勇者と境界の門～ | BACK ALLEY BRAWL</title>
     <style>
         :root {
@@ -17,19 +17,22 @@
         }
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
         html, body {
-            margin: 0; padding: 0; width: 100%; height: 100%;
+            margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
             background: #04060e; color: #f8fafc;
             font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
             overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: manipulation;
         }
         #app {
-            width: 100%; height: 100%;
+            width: 100%; height: 100%; height: 100dvh;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 6px;
+            padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
         }
         #stage-wrap {
             position: relative;
-            width: min(100%, calc((100vh - 12px) * 16 / 9));
+            width: min(100%, calc((100dvh - 12px) * 16 / 9));
+            max-height: 100%;
             aspect-ratio: 16 / 9;
             background: #050814;
             border: 3px solid #334155;
@@ -44,28 +47,36 @@
         /* Top HUD bar */
         #top-bar {
             position: absolute; top: 6px; left: 8px; right: 8px; z-index: 20;
-            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;
             pointer-events: none;
         }
         .hud-pill {
             pointer-events: auto;
-            background: rgba(6, 10, 24, 0.90);
+            background: rgba(6, 10, 24, 0.92);
             border: 2px solid #94a3b8;
             border-radius: 8px;
             padding: 4px 10px;
             font-size: 12px; font-weight: 800;
-            display: flex; align-items: center; gap: 8px;
+            display: flex; align-items: center; gap: 7px;
             white-space: nowrap;
+            min-width: 0;
+            max-width: 54%;
+            overflow: hidden;
         }
-        .hud-btns { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+        #hud-loc {
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
+        }
+        .hud-btns { display: flex; gap: 4px; pointer-events: auto; flex-wrap: nowrap; justify-content: flex-end; flex-shrink: 0; }
         .top-btn {
             background: rgba(15, 23, 42, 0.94);
             border: 2px solid #cbd5e1;
             color: #f8fafc;
             border-radius: 7px;
-            padding: 4px 9px;
+            padding: 4px 8px;
             font-size: 11px; font-weight: 900;
             cursor: pointer;
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
         }
         .top-btn:hover { background: #1e293b; border-color: var(--dq-gold); color: var(--dq-gold); }
         .top-btn.accent { border-color: var(--dq-cyan); color: #bae6fd; }
@@ -420,8 +431,18 @@
             padding: 5px 8px; font-size: 11px; font-weight: 800;
             display: flex; align-items: center; gap: 7px;
             background: rgba(6, 10, 24, 0.84);
+            min-width: 0; overflow: hidden;
             transition: transform 0.12s, border-color 0.15s;
         }
+        .b-hero-name-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 4px; min-width: 0;
+        }
+        .b-hero-name {
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+        }
+        .b-hero-lv { color: #fde047; flex-shrink: 0; white-space: nowrap; }
+        .b-hero-stat { font-size: 10px; white-space: nowrap; line-height: 1.2; }
+        .b-hero-lb-txt { font-size: 9px; color: #fde047; margin-top: 1px; white-space: nowrap; line-height: 1.15; }
         .b-hero-card.hurt {
             border-color: #ef4444 !important;
             background: rgba(153, 27, 27, 0.92) !important;
@@ -470,20 +491,23 @@
         #battle-cutin img { width: 72px; height: 72px; border-radius: 10px; border: 3px solid #fef08a; background: #090d1a; object-fit: cover; }
 
         #battle-stage {
-            flex: 1; position: relative; pointer-events: none;
-            min-height: 180px;
+            flex: 1 1 0; position: relative; pointer-events: none;
+            min-height: 0;
         }
 
         #battle-bottom {
-            display: grid; grid-template-columns: 246px 1fr; gap: 10px; height: 162px;
+            display: grid; grid-template-columns: 246px 1fr; gap: 10px;
+            height: 158px; flex-shrink: 0; min-height: 0;
         }
         #battle-cmd-box {
-            padding: 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-content: start;
+            padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-content: stretch;
         }
         .cmd-btn {
             background: #0f172a; border: 2px solid #cbd5e1; color: #f8fafc;
-            border-radius: 7px; padding: 6px 6px; font-size: 11px; font-weight: 900;
+            border-radius: 7px; padding: 5px 6px; font-size: 11px; font-weight: 900;
             cursor: pointer; text-align: left; white-space: nowrap;
+            display: flex; align-items: center;
+            -webkit-tap-highlight-color: transparent;
         }
         .cmd-btn:hover { border-color: var(--dq-gold); color: var(--dq-gold); background: #1e293b; }
         .cmd-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -515,39 +539,271 @@
         .swap-pick-btn img { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; border: 1px solid #94a3b8; }
 
 
-        /* Touch Controls */
+        /* Touch Controls (本編『BACK ALLEY BRAWL』準拠：高感度スライド対応クロス十字キー！) */
         #touch-pad {
             position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 25;
             display: flex; align-items: flex-end; justify-content: space-between;
             pointer-events: none;
         }
-        #touch-pad.hidden-pad { display: none; }
-        .dpad {
-            display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 3px;
+        #touch-pad.hidden-pad { display: none !important; }
+        .dpad-zone {
+            position: relative;
+            width: 138px; height: 138px;
+            display: flex; align-items: center; justify-content: center;
             pointer-events: auto;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            flex-shrink: 0;
         }
+        .dpad-plate {
+            position: absolute; inset: 4px; border-radius: 999px;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(30, 41, 59, 0.58) 0%, rgba(15, 23, 42, 0.78) 70%, rgba(56, 189, 248, 0.18) 100%);
+            border: 1.5px solid rgba(100, 116, 139, 0.48);
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.48);
+        }
+        .dpad-btn {
+            position: absolute;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(180deg, rgba(51, 65, 85, 0.90) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border: 2px solid rgba(148, 163, 184, 0.72);
+            color: #f8fafc;
+            font-size: 16px; font-weight: 900;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; padding: 0;
+            box-shadow: 0 3px 0 #090d16, 0 5px 12px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+            transition: transform 0.04s ease, border-color 0.05s ease, background 0.05s ease, box-shadow 0.05s ease;
+        }
+        .dpad-up    { top: 0;    left: 50%; transform: translateX(-50%); width: 36%; height: 35%; border-radius: 13px 13px 6px 6px; color: #7dd3fc; }
+        .dpad-down  { bottom: 0; left: 50%; transform: translateX(-50%); width: 36%; height: 35%; border-radius: 6px 6px 13px 13px; color: #86efac; }
+        .dpad-left  { left: 0;   top: 50%;  transform: translateY(-50%); width: 35%; height: 36%; border-radius: 13px 6px 6px 13px; }
+        .dpad-right { right: 0;  top: 50%;  transform: translateY(-50%); width: 35%; height: 36%; border-radius: 6px 13px 13px 6px; }
+        .dpad-btn.pressed, .dpad-btn.active {
+            background: linear-gradient(180deg, rgba(14, 165, 233, 0.62) 0%, rgba(30, 58, 138, 0.92) 100%);
+            border-color: #38bdf8;
+            color: #fef08a;
+            box-shadow: 0 1px 0 #090d16, 0 0 18px rgba(56, 189, 248, 0.88), inset 0 0 10px rgba(186, 230, 253, 0.45);
+        }
+        .dpad-up.pressed, .dpad-up.active       { transform: translateX(-50%) scale(0.93); }
+        .dpad-down.pressed, .dpad-down.active   { transform: translateX(-50%) scale(0.93); }
+        .dpad-left.pressed, .dpad-left.active   { transform: translateY(-50%) scale(0.93); }
+        .dpad-right.pressed, .dpad-right.active { transform: translateY(-50%) scale(0.93); }
+        .dpad-hub {
+            position: relative; z-index: 2;
+            width: 28%; height: 28%; border-radius: 999px;
+            background: radial-gradient(circle, #334155 0%, #0f172a 85%);
+            border: 1.5px solid rgba(148, 163, 184, 0.5);
+            color: rgba(148, 163, 184, 0.7);
+            font-size: 9px; display: flex; align-items: center; justify-content: center;
+            pointer-events: none;
+        }
+        /* World map mini pad fallback */
         .pad-btn {
-            background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(203, 213, 225, 0.7);
-            color: #fff; border-radius: 8px; font-size: 15px; font-weight: 900;
+            background: rgba(15, 23, 42, 0.80); border: 2px solid rgba(203, 213, 225, 0.7);
+            color: #fff; border-radius: 8px; font-size: 14px; font-weight: 900;
             display: flex; align-items: center; justify-content: center; cursor: pointer;
+            touch-action: none; -webkit-tap-highlight-color: transparent;
         }
-        .pad-btn:active, .pad-btn.active { background: rgba(56, 189, 248, 0.65); border-color: var(--dq-gold); }
-        .pad-actions { display: flex; gap: 8px; pointer-events: auto; align-items: flex-end; }
+        .pad-btn:active, .pad-btn.active, .pad-btn.pressed { background: rgba(56, 189, 248, 0.72); border-color: var(--dq-gold); }
+        .pad-actions { display: flex; gap: 10px; pointer-events: auto; align-items: flex-end; }
         .act-round {
-            width: 58px; height: 58px; padding: 0; border-radius: 999px;
-            background: rgba(30, 58, 138, 0.88); border: 2.5px solid #93c5fd;
+            width: 62px; height: 62px; padding: 0; border-radius: 999px;
+            background: linear-gradient(180deg, rgba(37, 99, 235, 0.90), rgba(30, 58, 138, 0.94));
+            border: 2.5px solid #93c5fd;
             color: #fff; font-size: 11px; font-weight: 900; line-height: 1.18;
             white-space: nowrap; cursor: pointer;
+            touch-action: none; -webkit-tap-highlight-color: transparent;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.50);
+            transition: transform 0.05s ease;
         }
-        .act-round:active { transform: scale(0.94); }
+        .act-round:active, .act-round.pressed { transform: scale(0.92); border-color: var(--dq-gold); }
         .act-round.talk {
-            width: 54px; height: 54px; font-size: 10px; line-height: 1.1;
-            background: rgba(88, 28, 135, 0.88); border-color: #d8b4fe;
+            width: 56px; height: 56px; font-size: 10px; line-height: 1.1;
+            background: linear-gradient(180deg, rgba(126, 34, 206, 0.90), rgba(88, 28, 135, 0.94));
+            border-color: #d8b4fe;
         }
         .act-round .act-ico { font-size: 15px; line-height: 1; }
         .act-round .act-lbl { display: block; white-space: nowrap; letter-spacing: -0.02em; }
+
+        /* =====================================================================
+           スマホ横画面（Landscape・低高さ端末）完全最適化：文字被り・戦闘見切れ防止！
+           ===================================================================== */
+        @media (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (max-width: 920px) {
+            #app {
+                padding: max(2px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+            }
+            #stage-wrap {
+                width: min(100%, calc((100dvh - 6px) * 16 / 9));
+                border-width: 2px;
+                border-radius: 8px;
+            }
+            #top-bar { top: 4px; left: 6px; right: 6px; gap: 4px; }
+            .hud-pill {
+                padding: 2px 7px; font-size: 10px; gap: 5px; border-width: 1.5px; border-radius: 6px;
+                max-width: 48%;
+            }
+            #hud-loc { max-width: 128px; }
+            #hud-pct { font-size: 9.5px !important; padding: 0 5px !important; }
+            .hud-btns { gap: 3px; }
+            .top-btn { padding: 3px 6px; font-size: 9.5px; border-width: 1.5px; border-radius: 6px; }
+            #field-party-strip { top: 32px; left: 6px; gap: 4px; }
+            .mini-hero {
+                min-width: 86px; padding: 2px 5px; font-size: 8.5px; line-height: 1.2; border-width: 1.5px;
+            }
+            #touch-pad { left: 8px; right: 8px; bottom: 6px; }
+            .dpad-zone { width: 120px; height: 120px; opacity: 0.84; }
+            .dpad-zone:active { opacity: 0.98; }
+            .dpad-btn { font-size: 14px; }
+            .act-round { width: 52px; height: 52px; font-size: 10px; opacity: 0.88; }
+            .act-round.talk { width: 46px; height: 46px; font-size: 9.5px; }
+            #dialog-box {
+                left: 8px; right: 8px; bottom: 6px; min-height: 68px; max-height: 38%;
+                padding: 7px 11px; gap: 9px; overflow-y: auto;
+            }
+            #dialog-face { width: 52px; height: 52px; }
+            #dialog-speaker { font-size: 11px; margin-bottom: 2px; }
+            #dialog-text { font-size: 12.5px; line-height: 1.4; }
+            /* 戦闘画面：下が見切れないコンパクト高密度レイアウト！ */
+            #battle-overlay { padding: 4px 8px 5px; gap: 3px; }
+            #battle-top-bar { gap: 5px !important; }
+            #battle-party-row { gap: 4px; }
+            .b-hero-card { padding: 3px 5px; gap: 4px; font-size: 9.5px; line-height: 1.15; border-width: 2px; }
+            .b-hero-card img { width: 28px; height: 28px; border-radius: 5px; }
+            .b-hero-stat { font-size: 8.5px; }
+            .b-hero-lb-txt { font-size: 8px; }
+            .bar-track { height: 4px; margin-top: 1px; }
+            .b-tag { font-size: 8px; padding: 0 3px; }
+            .battle-top-tools { gap: 3px; }
+            #battle-bottom {
+                grid-template-columns: 204px 1fr; gap: 6px;
+                height: auto; min-height: 104px; max-height: 43%;
+            }
+            #battle-cmd-box { padding: 4px; gap: 3px; border-width: 2px; }
+            .cmd-btn { padding: 3px 5px; font-size: 10px; line-height: 1.15; border-width: 1.5px; border-radius: 5px; }
+            #battle-log-box { padding: 5px 8px; border-width: 2px; }
+            #battle-log { font-size: 11px; line-height: 1.35; }
+            .skill-pick-btn { padding: 4px 6px; font-size: 10px; }
+            #battle-cutin { top: 28%; padding: 6px 14px; gap: 10px; }
+            #battle-cutin img { width: 48px; height: 48px; }
+            .modal-panel { width: 98%; height: 95%; padding: 8px 10px; gap: 6px; }
+            .modal-title { font-size: 13px; }
+            .tab-btn { padding: 3px 7px; font-size: 10px; }
+            .title-card, .ending-card { padding: 10px 14px; }
+            .title-sub { font-size: 11px; margin-bottom: 6px; }
+            .hero-lineup { gap: 6px; margin: 6px 0 8px; }
+            .hero-chip img { width: 38px; height: 38px; }
+            .ending-title { font-size: 18px; }
+            .ending-story { font-size: 11px; padding: 8px 10px; }
+        }
+
+        /* =====================================================================
+           スマホ縦画面（Portrait）専用ゲーム機レイアウト：
+           上：HUD＋ステータス ／ 中央：16:9画面 ／ 下：独立コントローラーデッキ（被りゼロ！）
+           ===================================================================== */
+        @media (orientation: portrait) and (max-width: 780px) {
+            #app {
+                padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+                justify-content: flex-start;
+            }
+            #stage-wrap {
+                width: 100%; height: 100%; max-height: 100%;
+                aspect-ratio: auto;
+                border: none; border-radius: 0; box-shadow: none;
+                display: flex; flex-direction: column; justify-content: flex-start;
+                background: #050814;
+            }
+            /* 上部バーを画面外に独立配置（マップ＆十字キーに絶対被らない！） */
+            #top-bar {
+                position: static; width: 100%;
+                flex-direction: column; align-items: stretch; gap: 4px;
+                padding: 6px 8px 5px;
+                background: #070b1a;
+                border-bottom: 1px solid #1e293b;
+                flex-shrink: 0; pointer-events: auto;
+            }
+            .hud-pill {
+                max-width: 100%; width: 100%;
+                padding: 4px 8px; font-size: 11px; gap: 6px;
+                justify-content: space-between;
+            }
+            #hud-loc { flex: 1; min-width: 0; max-width: none; }
+            .hud-btns {
+                width: 100%;
+                display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px;
+            }
+            .top-btn {
+                padding: 5px 2px; font-size: 9.5px; text-align: center;
+                overflow: hidden; text-overflow: ellipsis;
+            }
+            #field-party-strip {
+                position: static; width: 100%;
+                padding: 4px 8px;
+                display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
+                background: #060916;
+                flex-shrink: 0;
+            }
+            .mini-hero { min-width: 0; font-size: 10px; padding: 3px 6px; }
+            #gameCanvas {
+                width: 100%; height: auto; aspect-ratio: 16 / 9; flex-shrink: 0;
+                border-top: 2px solid #334155; border-bottom: 2px solid #334155;
+            }
+            /* 下部独立コントローラーデッキ（本編縦持ちと統一！） */
+            #touch-pad {
+                position: relative; left: auto; right: auto; bottom: auto;
+                flex: 1 1 auto; width: 100%;
+                padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+                align-items: center; justify-content: space-between;
+                background: linear-gradient(180deg, rgba(10, 15, 32, 0.96) 0%, #04060e 100%);
+                pointer-events: auto;
+            }
+            .dpad-zone { width: clamp(134px, 39vw, 166px); height: clamp(134px, 39vw, 166px); }
+            .dpad-btn { font-size: 18px; }
+            .pad-actions { gap: 12px; align-items: center; }
+            .act-round { width: 68px; height: 68px; font-size: 12px; }
+            .act-round.talk { width: 60px; height: 60px; font-size: 11px; }
+            #dialog-box {
+                left: 8px; right: 8px; bottom: max(10px, env(safe-area-inset-bottom));
+                min-height: 116px; max-height: 44%; overflow-y: auto;
+                padding: 10px 12px; gap: 10px;
+            }
+            #dialog-face { width: 60px; height: 60px; }
+            #dialog-text { font-size: 13.5px; line-height: 1.5; }
+            /* 縦画面・戦闘UI（上：2×2ステータス ／ 中：16:9戦闘画面 ／ 下：ログ＋4×2コマンド全表示！） */
+            #battle-overlay {
+                padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+                gap: 6px; justify-content: flex-start;
+            }
+            #battle-top-bar {
+                order: 1; flex-direction: column; align-items: stretch; gap: 4px !important;
+            }
+            #battle-party-row { grid-template-columns: repeat(2, 1fr); gap: 5px; }
+            .b-hero-card { padding: 4px 6px; gap: 6px; font-size: 10.5px; }
+            .b-hero-card img { width: 34px; height: 34px; }
+            .battle-top-tools { flex-direction: row; justify-content: flex-end; gap: 6px; }
+            #battle-canvas {
+                order: 2; position: relative; inset: auto;
+                width: 100%; height: auto; aspect-ratio: 16 / 9; flex-shrink: 0;
+                border: 2px solid #334155; border-radius: 8px;
+            }
+            #battle-stage { display: none; }
+            #battle-bottom {
+                order: 3; flex: 1 1 0; min-height: 0; height: auto;
+                display: flex; flex-direction: column; gap: 6px;
+            }
+            #battle-log-box { order: 1; flex: 1 1 0; min-height: 72px; padding: 8px 10px; overflow-y: auto; }
+            #battle-cmd-box {
+                order: 2; flex-shrink: 0;
+                grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 5px;
+            }
+            .cmd-btn { padding: 8px 2px; font-size: 10.5px; justify-content: center; text-align: center; }
+            #battle-cutin { top: 38%; padding: 8px 12px; gap: 10px; }
+            #battle-cutin img { width: 54px; height: 54px; }
+            .modal-panel { width: 98%; height: 95%; padding: 10px; }
+            .title-card, .ending-card { width: 96%; max-height: 94%; padding: 14px; }
+            .ending-title { font-size: 20px; }
+        }
 
         /* Fade Curtain */
         #fade-curtain {
@@ -586,15 +842,18 @@
         <!-- Mini Party Strip -->
         <div id="field-party-strip"></div>
 
-        <!-- Touch Pad -->
+        <!-- Touch Pad (本編準拠・高感度スライド十字キー) -->
         <div id="touch-pad">
-            <div class="dpad">
-                <div></div><button type="button" class="pad-btn" id="p-up">▲</button><div></div>
-                <button type="button" class="pad-btn" id="p-left">◀</button><div></div><button type="button" class="pad-btn" id="p-right">▶</button>
-                <div></div><button type="button" class="pad-btn" id="p-down">▼</button><div></div>
+            <div id="dpad-zone" class="dpad-zone" aria-label="十字キー">
+                <div class="dpad-plate"></div>
+                <button type="button" class="dpad-btn dpad-up" id="p-up" aria-label="上">▲</button>
+                <button type="button" class="dpad-btn dpad-down" id="p-down" aria-label="下">▼</button>
+                <button type="button" class="dpad-btn dpad-left" id="p-left" aria-label="左">◀</button>
+                <button type="button" class="dpad-btn dpad-right" id="p-right" aria-label="右">▶</button>
+                <div class="dpad-hub">●</div>
             </div>
             <div class="pad-actions">
-                <button type="button" class="act-round talk" onclick="DQ_UI.partyTalk()"><span class="act-ico">💬</span><span class="act-lbl">なかま</span></button>
+                <button type="button" class="act-round talk" id="p-talk"><span class="act-ico">💬</span><span class="act-lbl">なかま</span></button>
                 <button type="button" class="act-round" id="p-act"><span class="act-lbl">調べる</span><span class="act-lbl">話す</span></button>
             </div>
         </div>
@@ -755,27 +1014,27 @@
     </div>
 </div>
 
-<script src="sprites.js?v=51"></script>
-<script src="sprites_extra.js?v=51"></script>
-<script src="sprites_frost_ex.js?v=51"></script>
-<script src="sprites_astral_ex.js?v=51"></script>
-<script src="sprites_vulcan_ex.js?v=51"></script>
-<script src="sprites_abyss_ex.js?v=51"></script>
-<script src="sprites_kinoko_ex.js?v=51"></script>
-<script src="pixel_art.js?v=51"></script>
-<script src="data_core.js?v=51"></script>
-<script src="maps_ch1.js?v=51"></script>
-<script src="maps_ch23.js?v=51"></script>
-<script src="maps_ch45.js?v=51"></script>
-<script src="maps_ch67.js?v=51"></script>
-<script src="maps_desert_ex.js?v=51"></script>
-<script src="maps_frost_ex.js?v=51"></script>
-<script src="maps_astral_ex.js?v=51"></script>
-<script src="maps_vulcan_ex.js?v=51"></script>
-<script src="maps_abyss_ex.js?v=51"></script>
-<script src="maps_kinoko_ex.js?v=51"></script>
-<script src="world_map.js?v=51"></script>
-<script src="battle_fx.js?v=51"></script>
-<script src="engine.js?v=51"></script>
+<script src="sprites.js?v=52"></script>
+<script src="sprites_extra.js?v=52"></script>
+<script src="sprites_frost_ex.js?v=52"></script>
+<script src="sprites_astral_ex.js?v=52"></script>
+<script src="sprites_vulcan_ex.js?v=52"></script>
+<script src="sprites_abyss_ex.js?v=52"></script>
+<script src="sprites_kinoko_ex.js?v=52"></script>
+<script src="pixel_art.js?v=52"></script>
+<script src="data_core.js?v=52"></script>
+<script src="maps_ch1.js?v=52"></script>
+<script src="maps_ch23.js?v=52"></script>
+<script src="maps_ch45.js?v=52"></script>
+<script src="maps_ch67.js?v=52"></script>
+<script src="maps_desert_ex.js?v=52"></script>
+<script src="maps_frost_ex.js?v=52"></script>
+<script src="maps_astral_ex.js?v=52"></script>
+<script src="maps_vulcan_ex.js?v=52"></script>
+<script src="maps_abyss_ex.js?v=52"></script>
+<script src="maps_kinoko_ex.js?v=52"></script>
+<script src="world_map.js?v=52"></script>
+<script src="battle_fx.js?v=52"></script>
+<script src="engine.js?v=52"></script>
 </body>
 </html>

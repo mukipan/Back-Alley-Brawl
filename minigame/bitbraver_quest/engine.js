@@ -2999,12 +2999,12 @@
             return `<div class="dq-win b-hero-card ${isAct ? 'active' : ''} ${h.hp <= 0 ? 'dead' : ''}" id="b-hero-${h.id}">
                 <img src="${faces[h.id] || ''}" alt="${h.name}">
                 <div style="flex:1;min-width:0;">
-                    <div style="display:flex;justify-content:space-between;"><span>${h.name}</span><span style="color:#fde047;">Lv${h.lv}</span></div>
-                    <div style="font-size:10px;color:#86efac;">HP ${h.hp}/${h.maxHp}</div>
+                    <div class="b-hero-name-row"><span class="b-hero-name">${h.name}</span><span class="b-hero-lv">Lv${h.lv}</span></div>
+                    <div class="b-hero-stat" style="color:#86efac;">HP ${h.hp}/${h.maxHp}</div>
                     <div class="bar-track"><div class="bar-hp" style="width:${hpPct}%"></div></div>
-                    <div style="font-size:10px;color:#7dd3fc;">MP ${h.mp}/${h.maxMp}</div>
+                    <div class="b-hero-stat" style="color:#7dd3fc;">MP ${h.mp}/${h.maxMp}</div>
                     <div class="bar-track"><div class="bar-mp" style="width:${mpPct}%"></div></div>
-                    <div style="font-size:9px;color:#fde047;margin-top:1px;">🔥必殺 ${Math.floor(lbPct)}%</div>
+                    <div class="b-hero-lb-txt">🔥必殺 ${Math.floor(lbPct)}%</div>
                     <div class="bar-track"><div class="bar-lb ${lbPct >= 100 ? 'ready' : ''}" style="width:${lbPct}%"></div></div>
                     ${tags.length ? `<div class="b-badges">${tags.join('')}</div>` : ''}
                 </div>
@@ -4805,16 +4805,148 @@
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-    function bindDir(id, d) {
-        const el = document.getElementById(id); if (!el) return;
-        const dn = (e) => { e.preventDefault(); audio.init(); touchDirs[d] = true; el.classList.add('active'); };
-        const up = (e) => { e.preventDefault(); touchDirs[d] = false; el.classList.remove('active'); };
-        el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', up);
-        el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    }
-    bindDir('p-up', 'up'); bindDir('p-down', 'down'); bindDir('p-left', 'left'); bindDir('p-right', 'right');
-    const actBtn = document.getElementById('p-act');
-    if (actBtn) actBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.init(); interactFront(); });
+    // ★本編『BACK ALLEY BRAWL』準拠：高感度スライド連続入力クロス十字キー！
+    (function setupResponsiveDpad() {
+        const dirBtns = {
+            up: document.getElementById('p-up'),
+            down: document.getElementById('p-down'),
+            left: document.getElementById('p-left'),
+            right: document.getElementById('p-right')
+        };
+        const dpadZone = document.getElementById('dpad-zone');
+        let lastTouchTime = 0;
+        let dpadTouchId = null;
+        let dpadPointerId = null;
+
+        function applyDpad(activeDir) {
+            ['up', 'down', 'left', 'right'].forEach((d) => {
+                const on = (d === activeDir);
+                touchDirs[d] = on;
+                const el = dirBtns[d];
+                if (el) {
+                    el.classList.toggle('pressed', on);
+                    el.classList.toggle('active', on);
+                }
+            });
+        }
+
+        function computeDirFromPoint(clientX, clientY) {
+            if (!dpadZone) return null;
+            const rect = dpadZone.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            const dx = clientX - cx;
+            const dy = clientY - cy;
+            const radius = Math.max(24, Math.min(rect.width, rect.height) * 0.5);
+            const deadR = Math.max(7, radius * 0.13);
+            if (Math.hypot(dx, dy) < deadR) return null;
+            return Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        }
+
+        if (dpadZone) {
+            dpadZone.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                audio.init();
+                lastTouchTime = performance.now();
+                if (dpadTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    dpadTouchId = t.identifier;
+                    applyDpad(computeDirFromPoint(t.clientX, t.clientY));
+                }
+            }, { passive: false });
+
+            dpadZone.addEventListener('touchmove', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastTouchTime = performance.now();
+                if (dpadTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === dpadTouchId) {
+                        applyDpad(computeDirFromPoint(t.clientX, t.clientY));
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            const releaseTouch = (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastTouchTime = performance.now();
+                if (dpadTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === dpadTouchId) {
+                        dpadTouchId = null;
+                        applyDpad(null);
+                        break;
+                    }
+                }
+            };
+            dpadZone.addEventListener('touchend', releaseTouch, { passive: false });
+            dpadZone.addEventListener('touchcancel', releaseTouch, { passive: false });
+
+            dpadZone.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastTouchTime < 450) return;
+                e.preventDefault();
+                audio.init();
+                dpadPointerId = e.pointerId;
+                try { dpadZone.setPointerCapture(e.pointerId); } catch (_) {}
+                applyDpad(computeDirFromPoint(e.clientX, e.clientY));
+            });
+            dpadZone.addEventListener('pointermove', (e) => {
+                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+                e.preventDefault();
+                applyDpad(computeDirFromPoint(e.clientX, e.clientY));
+            });
+            const releasePointer = (e) => {
+                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+                dpadPointerId = null;
+                applyDpad(null);
+            };
+            dpadZone.addEventListener('pointerup', releasePointer);
+            dpadZone.addEventListener('pointercancel', releasePointer);
+        }
+
+        function bindInstantAction(el, fn) {
+            if (!el) return;
+            let lastActTouch = 0;
+            el.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastActTouch = performance.now();
+                el.classList.add('pressed');
+                audio.init();
+                fn();
+            }, { passive: false });
+            const endT = () => el.classList.remove('pressed');
+            el.addEventListener('touchend', endT);
+            el.addEventListener('touchcancel', endT);
+            el.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastActTouch < 450) return;
+                e.preventDefault();
+                el.classList.add('pressed');
+                audio.init();
+                fn();
+            });
+            el.addEventListener('pointerup', endT);
+            el.addEventListener('pointercancel', endT);
+            el.addEventListener('pointerleave', endT);
+        }
+
+        bindInstantAction(document.getElementById('p-act'), () => {
+            if (mode === 'dialog') { DQ_UI.advanceDialog(); return; }
+            interactFront();
+        });
+        bindInstantAction(document.getElementById('p-talk'), () => {
+            if (mode === 'explore') DQ_UI.partyTalk();
+        });
+
+        const clearAllInput = () => {
+            dpadTouchId = null;
+            dpadPointerId = null;
+            applyDpad(null);
+            Object.keys(keys).forEach((k) => { keys[k] = false; });
+        };
+        window.addEventListener('blur', clearAllInput);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllInput(); });
+    })();
 
     // =========================================================================
     // 9. EXPLORATION UPDATE & RICH RETRO TILE RENDERER
