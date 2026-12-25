@@ -16,8 +16,40 @@
         }
         #game-shell {
             position: relative; width: 100vw; height: 100dvh;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            background: radial-gradient(circle at 50% 30%, #2a1c30 0%, #09050f 100%);
+            overflow: hidden;
+            padding-top: env(safe-area-inset-top);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+        #top-util-bar {
+            position: relative; z-index: 25;
+            width: 100%; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 5px 8px;
+            background: rgba(10, 7, 18, 0.90);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+            pointer-events: auto;
+        }
+        .util-btn {
+            background: rgba(20, 14, 30, 0.88);
+            border: 1.5px solid rgba(255, 220, 140, 0.45);
+            color: #fef3c7; border-radius: 999px;
+            padding: 4px 10px; font-size: 11px; font-weight: 900;
+            cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            transition: transform 0.1s, background 0.15s;
+            white-space: nowrap;
+        }
+        .util-btn:hover { background: rgba(42, 28, 52, 0.92); border-color: #fde047; }
+        .util-btn:active { transform: scale(0.94); }
+        .util-btn.back-home { border-color: rgba(248, 113, 113, 0.7); color: #fecaca; }
+
+        #canvas-stage {
+            position: relative;
+            flex: 1 1 0; width: 100%; min-height: 0;
             display: flex; align-items: center; justify-content: center;
-            background: radial-gradient(circle at 50% 35%, #2a1c30 0%, #0d0912 100%);
             overflow: hidden;
         }
         #gameCanvas {
@@ -26,93 +58,158 @@
             object-fit: contain;
             image-rendering: auto;
         }
-        #top-util-bar {
-            position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
-            z-index: 25; display: flex; align-items: center; gap: 6px;
-            pointer-events: auto;
-        }
-        .util-btn {
-            background: rgba(16, 12, 22, 0.72);
-            border: 1.5px solid rgba(255, 220, 140, 0.45);
-            color: #fef3c7; border-radius: 999px;
-            padding: 4px 10px; font-size: 11px; font-weight: 900;
-            cursor: pointer; backdrop-filter: blur(6px);
-            display: inline-flex; align-items: center; gap: 4px;
-            transition: transform 0.1s, background 0.15s;
-            white-space: nowrap;
-        }
-        .util-btn:hover { background: rgba(42, 28, 52, 0.88); border-color: #fbbf24; }
-        .util-btn:active { transform: scale(0.94); }
-        .util-btn.back-home { border-color: rgba(248, 113, 113, 0.65); color: #fecaca; }
 
+        /* Touch Controls (本編『BACK ALLEY BRAWL』準拠：高感度スライド連続入力クロス十字キー！) */
         #touch-controls {
             position: absolute; inset: 0; z-index: 20;
             pointer-events: none;
             display: flex; justify-content: space-between; align-items: flex-end;
-            padding: 0 max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            padding: 0 max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
         }
         #touch-controls.hidden-pad { display: none !important; }
 
-        .dpad-wrap {
+        .dpad-zone {
             pointer-events: auto;
-            position: relative; width: 144px; height: 144px;
-            display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr;
-            gap: 2px;
-            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45));
+            position: relative; width: 146px; height: 146px;
+            display: flex; align-items: center; justify-content: center;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            flex-shrink: 0;
+        }
+        .dpad-plate {
+            position: absolute; inset: 4px; border-radius: 999px;
+            pointer-events: none;
+            background: radial-gradient(circle, rgba(30, 41, 59, 0.56) 0%, rgba(15, 23, 42, 0.78) 70%, rgba(251, 191, 36, 0.22) 100%);
+            border: 1.5px solid rgba(148, 163, 184, 0.45);
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65), 0 4px 16px rgba(0, 0, 0, 0.48);
         }
         .dpad-btn {
-            background: rgba(255, 255, 255, 0.24);
-            border: 2px solid rgba(255, 255, 255, 0.55);
-            color: rgba(255, 255, 255, 0.92);
-            font-size: 18px; font-weight: 900;
+            position: absolute;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(180deg, rgba(51, 65, 85, 0.90) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border: 2px solid rgba(148, 163, 184, 0.72);
+            color: #f8fafc;
+            font-size: 17px; font-weight: 900;
             display: flex; align-items: center; justify-content: center;
-            cursor: pointer; backdrop-filter: blur(4px);
-            transition: background 0.08s, transform 0.08s;
+            cursor: pointer; padding: 0;
+            box-shadow: 0 3px 0 #090d16, 0 5px 12px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+            transition: transform 0.04s ease, border-color 0.05s ease, background 0.05s ease, box-shadow 0.05s ease;
         }
-        .dpad-btn.active {
-            background: rgba(251, 191, 36, 0.55);
-            border-color: #fde047; transform: scale(0.95);
+        .dpad-up    { top: 0;    left: 50%; transform: translateX(-50%); width: 36%; height: 35%; border-radius: 13px 13px 6px 6px; color: #7dd3fc; }
+        .dpad-down  { bottom: 0; left: 50%; transform: translateX(-50%); width: 36%; height: 35%; border-radius: 6px 6px 13px 13px; color: #86efac; }
+        .dpad-left  { left: 0;   top: 50%;  transform: translateY(-50%); width: 35%; height: 36%; border-radius: 13px 6px 6px 13px; }
+        .dpad-right { right: 0;  top: 50%;  transform: translateY(-50%); width: 35%; height: 36%; border-radius: 6px 13px 13px 6px; }
+        .dpad-btn.active, .dpad-btn.pressed {
+            background: linear-gradient(180deg, rgba(14, 165, 233, 0.62) 0%, rgba(30, 58, 138, 0.92) 100%);
+            border-color: #38bdf8;
+            color: #fef08a;
+            box-shadow: 0 1px 0 #090d16, 0 0 18px rgba(56, 189, 248, 0.88), inset 0 0 10px rgba(186, 230, 253, 0.45);
         }
-        .dpad-up    { grid-column: 2; grid-row: 1; border-radius: 12px 12px 4px 4px; }
-        .dpad-left  { grid-column: 1; grid-row: 2; border-radius: 12px 4px 4px 12px; }
-        .dpad-center{ grid-column: 2; grid-row: 2; background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.32); border-radius: 4px; pointer-events: none; }
-        .dpad-right { grid-column: 3; grid-row: 2; border-radius: 4px 12px 12px 4px; }
-        .dpad-down  { grid-column: 2; grid-row: 3; border-radius: 4px 4px 12px 12px; }
+        .dpad-up.active, .dpad-up.pressed       { transform: translateX(-50%) scale(0.93); }
+        .dpad-down.active, .dpad-down.pressed   { transform: translateX(-50%) scale(0.93); }
+        .dpad-left.active, .dpad-left.pressed   { transform: translateY(-50%) scale(0.93); }
+        .dpad-right.active, .dpad-right.pressed { transform: translateY(-50%) scale(0.93); }
+        .dpad-hub {
+            position: relative; z-index: 2;
+            width: 28%; height: 28%; border-radius: 999px;
+            background: radial-gradient(circle, #334155 0%, #0f172a 85%);
+            border: 1.5px solid rgba(148, 163, 184, 0.5);
+            color: rgba(148, 163, 184, 0.72);
+            font-size: 9px; display: flex; align-items: center; justify-content: center;
+            pointer-events: none;
+        }
 
         .action-wrap {
             pointer-events: auto;
-            display: flex; align-items: flex-end; gap: 14px;
-            padding-bottom: 6px;
+            display: flex; align-items: flex-end; gap: 12px;
+            padding-bottom: 4px;
+            touch-action: none;
         }
         .act-btn {
             width: 72px; height: 72px; border-radius: 999px;
-            background: rgba(255, 255, 255, 0.24);
-            border: 3px solid rgba(255, 255, 255, 0.65);
+            background: rgba(255, 255, 255, 0.22);
+            border: 3px solid rgba(255, 255, 255, 0.68);
             color: #fff; font-weight: 900;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            cursor: pointer; backdrop-filter: blur(5px);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 2px 6px rgba(255,255,255,0.35);
-            transition: transform 0.08s, background 0.08s;
+            cursor: pointer; touch-action: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), inset 0 2px 6px rgba(255,255,255,0.32);
+            transition: transform 0.06s, background 0.06s;
         }
         .act-btn.jump-btn {
-            width: 78px; height: 78px; margin-bottom: 18px;
-            background: rgba(56, 189, 248, 0.30); border-color: rgba(186, 230, 253, 0.85);
+            width: 78px; height: 78px; margin-bottom: 16px;
+            background: rgba(56, 189, 248, 0.34); border-color: rgba(186, 230, 253, 0.88);
         }
         .act-btn.punch-btn {
-            background: rgba(251, 146, 60, 0.34); border-color: rgba(254, 215, 170, 0.88);
+            background: rgba(251, 146, 60, 0.36); border-color: rgba(254, 215, 170, 0.90);
         }
-        .act-btn.active {
+        .act-btn.active, .act-btn.pressed {
             transform: scale(0.91);
-            background: rgba(251, 191, 36, 0.68);
+            background: rgba(251, 191, 36, 0.72);
             border-color: #fef08a;
+            box-shadow: 0 2px 10px rgba(250, 204, 21, 0.65);
         }
         .act-icon { font-size: 24px; line-height: 1; }
-        .act-label { font-size: 10px; letter-spacing: 0.04em; margin-top: 2px; text-shadow: 0 1px 3px #000; }
+        .act-label { font-size: 10px; letter-spacing: 0.02em; margin-top: 2px; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 
-        @media (max-width: 640px) {
-            .dpad-wrap { width: 126px; height: 126px; }
-            .act-btn { width: 64px; height: 64px; }
-            .act-btn.jump-btn { width: 70px; height: 70px; margin-bottom: 12px; }
+        /* スマホ横画面（Landscape）：上部スリムバー＋半透明フローティング操作でHUD被りゼロ！ */
+        @media (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (max-width: 960px) {
+            #top-util-bar { padding: 3px 6px; gap: 4px; }
+            .util-btn { padding: 2px 8px; font-size: 10px; border-width: 1.5px; }
+            #touch-controls {
+                padding: 0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            }
+            .dpad-zone { width: 126px; height: 126px; opacity: 0.82; }
+            .dpad-zone:active { opacity: 0.98; }
+            .dpad-btn { font-size: 15px; }
+            .action-wrap { gap: 10px; opacity: 0.84; }
+            .action-wrap:active { opacity: 0.98; }
+            .act-btn { width: 62px; height: 62px; border-width: 2.5px; }
+            .act-btn.jump-btn { width: 68px; height: 68px; margin-bottom: 10px; }
+            .act-icon { font-size: 20px; }
+            .act-label { font-size: 9px; }
+            .panel-card { padding: 12px 14px; border-radius: 14px; }
+            .title-header { padding-bottom: 7px; margin-bottom: 8px; }
+            .primary-cta { padding: 10px 14px; font-size: 15px; margin-top: 8px; }
+        }
+
+        /* スマホ縦画面（Portrait）：上バー ／ 中16:9画面 ／ 下独立コントローラーデッキ（完全非重複！） */
+        @media (orientation: portrait) and (max-width: 780px) {
+            #top-util-bar {
+                display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
+                padding: 5px 6px;
+            }
+            .util-btn {
+                padding: 5px 2px; font-size: 9.5px; border-radius: 8px;
+                overflow: hidden; text-overflow: ellipsis;
+            }
+            #canvas-stage {
+                flex: 0 0 auto; width: 100%; height: auto;
+                aspect-ratio: 16 / 9;
+                background: #06040b;
+                border-bottom: 2px solid rgba(251, 191, 36, 0.35);
+            }
+            #gameCanvas { width: 100%; height: 100%; object-fit: contain; }
+            #touch-controls {
+                position: relative; inset: auto;
+                flex: 1 1 auto; width: 100%;
+                padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+                align-items: center; justify-content: space-between;
+                background: linear-gradient(180deg, rgba(16, 10, 26, 0.96) 0%, #06040b 100%);
+                pointer-events: auto;
+            }
+            .dpad-zone { width: clamp(136px, 40vw, 170px); height: clamp(136px, 40vw, 170px); }
+            .dpad-btn { font-size: 18px; }
+            .action-wrap { gap: 12px; padding-bottom: 0; align-items: center; }
+            .act-btn { width: 70px; height: 70px; }
+            .act-btn.jump-btn { width: 76px; height: 76px; margin-bottom: 14px; }
+            .panel-card { padding: 14px 12px; border-radius: 16px; }
+            .title-header { flex-wrap: wrap; gap: 8px; }
+            .choice-grid { gap: 5px; }
+            .choice-btn { padding: 6px 4px; border-radius: 10px; }
+            .choice-title { font-size: 11px; }
+            .choice-sub { font-size: 9px; }
+            .controls-hint { font-size: 10px; }
         }
 
         .overlay-backdrop {
@@ -222,23 +319,26 @@
 </head>
 <body>
     <div id="game-shell">
-        <canvas id="gameCanvas" width="960" height="540"></canvas>
-
         <div id="top-util-bar">
-            <button type="button" id="btn-back-hub" class="util-btn" onclick="goBackToHub()">🎮 ミニゲーム館</button>
-            <button type="button" id="btn-back-home" class="util-btn back-home" onclick="goBackToMainGame()">🏠 本編へ戻る</button>
+            <button type="button" id="btn-back-hub" class="util-btn" onclick="goBackToHub()">🎮 館へ</button>
+            <button type="button" id="btn-back-home" class="util-btn back-home" onclick="goBackToMainGame()">🏠 本編</button>
             <button type="button" id="btn-toggle-bgm" class="util-btn" onclick="toggleMinigameBgm()">🎵 BGM ON</button>
             <button type="button" id="btn-toggle-pad" class="util-btn" onclick="toggleTouchPad()">🎮 パッド</button>
             <button type="button" id="btn-open-menu" class="util-btn" onclick="openMinigameTitle()">📋 メニュー</button>
         </div>
 
+        <div id="canvas-stage">
+            <canvas id="gameCanvas" width="960" height="540"></canvas>
+        </div>
+
         <div id="touch-controls">
-            <div class="dpad-wrap">
+            <div id="dpad-zone" class="dpad-zone" aria-label="十字キー">
+                <div class="dpad-plate"></div>
                 <button type="button" class="dpad-btn dpad-up" id="pad-up" aria-label="Jump">▲</button>
-                <button type="button" class="dpad-btn dpad-left" id="pad-left" aria-label="Left">◀</button>
-                <div class="dpad-center"></div>
-                <button type="button" class="dpad-btn dpad-right" id="pad-right" aria-label="Right">▶</button>
                 <button type="button" class="dpad-btn dpad-down" id="pad-down" aria-label="Crouch">▼</button>
+                <button type="button" class="dpad-btn dpad-left" id="pad-left" aria-label="Left">◀</button>
+                <button type="button" class="dpad-btn dpad-right" id="pad-right" aria-label="Right">▶</button>
+                <div class="dpad-hub">●</div>
             </div>
             <div class="action-wrap">
                 <button type="button" class="act-btn punch-btn" id="pad-punch" aria-label="Punch">
@@ -374,17 +474,17 @@
     </script>
 
     <!-- Reuse Main Game Character Visual Engine (Read-Only) -->
-    <script src="../../js/characters.js?v=2d130"></script>
-    <script src="../../js/char-registry.js?v=2d130"></script>
-    <script src="../../js/renderer.js?v=2d130"></script>
-    <script src="../../js/chars/bitbraver.js?v=2d130"></script>
-    <script src="../../js/chars/kouramaru.js?v=2d130"></script>
-    <script src="../../js/chars/manhole.js?v=2d130"></script>
-    <script src="../../js/chars/megamart.js?v=2d130"></script>
-    <script src="../../js/chars/zeta00.js?v=2d130"></script>
+    <script src="../../js/characters.js?v=2d133"></script>
+    <script src="../../js/char-registry.js?v=2d133"></script>
+    <script src="../../js/renderer.js?v=2d133"></script>
+    <script src="../../js/chars/bitbraver.js?v=2d133"></script>
+    <script src="../../js/chars/kouramaru.js?v=2d133"></script>
+    <script src="../../js/chars/manhole.js?v=2d133"></script>
+    <script src="../../js/chars/megamart.js?v=2d133"></script>
+    <script src="../../js/chars/zeta00.js?v=2d133"></script>
 
     <!-- Minigame Assets & Engine -->
     <script src="sprites.js?v=2"></script>
-    <script src="game.js?v=5"></script>
+    <script src="game.js?v=6"></script>
 </body>
 </html>

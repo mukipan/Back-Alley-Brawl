@@ -9,13 +9,14 @@
     <style>
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
         html, body {
-            margin: 0; padding: 0; min-height: 100%;
+            margin: 0; padding: 0; width: 100%; max-width: 100%; min-height: 100%;
+            overflow-x: hidden;
             background: radial-gradient(circle at 50% 18%, #2e1836 0%, #110b19 60%, #07050c 100%);
             color: #fff; font-family: 'Noto Sans JP', system-ui, sans-serif;
         }
         .hub-wrap {
-            max-width: 980px; margin: 0 auto;
-            padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+            width: 100%; max-width: 980px; margin: 0 auto;
+            padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
         }
         .hub-header {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
@@ -46,26 +47,30 @@
         .back-btn:active { transform: scale(0.95); }
 
         .game-grid {
-            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+            width: 100%;
         }
-        @media (max-width: 820px) {
-            .game-grid { grid-template-columns: 1fr; }
+        @media (max-width: 720px) and (orientation: portrait), (max-width: 560px) {
+            .game-grid { grid-template-columns: minmax(0, 1fr); }
         }
         .game-card {
             position: relative;
+            min-width: 0; width: 100%;
             background: linear-gradient(165deg, rgba(35, 22, 42, 0.94) 0%, rgba(15, 11, 24, 0.98) 100%);
             border: 2px solid rgba(255, 255, 255, 0.18);
-            border-radius: 20px; padding: 16px;
-            display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+            border-radius: 18px; padding: 14px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
             box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
             overflow: hidden;
+            overflow-wrap: anywhere;
         }
         .game-card.ryuji { border-color: rgba(251, 146, 60, 0.85); }
         .game-card.aiki  { border-color: rgba(192, 132, 252, 0.75); }
         .game-card.bit   { border-color: rgba(56, 189, 248, 0.75); }
         .game-card.locked { filter: grayscale(0.35); opacity: 0.9; }
 
-        .card-head { display: flex; align-items: center; gap: 12px; }
+        .card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .card-head > div:last-child { min-width: 0; flex: 1; }
         .portrait-box {
             width: 66px; height: 66px; flex-shrink: 0; border-radius: 14px;
             background: rgba(8, 10, 20, 0.8); border: 2px solid rgba(255, 255, 255, 0.2);
@@ -91,7 +96,7 @@
         .status-line {
             font-size: 11px; font-weight: 900; padding: 6px 10px; border-radius: 10px; text-align: center;
         }
-        .status-open { background: rgba(16, 185, 129, 0.20); border: 1px solid rgba(52, 211, 153, 0.7); color: #a7f3d0; }
+        .status-open, .status-ok { background: rgba(16, 185, 129, 0.20); border: 1px solid rgba(52, 211, 153, 0.7); color: #a7f3d0; }
         .status-lock { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(251, 113, 133, 0.55); color: #fecdd3; }
         .status-soon { background: rgba(168, 85, 247, 0.20); border: 1px solid rgba(192, 132, 252, 0.65); color: #e9d5ff; }
 
@@ -108,10 +113,26 @@
             background: rgba(63, 63, 70, 0.75); border-color: rgba(161, 161, 170, 0.45);
             color: #d4d4d8; box-shadow: none; cursor: not-allowed;
         }
-        .hub-footer {
-            margin-top: 18px; padding: 11px 14px; border-radius: 14px;
-            background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.12);
-            font-size: 11px; color: #a1a1aa; line-height: 1.55;
+        /* スマホ横画面（Landscape）はみ出し防止＆コンパクト最適化 */
+        @media (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (max-width: 960px) {
+            .hub-wrap {
+                padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+            }
+            .hub-header { padding-bottom: 10px; margin-bottom: 12px; gap: 8px; }
+            .hub-title { font-size: clamp(20px, 3.6vw, 28px); }
+            .hub-sub { font-size: 11px; }
+            .bp-pill, .back-btn { padding: 5px 11px; font-size: 11px; }
+            .game-grid { gap: 10px; }
+            .game-card { padding: 11px; border-radius: 14px; gap: 8px; }
+            .card-head { gap: 8px; }
+            .portrait-box { width: 52px; height: 52px; border-radius: 11px; }
+            .portrait-box canvas { width: 50px; height: 50px; }
+            .card-title { font-size: 15px; }
+            .card-char { font-size: 10px; }
+            .card-desc { font-size: 11px; line-height: 1.45; margin: 6px 0 0; }
+            .reward-box { padding: 7px 9px; font-size: 10.5px; }
+            .status-line { font-size: 10.5px; padding: 5px 8px; }
+            .play-btn { padding: 10px 10px; font-size: 13px; border-radius: 12px; }
         }
     </style>
 </head>
@@ -119,9 +140,9 @@
     <div class="hub-wrap">
         <header class="hub-header">
             <div>
-                <div style="font-size:10px;font-weight:900;color:#fca5a5;letter-spacing:0.14em;">BACK ALLEY BRAWL — ISOLATED MINI-GAMES</div>
+                <div style="font-size:10px;font-weight:900;color:#fca5a5;letter-spacing:0.14em;">BACK ALLEY BRAWL — MINI-GAMES</div>
                 <div class="hub-title">🎮 路地裏ミニゲーム館</div>
-                <div class="hub-sub">各キャラ専用フォルダで完全分離！コイン＆報酬は本編の強化ポイント(BP)へ自動連動！</div>
+                <div class="hub-sub">コイン＆報酬は本編の強化ポイント(BP)へ自動連動！</div>
             </div>
             <div class="top-actions">
                 <div class="bp-pill" id="hub-bp-pill">💰 本編所持BP：読込中...</div>
@@ -130,13 +151,13 @@
         </header>
 
         <main class="game-grid">
-            <!-- 1. 龍専用：スーパーマリオ風（alley_run/） -->
+            <!-- 1. 龍専用（alley_run/） -->
             <section class="game-card ryuji">
                 <div>
                     <div class="card-head">
                         <div class="portrait-box"><canvas id="hub-cv-ryuji" width="64" height="64"></canvas></div>
                         <div>
-                            <span class="genre-tag tag-ryuji">🔥 龍専用・マリオ風アクション</span>
+                            <span class="genre-tag tag-ryuji">🔥 龍専用</span>
                             <div class="card-title">路地裏ラン!!</div>
                             <div class="card-char">専用操作：龍（RYUJI） ／ 全3ステージ</div>
                         </div>
@@ -153,13 +174,13 @@
                 </div>
             </section>
 
-            <!-- 2. AIKI専用：超魔界村風（aiki_makai/） -->
+            <!-- 2. AIKI専用（aiki_makai/） -->
             <section class="game-card aiki" id="card-aiki">
                 <div>
                     <div class="card-head">
                         <div class="portrait-box"><canvas id="hub-cv-aiki" width="64" height="64"></canvas></div>
                         <div>
-                            <span class="genre-tag tag-aiki">🧖 AIKI専用・超魔界村風アクション</span>
+                            <span class="genre-tag tag-aiki">🧖 AIKI専用</span>
                             <div class="card-title">魔界サウナ村!!</div>
                             <div class="card-char">専用操作：AIKI ／ 全3ステージ</div>
                         </div>
@@ -176,13 +197,13 @@
                 </div>
             </section>
 
-            <!-- 3. ドット・ブレイバー専用：ドラクエ風RPG（bitbraver_quest/） -->
+            <!-- 3. ドット・ブレイバー専用（bitbraver_quest/） -->
             <section class="game-card bit" id="card-bitbraver">
                 <div>
                     <div class="card-head">
                         <div class="portrait-box"><canvas id="hub-cv-bitbraver" width="64" height="64"></canvas></div>
                         <div>
-                            <span class="genre-tag tag-bit">⚔️ ドット専用・ドラクエ風RPG</span>
+                            <span class="genre-tag tag-bit">⚔️ ドット専用</span>
                             <div class="card-title">ドットクエスト!!</div>
                             <div class="card-char">専用操作：ドット・ブレイバー</div>
                         </div>
@@ -191,8 +212,8 @@
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     <div class="reward-box">
-                        <div class="reward-title">🎁 クリア特典：No.77『魔王ヴァルゴス』本編解放</div>
-                        <div>ラスボス討伐で本編解放＆獲得G→BP自動還元！（第1章〜順次拡張中）</div>
+                        <div class="reward-title">🎁 クリア特典：No.77『魔王ヴァルゴス』＆ No.78『マザー・キノコ婆』解放</div>
+                        <div>全7章＋五大裏秘境＋100%完全クリアで2大ボス本編参戦＆獲得G→BP自動還元！</div>
                     </div>
                     <div class="status-line status-lock" id="hub-bit-status">🔒 本編で『ドット・ブレイバー』を解放するとプレイ可能</div>
                     <button type="button" class="play-btn disabled" id="hub-bit-btn" disabled>🔒 ドット・ブレイバー未解放</button>
@@ -200,9 +221,7 @@
             </section>
         </main>
 
-        <footer class="hub-footer">
-            🛡️ <b>安全分離設計：</b>各ミニゲームは <code>minigame/alley_run/</code>・<code>minigame/aiki_makai/</code>・<code>minigame/bitbraver_quest/</code> の独立フォルダで動作するため、本編格闘ゲーム（全75キャラ・セーブデータ）へ一切影響を与えません。
-        </footer>
+
     </div>
 
     <!-- Lightweight read-only shim to render authentic main-game character portraits -->
@@ -241,10 +260,10 @@
             });
         })();
     </script>
-    <script src="../js/characters.js?v=2d130"></script>
-    <script src="../js/char-registry.js?v=2d130"></script>
-    <script src="../js/renderer.js?v=2d130"></script>
-    <script src="../js/chars/bitbraver.js?v=2d130"></script>
+    <script src="../js/characters.js?v=2d133"></script>
+    <script src="../js/char-registry.js?v=2d133"></script>
+    <script src="../js/renderer.js?v=2d133"></script>
+    <script src="../js/chars/bitbraver.js?v=2d133"></script>
     <script>
         (function() {
             const MAIN_SAVE_KEY = 'back_alley_brawl_save_v2';

@@ -835,38 +835,198 @@
 
     const touchState = { left: false, right: false, up: false, down: false, jump: false, punch: false };
 
-    function bindPadButton(id, keyName, triggerEdge = null) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const down = (e) => {
-            e.preventDefault();
-            audio.init();
-            if (!touchState[keyName]) {
-                touchState[keyName] = true;
-                el.classList.add('active');
-                if (triggerEdge === 'jump') input.jumpPressed = true;
-                if (triggerEdge === 'punch') input.punchPressed = true;
-                syncKeyInputs();
-            }
+    // ★本編『BACK ALLEY BRAWL』準拠：高感度スライド8方向クロス十字キー＆マルチタッチ対応アクションボタン！
+    (function setupAlleyRunTouchControls() {
+        const dirBtns = {
+            up: document.getElementById('pad-up'),
+            down: document.getElementById('pad-down'),
+            left: document.getElementById('pad-left'),
+            right: document.getElementById('pad-right')
         };
-        const up = (e) => {
-            e.preventDefault();
-            touchState[keyName] = false;
-            el.classList.remove('active');
+        const dpadZone = document.getElementById('dpad-zone');
+        let lastDpadTouch = 0;
+        let dpadTouchId = null;
+        let dpadPointerId = null;
+
+        function computePlatformerDpad(dx, dy, radius) {
+            const dist = Math.hypot(dx, dy);
+            const deadR = Math.max(7, (radius || 72) * 0.13);
+            if (dist < deadR) return { up: false, down: false, left: false, right: false };
+            const deg = Math.atan2(dy, dx) * (180 / Math.PI);
+            return {
+                right: Math.abs(deg) <= 67.5,
+                left:  Math.abs(deg) >= 112.5,
+                down:  deg >= 38 && deg <= 142,
+                up:    deg <= -38 && deg >= -142
+            };
+        }
+
+        function applyDpadState(next) {
+            const wasUp = !!touchState.up;
+            ['up', 'down', 'left', 'right'].forEach((d) => {
+                const val = !!(next && next[d]);
+                touchState[d] = val;
+                const el = dirBtns[d];
+                if (el) {
+                    el.classList.toggle('pressed', val);
+                    el.classList.toggle('active', val);
+                }
+            });
+            if (!wasUp && touchState.up) input.jumpPressed = true;
+            syncKeyInputs();
+        }
+
+        function updateFromPoint(clientX, clientY) {
+            if (!dpadZone) return;
+            const rect = dpadZone.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            const radius = Math.max(24, Math.min(rect.width, rect.height) * 0.5);
+            applyDpadState(computePlatformerDpad(clientX - cx, clientY - cy, radius));
+        }
+
+        if (dpadZone) {
+            dpadZone.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                audio.init();
+                lastDpadTouch = performance.now();
+                if (dpadTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    dpadTouchId = t.identifier;
+                    updateFromPoint(t.clientX, t.clientY);
+                }
+            }, { passive: false });
+
+            dpadZone.addEventListener('touchmove', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastDpadTouch = performance.now();
+                if (dpadTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === dpadTouchId) {
+                        updateFromPoint(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            const releaseDpadTouch = (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastDpadTouch = performance.now();
+                if (dpadTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === dpadTouchId) {
+                        dpadTouchId = null;
+                        applyDpadState(null);
+                        break;
+                    }
+                }
+            };
+            dpadZone.addEventListener('touchend', releaseDpadTouch, { passive: false });
+            dpadZone.addEventListener('touchcancel', releaseDpadTouch, { passive: false });
+
+            dpadZone.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastDpadTouch < 450) return;
+                e.preventDefault();
+                audio.init();
+                dpadPointerId = e.pointerId;
+                try { dpadZone.setPointerCapture(e.pointerId); } catch (_) {}
+                updateFromPoint(e.clientX, e.clientY);
+            });
+            dpadZone.addEventListener('pointermove', (e) => {
+                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+                e.preventDefault();
+                updateFromPoint(e.clientX, e.clientY);
+            });
+            const releaseDpadPtr = (e) => {
+                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+                dpadPointerId = null;
+                applyDpadState(null);
+            };
+            dpadZone.addEventListener('pointerup', releaseDpadPtr);
+            dpadZone.addEventListener('pointercancel', releaseDpadPtr);
+        }
+
+        function bindActionButton(id, keyName, triggerEdge) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let activeTouchId = null;
+            let activePtrId = null;
+            let lastActTouch = 0;
+
+            const press = () => {
+                audio.init();
+                if (!touchState[keyName]) {
+                    touchState[keyName] = true;
+                    el.classList.add('active', 'pressed');
+                    if (triggerEdge === 'jump') input.jumpPressed = true;
+                    if (triggerEdge === 'punch') input.punchPressed = true;
+                    syncKeyInputs();
+                }
+            };
+            const release = () => {
+                touchState[keyName] = false;
+                el.classList.remove('active', 'pressed');
+                syncKeyInputs();
+            };
+
+            el.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastActTouch = performance.now();
+                if (activeTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+                    activeTouchId = e.changedTouches[0].identifier;
+                    press();
+                }
+            }, { passive: false });
+            const endT = (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastActTouch = performance.now();
+                if (activeTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === activeTouchId) {
+                        activeTouchId = null;
+                        release();
+                        break;
+                    }
+                }
+            };
+            el.addEventListener('touchend', endT, { passive: false });
+            el.addEventListener('touchcancel', endT, { passive: false });
+
+            el.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastActTouch < 450) return;
+                e.preventDefault();
+                activePtrId = e.pointerId;
+                try { el.setPointerCapture(e.pointerId); } catch (_) {}
+                press();
+            });
+            const endP = (e) => {
+                if (activePtrId === null || e.pointerId !== activePtrId) return;
+                activePtrId = null;
+                release();
+            };
+            el.addEventListener('pointerup', endP);
+            el.addEventListener('pointercancel', endP);
+        }
+
+        bindActionButton('pad-jump', 'jump', 'jump');
+        bindActionButton('pad-punch', 'punch', 'punch');
+
+        const resetAllInputs = () => {
+            dpadTouchId = null;
+            dpadPointerId = null;
+            applyDpadState(null);
+            touchState.jump = false;
+            touchState.punch = false;
+            ['pad-jump', 'pad-punch'].forEach((id) => {
+                const b = document.getElementById(id);
+                if (b) b.classList.remove('active', 'pressed');
+            });
+            Object.keys(keys).forEach((k) => { keys[k] = false; });
             syncKeyInputs();
         };
-        el.addEventListener('pointerdown', down);
-        el.addEventListener('pointerup', up);
-        el.addEventListener('pointercancel', up);
-        el.addEventListener('pointerleave', up);
-    }
-
-    bindPadButton('pad-left', 'left');
-    bindPadButton('pad-right', 'right');
-    bindPadButton('pad-down', 'down');
-    bindPadButton('pad-up', 'up', 'jump');
-    bindPadButton('pad-jump', 'jump', 'jump');
-    bindPadButton('pad-punch', 'punch', 'punch');
+        window.addEventListener('blur', resetAllInputs);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) resetAllInputs(); });
+    })();
 
     // =========================================================================
     // 6. PLAYER & ENTITY HELPERS

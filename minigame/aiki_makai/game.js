@@ -688,30 +688,198 @@
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; syncInputs(); });
 
-    function bindPad(id, name, edge) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const dn = (e) => {
-            e.preventDefault(); audio.init();
-            if (!touchState[name]) {
-                touchState[name] = true; el.classList.add('active');
-                if (edge === 'jump') input.jumpPressed = true;
-                if (edge === 'throw') input.throwPressed = true;
-                syncInputs();
-            }
+    // ★本編『BACK ALLEY BRAWL』準拠：高感度スライド8方向クロス十字キー＆長押し溜め対応マルチタッチボタン！
+    (function setupMakaiTouchControls() {
+        const dirBtns = {
+            up: document.getElementById('pad-up'),
+            down: document.getElementById('pad-down'),
+            left: document.getElementById('pad-left'),
+            right: document.getElementById('pad-right')
         };
-        const up = (e) => { e.preventDefault(); touchState[name] = false; el.classList.remove('active'); syncInputs(); };
-        el.addEventListener('pointerdown', dn);
-        el.addEventListener('pointerup', up);
-        el.addEventListener('pointercancel', up);
-        el.addEventListener('pointerleave', up);
-    }
-    bindPad('pad-left', 'left');
-    bindPad('pad-right', 'right');
-    bindPad('pad-down', 'down');
-    bindPad('pad-up', 'up', 'jump');
-    bindPad('pad-jump', 'jump', 'jump');
-    bindPad('pad-throw', 'throw', 'throw');
+        const dpadZone = document.getElementById('dpad-zone');
+        let lastDpadTouch = 0;
+        let dpadTouchId = null;
+        let dpadPointerId = null;
+
+        function computeMakaiDpad(dx, dy, radius) {
+            const dist = Math.hypot(dx, dy);
+            const deadR = Math.max(7, (radius || 72) * 0.13);
+            if (dist < deadR) return { up: false, down: false, left: false, right: false };
+            const deg = Math.atan2(dy, dx) * (180 / Math.PI);
+            return {
+                right: Math.abs(deg) <= 67.5,
+                left:  Math.abs(deg) >= 112.5,
+                down:  deg >= 38 && deg <= 142,
+                up:    deg <= -38 && deg >= -142
+            };
+        }
+
+        function applyDpadState(next) {
+            const wasUp = !!touchState.up;
+            ['up', 'down', 'left', 'right'].forEach((d) => {
+                const val = !!(next && next[d]);
+                touchState[d] = val;
+                const el = dirBtns[d];
+                if (el) {
+                    el.classList.toggle('pressed', val);
+                    el.classList.toggle('active', val);
+                }
+            });
+            if (!wasUp && touchState.up) input.jumpPressed = true;
+            syncInputs();
+        }
+
+        function updateFromPoint(clientX, clientY) {
+            if (!dpadZone) return;
+            const rect = dpadZone.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            const radius = Math.max(24, Math.min(rect.width, rect.height) * 0.5);
+            applyDpadState(computeMakaiDpad(clientX - cx, clientY - cy, radius));
+        }
+
+        if (dpadZone) {
+            dpadZone.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                audio.init();
+                lastDpadTouch = performance.now();
+                if (dpadTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    dpadTouchId = t.identifier;
+                    updateFromPoint(t.clientX, t.clientY);
+                }
+            }, { passive: false });
+
+            dpadZone.addEventListener('touchmove', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastDpadTouch = performance.now();
+                if (dpadTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === dpadTouchId) {
+                        updateFromPoint(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            const releaseDpadTouch = (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastDpadTouch = performance.now();
+                if (dpadTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === dpadTouchId) {
+                        dpadTouchId = null;
+                        applyDpadState(null);
+                        break;
+                    }
+                }
+            };
+            dpadZone.addEventListener('touchend', releaseDpadTouch, { passive: false });
+            dpadZone.addEventListener('touchcancel', releaseDpadTouch, { passive: false });
+
+            dpadZone.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastDpadTouch < 450) return;
+                e.preventDefault();
+                audio.init();
+                dpadPointerId = e.pointerId;
+                try { dpadZone.setPointerCapture(e.pointerId); } catch (_) {}
+                updateFromPoint(e.clientX, e.clientY);
+            });
+            dpadZone.addEventListener('pointermove', (e) => {
+                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+                e.preventDefault();
+                updateFromPoint(e.clientX, e.clientY);
+            });
+            const releaseDpadPtr = (e) => {
+                if (dpadPointerId === null || e.pointerId !== dpadPointerId) return;
+                dpadPointerId = null;
+                applyDpadState(null);
+            };
+            dpadZone.addEventListener('pointerup', releaseDpadPtr);
+            dpadZone.addEventListener('pointercancel', releaseDpadPtr);
+        }
+
+        function bindActionButton(id, name, edge) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let activeTouchId = null;
+            let activePtrId = null;
+            let lastActTouch = 0;
+
+            const press = () => {
+                audio.init();
+                if (!touchState[name]) {
+                    touchState[name] = true;
+                    el.classList.add('active', 'pressed');
+                    if (edge === 'jump') input.jumpPressed = true;
+                    if (edge === 'throw') input.throwPressed = true;
+                    syncInputs();
+                }
+            };
+            const release = () => {
+                touchState[name] = false;
+                el.classList.remove('active', 'pressed');
+                syncInputs();
+            };
+
+            el.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastActTouch = performance.now();
+                if (activeTouchId === null && e.changedTouches && e.changedTouches.length > 0) {
+                    activeTouchId = e.changedTouches[0].identifier;
+                    press();
+                }
+            }, { passive: false });
+            const endT = (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastActTouch = performance.now();
+                if (activeTouchId === null || !e.changedTouches) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === activeTouchId) {
+                        activeTouchId = null;
+                        release();
+                        break;
+                    }
+                }
+            };
+            el.addEventListener('touchend', endT, { passive: false });
+            el.addEventListener('touchcancel', endT, { passive: false });
+
+            el.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastActTouch < 450) return;
+                e.preventDefault();
+                activePtrId = e.pointerId;
+                try { el.setPointerCapture(e.pointerId); } catch (_) {}
+                press();
+            });
+            const endP = (e) => {
+                if (activePtrId === null || e.pointerId !== activePtrId) return;
+                activePtrId = null;
+                release();
+            };
+            el.addEventListener('pointerup', endP);
+            el.addEventListener('pointercancel', endP);
+        }
+
+        bindActionButton('pad-jump', 'jump', 'jump');
+        bindActionButton('pad-throw', 'throw', 'throw');
+
+        const resetAllInputs = () => {
+            dpadTouchId = null;
+            dpadPointerId = null;
+            applyDpadState(null);
+            touchState.jump = false;
+            touchState.throw = false;
+            ['pad-jump', 'pad-throw'].forEach((id) => {
+                const b = document.getElementById(id);
+                if (b) b.classList.remove('active', 'pressed');
+            });
+            Object.keys(keys).forEach((k) => { keys[k] = false; });
+            syncInputs();
+        };
+        window.addEventListener('blur', resetAllInputs);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) resetAllInputs(); });
+    })();
 
     function rectOverlap(a, b) {
         return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -3382,9 +3550,18 @@
         ctx.fillStyle = player.armor === 0 ? '#fb7185' : (player.armor >= 3 ? '#fde047' : (player.armor === 2 ? '#4ade80' : '#bae6fd'));
         ctx.fillText(armorTxt, 18, 38);
 
-        const skillHint = player.armor >= 3 ? ` [短:${wSpec.lv1Name} / 長:${wSpec.lv2Name}]` : (player.armor === 2 ? ` [長押し:${wSpec.lv1Name}]` : '');
-        const wepTxt = `${wSpec.icon}${wSpec.name}${skillHint}`;
+        const wepTxt = `${wSpec.icon}${wSpec.name}`;
         ctx.strokeText(wepTxt, 176, 38); ctx.fillStyle = '#e9d5ff'; ctx.fillText(wepTxt, 176, 38);
+        const skillHint = player.armor >= 3 ? `✨ 溜め魔法：[短]${wSpec.lv1Name} ／ [長]${wSpec.lv2Name}` : (player.armor === 2 ? `✨ 長押し魔法：${wSpec.lv1Name}` : '');
+        if (skillHint) {
+            ctx.save();
+            ctx.font = '900 11.5px "Noto Sans JP", sans-serif';
+            ctx.lineWidth = 3.5;
+            ctx.strokeText(skillHint, 18, 77);
+            ctx.fillStyle = player.armor >= 3 ? '#fef08a' : '#86efac';
+            ctx.fillText(skillHint, 18, 77);
+            ctx.restore();
+        }
 
         const barW = 260, barX = 18, barY = 64;
         ctx.fillStyle = 'rgba(15, 7, 26, 0.72)'; ctx.strokeStyle = 'rgba(192, 132, 252, 0.65)'; ctx.lineWidth = 1.8;
