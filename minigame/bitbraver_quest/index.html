@@ -113,6 +113,8 @@
             padding: 12px 16px;
             display: flex; align-items: center; gap: 14px;
             min-height: 106px; cursor: pointer;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
         }
         #dialog-box.hidden { display: none; }
         #dialog-face {
@@ -144,6 +146,7 @@
             font-size: 11px; font-weight: 900;
             cursor: pointer; white-space: nowrap;
             box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+            touch-action: none;
             -webkit-tap-highlight-color: transparent;
             transition: transform 0.06s ease, filter 0.1s ease;
         }
@@ -896,11 +899,11 @@
         </div>
 
         <!-- Cutscene Skip Button -->
-        <button type="button" id="cutscene-skip-btn" class="skip-pill hidden" onclick="DQ_UI.skipDialog()">⏭ スキップ</button>
+        <button type="button" id="cutscene-skip-btn" class="skip-pill hidden">⏭ スキップ</button>
 
         <!-- Dialogue Box -->
-        <div id="dialog-box" class="dq-win hidden" onclick="DQ_UI.advanceDialog()">
-            <button type="button" id="dialog-skip-btn" class="skip-pill hidden" onclick="event.stopPropagation(); DQ_UI.skipDialog();">⏭ スキップ</button>
+        <div id="dialog-box" class="dq-win hidden">
+            <button type="button" id="dialog-skip-btn" class="skip-pill hidden">⏭ スキップ</button>
             <img id="dialog-face" class="hidden" alt="顔">
             <div id="dialog-content" style="padding-right:66px;">
                 <div id="dialog-speaker"></div>
@@ -916,7 +919,7 @@
                 <div id="battle-party-row" style="flex:1;"></div>
                 <div class="battle-top-tools">
                     <button type="button" class="top-btn" id="cmd-spd" onclick="DQ_BATTLE.toggleSpeed()">⏩ 速度:通常</button>
-                    <button type="button" class="top-btn" id="cmd-skip" onclick="DQ_BATTLE.skip()" style="display:none;">⏭ スキップ</button>
+                    <button type="button" class="top-btn" id="cmd-skip" style="display:none;touch-action:none;">⏭ スキップ</button>
                     <button type="button" class="top-btn" id="cmd-swap" onclick="DQ_BATTLE.openSwap()" style="display:none;">🐴 いれかえ</button>
                 </div>
             </div>
@@ -942,7 +945,7 @@
                 <div id="battle-log-box" class="dq-win">
                     <div id="battle-log">モンスターがあらわれた！</div>
                     <div id="battle-subpanel" style="display:flex;flex-direction:column;gap:4px;margin-top:5px;"></div>
-                    <button type="button" id="battle-log-skip" class="skip-pill hidden" onclick="DQ_BATTLE.skip()">⏭ スキップ</button>
+                    <button type="button" id="battle-log-skip" class="skip-pill hidden">⏭ スキップ</button>
                 </div>
             </div>
         </div>
@@ -999,19 +1002,19 @@
 
 
         <!-- Signboard Choice Box (「看板を見る」/「やめる」) -->
-        <div id="sign-choice-overlay" class="hidden" onclick="if(event.target===this) DQ_UI.closeSignView()">
+        <div id="sign-choice-overlay" class="hidden" style="touch-action:none;">
             <div class="dq-win sign-choice-card">
                 <div class="sign-choice-title" id="sign-choice-title">🪧 看板</div>
                 <div class="sign-choice-msg" id="sign-choice-msg"></div>
                 <div class="sign-choice-btns">
-                    <button type="button" class="dq-btn gold" id="btn-sign-view" onclick="DQ_UI.openSignCloseup()">📋 看板を見る</button>
-                    <button type="button" class="dq-btn" onclick="DQ_UI.closeSignView()">✕ やめる</button>
+                    <button type="button" class="dq-btn gold" id="btn-sign-view" style="touch-action:none;">📋 看板を見る</button>
+                    <button type="button" class="dq-btn" id="btn-sign-cancel" style="touch-action:none;">✕ やめる</button>
                 </div>
             </div>
         </div>
 
         <!-- Signboard Close-up Overlay (似顔絵＆文字アップ表示！) -->
-        <div id="sign-closeup-overlay" class="hidden" onclick="if(event.target===this) DQ_UI.closeSignView()">
+        <div id="sign-closeup-overlay" class="hidden" style="touch-action:none;">
             <div class="wood-sign-frame">
                 <div class="wood-nail tl"></div><div class="wood-nail tr"></div>
                 <div class="wood-nail bl"></div><div class="wood-nail br"></div>
@@ -1030,7 +1033,7 @@
                     <div class="poster-footer" id="poster-footer"></div>
                 </div>
                 <div class="sign-back-row">
-                    <button type="button" class="dq-btn gold" onclick="DQ_UI.closeSignView()">← 戻る</button>
+                    <button type="button" class="dq-btn gold" id="btn-sign-back" style="touch-action:none;">← 戻る</button>
                 </div>
             </div>
         </div>
@@ -1057,27 +1060,27 @@
     </div>
 </div>
 
-<script src="sprites.js?v=53"></script>
-<script src="sprites_extra.js?v=53"></script>
-<script src="sprites_frost_ex.js?v=53"></script>
-<script src="sprites_astral_ex.js?v=53"></script>
-<script src="sprites_vulcan_ex.js?v=53"></script>
-<script src="sprites_abyss_ex.js?v=53"></script>
-<script src="sprites_kinoko_ex.js?v=53"></script>
-<script src="pixel_art.js?v=53"></script>
-<script src="data_core.js?v=53"></script>
-<script src="maps_ch1.js?v=53"></script>
-<script src="maps_ch23.js?v=53"></script>
-<script src="maps_ch45.js?v=53"></script>
-<script src="maps_ch67.js?v=53"></script>
-<script src="maps_desert_ex.js?v=53"></script>
-<script src="maps_frost_ex.js?v=53"></script>
-<script src="maps_astral_ex.js?v=53"></script>
-<script src="maps_vulcan_ex.js?v=53"></script>
-<script src="maps_abyss_ex.js?v=53"></script>
-<script src="maps_kinoko_ex.js?v=53"></script>
-<script src="world_map.js?v=53"></script>
-<script src="battle_fx.js?v=53"></script>
-<script src="engine.js?v=53"></script>
+<script src="sprites.js?v=54"></script>
+<script src="sprites_extra.js?v=54"></script>
+<script src="sprites_frost_ex.js?v=54"></script>
+<script src="sprites_astral_ex.js?v=54"></script>
+<script src="sprites_vulcan_ex.js?v=54"></script>
+<script src="sprites_abyss_ex.js?v=54"></script>
+<script src="sprites_kinoko_ex.js?v=54"></script>
+<script src="pixel_art.js?v=54"></script>
+<script src="data_core.js?v=54"></script>
+<script src="maps_ch1.js?v=54"></script>
+<script src="maps_ch23.js?v=54"></script>
+<script src="maps_ch45.js?v=54"></script>
+<script src="maps_ch67.js?v=54"></script>
+<script src="maps_desert_ex.js?v=54"></script>
+<script src="maps_frost_ex.js?v=54"></script>
+<script src="maps_astral_ex.js?v=54"></script>
+<script src="maps_vulcan_ex.js?v=54"></script>
+<script src="maps_abyss_ex.js?v=54"></script>
+<script src="maps_kinoko_ex.js?v=54"></script>
+<script src="world_map.js?v=54"></script>
+<script src="battle_fx.js?v=54"></script>
+<script src="engine.js?v=54"></script>
 </body>
 </html>

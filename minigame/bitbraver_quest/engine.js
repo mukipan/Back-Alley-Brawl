@@ -1175,6 +1175,12 @@
     function isDashActHeld() {
         return !!(actTouchHeld || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ || keys.Space);
     }
+    function lockFrontAutoInteract() {
+        const map = getCurMap();
+        if (!map || !state) return;
+        const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[state.dir] || [0, 1];
+        autoInteractLockKey = `${map.id}:${state.px + d[0]},${state.py + d[1]}`;
+    }
 
     function makeHeroInstance(id, lv = 1) {
         const def = CORE.HERO_DEFS[id];
@@ -1879,7 +1885,10 @@
             if (csSkip) csSkip.classList.add('hidden');
             const cb = dialogCallback;
             dialogCallback = null;
-            if (mode === 'dialog' || mode === 'cutscene') mode = 'explore';
+            if (mode === 'dialog' || mode === 'cutscene') {
+                mode = 'explore';
+                lockFrontAutoInteract();
+            }
             cutscene = null;
             if (state) saveGame('auto');
             refreshFieldHUD();
@@ -2239,6 +2248,7 @@
         if (mode === 'sign_choice' || mode === 'sign_closeup') {
             audio.cancel();
             mode = 'explore';
+            lockFrontAutoInteract();
         }
     }
 
@@ -5177,6 +5187,45 @@
         bindInstantAction(document.getElementById('p-talk'), () => {
             if (mode === 'explore') DQ_UI.partyTalk();
         });
+
+        // ★マルチタッチ即時タップバインド（左手で十字キーを押しっぱなしのまま、右手で会話送り・閉じる・スキップ・看板操作ができる！）
+        function bindMultiTouchTap(el, fn, opts) {
+            if (!el) return;
+            const stopProp = !!(opts && opts.stopProp);
+            const ignoreSelector = (opts && opts.ignoreSelector) || '';
+            const onlySelf = !!(opts && opts.onlySelf);
+            let lastTapTouch = 0;
+
+            el.addEventListener('touchstart', (e) => {
+                if (onlySelf && e.target !== el) return;
+                if (ignoreSelector && e.target && e.target.closest && e.target.closest(ignoreSelector)) return;
+                if (stopProp) e.stopPropagation();
+                if (e.cancelable) e.preventDefault();
+                lastTapTouch = performance.now();
+                audio.init();
+                fn(e);
+            }, { passive: false });
+
+            el.addEventListener('click', (e) => {
+                if (performance.now() - lastTapTouch < 600) return;
+                if (onlySelf && e.target !== el) return;
+                if (ignoreSelector && e.target && e.target.closest && e.target.closest(ignoreSelector)) return;
+                if (stopProp) e.stopPropagation();
+                audio.init();
+                fn(e);
+            });
+        }
+
+        bindMultiTouchTap(document.getElementById('dialog-skip-btn'), () => DQ_UI.skipDialog(), { stopProp: true });
+        bindMultiTouchTap(document.getElementById('cutscene-skip-btn'), () => DQ_UI.skipDialog(), { stopProp: true });
+        bindMultiTouchTap(document.getElementById('dialog-box'), () => DQ_UI.advanceDialog(), { ignoreSelector: '#dialog-skip-btn' });
+        bindMultiTouchTap(document.getElementById('btn-sign-view'), () => DQ_UI.openSignCloseup(), { stopProp: true });
+        bindMultiTouchTap(document.getElementById('btn-sign-cancel'), () => DQ_UI.closeSignView(), { stopProp: true });
+        bindMultiTouchTap(document.getElementById('btn-sign-back'), () => DQ_UI.closeSignView(), { stopProp: true });
+        bindMultiTouchTap(document.getElementById('sign-choice-overlay'), () => DQ_UI.closeSignView(), { onlySelf: true });
+        bindMultiTouchTap(document.getElementById('sign-closeup-overlay'), () => DQ_UI.closeSignView(), { onlySelf: true });
+        bindMultiTouchTap(document.getElementById('cmd-skip'), () => DQ_BATTLE.skip(), { stopProp: true });
+        bindMultiTouchTap(document.getElementById('battle-log-skip'), () => DQ_BATTLE.skip(), { stopProp: true });
 
         const clearAllInput = () => {
             dpadTouchId = null;
