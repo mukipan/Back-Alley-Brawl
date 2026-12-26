@@ -145,22 +145,37 @@
         refreshBpBadges();
     }
 
+    function gradeCssClass(grade) {
+        if (grade === 'KI') return 'grade-ki';
+        if (grade === 'GI') return 'grade-gi';
+        if (grade === 'GII') return 'grade-gii';
+        if (grade === 'GIII') return 'grade-giii';
+        return 'grade-op';
+    }
+
     function renderRaceBanner() {
         const r = currentRace;
-        const gradeCls = r.grade === 'GI' ? 'grade-gi' : (r.grade === 'GII' ? 'grade-gii' : (r.grade === 'GIII' ? 'grade-giii' : 'grade-op'));
+        const gradeCls = gradeCssClass(r.grade);
+        const gateTag = r.isKI
+            ? '<span class="ki-mode-tag">⚡ 8体異種決戦（8ゲート固定）</span>'
+            : (r.isFullGate
+                ? `<span class="fullgate-tag">🔥 ${r.fieldSize}頭フルゲート</span>`
+                : `<span class="gatecnt-tag">${r.fieldSize}頭立て</span>`);
+        const kiTag = '';
         const bEl = document.getElementById('race-header-banner');
         if (!bEl) return;
         bEl.innerHTML = `
             <div class="rh-left">
                 <span class="grade-badge ${gradeCls}">${r.grade}</span>
                 <div>
-                    <div class="rh-title">${r.course.short}${r.raceNum}R ${r.name}</div>
+                    <div class="rh-title">${r.course.short}${r.raceNum}R ${r.name} ${gateTag}${kiTag}</div>
                     <div class="rh-meta">${r.course.name} ／ <b class="${r.surface === 'turf' ? 'surf-turf' : 'surf-dirt'}">${r.surfaceLabel} ${r.distance}m（${r.distLabel}）</b> ／ ${r.weather.icon} ${r.weather.label}・馬場:${r.weather.cond} ／ 展開予想:<b>${r.expectedPace}ペース</b></div>
                 </div>
             </div>
             <div class="rh-actions">
                 <button type="button" class="mini-pill" onclick="GD_APP.nextRaceCard()">🔄 次の番組</button>
                 <button type="button" class="mini-pill gold" onclick="GD_APP.nextRaceCard('GI')">🏆 GI開催</button>
+                <button type="button" class="mini-pill ki" onclick="GD_APP.nextRaceCard('KI')">⚡ KI開催</button>
             </div>
         `;
     }
@@ -200,18 +215,27 @@
             const pwR = SIM.statRank(h.power);
             const formHtml = h.recentForm.map((p) => `<span class="fm-n ${p === 1 ? 'fm1' : (p <= 3 ? 'fm3' : '')}">${p}</span>`).join('-');
 
+            const spBadge = h.isKeita
+                ? '<span class="keita-tag">🐎馬人</span>'
+                : (h.species && h.species !== 'horse'
+                    ? `<span class="species-tag">${h.speciesIcon || ''}${h.speciesLabel}</span>`
+                    : '');
+            const bioMeta = (h.species && h.species !== 'horse' && !h.isKeita)
+                ? `${h.speciesLabel}・${h.age}`
+                : `${h.coat.label}・${h.age}`;
+
             return `<tr class="horse-row ${h.isKeita ? 'keita-row' : ''} ${isSel ? 'sel-row' : ''} ${isBacked ? 'backed-row' : ''}" onclick="GD_APP.togglePick(${h.gateNum})">
                 <td class="c-mark"><span class="mark-sym">${h.mark || '・'}</span></td>
                 <td class="c-gate">
-                    <span class="waku-box" style="background:${h.waku.bg};color:${h.waku.fg};border-color:${h.waku.border};">${h.gateNum}</span>
+                    <span class="waku-box" title="${h.waku.num}枠 ${h.gateNum}番" style="background:${h.waku.bg};color:${h.waku.fg};border-color:${h.waku.border};">${h.gateNum}</span>
                 </td>
                 <td class="c-name">
                     <div class="h-name-line">
-                        ${h.isKeita ? '<span class="keita-tag">🐎馬人</span>' : ''}
+                        ${spBadge}
                         <span class="h-name">${h.name}</span>
                         ${isBacked ? '<span class="backed-dot">買</span>' : ''}
                     </div>
-                    <div class="h-sub">${h.coat.label}・${h.age} ／ ${h.jockey} ／ <span class="style-chip">${h.style}</span> ／ 近走:${formHtml}</div>
+                    <div class="h-sub">${bioMeta} ／ ${h.jockey} ／ <span class="style-chip">${h.style}</span> ／ 近走:${formHtml}</div>
                 </td>
                 <td class="c-stats">
                     <div class="stat-pills">
@@ -252,9 +276,12 @@
                 const orderBadge = (pickPos !== -1)
                     ? `<span class="pick-order">${meta.ordered ? `${pickPos + 1}着` : '✓'}</span>`
                     : '';
+                const shortLbl = h.isKeita
+                    ? '🐎兄やん'
+                    : (h.species && h.species !== 'horse' ? `${h.speciesIcon || ''}${h.speciesLabel}` : h.name.slice(0, 5));
                 return `<button type="button" class="gate-pick-btn ${selCls} ${h.isKeita ? 'is-keita' : ''}" onclick="GD_APP.togglePick(${h.gateNum})">
                     <span class="waku-box sm" style="background:${h.waku.bg};color:${h.waku.fg};border-color:${h.waku.border};">${h.gateNum}</span>
-                    <span class="gp-name">${h.isKeita ? '兄やん' : h.name.slice(0, 5)}</span>
+                    <span class="gp-name">${shortLbl}</span>
                     ${orderBadge}
                 </button>`;
             }).join('');
@@ -355,7 +382,7 @@
 
         const badge = document.getElementById('tv-race-badge');
         if (badge) {
-            badge.innerHTML = `<span class="grade-badge sm ${r.grade === 'GI' ? 'grade-gi' : (r.grade === 'GII' ? 'grade-gii' : (r.grade === 'GIII' ? 'grade-giii' : 'grade-op'))}">${r.grade}</span> ${r.name} <span style="color:#a7f3d0;">${r.surfaceLabel}${r.distance}m</span>`;
+            badge.innerHTML = `<span class="grade-badge sm ${gradeCssClass(r.grade)}">${r.grade}</span> ${r.name} <span style="color:#a7f3d0;">${r.surfaceLabel}${r.distance}m(${r.fieldSize}頭)</span>`;
         }
         const remEl = document.getElementById('tv-rem-dist');
         if (remEl) {
@@ -371,19 +398,38 @@
             commEl.textContent = currentSim.commentary;
         }
 
-        // Compact TV Order Pillar (Top 8 live positions)
+        // Compact TV Order Pillar (Top 8 + pinned bet horses if ranked 9th〜18th!)
         const ordEl = document.getElementById('tv-order-list');
         if (ordEl) {
             const betSet = getBetGatesSet();
-            ordEl.innerHTML = sorted.map((rn, idx) => {
+            const fmtRow = (rn, rankNum) => {
                 const wk = rn.horse.waku;
                 const isB = betSet.has(rn.gateNum);
+                const disp = rn.horse.isKeita
+                    ? '🐎兄やん'
+                    : (rn.horse.species && rn.horse.species !== 'horse'
+                        ? `${rn.horse.speciesIcon || ''}${rn.horse.name.slice(0, 5)}`
+                        : rn.horse.name.slice(0, 6));
                 return `<div class="tv-ord-row ${isB ? 'is-bet' : ''} ${rn.horse.isKeita ? 'is-keita' : ''}">
-                    <span class="tv-pos">${idx + 1}</span>
+                    <span class="tv-pos">${rankNum}</span>
                     <span class="waku-box xs" style="background:${wk.bg};color:${wk.fg};border-color:${wk.border};">${rn.gateNum}</span>
-                    <span class="tv-hname">${rn.horse.isKeita ? '🐎兄やん' : rn.horse.name.slice(0, 6)}</span>
+                    <span class="tv-hname">${disp}</span>
                 </div>`;
-            }).join('');
+            };
+            const topRows = sorted.slice(0, 8).map((rn, i) => fmtRow(rn, i + 1));
+            if (sorted.length > 8) {
+                const extraPinned = [];
+                for (let i = 8; i < sorted.length; i++) {
+                    if (betSet.has(sorted[i].gateNum)) {
+                        extraPinned.push(fmtRow(sorted[i], i + 1));
+                    }
+                }
+                if (extraPinned.length > 0) {
+                    topRows.push('<div class="tv-ord-sep">── 注目馬 ──</div>');
+                    topRows.push(...extraPinned.slice(0, 3));
+                }
+            }
+            ordEl.innerHTML = topRows.join('');
         }
     }
 
@@ -423,9 +469,8 @@
 
         if (kicker) kicker.textContent = `${r.course.short}${r.raceNum}R ${r.grade}『${r.name}』 確定着順`;
         if (title) {
-            title.textContent = winH.isKeita
-                ? `🐎🏆 ${winH.gateNum}番 ギャンブル兄やん 奇跡の優勝!!`
-                : `🏆 1着：${winH.gateNum}番 ${winH.name}（${winH.popularity}人気）`;
+            const spPfx = winH.speciesLabel ? `${winH.speciesIcon || ''}${winH.speciesLabel}・` : '';
+            title.textContent = `🏆 1着：${winH.gateNum}番 ${spPfx}${winH.name}（${winH.popularity}人気）`;
         }
 
         if (payoutBanner) {
@@ -449,10 +494,11 @@
                 const timeSecReal = (r.distance / 16.5 + (rn.behindWinnerMeters / 16.5));
                 const mins = Math.floor(timeSecReal / 60);
                 const secs = (timeSecReal % 60).toFixed(1).padStart(4, '0');
+                const rSp = rn.horse.speciesLabel ? `<span class="species-tag sm">${rn.horse.speciesIcon || ''}${rn.horse.speciesLabel}</span> ` : '';
                 return `<tr class="${idx === 0 ? 'r-1st' : (idx < 3 ? 'r-top3' : '')} ${rn.horse.isKeita ? 'keita-row' : ''}">
                     <td style="font-weight:900;text-align:center;">${idx + 1}着</td>
                     <td style="text-align:center;"><span class="waku-box xs" style="background:${wk.bg};color:${wk.fg};border-color:${wk.border};">${rn.gateNum}</span></td>
-                    <td style="font-weight:900;">${rn.horse.isKeita ? '🐎 ' : ''}${rn.horse.name}${betSet.has(rn.gateNum) ? ' <span class="backed-dot">買</span>' : ''}</td>
+                    <td style="font-weight:900;">${rSp}${rn.horse.name}${betSet.has(rn.gateNum) ? ' <span class="backed-dot">買</span>' : ''}</td>
                     <td style="color:#fde68a;font-size:11px;">${idx === 0 ? `${mins}:${secs}` : rn.marginText}</td>
                     <td style="color:#cbd5e1;font-size:11px;text-align:right;">${rn.horse.winOdds.toFixed(1)}倍 (${rn.horse.popularity}人気)</td>
                 </tr>`;
