@@ -85,16 +85,61 @@
         #race-header-banner {
             flex-shrink: 0;
             display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-            background: linear-gradient(120deg, rgba(16, 46, 32, 0.94), rgba(15, 23, 42, 0.94));
+            background: linear-gradient(120deg, rgba(16, 46, 32, 0.95), rgba(13, 24, 38, 0.95));
             border: 1.5px solid rgba(52, 211, 153, 0.45);
-            border-radius: 12px; padding: 7px 12px;
+            border-radius: 11px; padding: 7px 11px;
         }
-        .rh-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-        .rh-title { font-size: 15px; font-weight: 900; color: #fff; line-height: 1.2; }
-        .rh-meta { font-size: 11px; color: #cbd5e1; margin-top: 2px; line-height: 1.35; }
-        .surf-turf { color: #4ade80; }
-        .surf-dirt { color: #fbbf24; }
-        .rh-actions { display: flex; gap: 6px; flex-shrink: 0; }
+        .rh-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1 1 300px; }
+        .rh-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .rh-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .rh-title {
+            font-size: 15px; font-weight: 900; color: #fff; line-height: 1.2;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .rh-meta-chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .meta-chip {
+            display: inline-flex; align-items: center; gap: 2px;
+            background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 5px; padding: 1px 6px;
+            font-size: 10.5px; font-weight: 800; color: #cbd5e1; white-space: nowrap;
+        }
+        .meta-chip.surf-turf { color: #4ade80; border-color: rgba(74, 222, 128, 0.45); background: rgba(20, 83, 45, 0.35); }
+        .meta-chip.surf-dirt { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); background: rgba(120, 53, 15, 0.35); }
+        .rh-actions { display: flex; gap: 5px; flex-shrink: 0; }
+
+        /* 評価損益（収支）バー */
+        #pnl-strip {
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: rgba(8, 16, 26, 0.90);
+            border: 1.5px solid rgba(250, 204, 21, 0.32);
+            border-radius: 10px; padding: 5px 10px;
+            font-size: 11px; font-weight: 800;
+        }
+        .pnl-metrics {
+            display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0;
+        }
+        .pnl-item { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; color: #94a3b8; }
+        .pnl-item b { color: #e2e8f0; font-size: 11.5px; font-weight: 900; }
+        .pnl-item.main-pnl b { font-size: 13px; font-family: 'Black Ops One', 'Noto Sans JP', sans-serif; letter-spacing: 0.02em; }
+        .pnl-pos { color: #4ade80 !important; }
+        .pnl-neg { color: #f87171 !important; }
+        .pnl-zero { color: #cbd5e1 !important; }
+        .pnl-roi { font-size: 10px; color: #fde68a; font-weight: 800; margin-left: 2px; }
+        .pnl-reset-btn {
+            flex-shrink: 0;
+            background: rgba(51, 65, 85, 0.85); border: 1.5px solid rgba(148, 163, 184, 0.55);
+            color: #e2e8f0; border-radius: 7px; padding: 3px 8px;
+            font-size: 10.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+        .pnl-reset-btn:hover { border-color: #f87171; color: #fecaca; }
+        .pnl-reset-btn:active { transform: scale(0.95); }
+
+        #res-pnl-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+            background: rgba(8, 16, 28, 0.90); border: 1.5px solid rgba(250, 204, 21, 0.35);
+            border-radius: 9px; padding: 7px 10px; margin-bottom: 10px; font-size: 11.5px;
+        }
 
         .grade-badge {
             display: inline-flex; align-items: center; justify-content: center;
@@ -110,19 +155,19 @@
         .grade-op   { background: #334155; border: 1.5px solid #94a3b8; color: #e2e8f0; }
 
         .fullgate-tag {
-            display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 6px; margin-left: 4px;
-            border-radius: 999px; background: rgba(220, 38, 38, 0.28); border: 1px solid #f87171; color: #fef08a;
-            vertical-align: middle;
+            display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+            font-size: 10px; font-weight: 900; padding: 1px 7px;
+            border-radius: 999px; background: rgba(220, 38, 38, 0.30); border: 1px solid #f87171; color: #fef08a;
         }
         .gatecnt-tag {
-            display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px; margin-left: 4px;
-            border-radius: 999px; background: rgba(51, 65, 85, 0.7); border: 1px solid #64748b; color: #cbd5e1;
-            vertical-align: middle;
+            display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+            font-size: 10px; font-weight: 800; padding: 1px 7px;
+            border-radius: 999px; background: rgba(51, 65, 85, 0.75); border: 1px solid #64748b; color: #cbd5e1;
         }
         .ki-mode-tag {
-            display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 6px; margin-left: 4px;
-            border-radius: 999px; background: rgba(168, 85, 247, 0.30); border: 1px solid #e879f9; color: #f5d0fe;
-            vertical-align: middle;
+            display: inline-flex; align-items: center; flex-shrink: 0; white-space: nowrap;
+            font-size: 10px; font-weight: 900; padding: 1px 7px;
+            border-radius: 999px; background: rgba(168, 85, 247, 0.32); border: 1px solid #e879f9; color: #f5d0fe;
         }
         .species-tag {
             font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 4px;
@@ -216,7 +261,7 @@
         .fm-n.fm3 { color: #86efac; }
         .stat-pills { display: flex; gap: 4px; font-size: 10px; font-weight: 800; color: #cbd5e1; white-space: nowrap; }
         .apt-line { font-size: 10px; color: #94a3b8; margin-top: 2px; white-space: nowrap; }
-        .c-cond { text-align: center; width: 46px; }
+        .c-cond { text-align: center; width: 50px; white-space: nowrap; }
         .c-odds { text-align: right; padding-right: 8px !important; width: 58px; }
         .odds-val { font-family: 'Black Ops One', sans-serif; font-size: 14px; color: #f8fafc; }
         .odds-val.fav { color: #fde047; }
@@ -518,9 +563,24 @@
             .bp-box { padding: 3px 8px; font-size: 10.5px; }
             .nav-btn { padding: 3px 7px; font-size: 10px; }
 
-            #race-header-banner { padding: 6px 8px; }
-            .rh-title { font-size: 13px; }
-            .rh-meta { font-size: 10px; }
+            #betting-view { padding: 6px 7px 7px; gap: 5px; }
+            #race-header-banner {
+                flex-direction: column; align-items: stretch; gap: 6px; padding: 7px 9px;
+            }
+            .rh-left { flex: 0 0 auto; gap: 8px; }
+            .grade-badge { min-width: 38px; padding: 3px 6px; font-size: 13px; }
+            .rh-title { font-size: 13.5px; }
+            .meta-chip { font-size: 9.5px; padding: 1px 5px; }
+            .rh-actions {
+                width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+            }
+            .mini-pill { padding: 5px 4px; font-size: 10.5px; text-align: center; }
+
+            #pnl-strip { padding: 4px 8px; gap: 6px; }
+            .pnl-metrics { gap: 4px 8px; font-size: 10px; }
+            .pnl-item b { font-size: 10.5px; }
+            .pnl-item.main-pnl b { font-size: 11.5px; }
+            .pnl-reset-btn { padding: 3px 6px; font-size: 9.5px; }
             #mobile-tabs { display: grid; }
             #betting-grid { grid-template-columns: 1fr; }
             #betting-grid[data-mtab="card"] #right-col { display: none; }
@@ -596,9 +656,15 @@
             .bp-box { padding: 2px 8px; font-size: 10.5px; }
             .nav-btn { padding: 3px 8px; font-size: 10px; }
             #betting-view { padding: 4px 6px; gap: 4px; }
-            #race-header-banner { padding: 4px 8px; }
+            #race-header-banner { padding: 4px 8px; gap: 6px; }
+            .rh-left { flex: 1 1 240px; gap: 6px; }
+            .grade-badge { min-width: 34px; padding: 2px 5px; font-size: 12px; }
             .rh-title { font-size: 12.5px; }
-            .rh-meta { font-size: 9.5px; }
+            .meta-chip { font-size: 9px; padding: 0.5px 4px; }
+            .mini-pill { padding: 3px 7px; font-size: 10px; }
+            #pnl-strip { padding: 3px 8px; font-size: 10px; }
+            .pnl-item.main-pnl b { font-size: 11px; }
+            .pnl-reset-btn { padding: 2px 6px; font-size: 9.5px; }
             #paddock-panel { display: none; }
             .btype-btn, .stake-btn { padding: 3px 2px; font-size: 9.5px; }
             .custom-stake-row { padding: 2px 5px; gap: 4px; }
@@ -649,6 +715,12 @@
     <!-- BETTING & PADDOCK VIEW -->
     <main id="betting-view">
         <div id="race-header-banner"></div>
+
+        <!-- Cumulative P&L (総支出・総払戻・評価損益) -->
+        <div id="pnl-strip">
+            <div class="pnl-metrics" id="pnl-metrics"></div>
+            <button type="button" class="pnl-reset-btn" onclick="GD_APP.openResetPnlModal()">🔄 リセット</button>
+        </div>
 
         <!-- Portrait Mobile Tabs -->
         <div id="mobile-tabs">
@@ -794,12 +866,30 @@
         </div>
     </div>
 
+    <!-- P&L RESET CONFIRMATION OVERLAY -->
+    <div id="reset-pnl-overlay" class="modal-bg hidden">
+        <div class="modal-card" style="max-width:420px;text-align:center;">
+            <div style="font-size:34px;">📊</div>
+            <h2 style="margin:6px 0 8px;color:#fde047;font-size:18px;">評価損益をリセットしますか？</h2>
+            <div id="reset-pnl-summary" style="background:rgba(6,12,20,0.85);border:1px solid #334155;border-radius:10px;padding:10px;margin:10px 0;font-size:12px;line-height:1.7;color:#e2e8f0;"></div>
+            <p style="font-size:11.5px;color:#94a3b8;line-height:1.5;margin:6px 0 12px;">
+                これまでの総支出・総払戻・評価損益を <b>0 BP</b> に戻します。<br>
+                <span style="color:#86efac;">※本編の所持BPは一切減りません。</span>
+            </p>
+            <div class="res-btn-grid">
+                <button type="button" class="res-btn" onclick="GD_APP.closeResetPnlModal()">キャンセル</button>
+                <button type="button" class="res-btn" style="background:linear-gradient(135deg,#991b1b,#dc2626);border-color:#fca5a5;color:#fff;" onclick="GD_APP.confirmResetPnl()">🔄 リセットする</button>
+            </div>
+        </div>
+    </div>
+
     <!-- OFFICIAL RESULT & PAYOUT OVERLAY -->
     <div id="result-overlay" class="modal-bg hidden">
         <div class="modal-card">
             <div id="res-kicker" style="font-size:11px;font-weight:900;color:#86efac;letter-spacing:0.08em;"></div>
             <div id="res-title" style="font-size:19px;font-weight:900;color:#fef08a;margin-top:3px;"></div>
             <div id="res-payout-banner" class="res-banner"></div>
+            <div id="res-pnl-bar"></div>
 
             <div style="max-height:220px;overflow-y:auto;border:1px solid rgba(148,163,184,0.2);border-radius:8px;margin-bottom:8px;">
                 <table class="res-tbl" style="margin-bottom:0;">
@@ -821,9 +911,9 @@
     </div>
 </div>
 
-<script src="audio.js?v=7"></script>
-<script src="horses.js?v=7"></script>
-<script src="renderer3d.js?v=7"></script>
-<script src="game.js?v=7"></script>
+<script src="audio.js?v=8"></script>
+<script src="horses.js?v=8"></script>
+<script src="renderer3d.js?v=8"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>

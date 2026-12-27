@@ -81,14 +81,55 @@
     }
 
     function loadDerbyStats() {
+        const def = {
+            races: 0, wins: 0, g1Wins: 0, keitaWins: 0,
+            bestOdds: 0, bestPayout: 0,
+            totalSpent: 0, totalReturned: 0, totalProfit: 0
+        };
         try {
             const raw = localStorage.getItem(DERBY_SAVE_KEY);
             if (raw) {
                 const d = JSON.parse(raw);
-                return Object.assign({ races: 0, wins: 0, g1Wins: 0, keitaWins: 0, bestOdds: 0, bestPayout: 0, totalProfit: 0 }, d);
+                const merged = Object.assign({}, def, d);
+                if (typeof d.totalSpent !== 'number' || typeof d.totalReturned !== 'number') {
+                    const prevP = Number(d.totalProfit) || 0;
+                    merged.totalSpent = prevP < 0 ? Math.abs(prevP) : 0;
+                    merged.totalReturned = prevP > 0 ? prevP : 0;
+                }
+                merged.totalSpent = Math.max(0, Math.floor(Number(merged.totalSpent) || 0));
+                merged.totalReturned = Math.max(0, Math.floor(Number(merged.totalReturned) || 0));
+                merged.totalProfit = merged.totalReturned - merged.totalSpent;
+                return merged;
             }
         } catch (_) {}
-        return { races: 0, wins: 0, g1Wins: 0, keitaWins: 0, bestOdds: 0, bestPayout: 0, totalProfit: 0 };
+        return def;
+    }
+
+    function buildPnlMetricsHtml(st) {
+        const spent = st.totalSpent || 0;
+        const ret = st.totalReturned || 0;
+        const profit = ret - spent;
+        const sign = profit > 0 ? '+' : '';
+        const pCls = profit > 0 ? 'pnl-pos' : (profit < 0 ? 'pnl-neg' : 'pnl-zero');
+        const roiHtml = spent > 0 ? `<span class="pnl-roi">(回収${Math.round((ret / spent) * 100)}%)</span>` : '';
+        return `
+            <span class="pnl-item main-pnl">評価損益 <b class="${pCls}">${sign}${profit.toLocaleString()} BP</b>${roiHtml}</span>
+            <span class="pnl-item">支出 <b>${spent.toLocaleString()}</b></span>
+            <span class="pnl-item">払戻 <b>${ret.toLocaleString()}</b></span>
+        `;
+    }
+
+    function renderPnlStrip() {
+        const st = loadDerbyStats();
+        const el = document.getElementById('pnl-metrics');
+        if (el) el.innerHTML = buildPnlMetricsHtml(st);
+        const resBar = document.getElementById('res-pnl-bar');
+        if (resBar) {
+            resBar.innerHTML = `
+                <div class="pnl-metrics">${buildPnlMetricsHtml(st)}</div>
+                <button type="button" class="pnl-reset-btn" onclick="GD_APP.openResetPnlModal()">🔄 損益リセット</button>
+            `;
+        }
     }
 
     function saveDerbyStats(st) {
@@ -139,6 +180,7 @@
         document.getElementById('result-overlay').classList.add('hidden');
 
         renderRaceBanner();
+        renderPnlStrip();
         renderRaceCard();
         renderBetBuilder();
         renderCart();
@@ -157,19 +199,27 @@
         const r = currentRace;
         const gradeCls = gradeCssClass(r.grade);
         const gateTag = r.isKI
-            ? '<span class="ki-mode-tag">⚡ 8体異種決戦（8ゲート固定）</span>'
+            ? '<span class="ki-mode-tag">⚡8体異種</span>'
             : (r.isFullGate
-                ? `<span class="fullgate-tag">🔥 ${r.fieldSize}頭フルゲート</span>`
-                : `<span class="gatecnt-tag">${r.fieldSize}頭立て</span>`);
-        const kiTag = '';
+                ? `<span class="fullgate-tag">🔥${r.fieldSize}頭フル</span>`
+                : `<span class="gatecnt-tag">${r.fieldSize}頭</span>`);
+        const surfCls = r.surface === 'turf' ? 'surf-turf' : 'surf-dirt';
         const bEl = document.getElementById('race-header-banner');
         if (!bEl) return;
         bEl.innerHTML = `
             <div class="rh-left">
                 <span class="grade-badge ${gradeCls}">${r.grade}</span>
-                <div>
-                    <div class="rh-title">${r.course.short}${r.raceNum}R ${r.name} ${gateTag}${kiTag}</div>
-                    <div class="rh-meta">${r.course.name} ／ <b class="${r.surface === 'turf' ? 'surf-turf' : 'surf-dirt'}">${r.surfaceLabel} ${r.distance}m（${r.distLabel}）</b> ／ ${r.weather.icon} ${r.weather.label}・馬場:${r.weather.cond} ／ 展開予想:<b>${r.expectedPace}ペース</b></div>
+                <div class="rh-info">
+                    <div class="rh-title-row">
+                        <span class="rh-title">${r.course.short}${r.raceNum}R ${r.name}</span>
+                        ${gateTag}
+                    </div>
+                    <div class="rh-meta-chips">
+                        <span class="meta-chip ${surfCls}">${r.surfaceLabel} ${r.distance}m</span>
+                        <span class="meta-chip">${r.weather.icon} ${r.weather.cond}</span>
+                        <span class="meta-chip">${r.expectedPace}ペース</span>
+                        <span class="meta-chip">${r.course.short}コース</span>
+                    </div>
                 </div>
             </div>
             <div class="rh-actions">
@@ -451,7 +501,9 @@
                 if (lastEval.totalPayout > stats.bestPayout) stats.bestPayout = lastEval.totalPayout;
             }
             if (fin[0].horse.isKeita) stats.keitaWins++;
-            stats.totalProfit += lastEval.netProfit;
+            stats.totalSpent = (stats.totalSpent || 0) + (lastEval.totalBet || 0);
+            stats.totalReturned = (stats.totalReturned || 0) + (lastEval.totalPayout || 0);
+            stats.totalProfit = stats.totalReturned - stats.totalSpent;
             saveDerbyStats(stats);
 
             if (window.GD_AUDIO) {
@@ -521,6 +573,7 @@
             }
         }
 
+        renderPnlStrip();
         document.getElementById('result-overlay').classList.remove('hidden');
         refreshBpBadges();
     }
@@ -848,6 +901,39 @@
             document.querySelectorAll('.mtab-btn').forEach((b) => {
                 b.classList.toggle('active', b.dataset.mtab === tab);
             });
+        },
+        openResetPnlModal() {
+            const st = loadDerbyStats();
+            const profit = st.totalReturned - st.totalSpent;
+            const sign = profit > 0 ? '+' : '';
+            const pCol = profit > 0 ? '#4ade80' : (profit < 0 ? '#f87171' : '#cbd5e1');
+            const roi = st.totalSpent > 0 ? `${Math.round((st.totalReturned / st.totalSpent) * 100)}%` : '---';
+            const sumEl = document.getElementById('reset-pnl-summary');
+            if (sumEl) {
+                sumEl.innerHTML = `
+                    <div>総支出：<b>${st.totalSpent.toLocaleString()} BP</b> ／ 総払戻：<b>${st.totalReturned.toLocaleString()} BP</b></div>
+                    <div>現在の評価損益：<b style="color:${pCol};font-size:15px;">${sign}${profit.toLocaleString()} BP</b>（回収率 ${roi}）</div>
+                `;
+            }
+            const ov = document.getElementById('reset-pnl-overlay');
+            if (ov) ov.classList.remove('hidden');
+            if (window.GD_AUDIO) window.GD_AUDIO.playClick(640);
+        },
+        closeResetPnlModal() {
+            const ov = document.getElementById('reset-pnl-overlay');
+            if (ov) ov.classList.add('hidden');
+            if (window.GD_AUDIO) window.GD_AUDIO.playCancel();
+        },
+        confirmResetPnl() {
+            const st = loadDerbyStats();
+            st.totalSpent = 0;
+            st.totalReturned = 0;
+            st.totalProfit = 0;
+            saveDerbyStats(st);
+            renderPnlStrip();
+            const ov = document.getElementById('reset-pnl-overlay');
+            if (ov) ov.classList.add('hidden');
+            if (window.GD_AUDIO) window.GD_AUDIO.playClick(920);
         },
         goHub() {
             if (appPhase === 'betting') refundCart();
