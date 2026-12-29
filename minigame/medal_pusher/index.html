@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>路地裏メダル落とし JACKPOT 777 — スロット・ジャック専用 | BACK ALLEY BRAWL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        :root {
+            --gold: #fde047;
+            --amber: #f59e0b;
+            --crimson: #dc2626;
+            --panel: rgba(16, 12, 24, 0.94);
+            --border: rgba(250, 204, 21, 0.38);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; max-width: 100%; height: 100%; height: 100dvh;
+            background: radial-gradient(circle at 50% 10%, #2a1228 0%, #100814 58%, #06040a 100%);
+            color: #f8fafc;
+            font-family: 'Noto Sans JP', system-ui, sans-serif;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+
+        #app-shell {
+            width: 100%; height: 100%; height: 100dvh;
+            display: flex; flex-direction: column;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            overflow: hidden;
+        }
+
+        /* =====================================================================
+           Top Navigation Bar (Desktop & Landscape: 1-line; Portrait: clean 2-zone)
+           ===================================================================== */
+        #top-nav {
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 6px 12px;
+            background: linear-gradient(90deg, rgba(22, 10, 26, 0.98), rgba(46, 16, 30, 0.96), rgba(22, 10, 26, 0.98));
+            border-bottom: 2px solid rgba(250, 204, 21, 0.45);
+            z-index: 20;
+            min-width: 0;
+        }
+        .nav-top-row {
+            display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto;
+        }
+        .nav-logo {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(14px, 2.2vw, 20px);
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 65%, #f43f5e 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            min-width: 0;
+        }
+        .bp-box {
+            display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+            background: rgba(245, 158, 11, 0.20);
+            border: 1.5px solid rgba(250, 204, 21, 0.78);
+            color: #fef08a; border-radius: 999px;
+            padding: 3px 10px; font-size: 11.5px; font-weight: 900; white-space: nowrap;
+        }
+        .nav-btns {
+            display: flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: nowrap;
+        }
+        .nav-btn {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1.5px solid rgba(148, 163, 184, 0.55);
+            color: #e2e8f0; border-radius: 999px;
+            padding: 4px 9px; font-size: 10.5px; font-weight: 900;
+            cursor: pointer; white-space: nowrap;
+            display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+        }
+        .nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .nav-btn:active { transform: scale(0.95); }
+        .nav-btn.relief { background: rgba(16, 185, 129, 0.26); border-color: #34d399; color: #a7f3d0; }
+        .nav-btn.help   { background: rgba(126, 34, 206, 0.30); border-color: #c084fc; color: #f3e8ff; }
+        .nav-btn.danger { border-color: rgba(248, 113, 113, 0.72); color: #fecaca; }
+
+        /* =====================================================================
+           Main Workspace (Desktop & Landscape: Left Cabinet + Right Console)
+           ===================================================================== */
+        #arcade-main {
+            flex: 1 1 0; min-height: 0; min-width: 0; width: 100%;
+            display: flex; flex-direction: row; align-items: stretch; justify-content: center;
+            gap: 10px; padding: 8px 10px;
+            overflow: hidden;
+        }
+
+        /* Cabinet Stage (Canvas sized pixel-accurately by JS fitCabinetCanvas!) */
+        #cabinet-wrap {
+            flex: 1 1 0; min-width: 0; min-height: 0;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+        #pusherCanvas {
+            display: block;
+            border-radius: 13px;
+            border: 2.5px solid rgba(250, 204, 21, 0.75);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.8), 0 0 20px rgba(245, 158, 11, 0.22);
+            touch-action: none;
+            cursor: crosshair;
+            background: #090d16;
+        }
+
+        /* Control Console Panel */
+        #console-panel {
+            width: clamp(255px, 34vw, 330px); flex-shrink: 0;
+            display: flex; flex-direction: column; justify-content: center; gap: 8px;
+            min-height: 0; min-width: 0; overflow: hidden;
+        }
+        .c-card {
+            background: var(--panel);
+            border: 1.5px solid var(--border);
+            border-radius: 11px; padding: 8px 9px;
+            display: flex; flex-direction: column; gap: 6px;
+            min-width: 0;
+        }
+        .c-head {
+            font-size: 10.5px; font-weight: 900; color: var(--gold);
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* Rate Selector */
+        .rate-grid {
+            display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
+        }
+        .rate-btn {
+            background: #0f172a; border: 1.5px solid #475569; color: #cbd5e1;
+            border-radius: 7px; padding: 5px 1px; font-size: 10.5px; font-weight: 900;
+            cursor: pointer; white-space: nowrap; text-align: center;
+            min-width: 0; overflow: hidden;
+        }
+        .rate-btn.active {
+            background: linear-gradient(135deg, #b45309, #eab308);
+            border-color: #fef08a; color: #09090b;
+        }
+
+        /* P&L Strip (Structured 2-row summary — zero text collisions even with huge BP!) */
+        #pnl-strip {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            background: rgba(8, 12, 22, 0.92);
+            border: 1.5px solid rgba(250, 204, 21, 0.34);
+            border-radius: 10px; padding: 6px 9px;
+            min-width: 0;
+        }
+        .pnl-metrics {
+            display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1;
+        }
+        .pnl-line-top {
+            display: flex; align-items: baseline; gap: 4px; flex-wrap: nowrap;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            font-size: 10.5px; color: #cbd5e1; font-weight: 800;
+        }
+        .pnl-line-top b {
+            font-size: 13px; font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            letter-spacing: 0.02em;
+        }
+        .pnl-line-sub {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+            font-size: 10px; color: #94a3b8; font-weight: 800;
+        }
+        .pnl-line-sub b { color: #e2e8f0; font-weight: 900; }
+        .pnl-pos { color: #4ade80 !important; }
+        .pnl-neg { color: #f87171 !important; }
+        .pnl-zero { color: #cbd5e1 !important; }
+        .pnl-roi { font-size: 9.5px; color: #fde68a; font-weight: 800; }
+        .pnl-reset-btn {
+            flex-shrink: 0;
+            background: rgba(51, 65, 85, 0.88); border: 1.5px solid rgba(148, 163, 184, 0.55);
+            color: #e2e8f0; border-radius: 7px; padding: 5px 8px;
+            font-size: 10px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+        .pnl-reset-btn:hover { border-color: #f87171; color: #fecaca; }
+        .pnl-reset-btn:active { transform: scale(0.95); }
+
+        /* Action Buttons (Structured 2-line buttons so cost text never clips or wraps badly!) */
+        .action-stack {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+        }
+        .act-btn {
+            width: 100%; padding: 8px 6px; border-radius: 10px;
+            font-weight: 900; cursor: pointer;
+            border: 2px solid #94a3b8; color: #fff;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 1px; line-height: 1.15; min-width: 0;
+            transition: transform 0.08s ease;
+        }
+        .act-btn:active { transform: scale(0.96); }
+        .act-main { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .act-sub  { font-size: 10px; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .act-btn.drop1 {
+            background: linear-gradient(135deg, #b45309, #eab308);
+            border-color: #fef08a; color: #1c1002;
+        }
+        .act-btn.drop5 {
+            background: linear-gradient(135deg, #be123c, #f97316);
+            border-color: #fde047;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.32);
+        }
+        .act-btn.auto {
+            grid-column: 1 / -1;
+            flex-direction: row; gap: 6px; padding: 9px 10px;
+            background: #1e293b; border-color: #64748b; color: #cbd5e1;
+        }
+        .act-btn.auto.active {
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            border-color: #7dd3fc; color: #fff;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+        }
+
+        /* Payout Legend Card (visible on tall desktop/tablet; mobile uses 📖 配当 modal) */
+        .legend-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px;
+            font-size: 10.5px; color: #cbd5e1;
+        }
+        .lg-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 4px;
+            background: rgba(15, 23, 42, 0.78); border-radius: 6px; padding: 3px 6px;
+            white-space: nowrap;
+        }
+        .lg-row b { color: #fde047; }
+
+        /* Modals */
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 60;
+            background: rgba(4, 6, 14, 0.85);
+            display: flex; align-items: center; justify-content: center;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        }
+        .modal-card {
+            width: min(440px, 100%); max-height: 90dvh; overflow-y: auto;
+            background: linear-gradient(165deg, #211024 0%, #090c18 100%);
+            border: 2.5px solid #fde047; border-radius: 16px;
+            padding: 15px 16px; text-align: center;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+        }
+        .modal-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+        .m-btn {
+            padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 900;
+            background: #1e293b; border: 1.5px solid #64748b; color: #f8fafc; cursor: pointer;
+        }
+        .m-btn.gold { background: linear-gradient(135deg, #b45309, #dc2626); border-color: #fde047; color: #fef08a; }
+        .m-btn.red  { background: linear-gradient(135deg, #991b1b, #dc2626); border-color: #fca5a5; color: #fff; }
+
+        /* =====================================================================
+           Portrait Mobile Layout (スマホ縦持ち：2段ヘッダー＋最大筐体＋下部3ボタン)
+           ===================================================================== */
+        @media (orientation: portrait) and (max-width: 820px), (max-width: 600px) {
+            #top-nav {
+                flex-direction: column; align-items: stretch; gap: 4px;
+                padding: 5px 8px;
+            }
+            .nav-top-row {
+                justify-content: space-between; width: 100%;
+            }
+            .nav-logo { font-size: 13.5px; }
+            .bp-box { padding: 2px 9px; font-size: 11px; }
+            .nav-btns {
+                width: 100%; justify-content: space-between; gap: 4px;
+            }
+            .nav-btn {
+                flex: 1 1 0; padding: 3.5px 4px; font-size: 10px;
+            }
+
+            #arcade-main {
+                flex-direction: column; align-items: stretch; justify-content: flex-start;
+                padding: 5px 6px 6px; gap: 5px;
+            }
+            #cabinet-wrap {
+                flex: 1 1 0; min-height: 0; width: 100%;
+            }
+            #pusherCanvas { border-radius: 10px; border-width: 2px; }
+
+            #console-panel {
+                width: 100%; flex-shrink: 0; gap: 4px;
+            }
+            #legend-card { display: none; }
+            .c-card { padding: 4px 6px; gap: 3px; border-radius: 9px; }
+            .c-head { display: none; }
+            .rate-btn { padding: 4px 1px; font-size: 10px; }
+
+            #pnl-strip { padding: 4px 7px; border-radius: 8px; }
+            .pnl-line-top { font-size: 10px; }
+            .pnl-line-top b { font-size: 11.5px; }
+            .pnl-line-sub { font-size: 9.5px; gap: 6px; }
+            .pnl-reset-btn { padding: 4px 7px; font-size: 9.5px; }
+
+            .action-stack {
+                grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px;
+            }
+            .act-btn { padding: 6px 3px; border-radius: 9px; }
+            .act-main { font-size: 11px; }
+            .act-sub  { font-size: 9px; }
+            .act-btn.auto {
+                grid-column: auto; flex-direction: column; gap: 1px; padding: 6px 3px;
+            }
+        }
+
+        /* =====================================================================
+           Compact Landscape Mobile Layout (スマホ横持ち：1行極薄ヘッダー＋左右2分割!)
+           ===================================================================== */
+        @media (orientation: landscape) and (max-height: 600px) {
+            #top-nav {
+                flex-direction: row; align-items: center; gap: 6px;
+                padding: 3px max(8px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
+            }
+            .nav-top-row { gap: 6px; }
+            .nav-logo { font-size: 13px; }
+            .bp-box { padding: 2px 8px; font-size: 10.5px; }
+            .nav-btns { gap: 4px; }
+            .nav-btn { padding: 3px 7px; font-size: 10px; }
+
+            #arcade-main {
+                flex-direction: row; align-items: stretch; justify-content: center;
+                padding: 5px 8px; gap: 8px;
+            }
+            #cabinet-wrap { flex: 1 1 0; min-width: 0; min-height: 0; }
+            #pusherCanvas { border-radius: 10px; border-width: 2px; }
+
+            #console-panel {
+                width: clamp(232px, 40vw, 310px);
+                flex-shrink: 0; gap: 5px; justify-content: center;
+            }
+            #legend-card { display: none; }
+            .c-card { padding: 5px 7px; gap: 4px; border-radius: 9px; }
+            .c-head { font-size: 9.5px; }
+            .rate-btn { padding: 4px 1px; font-size: 9.5px; }
+
+            #pnl-strip { padding: 4px 7px; border-radius: 8px; }
+            .pnl-line-top { font-size: 10px; }
+            .pnl-line-top b { font-size: 11.5px; }
+            .pnl-line-sub { font-size: 9px; gap: 6px; }
+            .pnl-reset-btn { padding: 3px 6px; font-size: 9.5px; }
+
+            .action-stack {
+                grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
+            }
+            .act-btn { padding: 6px 4px; border-radius: 9px; }
+            .act-main { font-size: 11px; }
+            .act-sub  { font-size: 9px; }
+            .act-btn.auto { grid-column: 1 / -1; flex-direction: row; padding: 7px 8px; }
+        }
+    </style>
+</head>
+<body>
+<div id="app-shell">
+    <!-- Top Header -->
+    <header id="top-nav">
+        <div class="nav-top-row">
+            <div class="nav-logo">🎰 路地裏メダル落とし 777</div>
+            <div class="bp-box">💰 <span id="hud-bp">0 BP</span></div>
+        </div>
+        <div class="nav-btns">
+            <button type="button" id="btn-relief-bp" class="nav-btn relief" style="display:none;" onclick="MP_APP.claimReliefBP()">🎁 +300</button>
+            <button type="button" class="nav-btn help" onclick="MP_APP.openHelpModal()">📖 配当</button>
+            <button type="button" id="btn-mute" class="nav-btn" onclick="MP_APP.toggleMute()">🔊 音ON</button>
+            <button type="button" class="nav-btn" onclick="MP_APP.goHub()">🎮 館へ</button>
+            <button type="button" class="nav-btn danger" onclick="MP_APP.goMain()">🏠 本編</button>
+        </div>
+    </header>
+
+    <!-- Main Arcade Body -->
+    <main id="arcade-main">
+        <div id="cabinet-wrap">
+            <canvas id="pusherCanvas" width="540" height="760"></canvas>
+        </div>
+
+        <aside id="console-panel">
+            <!-- Rate Selector (Separate Saved Table per Rate!) -->
+            <div class="c-card">
+                <div class="c-head">
+                    <span>🪙 1枚レート（レート別に台を保存）</span>
+                </div>
+                <div class="rate-grid">
+                    <button type="button" class="rate-btn" data-rate="10"   onclick="MP_APP.setRate(10)">10BP</button>
+                    <button type="button" class="rate-btn active" data-rate="50" onclick="MP_APP.setRate(50)">50BP</button>
+                    <button type="button" class="rate-btn" data-rate="100"  onclick="MP_APP.setRate(100)">100BP</button>
+                    <button type="button" class="rate-btn" data-rate="500"  onclick="MP_APP.setRate(500)">500BP</button>
+                    <button type="button" class="rate-btn" data-rate="1000" onclick="MP_APP.setRate(1000)">1千BP</button>
+                </div>
+            </div>
+
+            <!-- Cumulative P&L -->
+            <div id="pnl-strip">
+                <div class="pnl-metrics" id="pnl-metrics"></div>
+                <button type="button" class="pnl-reset-btn" onclick="MP_APP.openResetPnlModal()">🔄 リセット</button>
+            </div>
+
+            <!-- Quick Drop Buttons -->
+            <div class="action-stack">
+                <button type="button" id="btn-drop-one"  class="act-btn drop1" onclick="MP_APP.dropOne()">
+                    <span class="act-main">🪙 1枚投入</span>
+                    <span class="act-sub" id="lbl-drop1-sub">-50 BP</span>
+                </button>
+                <button type="button" id="btn-drop-five" class="act-btn drop5" onclick="MP_APP.dropFive()">
+                    <span class="act-main">⚡ 5枚拡散</span>
+                    <span class="act-sub" id="lbl-drop5-sub">-250 BP</span>
+                </button>
+                <button type="button" id="btn-auto-fire" class="act-btn auto"  onclick="MP_APP.toggleAuto()">
+                    <span class="act-main">🔄 オート連射</span>
+                    <span class="act-sub" id="lbl-auto-sub">OFF</span>
+                </button>
+            </div>
+
+            <!-- Payout & Rules Card (Desktop / Tall Tablet) -->
+            <div class="c-card" id="legend-card">
+                <div class="c-head"><span>🎰 スロット・ジャック配当表</span></div>
+                <div class="legend-grid">
+                    <div class="lg-row"><span>🍒🍒🍒</span><b>+14枚</b></div>
+                    <div class="lg-row"><span>🔔🔔🔔</span><b>+22枚</b></div>
+                    <div class="lg-row"><span>🍄🍄🍄</span><b>キノコ婆暴走!</b></div>
+                    <div class="lg-row"><span>💎💎💎</span><b>+34枚＋壁</b></div>
+                    <div class="lg-row"><span>🔮🔮🔮</span><b>JPオーブ!</b></div>
+                    <div class="lg-row"><span>👑 / 7️⃣</span><b>+65 / FEVER</b></div>
+                </div>
+                <div style="font-size:10px;color:#94a3b8;line-height:1.5;">
+                    🎰 動く<b>『スロット入口』</b>にコインを通すとスロット回転！<br>
+                    🔮 <b>JPオーブ</b>を手前に落とすと <b>12分割ルーレット</b> 発動！<br>
+                    🍄 <b>キノコ婆</b>が当たると増殖して大暴れ➔しおれてコイン化！
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- PAYOUT & RULES MODAL (Always accessible on Mobile Portrait & Landscape!) -->
+    <div id="help-overlay" class="modal-bg hidden" onclick="if(event.target===this) MP_APP.closeHelpModal()">
+        <div class="modal-card">
+            <h2 style="margin:2px 0 10px;color:#fde047;font-size:17px;">🎰 配当表 ＆ 遊び方ガイド</h2>
+            <div class="legend-grid" style="margin-bottom:10px;font-size:11.5px;">
+                <div class="lg-row"><span>🍒🍒🍒 チェリー</span><b>+14枚</b></div>
+                <div class="lg-row"><span>🔔🔔🔔 ベル</span><b>+22枚</b></div>
+                <div class="lg-row"><span>🍄🍄🍄 キノコ婆</span><b>増殖大暴れ!</b></div>
+                <div class="lg-row"><span>💎💎💎 ダイヤ</span><b>+34枚＋壁</b></div>
+                <div class="lg-row"><span>🔮🔮🔮 オーブ</span><b>JP玉召喚!</b></div>
+                <div class="lg-row"><span>👑👑👑 王冠</span><b>+65枚＋壁</b></div>
+                <div class="lg-row" style="grid-column:1 / -1;"><span>7️⃣7️⃣7️⃣ FEVER 777</span><b>+110枚＆確変＆壁!!</b></div>
+            </div>
+            <div style="text-align:left;background:rgba(6,12,20,0.85);border:1px solid #334155;border-radius:10px;padding:9px 11px;font-size:11.5px;line-height:1.65;color:#e2e8f0;">
+                • <b>メダル投入</b>：盤面をタップ／長押しした位置から投入。手前に落ちた分がそのまま本編BPに！<br>
+                • <b>スロット回転</b>：釘ボード下を動く<b>『🎰スロット入口』</b>にコインを通すと保留が溜まり回転！<br>
+                • <b>JPルーレット</b>：光る<b>🔮JPオーブ</b>を手前に落とすと12分割ルーレット発動（回転中タップで時短停止）！<br>
+                • <b>🍄キノコ婆</b>：当たると場に飛び出して増殖＆暴走しコインを押し出し、最後はしおれてコイン化！
+            </div>
+            <button type="button" class="m-btn gold" style="width:100%;margin-top:12px;" onclick="MP_APP.closeHelpModal()">✕ 閉じる</button>
+        </div>
+    </div>
+
+    <!-- LOCK OVERLAY (requires スロット・ジャック unlocked in main game) -->
+    <div id="lock-overlay" class="modal-bg hidden">
+        <div class="modal-card">
+            <div style="font-size:42px;">🔒</div>
+            <h2 style="margin:6px 0 8px;color:#fde047;font-size:19px;">スロット・ジャック 未解放!!</h2>
+            <p style="font-size:13px;color:#e2e8f0;line-height:1.65;">
+                『路地裏メダル落とし JACKPOT 777』は <b>スロット・ジャック専用ミニゲーム</b> です。<br>
+                本編格闘ゲームで <b>『スロット・ジャック』</b>（チャレンジ18戦目撃破など）を解放すると遊べます！
+            </p>
+            <div class="modal-btn-row">
+                <button type="button" class="m-btn" onclick="MP_APP.goHub()">🎮 ミニゲーム館へ</button>
+                <button type="button" class="m-btn gold" onclick="MP_APP.goMain()">🥊 本編へ戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- P&L RESET CONFIRMATION OVERLAY -->
+    <div id="reset-pnl-overlay" class="modal-bg hidden" onclick="if(event.target===this) MP_APP.closeResetPnlModal()">
+        <div class="modal-card">
+            <div style="font-size:32px;">📊</div>
+            <h2 style="margin:6px 0 8px;color:#fde047;font-size:18px;">評価損益をリセットしますか？</h2>
+            <div id="reset-pnl-summary" style="background:rgba(6,12,20,0.85);border:1px solid #334155;border-radius:10px;padding:10px;margin:10px 0;font-size:12px;line-height:1.7;color:#e2e8f0;"></div>
+            <p style="font-size:11.5px;color:#94a3b8;line-height:1.5;margin:6px 0 10px;">
+                これまでの総支出・総払戻・評価損益を <b>0 BP</b> に戻します。<br>
+                <span style="color:#86efac;">※本編の所持BPや台のメダル配置は変わりません。</span>
+            </p>
+            <div class="modal-btn-row">
+                <button type="button" class="m-btn" onclick="MP_APP.closeResetPnlModal()">キャンセル</button>
+                <button type="button" class="m-btn red" onclick="MP_APP.confirmResetPnl()">🔄 リセットする</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lightweight read-only shim to render authentic main-game 『キノコばぁ』 & 『スロット・ジャック』 -->
+<script>
+    (function() {
+        window.gameState = 'playing';
+        window.gameMode = 'vs';
+        window.frameCounter = 0;
+        window.player1 = null;
+        window.player2 = null;
+        window.equippedAuraId = 'none';
+        window.AURA_CATALOG = [];
+        window.superFreezeFrames = 0;
+        window.superFreezeMax = 24;
+        window.superAttacker = null;
+        window.shakeTime = 0;
+        window.shakeMag = 0;
+        window.survivalStreak = 0;
+        window.challengeStageIndex = 0;
+        window.challengeUnlocked = {};
+        window.vsUnlocked = {};
+        window.charUpgrades = {};
+        window.intrusionState = { active: false, charId: null };
+        window.isOnlineActive = function() { return false; };
+        window.isChallengeLoop2Active = function() { return false; };
+        window.isIntrusionCharId = function() { return false; };
+        window.getActiveChallengeStageIndex = function() { return 0; };
+        window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+        window.buildCharacterSelectDOM = function() {};
+        window.refreshCharacterCardsUI = function() {};
+        window.updateTitleUnlockStatus = function() {};
+        window.resolveHit = function() {};
+        window.checkKO = function() {};
+        window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+            get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+        });
+    })();
+</script>
+<script src="../../js/characters.js?v=2d133"></script>
+<script src="../../js/char-registry.js?v=2d133"></script>
+<script src="../../js/renderer.js?v=2d133"></script>
+<script src="../../js/chars/kinokobaa.js?v=2d133"></script>
+
+<script src="audio.js?v=5"></script>
+<script src="physics.js?v=5"></script>
+<script src="renderer.js?v=5"></script>
+<script src="game.js?v=5"></script>
+</body>
+</html>
