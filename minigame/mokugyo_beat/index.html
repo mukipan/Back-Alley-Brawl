@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>DJ和尚の爆音木魚 108ビート!! — 太鼓式4レーン本格音ゲー | BACK ALLEY BRAWL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        :root {
+            --gold: #fde047;
+            --pumpkin: #f97316;
+            --violet: #a855f7;
+            --panel: rgba(18, 10, 30, 0.95);
+            --border: rgba(192, 132, 252, 0.45);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; max-width: 100%; height: 100%; height: 100dvh;
+            background: radial-gradient(circle at 50% 8%, #2e1042 0%, #12081e 58%, #05030a 100%);
+            color: #f8fafc;
+            font-family: 'Noto Sans JP', system-ui, sans-serif;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+
+        #app-shell {
+            width: 100%; height: 100%; height: 100dvh;
+            display: flex; flex-direction: column;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            overflow: hidden;
+        }
+
+        /* Top Navigation Bar */
+        #top-nav {
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 6px 12px;
+            background: linear-gradient(90deg, rgba(24, 8, 36, 0.98), rgba(52, 14, 46, 0.96), rgba(24, 8, 36, 0.98));
+            border-bottom: 2px solid rgba(249, 115, 22, 0.58);
+            z-index: 20;
+        }
+        .nav-top-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+        .nav-logo {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(13.5px, 2.2vw, 19px);
+            background: linear-gradient(180deg, #fef08a 0%, #fb923c 58%, #e879f9 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .title-pill {
+            display: inline-flex; align-items: center; flex-shrink: 0;
+            background: rgba(249, 115, 22, 0.25); border: 1px solid #fdba74; color: #ffedd5;
+            border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 900; white-space: nowrap;
+        }
+        .bp-box {
+            display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+            background: rgba(245, 158, 11, 0.20); border: 1.5px solid rgba(250, 204, 21, 0.78);
+            color: #fef08a; border-radius: 999px;
+            padding: 3px 10px; font-size: 11.5px; font-weight: 900; white-space: nowrap;
+        }
+        .nav-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+        .nav-btn {
+            background: rgba(15, 23, 42, 0.92); border: 1.5px solid rgba(148, 163, 184, 0.55);
+            color: #e2e8f0; border-radius: 999px; padding: 4px 9px;
+            font-size: 10.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+        .nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .nav-btn.danger { border-color: rgba(248, 113, 113, 0.75); color: #fecaca; }
+
+        /* =====================================================================
+           MENU VIEW
+           ===================================================================== */
+        #menu-view {
+            flex: 1 1 0; min-height: 0;
+            display: flex; flex-direction: column;
+            max-width: 1000px; width: 100%; margin: 0 auto;
+            padding: 9px 12px; gap: 8px; overflow: hidden;
+        }
+        .menu-tabs {
+            flex-shrink: 0;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+        }
+        .menu-tab-btn {
+            background: rgba(15, 23, 42, 0.92); border: 1.5px solid #475569; color: #cbd5e1;
+            border-radius: 10px; padding: 8px 4px; font-size: 12px; font-weight: 900; cursor: pointer;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+        }
+        .tab-short { display: none; }
+        .menu-tab-btn.active {
+            background: linear-gradient(135deg, #7e22ce, #ea580c);
+            border-color: #fde047; color: #fef08a;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35);
+        }
+        .tab-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 2px; }
+
+        /* STEP 1: Crown Summary + Filter + Taiko-Style Song Select List */
+        #crown-summary-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+            background: rgba(10, 8, 24, 0.90); border: 1.5px solid rgba(250, 204, 21, 0.42);
+            border-radius: 10px; padding: 6px 10px; margin-bottom: 7px; font-size: 11px; font-weight: 800;
+        }
+        .cs-crowns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .cs-pill {
+            padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+            background: rgba(30, 41, 59, 0.9); border: 1px solid #475569;
+        }
+        .cs-pill.s { border-color: #cbd5e1; color: #e2e8f0; }
+        .cs-pill.g { border-color: #fde047; color: #fef08a; background: rgba(161, 98, 7, 0.35); }
+        .cs-pill.r { border-color: #f0abfc; color: #fae8ff; background: rgba(126, 34, 206, 0.38); }
+        .cs-mult { color: #86efac; white-space: nowrap; }
+
+        .filter-row {
+            display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;
+        }
+        .flt-btn {
+            background: #0f172a; border: 1.5px solid #475569; color: #cbd5e1;
+            border-radius: 999px; padding: 4px 12px; font-size: 11px; font-weight: 900; cursor: pointer;
+        }
+        .flt-btn.active { background: #7e22ce; border-color: #fde047; color: #fef08a; }
+        .flt-btn.flt-upload { margin-left: auto; background: rgba(236, 72, 153, 0.28); border-color: #f472b6; color: #fbcfe8; }
+
+        #taiko-song-list { display: flex; flex-direction: column; gap: 8px; }
+        .taiko-song-row {
+            position: relative; overflow: hidden;
+            background: linear-gradient(115deg, rgba(24, 14, 42, 0.96) 0%, rgba(12, 10, 24, 0.98) 100%);
+            border: 2px solid var(--accent-col, #a855f7);
+            border-radius: 14px; padding: 10px 12px 10px 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            cursor: pointer; transition: transform 0.1s, box-shadow 0.15s;
+        }
+        .taiko-song-row:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55); }
+        .taiko-song-row:active { transform: scale(0.985); }
+        .tsr-accent {
+            position: absolute; left: 0; top: 0; bottom: 0; width: 7px;
+            background: var(--accent-col, #f97316);
+        }
+        .tsr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .tsr-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .tsr-genre {
+            font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px; border: 1px solid #fff; white-space: nowrap;
+        }
+        .tsr-type {
+            font-size: 9.5px; font-weight: 900; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+        }
+        .tsr-type.vocal { background: rgba(236, 72, 153, 0.28); border: 1px solid #f472b6; color: #fbcfe8; }
+        .tsr-type.inst  { background: rgba(56, 189, 248, 0.22); border: 1px solid #38bdf8; color: #bae6fd; }
+        .tsr-bpm { font-size: 10px; font-weight: 900; color: #fde68a; white-space: nowrap; }
+        .tsr-title { font-family: 'Black Ops One', 'Noto Sans JP', sans-serif; font-size: 17px; color: #fff; line-height: 1.2; }
+        .tsr-sub   { font-size: 11px; color: #cbd5e1; line-height: 1.3; }
+
+        .tsr-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+        .crown-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+        .crown-slot {
+            width: 38px; padding: 3px 2px; border-radius: 7px; text-align: center;
+            background: rgba(15, 23, 42, 0.85); border: 1px solid #334155;
+            display: flex; flex-direction: column; align-items: center; gap: 1px;
+        }
+        .crown-slot.cr-silver  { border-color: #cbd5e1; background: rgba(100, 116, 139, 0.30); }
+        .crown-slot.cr-gold    { border-color: #fde047; background: rgba(180, 83, 9, 0.40); box-shadow: 0 0 8px rgba(250, 204, 21, 0.35); }
+        .crown-slot.cr-rainbow { border-color: #f0abfc; background: linear-gradient(135deg, rgba(168,85,247,0.45), rgba(249,115,22,0.45)); box-shadow: 0 0 10px rgba(232, 121, 249, 0.5); }
+        .cs-dname { font-size: 8px; font-weight: 900; line-height: 1; }
+        .cs-icon  { font-size: 13px; line-height: 1.1; }
+        .tsr-actions { display: flex; align-items: center; gap: 6px; }
+        .tsr-prev-btn {
+            background: #1e293b; border: 1.5px solid #94a3b8; color: #f8fafc;
+            border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 900; cursor: pointer;
+        }
+        .tsr-prev-btn.playing { background: #7e22ce; border-color: #f0abfc; color: #fef08a; }
+        .tsr-enter {
+            background: linear-gradient(90deg, #ea580c, #d97706); border: 1.5px solid #fef08a;
+            color: #fff; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 900; white-space: nowrap;
+        }
+
+        /* STEP 2: Taiko-Style Difficulty Select Screen */
+        #diff-song-hero {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            background: linear-gradient(120deg, rgba(30, 14, 48, 0.96), rgba(14, 12, 28, 0.96));
+            border: 2px solid #f97316; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px;
+        }
+        .dsh-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; flex-wrap: wrap; }
+        .dsh-back-btn {
+            background: rgba(15, 23, 42, 0.92); border: 1.5px solid #94a3b8; color: #f8fafc;
+            border-radius: 9px; padding: 7px 11px; font-size: 11.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+        .dsh-info { flex: 1; min-width: 180px; }
+        .dsh-title { font-family: 'Black Ops One', 'Noto Sans JP', sans-serif; font-size: 18px; color: #fff; margin-top: 2px; }
+        .dsh-sub   { font-size: 11px; color: #cbd5e1; }
+        .dsh-prev-btn {
+            background: #1e293b; border: 1.5px solid #c084fc; color: #f3e8ff;
+            border-radius: 10px; padding: 8px 13px; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+        .dsh-prev-btn.playing { background: #7e22ce; border-color: #fde047; color: #fef08a; }
+
+        #taiko-diff-grid {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 10px;
+        }
+        .taiko-diff-card {
+            border: 2.5px solid #94a3b8; border-radius: 15px; padding: 12px 9px;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px;
+            text-align: center; cursor: pointer; transition: transform 0.1s, box-shadow 0.15s;
+        }
+        .taiko-diff-card:hover { transform: translateY(-2px); }
+        .taiko-diff-card.selected {
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.55), inset 0 0 18px rgba(254, 240, 138, 0.18);
+            transform: scale(1.02);
+        }
+        .tdc-crown-wrap {
+            width: 100%; padding: 5px 4px; border-radius: 9px;
+            background: rgba(6, 8, 16, 0.65); border: 1px solid rgba(255,255,255,0.16);
+        }
+        .tdc-crown-wrap.cr-gold    { border-color: #fde047; background: rgba(161, 98, 7, 0.42); }
+        .tdc-crown-wrap.cr-rainbow { border-color: #f0abfc; background: linear-gradient(135deg, rgba(168,85,247,0.5), rgba(249,115,22,0.5)); }
+        .tdc-crown-ico { font-size: 24px; line-height: 1.1; }
+        .tdc-crown-lbl { font-size: 9.5px; font-weight: 900; color: #fef08a; margin-top: 2px; }
+        .tdc-name  { font-size: 16px; font-weight: 900; color: #fff; margin-top: 2px; }
+        .tdc-sub   { font-size: 10px; font-weight: 800; color: #e2e8f0; opacity: 0.85; }
+        .tdc-stars { font-family: 'Black Ops One', sans-serif; font-size: 14px; color: #fde047; }
+        .tdc-rec   { font-size: 10.5px; color: #e2e8f0; background: rgba(0,0,0,0.35); border-radius: 7px; padding: 4px 6px; width: 100%; }
+        .tdc-bp    { font-size: 10.5px; font-weight: 900; color: #86efac; }
+
+        .diff-launch-bar {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            background: rgba(10, 8, 22, 0.92); border: 1.5px solid rgba(250, 204, 21, 0.42);
+            border-radius: 13px; padding: 10px 12px;
+        }
+        .calib-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; font-weight: 800; color: #cbd5e1; }
+        .calib-ctl { display: inline-flex; align-items: center; gap: 4px; background: rgba(30, 41, 59, 0.85); padding: 4px 7px; border-radius: 8px; }
+        .calib-btn {
+            background: #0f172a; border: 1px solid #64748b; color: #fef08a;
+            border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 900; cursor: pointer;
+        }
+        #btn-start-selected-song {
+            flex: 1 1 240px; padding: 13px 16px; border-radius: 12px;
+            background: linear-gradient(90deg, #dc2626 0%, #f97316 50%, #eab308 100%);
+            border: 2.5px solid #fef08a; color: #fff;
+            font-size: 15px; font-weight: 900; cursor: pointer;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 6px 22px rgba(234, 88, 12, 0.45);
+        }
+        #btn-start-selected-song:active { transform: scale(0.98); }
+
+        /* Endless 108 Hero Box */
+        #endless-box {
+            margin-top: 10px;
+            background: linear-gradient(120deg, rgba(88, 28, 135, 0.92), rgba(153, 27, 27, 0.90), rgba(180, 83, 9, 0.92));
+            border: 2px solid #fde047; border-radius: 14px; padding: 11px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .eb-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .eb-kicker { font-size: 10px; font-weight: 900; color: #fef08a; }
+        .eb-title  { font-size: 16px; font-weight: 900; color: #fff; }
+        .eb-sub    { font-size: 11px; color: #fde68a; line-height: 1.4; }
+        .eb-stats  { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #e2e8f0; margin-top: 2px; }
+        .eb-stats b { color: #fef08a; }
+        .eb-btn {
+            flex-shrink: 0; padding: 11px 16px; border-radius: 11px;
+            background: linear-gradient(135deg, #facc15, #f97316); border: 2px solid #fef9c3;
+            color: #1c0c02; font-size: 13.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+
+        /* Offering BP Boost Tab */
+        .off-card { background: var(--panel); border: 2px solid var(--border); border-radius: 15px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .off-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .off-lv-badge { font-family: 'Black Ops One', sans-serif; font-size: 16px; color: #fef08a; background: rgba(126, 34, 206, 0.45); border: 1.5px solid #e879f9; border-radius: 10px; padding: 5px 12px; }
+        .lv-pips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+        .lv-pip { height: 10px; border-radius: 5px; background: #1e293b; border: 1px solid #475569; }
+        .lv-pip.on { background: linear-gradient(90deg, #a855f7, #f97316, #fde047); border-color: #fef08a; }
+        .off-cur-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: rgba(0,0,0,0.4); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+        .off-next-row { font-size: 12.5px; color: #fde68a; text-align: center; }
+        .off-buy-btn { width: 100%; padding: 12px; border-radius: 11px; background: linear-gradient(135deg, #0284c7, #7e22ce); border: 2px solid #93c5fd; color: #fff; font-size: 14px; font-weight: 900; cursor: pointer; }
+        .off-buy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .off-max-banner { background: rgba(22, 163, 74, 0.25); border: 2px solid #4ade80; border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; font-weight: 900; color: #dcfce7; }
+        .off-tier-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+        .off-tier { background: rgba(15, 23, 42, 0.8); border: 1px solid #334155; border-radius: 8px; padding: 6px; text-align: center; font-size: 10.5px; display: flex; flex-direction: column; gap: 2px; }
+        .off-tier.cur { border-color: #fde047; background: rgba(180, 83, 9, 0.35); color: #fef08a; }
+        .off-tier.done { border-color: #4ade80; color: #a7f3d0; }
+        #offering-toast { margin-bottom: 8px; padding: 9px 12px; border-radius: 10px; background: linear-gradient(135deg, #854d0e, #b91c1c); border: 2px solid #fde047; color: #fef08a; font-size: 12.5px; font-weight: 900; text-align: center; }
+
+        /* Titles List */
+        #titles-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .title-card { background: var(--panel); border: 1.5px solid #334155; border-radius: 11px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .title-card.got { border-color: rgba(250, 204, 21, 0.65); }
+        .title-card.equipped { background: rgba(126, 34, 206, 0.30); border-color: #f0abfc; }
+        .title-card.locked { opacity: 0.65; }
+        .tc-left { min-width: 0; flex: 1; }
+        .tc-name { font-size: 12.5px; font-weight: 900; color: #fff; }
+        .tc-bp   { font-size: 10.5px; color: #4ade80; margin-left: 4px; }
+        .tc-cond { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+        .tc-btn { background: #1e293b; border: 1.5px solid #94a3b8; color: #fff; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+        .tc-btn.eq { background: #7e22ce; border-color: #f0abfc; color: #fef08a; }
+        .tc-un { font-size: 10px; color: #64748b; font-weight: 900; white-space: nowrap; }
+
+        /* =====================================================================
+           PLAY VIEW (Soul/Norma Gauge with 70% Line + 4-Lane Highway + 4 Pads)
+           ===================================================================== */
+        #play-view {
+            flex: 1 1 0; min-height: 0; width: 100%;
+            display: flex; flex-direction: column; overflow: hidden;
+            background: #05030a;
+        }
+        #play-hud-bar {
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 5px 10px;
+            background: rgba(12, 6, 22, 0.96);
+            border-bottom: 1.5px solid rgba(249, 115, 22, 0.45);
+        }
+        .ph-group { display: flex; align-items: center; gap: 5px; min-width: 0; }
+        #play-hud-bar > .ph-group:first-child { flex: 1 1 auto; }
+        #play-hud-bar > .ph-group:last-child  { flex-shrink: 0; }
+        .ph-chip {
+            background: rgba(15, 23, 42, 0.92); border: 1px solid #475569; color: #e2e8f0;
+            border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 900;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+        }
+        .tension-wrap {
+            position: relative; width: 146px; height: 20px; border-radius: 999px;
+            background: #1e293b; border: 1.5px solid #c084fc; overflow: hidden; flex-shrink: 0;
+        }
+        #tension-fill { height: 100%; width: 0%; transition: width 0.1s linear; }
+        #norma-marker {
+            position: absolute; left: 70%; top: 0; bottom: 0; width: 2.5px;
+            background: #fef08a; box-shadow: 0 0 6px #fde047; z-index: 2;
+        }
+        #tension-txt {
+            position: absolute; inset: 0; z-index: 3;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000;
+        }
+
+        #lyrics-bar {
+            flex-shrink: 0;
+            width: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 1px; padding: 3px 10px;
+            background: linear-gradient(90deg, rgba(16, 8, 28, 0.96), rgba(34, 14, 48, 0.98), rgba(16, 8, 28, 0.96));
+            border-bottom: 1.5px solid rgba(253, 224, 71, 0.38);
+            overflow: hidden;
+        }
+        #lyrics-cur {
+            max-width: 100%; font-size: 12.5px; font-weight: 900; color: #fef08a;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25;
+        }
+        #lyrics-cur.waiting { color: #e9d5ff; }
+        #lyrics-nxt {
+            max-width: 100%; font-size: 10px; font-weight: 700; color: rgba(203, 213, 225, 0.80);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15;
+        }
+        #lyrics-nxt:empty { display: none; }
+
+        #stage-wrap { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
+        #stageCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+        #lane-pads-wrap {
+            flex-shrink: 0; width: 100%;
+            background: rgba(8, 5, 16, 0.98);
+            border-top: 2px solid rgba(250, 204, 21, 0.35);
+            display: flex; justify-content: center;
+            padding: 5px 4px;
+        }
+        #lane-pads {
+            width: var(--pads-w, 100%); max-width: 100%;
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
+        }
+        .lane-pad {
+            padding: 15px 4px; border-radius: 12px;
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: 14px; font-weight: 900; color: #fff;
+            border: 2px solid #94a3b8; cursor: pointer; touch-action: none;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            transition: transform 0.05s, filter 0.05s;
+        }
+        .lane-pad span.pad-sub { font-size: 9.5px; opacity: 0.85; font-family: 'Noto Sans JP', sans-serif; }
+        .lane-pad.l0, .lane-pad.l3 { background: linear-gradient(180deg, #9a3412, #431407); border-color: #fb923c; }
+        .lane-pad.l1 { background: linear-gradient(180deg, #075985, #082f49); border-color: #38bdf8; }
+        .lane-pad.l2 { background: linear-gradient(180deg, #581c87, #2e1065); border-color: #c084fc; }
+        .lane-pad.pressed {
+            transform: scale(0.95); filter: brightness(1.55);
+            border-color: #fef08a !important; box-shadow: 0 0 18px rgba(254, 240, 138, 0.65);
+        }
+
+        /* Result & Lock Modals */
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 60;
+            background: rgba(4, 4, 12, 0.86);
+            display: flex; align-items: center; justify-content: center;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        }
+        .modal-card {
+            width: min(510px, 100%); max-height: 92dvh; overflow-y: auto;
+            background: linear-gradient(165deg, #240f36 0%, #090814 100%);
+            border: 2.5px solid #fde047; border-radius: 16px; padding: 15px 16px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+        }
+        .res-crown-box {
+            display: flex; align-items: center; gap: 12px;
+            border-radius: 12px; padding: 10px 12px; margin: 8px 0;
+            background: rgba(15, 23, 42, 0.88); border: 2px solid #475569;
+        }
+        .res-crown-box.cr-silver  { border-color: #cbd5e1; background: rgba(71, 85, 105, 0.35); }
+        .res-crown-box.cr-gold    { border-color: #fde047; background: linear-gradient(135deg, rgba(161,98,7,0.55), rgba(180,83,9,0.45)); box-shadow: 0 0 18px rgba(250,204,21,0.35); }
+        .res-crown-box.cr-rainbow { border-color: #f0abfc; background: linear-gradient(135deg, rgba(168,85,247,0.55), rgba(236,72,153,0.48), rgba(245,158,11,0.48)); box-shadow: 0 0 22px rgba(232,121,249,0.5); }
+        .rcb-ico  { font-size: 36px; line-height: 1; flex-shrink: 0; }
+        .rcb-main { font-size: 15px; font-weight: 900; color: #fef08a; }
+        .rcb-sub  { font-size: 11px; color: #e2e8f0; margin-top: 2px; }
+        .new-badge { display: inline-block; background: #ef4444; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+
+        .res-banner { border-radius: 10px; padding: 9px 10px; margin: 8px 0; font-size: 13px; font-weight: 900; text-align: center; }
+        .res-banner.win  { background: rgba(22, 163, 74, 0.28); border: 2px solid #4ade80; color: #dcfce7; }
+        .res-banner.lose { background: rgba(127, 29, 29, 0.38); border: 1.5px solid #f87171; color: #fecaca; }
+        #res-stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+        .rs-box { background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 8px; padding: 6px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+        .rs-box span { font-size: 9.5px; color: #94a3b8; font-weight: 800; }
+        .rs-box b { font-size: 13px; color: #fef08a; font-weight: 900; }
+        #res-new-titles { background: rgba(88, 28, 135, 0.35); border: 1.5px solid #e879f9; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+        .new-title-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .new-title-row:last-child { border-bottom: none; }
+        .res-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+        .m-btn { padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 900; background: #1e293b; border: 1.5px solid #64748b; color: #f8fafc; cursor: pointer; }
+        .m-btn.gold { background: linear-gradient(135deg, #b45309, #dc2626); border-color: #fde047; color: #fef08a; }
+
+        /* =====================================================================
+           Mobile Portrait Responsive
+           ===================================================================== */
+        @media (orientation: portrait) and (max-width: 820px), (max-width: 640px) {
+            #top-nav { flex-direction: column; align-items: stretch; gap: 4px; padding: 5px 8px; }
+            .nav-top-row { justify-content: space-between; }
+            .nav-logo { font-size: 13px; }
+            .title-pill { display: none !important; }
+            .bp-box { padding: 2px 8px; font-size: 10.5px; }
+            .nav-btns { width: 100%; justify-content: space-between; gap: 4px; }
+            .nav-btn { flex: 1 1 0; padding: 3.5px 4px; font-size: 10px; text-align: center; }
+
+            #menu-view { padding: 6px 8px; gap: 6px; }
+            .menu-tab-btn { padding: 7px 3px; font-size: 11px; }
+            .tab-long { display: none; }
+            .tab-short { display: inline; }
+
+            .filter-row { gap: 4px; }
+            .flt-btn { padding: 4px 8px; font-size: 10px; }
+            .flt-btn.flt-upload { margin-left: 0; flex: 1 1 100%; text-align: center; }
+
+            .taiko-song-row { flex-direction: column; align-items: stretch; padding: 9px 9px 9px 13px; gap: 7px; }
+            .tsr-title { font-size: 15px; overflow-wrap: anywhere; }
+            .tsr-right { flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; width: 100%; flex-wrap: wrap; }
+            .crown-slots { flex: 1 1 132px; min-width: 0; gap: 3px; }
+            .crown-slot { width: auto; min-width: 28px; padding: 2px 1px; }
+            .tsr-actions { flex-shrink: 0; gap: 4px; }
+            .tsr-prev-btn { padding: 4px 8px; font-size: 11.5px; }
+            .tsr-enter { padding: 4px 8px; font-size: 10.5px; }
+
+            #diff-song-hero { padding: 8px 10px; gap: 7px; }
+            .dsh-info { min-width: 0; width: 100%; }
+            .dsh-title { font-size: 15px; overflow-wrap: anywhere; }
+            .dsh-prev-btn { width: 100%; text-align: center; padding: 6px 10px; }
+            #taiko-diff-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+            .taiko-diff-card { padding: 8px 6px; }
+            .tdc-name { font-size: 13.5px; }
+            .diff-launch-bar { padding: 8px 9px; gap: 7px; }
+            .calib-group { width: 100%; justify-content: space-between; gap: 4px; font-size: 10.5px; }
+            #btn-start-selected-song { width: 100%; padding: 11px 10px; font-size: 13.5px; }
+
+            #titles-grid { grid-template-columns: 1fr; }
+            #endless-box { flex-direction: column; align-items: stretch; padding: 10px 11px; gap: 8px; }
+            .eb-btn { width: 100%; text-align: center; }
+            .off-card { padding: 12px; }
+            .off-tier-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .off-tier:last-child { grid-column: 1 / -1; }
+
+            #play-hud-bar {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas: "trk ten" "sta sta";
+                padding: 4px 7px; gap: 4px 6px;
+            }
+            #play-hud-bar > .ph-group:first-child { grid-area: trk; }
+            #play-hud-bar > .tension-wrap         { grid-area: ten; width: 112px; height: 18px; }
+            #play-hud-bar > .ph-group:last-child  { grid-area: sta; justify-content: space-between; width: 100%; }
+            .ph-chip { font-size: 10px; padding: 2px 5px; max-width: 100%; }
+            #lyrics-bar { padding: 3px 8px; }
+            #lyrics-cur { font-size: 11.5px; }
+            #lyrics-nxt { font-size: 9.5px; }
+            #lane-pads-wrap { padding: 5px 4px; }
+            .lane-pad { padding: 17px 2px; font-size: 13px; }
+        }
+
+        /* =====================================================================
+           Compact Mobile Landscape Layout
+           ===================================================================== */
+        @media (orientation: landscape) and (max-height: 540px) {
+            #top-nav { padding: 3px 8px; gap: 6px; }
+            .nav-logo { font-size: 12.5px; }
+            .title-pill { display: none !important; }
+            .bp-box { padding: 2px 7px; font-size: 10px; }
+            .nav-btn { padding: 2.5px 7px; font-size: 9.5px; }
+            #menu-view { padding: 4px 8px; gap: 4px; }
+            .menu-tab-btn { padding: 5px 4px; font-size: 10.5px; }
+            .tab-long { display: inline; }
+            .tab-short { display: none; }
+
+            .taiko-song-row { padding: 7px 10px 7px 13px; gap: 8px; }
+            .tsr-title { font-size: 14px; }
+            .crown-slot { width: 32px; padding: 2px 1px; }
+
+            #diff-song-hero { padding: 6px 9px; margin-bottom: 6px; gap: 6px; }
+            .dsh-title { font-size: 14px; }
+            .dsh-sub { font-size: 10px; }
+            .dsh-back-btn, .dsh-prev-btn { padding: 5px 9px; font-size: 10.5px; }
+            #taiko-diff-grid { gap: 6px; margin-bottom: 6px; }
+            .taiko-diff-card { padding: 6px 5px; gap: 2px; border-radius: 11px; }
+            .tdc-crown-wrap { padding: 3px 2px; }
+            .tdc-crown-ico { font-size: 16px; }
+            .tdc-crown-lbl { font-size: 8.5px; }
+            .tdc-name { font-size: 12.5px; }
+            .tdc-stars { font-size: 11.5px; }
+            .tdc-rec { font-size: 9.5px; padding: 2px 4px; }
+            .tdc-bp { font-size: 9.5px; }
+            .diff-launch-bar { padding: 6px 9px; gap: 6px; flex-wrap: nowrap; }
+            .calib-group { gap: 5px; font-size: 10px; flex-wrap: nowrap; }
+            #btn-start-selected-song { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+
+            #play-hud-bar { padding: 3px 8px; gap: 5px; }
+            .ph-chip { font-size: 9.5px; padding: 1.5px 5px; }
+            .tension-wrap { width: 116px; height: 16px; }
+            #lyrics-bar { padding: 2px 8px; flex-direction: row; gap: 10px; }
+            #lyrics-cur { font-size: 11px; line-height: 1.2; }
+            #lyrics-nxt { display: none; }
+            #lane-pads-wrap { padding: 3px 4px; }
+            #lane-pads { gap: 5px; }
+            .lane-pad { padding: 6px 4px; font-size: 11.5px; border-radius: 8px; flex-direction: row; gap: 4px; }
+            .lane-pad span.pad-sub { font-size: 8.5px; }
+
+            .modal-card { padding: 10px 12px; }
+            .res-crown-box { padding: 6px 9px; margin: 5px 0; }
+            .rcb-ico { font-size: 26px; }
+            .rcb-main { font-size: 13px; }
+            .res-banner { padding: 6px 8px; margin: 5px 0; font-size: 11.5px; }
+            #res-stats-grid { gap: 4px; margin: 5px 0; }
+            .rs-box { padding: 4px 3px; }
+            .rs-box b { font-size: 11.5px; }
+            .res-btn-grid { gap: 5px; margin-top: 7px; }
+            .m-btn { padding: 7px; font-size: 11.5px; }
+        }
+    </style>
+</head>
+<body>
+<div id="app-shell">
+    <!-- Top Header -->
+    <header id="top-nav">
+        <div class="nav-top-row">
+            <div class="nav-logo">🥁 DJ和尚の爆音木魚 108ビート!!</div>
+            <span id="hud-title-badge" class="title-pill hidden"></span>
+            <div class="bp-box">💰 <span id="hud-bp">0 BP</span></div>
+        </div>
+        <div class="nav-btns">
+            <button type="button" id="btn-mute" class="nav-btn" onclick="MB_APP.toggleMute()">🔊 音ON</button>
+            <button type="button" class="nav-btn" onclick="MB_APP.goHub()">🎮 館へ</button>
+            <button type="button" class="nav-btn danger" onclick="MB_APP.goMain()">🏠 本編</button>
+        </div>
+    </header>
+
+    <!-- MENU VIEW -->
+    <main id="menu-view">
+        <div class="menu-tabs">
+            <button type="button" class="menu-tab-btn active" data-tab="songs"    onclick="MB_APP.setTab('songs')"><span class="tab-long">🎃 曲選択 / ♾️無限</span><span class="tab-short">🎃 選曲</span></button>
+            <button type="button" class="menu-tab-btn"        data-tab="offering" onclick="MB_APP.setTab('offering')"><span class="tab-long">🔊 お布施BP倍率</span><span class="tab-short">🔊 倍率</span></button>
+            <button type="button" class="menu-tab-btn"        data-tab="titles"   onclick="MB_APP.setTab('titles')"><span class="tab-long">🏆 称号＆ボーナスBP</span><span class="tab-short">🏆 称号</span></button>
+        </div>
+
+        <!-- Tab 1: Taiko 2-Step Song Select -> Difficulty Select -->
+        <section id="tab-songs" class="tab-scroll">
+            <!-- STEP 1: Song Select -->
+            <div id="songs-step-select">
+                <div id="crown-summary-bar"></div>
+                <div class="filter-row">
+                    <button type="button" class="flt-btn active" data-flt="all"   onclick="MB_APP.setFilter('all')">🎵 すべて</button>
+                    <button type="button" class="flt-btn"        data-flt="vocal" onclick="MB_APP.setFilter('vocal')">🎤 ボーカル曲</button>
+                    <button type="button" class="flt-btn"        data-flt="inst"  onclick="MB_APP.setFilter('inst')">🎹 インスト曲</button>
+                    <button type="button" class="flt-btn flt-upload" onclick="MB_APP.triggerLocalFilePicker('')">📂 端末のMP3/WAV追加</button>
+                    <input type="file" id="local-audio-input" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden" onchange="MB_APP.onLocalAudioPicked(this.files)">
+                </div>
+                <div id="taiko-song-list"></div>
+                <div id="endless-box"></div>
+            </div>
+
+            <!-- STEP 2: Difficulty Select -->
+            <div id="songs-step-diff" class="hidden">
+                <div id="diff-song-hero"></div>
+                <div id="diff-ext-notice" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(126,34,206,0.25);border:1.5px solid #e879f9;border-radius:10px;padding:7px 10px;margin-bottom:8px;font-size:11px;color:#f3e8ff;"></div>
+                <div id="taiko-diff-grid"></div>
+                <div class="diff-launch-bar">
+                    <div class="calib-group">
+                        <span class="calib-ctl">落下速度 <button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(-0.2)">−</button><b id="cfg-speed-val">1.4x</b><button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(0.2)">＋</button></span>
+                        <span class="calib-ctl">音ズレ <button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(-10)">−</button><b id="cfg-offset-val">+0ms</b><button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(10)">＋</button></span>
+                    </div>
+                    <button type="button" id="btn-start-selected-song" onclick="MB_APP.startSelectedSong()">🥁 演奏スタート!! ▶</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 2: Pure BP Multiplier Upgrade -->
+        <section id="tab-offering" class="tab-scroll hidden">
+            <div id="offering-toast" class="hidden"></div>
+            <div id="offering-panel"></div>
+        </section>
+
+        <!-- Tab 3: 16 Titles & Bonus BP -->
+        <section id="tab-titles" class="tab-scroll hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:900;color:#fde68a;">
+                <span id="titles-count-lbl">獲得称号：0 / 16 種</span>
+                <span style="font-size:10.5px;color:#86efac;">達成時にボーナスBPが即座に本編へ加算！</span>
+            </div>
+            <div id="titles-grid"></div>
+        </section>
+    </main>
+
+    <!-- PLAY VIEW -->
+    <section id="play-view" class="hidden">
+        <div id="play-hud-bar">
+            <div class="ph-group">
+                <span id="play-track-lbl" class="ph-chip">PUMPKIN MOKUGYO SWING</span>
+            </div>
+            <div class="tension-wrap">
+                <div id="tension-fill"></div>
+                <div id="norma-marker"></div>
+                <div id="tension-txt">魂 0% / 70%</div>
+            </div>
+            <div class="ph-group">
+                <span id="play-score-lbl" class="ph-chip" style="color:#fde047;">0pt</span>
+                <span id="play-pure-lbl"  class="ph-chip" style="color:#c084fc;">🔥 0C</span>
+                <button type="button" class="nav-btn" style="padding:2px 7px;font-size:10px;" onclick="MB_APP.returnToMenu()">↩ 戻る</button>
+            </div>
+        </div>
+
+        <div id="lyrics-bar" class="hidden">
+            <div id="lyrics-cur"></div>
+            <div id="lyrics-nxt"></div>
+        </div>
+
+        <div id="stage-wrap">
+            <canvas id="stageCanvas" width="900" height="640"></canvas>
+        </div>
+
+        <div id="lane-pads-wrap">
+        <div id="lane-pads">
+            <button type="button" id="pad-l0" class="lane-pad l0">🎃 1<span class="pad-sub">ポク (D/1)</span></button>
+            <button type="button" id="pad-l1" class="lane-pad l1">👻 2<span class="pad-sub">コク (F/2)</span></button>
+            <button type="button" id="pad-l2" class="lane-pad l2">🥁 3<span class="pad-sub">ポク (J/3)</span></button>
+            <button type="button" id="pad-l3" class="lane-pad l3">🔔 4<span class="pad-sub">コク (K/4)</span></button>
+        </div>
+        </div>
+    </section>
+
+    <!-- LOCK OVERLAY -->
+    <div id="lock-overlay" class="modal-bg hidden">
+        <div class="modal-card" style="text-align:center;">
+            <div style="font-size:42px;">🔒</div>
+            <h2 style="margin:6px 0 8px;color:#fde047;font-size:19px;">DJ和尚 未解放!!</h2>
+            <p style="font-size:13px;color:#e2e8f0;line-height:1.65;">
+                『DJ和尚の爆音木魚 108ビート!!』は <b>DJ和尚専用ミニゲーム</b> です。<br>
+                本編格闘ゲームで <b>『DJ和尚』</b> を解放するとプレイ可能になります！
+            </p>
+            <div class="res-btn-grid">
+                <button type="button" class="m-btn" onclick="MB_APP.goHub()">🎮 ミニゲーム館へ</button>
+                <button type="button" class="m-btn gold" onclick="MB_APP.goMain()">🥊 本編へ戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT OVERLAY -->
+    <div id="result-overlay" class="modal-bg hidden">
+        <div class="modal-card">
+            <div id="res-kicker" style="font-size:11px;font-weight:900;color:#e9d5ff;letter-spacing:0.06em;"></div>
+            <div id="res-title"  style="font-size:18px;font-weight:900;color:#fef08a;margin-top:3px;"></div>
+            <div id="res-crown-showcase" class="res-crown-box hidden"></div>
+            <div id="res-bp-banner" class="res-banner"></div>
+            <div id="res-stats-grid"></div>
+            <div id="res-new-titles" class="hidden"></div>
+            <div class="res-btn-grid">
+                <button type="button" class="m-btn gold" onclick="MB_APP.retryPlay()">🔄 もう一度プレイ</button>
+                <button type="button" id="btn-res-diff" class="m-btn" onclick="MB_APP.returnToDiffSelect()">🎛️ 難易度を変える</button>
+                <button type="button" class="m-btn" style="grid-column:1 / -1;" onclick="MB_APP.returnToMenu()">🎵 曲選択へ戻る</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lightweight read-only shim for authentic main-game 『DJ和尚』 & guest music stars! -->
+<script>
+    (function() {
+        window.gameState = 'playing';
+        window.gameMode = 'vs';
+        window.frameCounter = 0;
+        window.player1 = null;
+        window.player2 = null;
+        window.equippedAuraId = 'none';
+        window.AURA_CATALOG = [];
+        window.superFreezeFrames = 0;
+        window.superFreezeMax = 24;
+        window.superAttacker = null;
+        window.shakeTime = 0;
+        window.shakeMag = 0;
+        window.survivalStreak = 0;
+        window.challengeStageIndex = 0;
+        window.challengeUnlocked = {};
+        window.vsUnlocked = {};
+        window.charUpgrades = {};
+        window.intrusionState = { active: false, charId: null };
+        window.isOnlineActive = function() { return false; };
+        window.isChallengeLoop2Active = function() { return false; };
+        window.isIntrusionCharId = function() { return false; };
+        window.getActiveChallengeStageIndex = function() { return 0; };
+        window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+        window.buildCharacterSelectDOM = function() {};
+        window.refreshCharacterCardsUI = function() {};
+        window.updateTitleUnlockStatus = function() {};
+        window.resolveHit = function() {};
+        window.checkKO = function() {};
+        window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+            get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+        });
+    })();
+</script>
+<script src="../../js/characters.js?v=2d133"></script>
+<script src="../../js/char-registry.js?v=2d133"></script>
+<script src="../../js/renderer.js?v=2d133"></script>
+<script src="../../js/chars/mokugyo.js?v=2d133"></script>
+<script src="../../js/chars/melo.js?v=2d133"></script>
+<script src="../../js/chars/amaterasu.js?v=2d133"></script>
+<script src="../../js/chars/hellshred.js?v=2d133"></script>
+
+<script src="tracks_data.js?v=6"></script>
+<script src="tracks.js?v=6"></script>
+<script src="music.js?v=6"></script>
+<script src="charts.js?v=6"></script>
+<script src="renderer.js?v=6"></script>
+<script src="game.js?v=6"></script>
+</body>
+</html>
