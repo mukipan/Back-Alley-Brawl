@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>3分厳守!! ママチャリ爆走デリバリー — カリン専用 | BACK ALLEY BRAWL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        :root {
+            --gold: #fde047;
+            --accent: #f97316;
+            --crimson: #dc2626;
+            --panel: rgba(15, 20, 32, 0.95);
+            --border: rgba(251, 146, 60, 0.45);
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; max-width: 100%; height: 100%; height: 100dvh;
+            background: radial-gradient(circle at 50% 10%, #2e1510 0%, #110c14 58%, #05070c 100%);
+            color: #f8fafc;
+            font-family: 'Noto Sans JP', system-ui, sans-serif;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; }
+
+        #app-shell {
+            width: 100%; height: 100%; height: 100dvh;
+            display: flex; flex-direction: column;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            overflow: hidden;
+        }
+
+        /* =====================================================================
+           Top Navigation Bar (Zero overlap on narrow portrait & slim landscape)
+           ===================================================================== */
+        #top-nav {
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 6px 12px;
+            background: linear-gradient(90deg, rgba(28, 12, 10, 0.98), rgba(50, 18, 12, 0.96), rgba(20, 12, 22, 0.98));
+            border-bottom: 2px solid rgba(251, 146, 60, 0.52);
+            z-index: 20;
+        }
+        .nav-top-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+        .nav-logo {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(13.5px, 2.2vw, 19px);
+            background: linear-gradient(180deg, #fef08a 0%, #fb923c 60%, #ef4444 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .title-pill {
+            display: inline-flex; align-items: center; flex-shrink: 0;
+            background: rgba(168, 85, 247, 0.28); border: 1px solid #d8b4fe; color: #faf5ff;
+            border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 900; white-space: nowrap;
+        }
+        .bp-box {
+            display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+            background: rgba(245, 158, 11, 0.20); border: 1.5px solid rgba(250, 204, 21, 0.78);
+            color: #fef08a; border-radius: 999px;
+            padding: 3px 10px; font-size: 11.5px; font-weight: 900; white-space: nowrap;
+        }
+        .nav-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+        .nav-btn {
+            background: rgba(15, 23, 42, 0.92); border: 1.5px solid rgba(148, 163, 184, 0.55);
+            color: #e2e8f0; border-radius: 999px; padding: 4px 9px;
+            font-size: 10.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+        .nav-btn:hover { border-color: var(--gold); color: var(--gold); }
+        .nav-btn.danger { border-color: rgba(248, 113, 113, 0.75); color: #fecaca; }
+
+        /* =====================================================================
+           MENU VIEW (Stage Select / Bike Garage / Score Titles)
+           ===================================================================== */
+        #menu-view {
+            flex: 1 1 0; min-height: 0;
+            display: flex; flex-direction: column;
+            max-width: 980px; width: 100%; margin: 0 auto;
+            padding: 10px 12px; gap: 8px; overflow: hidden;
+        }
+        .menu-tabs {
+            flex-shrink: 0;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+        }
+        .menu-tab-btn {
+            background: rgba(15, 23, 42, 0.92); border: 1.5px solid #475569; color: #cbd5e1;
+            border-radius: 10px; padding: 8px 6px; font-size: 12px; font-weight: 900; cursor: pointer;
+            white-space: nowrap;
+        }
+        .menu-tab-btn.active {
+            background: linear-gradient(135deg, #c2410c, #ea580c);
+            border-color: #fde047; color: #fef08a;
+            box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+        }
+        .tab-scroll {
+            flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 2px;
+        }
+
+        /* Stage Cards */
+        #stage-cards-grid {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+        }
+        .stage-card {
+            background: var(--panel); border: 2px solid #475569; border-radius: 14px;
+            padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+            cursor: pointer; transition: transform 0.1s, border-color 0.15s;
+        }
+        .stage-card.day    { border-color: rgba(56, 189, 248, 0.65); }
+        .stage-card.sunset { border-color: rgba(251, 146, 60, 0.72); }
+        .stage-card.night  { border-color: rgba(192, 132, 252, 0.72); }
+        .stage-card.selected { box-shadow: 0 0 18px rgba(250, 204, 21, 0.35); border-color: #fde047; }
+        .stage-card.locked { filter: grayscale(0.5); opacity: 0.72; cursor: not-allowed; }
+        .sc-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 900; }
+        .sc-num { color: #fde047; }
+        .sc-diff { color: #fb923c; }
+        .sc-name { font-size: 16px; font-weight: 900; color: #fff; line-height: 1.25; }
+        .sc-sub  { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
+        .sc-meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 10.5px; font-weight: 800; color: #a7f3d0; }
+        .sc-foot { font-size: 10.5px; font-weight: 900; padding: 5px 8px; border-radius: 7px; background: rgba(0,0,0,0.4); text-align: center; }
+        .sc-clear { color: #4ade80; }
+        .sc-ready { color: #fde047; }
+        .sc-lock  { color: #fca5a5; }
+        .sc-go-btn {
+            width: 100%; padding: 9px; border-radius: 10px; border: 2px solid #fef08a;
+            background: linear-gradient(90deg, #dc2626, #f59e0b);
+            color: #fff; font-size: 13px; font-weight: 900; cursor: pointer;
+        }
+        .sc-go-btn:active { transform: scale(0.97); }
+
+        /* Endless Mode Hero Banner Card */
+        #endless-hero-box {
+            margin-top: 10px;
+            background: linear-gradient(120deg, rgba(88, 28, 135, 0.92) 0%, rgba(153, 27, 27, 0.90) 55%, rgba(180, 83, 9, 0.92) 100%);
+            border: 2px solid #fde047;
+            border-radius: 14px; padding: 12px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            box-shadow: 0 8px 24px rgba(168, 85, 247, 0.30);
+        }
+        .eh-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+        .eh-kicker { font-size: 10px; font-weight: 900; color: #fef08a; letter-spacing: 0.06em; }
+        .eh-title  { font-size: 17px; font-weight: 900; color: #ffffff; line-height: 1.2; }
+        .eh-sub    { font-size: 11px; color: #fde68a; line-height: 1.45; }
+        .eh-stats  { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: #e2e8f0; margin-top: 2px; }
+        .eh-stats b { color: #fef08a; }
+        .eh-go-btn {
+            flex-shrink: 0; padding: 12px 18px; border-radius: 12px;
+            background: linear-gradient(135deg, #facc15, #f97316);
+            border: 2px solid #fef9c3; color: #1c0c02;
+            font-size: 14px; font-weight: 900; cursor: pointer; white-space: nowrap;
+            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.45);
+        }
+        .eh-go-btn:active { transform: scale(0.96); }
+
+        /* Controls Help Banner in Stage Tab */
+        .ctrl-guide {
+            margin-top: 10px;
+            background: rgba(8, 14, 24, 0.88); border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 11px; padding: 9px 12px; font-size: 11px; color: #cbd5e1; line-height: 1.55;
+        }
+        .ctrl-guide b { color: #fde047; }
+
+        /* Bike Garage Cards */
+        #garage-grid {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+        }
+        .upg-card {
+            background: var(--panel); border: 1.5px solid var(--border); border-radius: 14px;
+            padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 7px;
+        }
+        .upg-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .upg-name { font-size: 15px; font-weight: 900; color: #fff; }
+        .upg-lv { font-family: 'Black Ops One', sans-serif; font-size: 13px; color: #fde047; }
+        .lv-pips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+        .lv-pip { height: 7px; border-radius: 4px; background: #1e293b; border: 1px solid #475569; }
+        .lv-pip.on { background: linear-gradient(90deg, #f97316, #fde047); border-color: #fef08a; }
+        .upg-desc { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
+        .upg-stat { font-size: 11px; color: #a7f3d0; }
+        .upg-btn {
+            width: 100%; padding: 9px; border-radius: 10px;
+            background: linear-gradient(135deg, #0284c7, #2563eb); border: 1.5px solid #93c5fd;
+            color: #fff; font-size: 12px; font-weight: 900; cursor: pointer;
+        }
+        .upg-btn.max { background: linear-gradient(135deg, #854d0e, #ca8a04); border-color: #fef08a; color: #fef08a; }
+        .upg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        #garage-toast {
+            margin-bottom: 8px; padding: 8px 12px; border-radius: 10px;
+            background: linear-gradient(135deg, #854d0e, #b91c1c); border: 2px solid #fde047;
+            color: #fef08a; font-size: 12.5px; font-weight: 900; text-align: center;
+        }
+
+        /* Titles List */
+        #titles-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+        }
+        .title-card {
+            background: var(--panel); border: 1.5px solid #334155; border-radius: 11px;
+            padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .title-card.got { border-color: rgba(250, 204, 21, 0.65); }
+        .title-card.equipped { background: rgba(126, 34, 206, 0.28); border-color: #e879f9; }
+        .title-card.locked { opacity: 0.68; }
+        .tc-left { min-width: 0; flex: 1; }
+        .tc-name { font-size: 13px; font-weight: 900; color: #fff; }
+        .tc-bp { font-size: 10.5px; color: #4ade80; margin-left: 4px; }
+        .tc-cond { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+        .tc-btn {
+            background: #1e293b; border: 1.5px solid #94a3b8; color: #fff;
+            border-radius: 8px; padding: 5px 9px; font-size: 10.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        }
+        .tc-btn.eq { background: #7e22ce; border-color: #f0abfc; color: #fef08a; }
+        .tc-un { font-size: 10px; color: #64748b; font-weight: 900; white-space: nowrap; }
+
+        /* =====================================================================
+           PLAY VIEW (Full 3D Action Road + Non-Overlapping HUD + Bottom Controls)
+           ===================================================================== */
+        #play-view {
+            flex: 1 1 0; min-height: 0; width: 100%;
+            display: flex; flex-direction: column; overflow: hidden;
+            background: #04070d;
+        }
+        #play-hud-bar {
+            flex-shrink: 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap;
+            padding: 5px 10px;
+            background: rgba(8, 12, 22, 0.94);
+            border-bottom: 1.5px solid rgba(251, 146, 60, 0.45);
+        }
+        .ph-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .ph-chip {
+            background: rgba(15, 23, 42, 0.9); border: 1px solid #475569; color: #e2e8f0;
+            border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 900; white-space: nowrap;
+        }
+        .ph-clock {
+            background: #7f1d1d; border: 1.5px solid #fde047; color: #fef08a;
+            border-radius: 7px; padding: 2px 8px;
+            font-family: 'Black Ops One', sans-serif; font-size: 13px; white-space: nowrap;
+        }
+        .ph-clock.urgent { background: #dc2626; animation: clockPulse 0.45s infinite; }
+        @keyframes clockPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+        .soup-bar-wrap {
+            position: relative; width: 128px; height: 20px; border-radius: 999px;
+            background: #1e293b; border: 1.5px solid #94a3b8; overflow: hidden; flex-shrink: 0;
+        }
+        #soup-fill { height: 100%; width: 100%; transition: width 0.12s linear; }
+        #soup-txt {
+            position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 9.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap;
+        }
+
+        #road-stage-wrap {
+            position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden;
+        }
+        #roadCanvas {
+            width: 100%; height: 100%; display: block; touch-action: none;
+        }
+        #play-combo-pill {
+            position: absolute; top: 8px; right: 10px; z-index: 8; pointer-events: none;
+            background: linear-gradient(135deg, rgba(180, 83, 9, 0.92), rgba(220, 38, 38, 0.92));
+            border: 2px solid #fef08a; border-radius: 999px;
+            padding: 3px 11px; font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: 13px; font-weight: 900; color: #fef08a;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+        }
+
+        /* Tactile Bottom Control Dock (Never covers road or Karin!) */
+        #play-controls {
+            flex-shrink: 0;
+            display: grid; grid-template-columns: 1.1fr 1fr 1fr 1.1fr; gap: 6px;
+            padding: 6px 8px;
+            background: rgba(6, 10, 18, 0.96);
+            border-top: 1.5px solid rgba(148, 163, 184, 0.32);
+        }
+        .pad-btn {
+            padding: 12px 4px; border-radius: 11px;
+            background: linear-gradient(180deg, #1e293b, #0f172a);
+            border: 2px solid #64748b; color: #f8fafc;
+            font-size: 13px; font-weight: 900; cursor: pointer;
+            touch-action: manipulation; white-space: nowrap;
+        }
+        .pad-btn:active, .pad-btn.pressed { transform: scale(0.94); border-color: #fde047; filter: brightness(1.18); }
+        .pad-btn.jump  { background: linear-gradient(180deg, #0284c7, #1e3a8a); border-color: #7dd3fc; }
+        .pad-btn.boost { background: linear-gradient(180deg, #ea580c, #9a3412); border-color: #fdba74; }
+        .pad-btn.boost.active { background: linear-gradient(180deg, #facc15, #dc2626); border-color: #fef08a; box-shadow: 0 0 14px rgba(250, 204, 21, 0.65); }
+
+        /* Modals (Lock & Result) */
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 60;
+            background: rgba(4, 6, 14, 0.86);
+            display: flex; align-items: center; justify-content: center;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        }
+        .modal-card {
+            width: min(500px, 100%); max-height: 92dvh; overflow-y: auto;
+            background: linear-gradient(165deg, #241214 0%, #090d1a 100%);
+            border: 2.5px solid #fde047; border-radius: 16px;
+            padding: 15px 16px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+        }
+        .res-banner {
+            border-radius: 10px; padding: 9px 10px; margin: 8px 0;
+            font-size: 13px; font-weight: 900; text-align: center;
+        }
+        .res-banner.win  { background: rgba(22, 163, 74, 0.28); border: 2px solid #4ade80; color: #dcfce7; }
+        .res-banner.lose { background: rgba(127, 29, 29, 0.38); border: 1.5px solid #f87171; color: #fecaca; }
+        #res-stats-grid {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0;
+        }
+        .rs-box {
+            background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 8px;
+            padding: 6px 4px; text-align: center;
+            display: flex; flex-direction: column; gap: 2px;
+        }
+        .rs-box span { font-size: 9.5px; color: #94a3b8; font-weight: 800; }
+        .rs-box b { font-size: 13px; color: #fef08a; font-weight: 900; }
+        #res-new-titles {
+            background: rgba(88, 28, 135, 0.35); border: 1.5px solid #e879f9; border-radius: 10px;
+            padding: 8px 10px; margin: 8px 0;
+        }
+        .new-title-row {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 12px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .new-title-row:last-child { border-bottom: none; }
+        .res-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+        .m-btn {
+            padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 900;
+            background: #1e293b; border: 1.5px solid #64748b; color: #f8fafc; cursor: pointer;
+        }
+        .m-btn.gold  { background: linear-gradient(135deg, #b45309, #dc2626); border-color: #fde047; color: #fef08a; }
+        .m-btn.green { background: linear-gradient(135deg, #15803d, #059669); border-color: #86efac; color: #fff; }
+
+        /* =====================================================================
+           Mobile Portrait Responsive (縦画面：はみ出し＆文字被りゼロ!)
+           ===================================================================== */
+        @media (orientation: portrait) and (max-width: 820px), (max-width: 620px) {
+            #top-nav { flex-direction: column; align-items: stretch; gap: 4px; padding: 5px 8px; }
+            .nav-top-row { justify-content: space-between; }
+            .nav-logo { font-size: 13.5px; }
+            .title-pill { display: none !important; }
+            .bp-box { padding: 2px 8px; font-size: 10.5px; }
+            .nav-btns { width: 100%; justify-content: space-between; gap: 4px; }
+            .nav-btn { flex: 1 1 0; padding: 3.5px 4px; font-size: 10px; text-align: center; }
+
+            #menu-view { padding: 6px 8px; gap: 6px; }
+            .menu-tab-btn { padding: 7px 4px; font-size: 11px; }
+            #stage-cards-grid, #garage-grid, #titles-grid { grid-template-columns: 1fr; gap: 8px; }
+            #endless-hero-box { flex-direction: column; align-items: stretch; padding: 10px 11px; gap: 8px; }
+            .eh-title { font-size: 15px; }
+            .eh-go-btn { width: 100%; padding: 10px; font-size: 13px; text-align: center; }
+
+            #play-hud-bar {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "top1 soup"
+                    "top2 top2";
+                align-items: center;
+                padding: 4px 7px; gap: 4px 6px;
+            }
+            #play-hud-bar > .ph-group:first-child { grid-area: top1; gap: 4px; }
+            #play-hud-bar > .soup-bar-wrap        { grid-area: soup; width: 106px; height: 18px; }
+            #play-hud-bar > .ph-group:last-child  { grid-area: top2; justify-content: space-between; width: 100%; gap: 4px; }
+            .ph-chip { font-size: 10px; padding: 2px 5px; }
+            .ph-clock { font-size: 11px; padding: 2px 6px; }
+            #soup-txt { font-size: 8.5px; }
+            .pad-btn { padding: 11px 2px; font-size: 12px; }
+        }
+
+        /* =====================================================================
+           Mobile Landscape Compact Mode (横画面：極薄HUD＋広々3Dロード!)
+           ===================================================================== */
+        @media (orientation: landscape) and (max-height: 540px) {
+            #top-nav { padding: 3px 8px; gap: 5px; }
+            .nav-logo { font-size: 13px; }
+            .bp-box { padding: 2px 7px; font-size: 10px; }
+            .nav-btn { padding: 2.5px 7px; font-size: 9.5px; }
+            #menu-view { padding: 5px 8px; gap: 5px; }
+            .menu-tab-btn { padding: 5px 4px; font-size: 10.5px; }
+            .stage-card, .upg-card { padding: 8px; gap: 4px; }
+            .sc-name, .upg-name { font-size: 13px; }
+            .sc-sub, .upg-desc { font-size: 10px; }
+            .sc-go-btn, .upg-btn { padding: 6px; font-size: 11px; }
+            #endless-hero-box { padding: 8px 10px; gap: 8px; margin-top: 7px; }
+            .eh-title { font-size: 14px; }
+            .eh-sub, .eh-stats { font-size: 9.8px; }
+            .eh-go-btn { padding: 8px 12px; font-size: 12px; }
+
+            #play-hud-bar { padding: 3px 8px; gap: 5px; }
+            .ph-chip { font-size: 9.5px; padding: 1.5px 5px; }
+            .ph-clock { font-size: 11px; padding: 1.5px 6px; }
+            .soup-bar-wrap { width: 112px; height: 16px; }
+            #play-controls { padding: 4px 8px; gap: 5px; }
+            .pad-btn { padding: 7px 4px; font-size: 11.5px; border-radius: 8px; }
+        }
+    </style>
+</head>
+<body>
+<div id="app-shell">
+    <!-- Top Header -->
+    <header id="top-nav">
+        <div class="nav-top-row">
+            <div class="nav-logo">🛵 3分厳守!! ママチャリ爆走デリバリー</div>
+            <span id="hud-title-badge" class="title-pill hidden"></span>
+            <div class="bp-box">💰 <span id="hud-bp">0 BP</span></div>
+        </div>
+        <div class="nav-btns">
+            <button type="button" id="btn-mute" class="nav-btn" onclick="KD_APP.toggleMute()">🔊 音ON</button>
+            <button type="button" class="nav-btn" onclick="KD_APP.goHub()">🎮 館へ</button>
+            <button type="button" class="nav-btn danger" onclick="KD_APP.goMain()">🏠 本編</button>
+        </div>
+    </header>
+
+    <!-- MENU VIEW (3 Stages / Bike Garage / Titles & Bonus BP) -->
+    <main id="menu-view">
+        <div class="menu-tabs">
+            <button type="button" class="menu-tab-btn active" data-tab="stages" onclick="KD_APP.setTab('stages')">🏁 ステージ / ♾️無限</button>
+            <button type="button" class="menu-tab-btn"        data-tab="garage" onclick="KD_APP.setTab('garage')">🔧 ママチャリ強化</button>
+            <button type="button" class="menu-tab-btn"        data-tab="titles" onclick="KD_APP.setTab('titles')">🏆 称号＆ボーナスBP</button>
+        </div>
+
+        <!-- Tab 1: Stages & Endless Mode -->
+        <section id="tab-stages" class="tab-scroll">
+            <div id="stage-cards-grid"></div>
+            <div id="endless-hero-box"></div>
+            <div class="ctrl-guide">
+                <b>🎮 操作方法</b>：左右スワイプ（または <b>◀ / ▶</b>）で車線変更 ／ 上スワイプ（または <b>▲ウィリー</b>）で障害物＆蒸気を飛び越え ／ 下スワイプで急降下 ／ <b>🔥全開</b> 長押しで爆速ブースト！<br>
+                <b>⚡ ガチ攻略</b>：ギリギリで避ける <b>JUST DODGE</b> や <b>JUST JUMP</b> を決めるとスコア＆コンボ＆スープ温度が大幅アップ！緑・金の<b>配達ゲート</b>を通り抜けて3分以内にゴールを目指せ！
+            </div>
+        </section>
+
+        <!-- Tab 2: Bike Garage -->
+        <section id="tab-garage" class="tab-scroll hidden">
+            <div id="garage-toast" class="hidden"></div>
+            <div id="garage-grid"></div>
+        </section>
+
+        <!-- Tab 3: Score Titles & Bonus BP -->
+        <section id="tab-titles" class="tab-scroll hidden">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:900;color:#fde68a;">
+                <span id="titles-progress-lbl">獲得称号：0 / 13 種</span>
+                <span style="font-size:10.5px;color:#86efac;">達成時にボーナスBPが即座に本編へ加算！</span>
+            </div>
+            <div id="titles-grid"></div>
+        </section>
+    </main>
+
+    <!-- PLAY VIEW (3D Action Road) -->
+    <section id="play-view" class="hidden">
+        <div id="play-hud-bar">
+            <div class="ph-group">
+                <span id="play-stage-lbl" class="ph-chip">☀️ S1 残1650m</span>
+                <span id="play-clock-lbl" class="ph-clock">⏱ 3:00</span>
+            </div>
+            <div class="soup-bar-wrap">
+                <div id="soup-fill"></div>
+                <div id="soup-txt">🍜 100% (特上熱々)</div>
+            </div>
+            <div class="ph-group">
+                <span id="play-deliv-lbl" class="ph-chip">🍜 0軒</span>
+                <span id="play-score-lbl" class="ph-chip" style="color:#fde047;">0pt</span>
+                <span id="play-bp-lbl"    class="ph-chip" style="color:#4ade80;">+0BP</span>
+                <button type="button" class="nav-btn" style="padding:2px 7px;font-size:10px;" onclick="KD_APP.returnToMenu()">↩ 戻る</button>
+            </div>
+        </div>
+
+        <div id="road-stage-wrap">
+            <canvas id="roadCanvas" width="900" height="600"></canvas>
+            <div id="play-combo-pill" class="hidden">🔥 2 COMBO</div>
+        </div>
+
+        <div id="play-controls">
+            <button type="button" id="btn-act-left"  class="pad-btn">◀ 左レーン</button>
+            <button type="button" id="btn-act-jump"  class="pad-btn jump">▲ ウィリー</button>
+            <button type="button" id="btn-act-boost" class="pad-btn boost">🔥 全開長押</button>
+            <button type="button" id="btn-act-right" class="pad-btn">右レーン ▶</button>
+        </div>
+    </section>
+
+    <!-- LOCK OVERLAY (requires カリン unlocked in main game) -->
+    <div id="lock-overlay" class="modal-bg hidden">
+        <div class="modal-card" style="text-align:center;">
+            <div style="font-size:42px;">🔒</div>
+            <h2 style="margin:6px 0 8px;color:#fde047;font-size:19px;">出前娘・カリン 未解放!!</h2>
+            <p style="font-size:13px;color:#e2e8f0;line-height:1.65;">
+                『3分厳守!! ママチャリ爆走デリバリー』は <b>カリン専用ミニゲーム</b> です。<br>
+                本編格闘ゲームで <b>『カリン』</b> を解放するとプレイ可能になります！
+            </p>
+            <div class="res-btn-grid">
+                <button type="button" class="m-btn" onclick="KD_APP.goHub()">🎮 ミニゲーム館へ</button>
+                <button type="button" class="m-btn gold" onclick="KD_APP.goMain()">🥊 本編へ戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT OVERLAY -->
+    <div id="result-overlay" class="modal-bg hidden">
+        <div class="modal-card">
+            <div id="res-kicker" style="font-size:11px;font-weight:900;color:#fdba74;letter-spacing:0.06em;"></div>
+            <div id="res-title"  style="font-size:19px;font-weight:900;color:#fef08a;margin-top:3px;"></div>
+            <div id="res-bp-banner" class="res-banner"></div>
+            <div id="res-stats-grid"></div>
+            <div id="res-new-titles" class="hidden"></div>
+            <div class="res-btn-grid">
+                <button type="button" class="m-btn gold"  onclick="KD_APP.retryStage()">🔄 もう一度走る</button>
+                <button type="button" id="btn-res-next" class="m-btn green" onclick="KD_APP.nextStage()">▶ 次のステージへ</button>
+                <button type="button" class="m-btn" style="grid-column:1 / -1;" onclick="KD_APP.returnToMenu()">🔧 ガレージ・ステージ選択へ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lightweight read-only shim to render 100% authentic main-game 『カリン』 & guest characters! -->
+<script>
+    (function() {
+        window.gameState = 'playing';
+        window.gameMode = 'vs';
+        window.frameCounter = 0;
+        window.player1 = null;
+        window.player2 = null;
+        window.equippedAuraId = 'none';
+        window.AURA_CATALOG = [];
+        window.superFreezeFrames = 0;
+        window.superFreezeMax = 24;
+        window.superAttacker = null;
+        window.shakeTime = 0;
+        window.shakeMag = 0;
+        window.survivalStreak = 0;
+        window.challengeStageIndex = 0;
+        window.challengeUnlocked = {};
+        window.vsUnlocked = {};
+        window.charUpgrades = {};
+        window.intrusionState = { active: false, charId: null };
+        window.isOnlineActive = function() { return false; };
+        window.isChallengeLoop2Active = function() { return false; };
+        window.isIntrusionCharId = function() { return false; };
+        window.getActiveChallengeStageIndex = function() { return 0; };
+        window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+        window.buildCharacterSelectDOM = function() {};
+        window.refreshCharacterCardsUI = function() {};
+        window.updateTitleUnlockStatus = function() {};
+        window.resolveHit = function() {};
+        window.checkKO = function() {};
+        window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+            get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+        });
+    })();
+</script>
+<script src="../../js/characters.js?v=2d133"></script>
+<script src="../../js/char-registry.js?v=2d133"></script>
+<script src="../../js/renderer.js?v=2d133"></script>
+<script src="../../js/chars/karin.js?v=2d133"></script>
+<script src="../../js/chars/kinokobaa.js?v=2d133"></script>
+<script src="../../js/chars/manhole.js?v=2d133"></script>
+<script src="../../js/chars/sachiko.js?v=2d133"></script>
+
+<script src="audio.js?v=4"></script>
+<script src="stages.js?v=4"></script>
+<script src="renderer.js?v=4"></script>
+<script src="game.js?v=4"></script>
+</body>
+</html>

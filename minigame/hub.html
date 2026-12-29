@@ -47,8 +47,11 @@
         .back-btn:active { transform: scale(0.95); }
 
         .game-grid {
-            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
             width: 100%;
+        }
+        @media (max-width: 900px) {
+            .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 720px) and (orientation: portrait), (max-width: 560px) {
             .game-grid { grid-template-columns: minmax(0, 1fr); }
@@ -68,6 +71,9 @@
         .game-card.aiki  { border-color: rgba(192, 132, 252, 0.75); }
         .game-card.bit   { border-color: rgba(56, 189, 248, 0.75); }
         .game-card.keita { border-color: rgba(52, 211, 153, 0.82); }
+        .game-card.slot  { border-color: rgba(250, 204, 21, 0.88); }
+        .game-card.karin   { border-color: rgba(244, 63, 94, 0.86); }
+        .game-card.mokugyo { border-color: rgba(249, 115, 22, 0.88); }
         .game-card.locked { filter: grayscale(0.35); opacity: 0.9; }
 
         .card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -86,6 +92,9 @@
         .tag-aiki  { background: rgba(192, 132, 252, 0.25); color: #e9d5ff; border: 1px solid #c084fc; }
         .tag-bit   { background: rgba(56, 189, 248, 0.25); color: #bae6fd; border: 1px solid #38bdf8; }
         .tag-keita { background: rgba(16, 185, 129, 0.25); color: #a7f3d0; border: 1px solid #34d399; }
+        .tag-slot  { background: rgba(234, 179, 8, 0.25); color: #fef08a; border: 1px solid #facc15; }
+        .tag-karin   { background: rgba(244, 63, 94, 0.26); color: #fecdd3; border: 1px solid #fb7185; }
+        .tag-mokugyo { background: rgba(168, 85, 247, 0.28); color: #fef08a; border: 1px solid #f97316; }
 
         .card-title { font-size: 18px; font-weight: 900; color: #fff; line-height: 1.2; }
         .card-char { font-size: 11px; color: #fde68a; font-weight: 700; margin-top: 2px; }
@@ -244,6 +253,75 @@
                     <button type="button" class="play-btn disabled" id="hub-keita-btn" disabled>🔒 ギャンブル兄やん未解放</button>
                 </div>
             </section>
+
+            <!-- 5. スロット・ジャック専用（medal_pusher/） -->
+            <section class="game-card slot" id="card-slotjack">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-slotjack" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-slot">🎰 スロット・ジャック専用</span>
+                            <div class="card-title">路地裏メダル落とし 777</div>
+                            <div class="card-char">筐体主役：スロット・ジャック ／ 本格コインプッシャー</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">本編BPをメダルに変えてジャラジャラ押し出す本格アーケードメダル落とし！チェッカー通過で3リールスロット回転、777でFEVER大放出＆JPオーブ落下で12分割ジャックポットルーレット発動！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">💰 1枚10〜1,000BPの5レート台・本編BP完全連動！</div>
+                        <div id="hub-slot-reward">手前に落としたメダル＆MEGA JACKPOTを即時BP獲得！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-slot-status">🔒 本編で『スロット・ジャック』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-slot-btn" disabled>🔒 スロット・ジャック未解放</button>
+                </div>
+            </section>
+
+            <!-- 6. カリン専用（karin_delivery/） -->
+            <section class="game-card karin" id="card-karin">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-karin" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-karin">🛵 カリン専用</span>
+                            <div class="card-title">3分厳守!! 爆走デリバリー</div>
+                            <div class="card-char">専用操作：カリン ／ 全3ステージ＋♾️エンドレス＆強化＆称号</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">昼の商店街・夕方の病院通り・深夜の路地裏をママチャリで激走するガチ3車線アクション！キノコばぁ・零号室・トラフィックの妨害をウィリー＆ジャスト回避で切り抜け、熱々ラーメンを3分以内に届けろ！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🔧 ママチャリ強化 ＆ 🏆 全13種の称号ボーナスBP</div>
+                        <div id="hub-karin-reward">ノーリスクでBP稼ぎ放題！称号達成で最大+9,000BPボーナス！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-karin-status">🔒 本編で『カリン』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-karin-btn" disabled>🔒 カリン未解放</button>
+                </div>
+            </section>
+
+            <!-- 7. DJ和尚専用（mokugyo_beat/） -->
+            <section class="game-card mokugyo" id="card-mokugyo">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-mokugyo" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-mokugyo">🥁 DJ和尚専用</span>
+                            <div class="card-title">爆音木魚 108ビート!!</div>
+                            <div class="card-char">主役：DJ和尚 ／ ハロウィン寺院4レーン本格音ゲー</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">本物ボーカル6曲（日本語／英語／お経ラップ／アイドル）＋インスト4曲の全10曲（試聴・歌詞付）＋♾️エンドレス108！4レーンのガチ音ゲー譜面で煩悩を成仏させ、サビの除夜の鐘連打で爆音お布施BPを稼げ！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">👑 ノーミス金王冠＆全良虹王冠 ／ 🔊 お布施倍率(最大×2.2)</div>
+                        <div id="hub-mokugyo-reward">純粋ガチ音ゲー公平仕様！完走＆称号で大量お布施BP獲得！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-mokugyo-status">🔒 本編で『DJ和尚』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-mokugyo-btn" disabled>🔒 DJ和尚未解放</button>
+                </div>
+            </section>
         </main>
 
 
@@ -289,6 +367,8 @@
     <script src="../js/char-registry.js?v=2d133"></script>
     <script src="../js/renderer.js?v=2d133"></script>
     <script src="../js/chars/bitbraver.js?v=2d133"></script>
+    <script src="../js/chars/karin.js?v=2d133"></script>
+    <script src="../js/chars/mokugyo.js?v=2d133"></script>
     <script>
         (function() {
             const MAIN_SAVE_KEY = 'back_alley_brawl_save_v2';
@@ -440,6 +520,99 @@
                 keitaSt.textContent = '🔒 未解放：本編で『ギャンブル兄やん』を解放すると遊べます';
             }
 
+            // 4C. SlotJack unlock check (本編で『スロット・ジャック』解放が必要！)
+            const slotUnlocked = isMainCharUnlocked('slotjack');
+            const slotCard = document.getElementById('card-slotjack');
+            const slotSt = document.getElementById('hub-slot-status');
+            const slotBtn = document.getElementById('hub-slot-btn');
+            const slotRewardEl = document.getElementById('hub-slot-reward');
+            try {
+                const rawMp = localStorage.getItem('back_alley_medal_pusher_save_v1');
+                if (rawMp && slotRewardEl) {
+                    const mp = JSON.parse(rawMp);
+                    if (mp && (mp.totalSpent > 0 || mp.totalReturned > 0)) {
+                        const prof = (mp.totalReturned || 0) - (mp.totalSpent || 0);
+                        const sgn = prof > 0 ? '+' : '';
+                        slotRewardEl.textContent = `🎰 評価損益 ${sgn}${prof.toLocaleString()}BP ／ JP＆777達成 ${mp.jackpots || 0}回 ／ スロット的中 ${mp.slotWins || 0}回`;
+                    }
+                }
+            } catch (e) {}
+            if (slotUnlocked) {
+                slotSt.className = 'status-line status-open';
+                slotSt.textContent = '✅ プレイ可能（本編『スロット・ジャック』解放済み！）';
+                slotBtn.disabled = false;
+                slotBtn.classList.remove('disabled');
+                slotBtn.textContent = '🎰 『路地裏メダル落とし 777』を遊ぶ ▶';
+                slotBtn.onclick = function() { window.location.href = 'medal_pusher/index.html'; };
+            } else {
+                slotCard.classList.add('locked');
+                slotSt.className = 'status-line status-lock';
+                slotSt.textContent = '🔒 未解放：本編で『スロット・ジャック』を解放すると遊べます';
+            }
+
+            // 4D. Karin unlock check (本編で『カリン』解放が必要！)
+            const karinUnlocked = isMainCharUnlocked('karin');
+            const karinCard = document.getElementById('card-karin');
+            const karinSt = document.getElementById('hub-karin-status');
+            const karinBtn = document.getElementById('hub-karin-btn');
+            const karinRewardEl = document.getElementById('hub-karin-reward');
+            try {
+                const rawKd = localStorage.getItem('back_alley_karin_delivery_save_v1');
+                if (rawKd && karinRewardEl) {
+                    const kd = JSON.parse(rawKd);
+                    const clr = Array.isArray(kd.clearedStages) ? kd.clearedStages.filter(Boolean).length : 0;
+                    const tCnt = Array.isArray(kd.unlockedTitles) ? kd.unlockedTitles.length : 0;
+                    const eBest = Math.floor(kd.endlessBestDist || 0);
+                    if (clr > 0 || tCnt > 0 || eBest > 0 || (kd.totalDeliveries || 0) > 0) {
+                        karinRewardEl.textContent = `🏁 踏破 ${clr}/3 ／ ♾️ 最高 ${eBest.toLocaleString()}m ／ 🏆 称号 ${tCnt}/13`;
+                    }
+                }
+            } catch (e) {}
+            if (karinUnlocked) {
+                karinSt.className = 'status-line status-open';
+                karinSt.textContent = '✅ プレイ可能（本編『カリン』解放済み！）';
+                karinBtn.disabled = false;
+                karinBtn.classList.remove('disabled');
+                karinBtn.textContent = '🛵 『爆走デリバリー』へ出撃する ▶';
+                karinBtn.onclick = function() { window.location.href = 'karin_delivery/index.html'; };
+            } else {
+                karinCard.classList.add('locked');
+                karinSt.className = 'status-line status-lock';
+                karinSt.textContent = '🔒 未解放：本編で『カリン』を解放すると遊べます';
+            }
+
+            // 4E. DJ和尚 (mokugyo) unlock check (本編で『DJ和尚』解放が必要！)
+            const mokugyoUnlocked = isMainCharUnlocked('mokugyo');
+            const mokugyoCard = document.getElementById('card-mokugyo');
+            const mokugyoSt = document.getElementById('hub-mokugyo-status');
+            const mokugyoBtn = document.getElementById('hub-mokugyo-btn');
+            const mokugyoRewardEl = document.getElementById('hub-mokugyo-reward');
+            try {
+                const rawMb = localStorage.getItem('back_alley_mokugyo_beat_save_v1');
+                if (rawMb && mokugyoRewardEl) {
+                    const mb = JSON.parse(rawMb);
+                    const crownVals = mb.crowns ? Object.values(mb.crowns) : [];
+                    const crAll = crownVals.filter((v) => v >= 1).length;
+                    const crGold = crownVals.filter((v) => v >= 2).length;
+                    const tCnt = Array.isArray(mb.unlockedTitles) ? mb.unlockedTitles.length : 0;
+                    if (crAll > 0 || tCnt > 0) {
+                        mokugyoRewardEl.textContent = `👑 王冠 ${crAll}個（金/虹 ${crGold}個） ／ 🏆 称号 ${tCnt}/16`;
+                    }
+                }
+            } catch (e) {}
+            if (mokugyoUnlocked) {
+                mokugyoSt.className = 'status-line status-open';
+                mokugyoSt.textContent = '✅ プレイ可能（本編『DJ和尚』解放済み！）';
+                mokugyoBtn.disabled = false;
+                mokugyoBtn.classList.remove('disabled');
+                mokugyoBtn.textContent = '🥁 『爆音木魚 108ビート!!』を遊ぶ ▶';
+                mokugyoBtn.onclick = function() { window.location.href = 'mokugyo_beat/index.html'; };
+            } else {
+                mokugyoCard.classList.add('locked');
+                mokugyoSt.className = 'status-line status-lock';
+                mokugyoSt.textContent = '🔒 未解放：本編で『DJ和尚』を解放すると遊べます';
+            }
+
             // 5. Render authentic main-game portraits
             function drawPortrait(canvasId, charId, locked) {
                 const cv = document.getElementById(canvasId);
@@ -470,6 +643,9 @@
                 drawPortrait('hub-cv-aiki', 'aiki', !aikiUnlocked);
                 drawPortrait('hub-cv-bitbraver', 'bitbraver', !bitUnlocked);
                 drawPortrait('hub-cv-keita', 'keita', !keitaUnlocked);
+                drawPortrait('hub-cv-slotjack', 'slotjack', !slotUnlocked);
+                drawPortrait('hub-cv-karin', 'karin', !karinUnlocked);
+                drawPortrait('hub-cv-mokugyo', 'mokugyo', !mokugyoUnlocked);
             };
             renderAll();
             setTimeout(renderAll, 150);
