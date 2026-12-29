@@ -312,10 +312,12 @@
     // Build a beat-locked, arcade-balanced 4-lane chart from offline MPEG-analyzed prebaked onset data!
     function buildChartFromPrebaked(pre, track, diffId) {
         const dur = (pre && pre.durationSec) || track.durationSec || 180;
-        const bpm = (pre && pre.bpm) || track.bpm || 130;
+        const bpm = (pre && pre.bpm) || track.exactBpm || track.bpm || 130;
+        const phaseSec = (pre && typeof pre.phaseSec === 'number') ? pre.phaseSec : 0;
         const beatSec = 60 / bpm;
         const cfg = (pre && pre.tuned && pre.tuned[diffId]) || { thr: 0.25, minGap: 0.28, chordThr: 0.85, subMode: 'e8' };
         const isEasy = diffId === 'easy';
+        const isNormal = diffId === 'normal';
         const isOni  = diffId === 'oni';
 
         const bellStart = (pre && typeof pre.bellStart === 'number') ? pre.bellStart : Math.max(20, dur - 16);
@@ -336,7 +338,43 @@
             lastT = tSec;
         }
 
-        // Quantile-based lane distribution so ALL 4 lanes get a balanced, fun ~25% share!
+        // Gentle max-gap fill for quiet intros/verses so easy/normal never have awkward 6-10s dead zones while music plays!
+        if ((isEasy || isNormal) && cands.length >= 2) {
+            const maxAllowedGap = isEasy ? 3.2 : 2.6;
+            const extras = [];
+            for (let i = 0; i < cands.length - 1; i++) {
+                const tA = cands[i][0], tB = cands[i + 1][0];
+                if (tA < bellStart && tB > bellEnd) continue;
+                if (tB - tA <= maxAllowedGap) continue;
+                // Find real quarter-beat onset points inside (tA + 1.0 .. tB - 1.0)
+                let cursorT = tA;
+                while (tB - cursorT > maxAllowedGap) {
+                    const winLo = cursorT + Math.max(0.95, beatSec * 1.8);
+                    const winHi = Math.min(tB - Math.max(0.85, beatSec * 1.5), cursorT + maxAllowedGap);
+                    if (winHi <= winLo) break;
+                    let bestPt = null;
+                    for (let j = 0; j < raw.length; j++) {
+                        const r = raw[j];
+                        if (r[4] !== 0) continue; // Strictly on real quarter beats!
+                        if (r[0] < winLo || r[0] > winHi) continue;
+                        if (r[0] >= bellStart - 0.35 && r[0] <= bellEnd + 0.35) continue;
+                        if (!bestPt || r[1] > bestPt[1]) bestPt = r;
+                    }
+                    if (bestPt) {
+                        extras.push(bestPt);
+                        cursorT = bestPt[0];
+                    } else {
+                        break;
+                    }
+                }
+            }
+            if (extras.length) {
+                extras.forEach((e) => cands.push(e));
+                cands.sort((a, b) => a[0] - b[0]);
+            }
+        }
+
+        // Quantile-based 4-lane distribution so ALL 4 lanes get a balanced ~25% share!
         const brts = cands.map((pt) => pt[2]).sort((a, b) => a - b);
         const nC = brts.length;
         const p25 = nC ? brts[Math.floor(nC * 0.25)] : 0.25;
@@ -351,7 +389,7 @@
 
         for (let i = 0; i < cands.length; i++) {
             const pt = cands[i];
-            const tSec = pt[0], str = pt[1], brt = pt[2], sus = pt[3];
+            const tSec = pt[0], str = pt[1], brt = pt[2], sus = pt[3], sub = pt[4];
 
             let lane = brt < p25 ? 0 : (brt < p50 ? 1 : (brt < p75 ? 2 : 3));
             if (lane === prevLane && (i % 2 === 1)) {
@@ -364,9 +402,9 @@
                 lane = free.reduce((a, b) => laneHist[a] <= laneHist[b] ? a : b);
             }
 
-            const bVal = tSec / beatSec;
+            const bVal = (tSec - phaseSec) / beatSec;
 
-            // Compare gap against ACTUAL NEXT NOTE `cands[i + 1]` (not raw 16th grid!)
+            // Musical Hold note on sustained phrases (compare against ACTUAL next candidate!)
             const nextPt = cands[i + 1];
             const gapToNext = nextPt ? (nextPt[0] - tSec) : 1.5;
             if (!isOni && sus >= 0.45 && gapToNext >= 0.58 && (tSec + 0.45 < bellStart - 0.35) && (i % 7 === 0)) {
@@ -374,7 +412,7 @@
                 if (holdDur >= 0.38) {
                     notes.push({
                         id: nextId++, kind: 'hold', lane,
-                        beat: bVal, endBeat: (tSec + holdDur) / beatSec,
+                        beat: bVal, endBeat: (tSec + holdDur - phaseSec) / beatSec,
                         time: tSec, endTime: tSec + holdDur,
                         judged: false, holding: false, completed: false, missed: false, lastTickTime: tSec
                     });
@@ -385,7 +423,8 @@
                 }
             }
 
-            if (!isEasy && str >= cfg.chordThr) {
+            // Simultaneous 2-lane chord ONLY on real strong downbeats (`sub === 0`) for ultra-tight feel!
+            if (!isEasy && sub === 0 && str >= cfg.chordThr) {
                 const partner = (lane <= 1) ? (lane + 2) : (lane - 2);
                 if (tSec >= laneBusyUntil[partner] + 0.16) {
                     notes.push({ id: nextId++, kind: 'chord', lane, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
@@ -404,8 +443,8 @@
         }
 
         const bellEvent = {
-            startBeat: bellStart / beatSec,
-            endBeat: bellEnd / beatSec,
+            startBeat: (bellStart - phaseSec) / beatSec,
+            endBeat: (bellEnd - phaseSec) / beatSec,
             startTime: bellStart,
             endTime: bellEnd,
             hits: 0, active: false, done: false
@@ -415,7 +454,9 @@
             notes,
             bellEvent,
             totalNotes: notes.length,
-            durationSec: dur
+            durationSec: dur,
+            phaseSec,
+            exactBpm: bpm
         };
     }
 

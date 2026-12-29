@@ -1,5 +1,6 @@
 // ============================================================================
 // DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全6曲・tracks/*.mp3）
+// v7: PCM実測BPM・自動打撃音キット（hitKit）対応
 // ============================================================================
 (function () {
     'use strict';
@@ -15,7 +16,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_01.mp3",
-        "bpm": 120,
+        "bpm": 124,
         "durationSec": 180.79,
         "previewStartSec": 64.0,
         "color": "#f43f5e",
@@ -212,7 +213,9 @@
                 "endSec": 178.92,
                 "text": "🔔 除夜の鐘フィーバー!!"
             }
-        ]
+        ],
+        "exactBpm": 124.0,
+        "hitKit": "temple"
     },
     {
         "id": "vocal_02",
@@ -456,7 +459,9 @@
                 "endSec": 179.92,
                 "text": "✨ ♪ フィナーレ・除夜の鐘フィーバー ♪"
             }
-        ]
+        ],
+        "exactBpm": 150.0,
+        "hitKit": "pop"
     },
     {
         "id": "vocal_03",
@@ -468,7 +473,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_03.mp3",
-        "bpm": 135,
+        "bpm": 136,
         "durationSec": 179.49,
         "previewStartSec": 48.0,
         "color": "#c084fc",
@@ -695,7 +700,9 @@
                 "endSec": 178.92,
                 "text": "🌙 Just another day in my perfect attic..."
             }
-        ]
+        ],
+        "exactBpm": 136.0,
+        "hitKit": "rock"
     },
     {
         "id": "vocal_04",
@@ -707,7 +714,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_04.mp3",
-        "bpm": 120,
+        "bpm": 124,
         "durationSec": 180.82,
         "previewStartSec": 64.0,
         "color": "#f97316",
@@ -889,7 +896,9 @@
                 "endSec": 179.92,
                 "text": "😈 Watch out! Ahahaha!"
             }
-        ]
+        ],
+        "exactBpm": 124.06,
+        "hitKit": "rock"
     },
     {
         "id": "vocal_05",
@@ -901,7 +910,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_05.mp3",
-        "bpm": 105,
+        "bpm": 106,
         "durationSec": 181.34,
         "previewStartSec": 18.5,
         "color": "#ef4444",
@@ -1053,7 +1062,9 @@
                 "endSec": 179.92,
                 "text": "…全ては空に帰る。静かに、眠れ。"
             }
-        ]
+        ],
+        "exactBpm": 106.0,
+        "hitKit": "temple"
     },
     {
         "id": "vocal_06",
@@ -1065,7 +1076,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_06.mp3",
-        "bpm": 170,
+        "bpm": 160,
         "durationSec": 181.71,
         "previewStartSec": 45.2,
         "color": "#f472b6",
@@ -1242,7 +1253,9 @@
                 "endSec": 179.92,
                 "text": "💖 キラキラ光る このステージで… Thank you! ありがとう！"
             }
-        ]
+        ],
+        "exactBpm": 159.98,
+        "hitKit": "pop"
     }
 ];
 })();

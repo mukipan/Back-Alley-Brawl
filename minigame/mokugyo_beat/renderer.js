@@ -97,14 +97,15 @@
     }
 
     function projectLaneY(u, m) {
-        const K = 2.65;
-        const uc = Math.max(-0.05, Math.min(1.25, u));
+        // Gentle arcade perspective (K=1.15) keeps visual speed steady & eliminates bottom-edge LCD ghosting!
+        const K = 1.15;
+        const uc = Math.max(-0.05, Math.min(1.22, u));
         const depth = uc <= 1
             ? (1 / (1 + (1 - uc) * K) - 1 / (1 + K)) / (1 - 1 / (1 + K))
-            : 1 + (uc - 1) * 1.35;
+            : 1 + (uc - 1) * 1.18;
         const y = m.topY + (m.judgeY - m.topY) * depth;
         const halfW = m.topHalfW + (m.botHalfW - m.topHalfW) * Math.max(0, depth);
-        const scale = Math.max(0.24, halfW / m.botHalfW);
+        const scale = Math.max(0.26, halfW / m.botHalfW);
         return { y, halfW, scale, depth };
     }
 
@@ -264,7 +265,8 @@
     // =========================================================================
     // 2. 4-Lane 3D Perspective Rhythm Highway (High-Contrast Arcade Clarity!)
     // =========================================================================
-    function drawHighwayAndNotes(ctx, W, H, m, state) {
+    function drawHighwayAndNotes(ctx, W, H, m, state, dpr) {
+        const pxSnap = (v) => Math.round(v * (dpr || 1)) / (dpr || 1);
         const songT = state.songTime;
         const approachSec = state.approachSec;
         const isFudo = (state.combo >= 30);
@@ -299,7 +301,7 @@
             const lg = ctx.createLinearGradient(0, pTop.y, 0, pJdg.y);
             lg.addColorStop(0, 'rgba(0,0,0,0)');
             lg.addColorStop(1, LANE_COLORS[l].glow);
-            ctx.globalAlpha = pressA * 0.72;
+            ctx.globalAlpha = pressA * 0.46;
             ctx.fillStyle = lg;
             ctx.beginPath();
             ctx.moveTo(eTop.x0, pTop.y); ctx.lineTo(eTop.x1, pTop.y);
@@ -308,21 +310,23 @@
             ctx.globalAlpha = 1;
         }
 
-        // Beat / Measure Lines
+        // Beat / Measure Lines (Locked to exact PCM-measured phaseOffset!)
         const beatSec = 60 / (state.activeBpm || 124);
-        const startBeat = Math.max(0, Math.floor((songT - 0.1) / beatSec));
-        const endBeat = Math.ceil((songT + approachSec) / beatSec);
+        const phaseOff = state.beatPhaseOffset || 0;
+        const startBeat = Math.max(0, Math.floor((songT - phaseOff - 0.1) / beatSec));
+        const endBeat = Math.ceil((songT - phaseOff + approachSec) / beatSec);
         for (let b = startBeat; b <= endBeat; b++) {
-            const bt = b * beatSec;
+            const bt = phaseOff + b * beatSec;
             const u = 1 - (bt - songT) / approachSec;
             if (u < 0 || u > 1.15) continue;
             const py = projectLaneY(u, m);
+            const yy = pxSnap(py.y);
             const isBar = (b % 4 === 0);
-            ctx.strokeStyle = isBar ? 'rgba(253, 224, 71, 0.34)' : 'rgba(148, 163, 184, 0.14)';
-            ctx.lineWidth = isBar ? Math.max(1.2, 2.2 * py.scale) : 1;
+            ctx.strokeStyle = isBar ? 'rgba(253, 224, 71, 0.36)' : 'rgba(148, 163, 184, 0.13)';
+            ctx.lineWidth = isBar ? Math.max(1.2, 2.0 * py.scale) : 1;
             ctx.beginPath();
-            ctx.moveTo(W * 0.5 - py.halfW, py.y);
-            ctx.lineTo(W * 0.5 + py.halfW, py.y);
+            ctx.moveTo(W * 0.5 - py.halfW, yy);
+            ctx.lineTo(W * 0.5 + py.halfW, yy);
             ctx.stroke();
         }
 
@@ -437,43 +441,52 @@
             ctx.beginPath(); ctx.moveTo(eA.cx, py.y); ctx.lineTo(eB.cx, py.y); ctx.stroke();
         });
 
-        // Note Heads
-        const baseNoteH = m.isCompactLand ? 12 : 15;
+        // Crisp Solid Arcade Note Capsules (Pixel-snapped, zero ghosting / zero double-line blur!)
+        const baseNoteH = m.isCompactLand ? 13 : 16;
         visibleNotes.forEach(({ nt, uHead }) => {
             if (nt.holding) return;
             if (uHead < 0 || uHead > 1.14) return;
             const py = projectLaneY(uHead, m);
+            const cy = pxSnap(py.y);
             const le = laneEdgesX(nt.lane, py.halfW, W);
             const lc = LANE_COLORS[nt.lane];
             const isChord = nt.kind === 'chord';
             const pad = Math.max(3, le.laneW * 0.08);
-            const nw = Math.max(6, le.laneW - pad * 2);
-            const nh = Math.max(5, baseNoteH * py.scale);
+            const nw = Math.max(8, le.laneW - pad * 2);
+            const nh = Math.max(6, Math.round(baseNoteH * py.scale));
+            const rad = Math.max(3, nh * 0.45);
+            const x0 = pxSnap(le.x0 + pad);
+            const y0 = pxSnap(cy - nh * 0.5);
 
-            ctx.save();
-            ctx.fillStyle = isChord ? '#fde047' : lc.main;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = isChord ? Math.max(1.4, 2.4 * py.scale) : Math.max(1, 1.8 * py.scale);
+            // Outer dark high-contrast rim so notes pop sharply against dark highway without bleeding
+            ctx.fillStyle = '#09090b';
             ctx.beginPath();
-            ctx.roundRect(le.x0 + pad, py.y - nh * 0.5, nw, nh, Math.max(2.5, nh * 0.42));
-            ctx.fill(); ctx.stroke();
+            ctx.roundRect(x0 - 1.5, y0 - 1.5, nw + 3, nh + 3, rad + 1.5);
+            ctx.fill();
 
-            ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.72;
-            ctx.fillRect(le.x0 + pad + nw * 0.14, py.y - nh * 0.24, nw * 0.72, Math.max(1.5, nh * 0.25));
-            ctx.restore();
+            // Solid vivid note body
+            ctx.fillStyle = isChord ? '#fde047' : lc.main;
+            ctx.beginPath();
+            ctx.roundRect(x0, y0, nw, nh, rad);
+            ctx.fill();
+
+            // Crisp bright border (no floating inner double-bar!)
+            ctx.strokeStyle = isChord ? '#ffffff' : lc.hi;
+            ctx.lineWidth = isChord ? Math.max(1.6, 2.2 * py.scale) : Math.max(1.2, 1.6 * py.scale);
+            ctx.stroke();
         });
 
-        // Hit Shockwaves
+        // Snappy Compact Hit Burst Rings
         state.hitFx.forEach((fx) => {
             const le = laneEdgesX(fx.lane, pJdg.halfW, W);
             const prog = 1 - fx.life / fx.maxLife;
+            const alpha = Math.max(0, fx.life / fx.maxLife);
             ctx.save();
-            ctx.globalAlpha = Math.max(0, fx.life / fx.maxLife);
+            ctx.globalAlpha = alpha * 0.85;
             ctx.strokeStyle = fx.color;
-            ctx.lineWidth = 3.2 * (1 - prog) + 1;
+            ctx.lineWidth = 2.6 * (1 - prog) + 0.8;
             ctx.beginPath();
-            ctx.ellipse(le.cx, pJdg.y, le.laneW * (0.34 + prog * 0.44), 9 + prog * 18, 0, 0, Math.PI * 2);
+            ctx.ellipse(le.cx, pJdg.y, le.laneW * (0.30 + prog * 0.34), 7 + prog * 12, 0, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
         });
@@ -597,7 +610,7 @@
         ctx.clearRect(0, 0, W, H);
         const m = getHighwayMetrics(W, H);
         drawHalloweenTempleStage(ctx, W, H, m, state);
-        drawHighwayAndNotes(ctx, W, H, m, state);
+        drawHighwayAndNotes(ctx, W, H, m, state, scale);
     }
 
     window.MB_RENDER = {

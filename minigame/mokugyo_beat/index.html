@@ -516,8 +516,8 @@
             .tdc-stars { font-size: 11.5px; }
             .tdc-rec { font-size: 9.5px; padding: 2px 4px; }
             .tdc-bp { font-size: 9.5px; }
-            .diff-launch-bar { padding: 6px 9px; gap: 6px; flex-wrap: nowrap; }
-            .calib-group { gap: 5px; font-size: 10px; flex-wrap: nowrap; }
+            .diff-launch-bar { padding: 6px 8px; gap: 6px; flex-wrap: wrap; }
+            .calib-group { gap: 4px; font-size: 9.5px; flex-wrap: wrap; }
             #btn-start-selected-song { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
 
             #play-hud-bar { padding: 3px 8px; gap: 5px; }
@@ -593,6 +593,8 @@
                     <div class="calib-group">
                         <span class="calib-ctl">落下速度 <button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(-0.2)">−</button><b id="cfg-speed-val">1.4x</b><button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(0.2)">＋</button></span>
                         <span class="calib-ctl">音ズレ <button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(-10)">−</button><b id="cfg-offset-val">+0ms</b><button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(10)">＋</button></span>
+                        <span class="calib-ctl">打撃音 <button type="button" id="cfg-kit-btn" class="calib-btn" onclick="MB_APP.cycleHitKit()">🎵 曲に自動</button><button type="button" class="calib-btn" title="打撃音を試し打ち" onclick="MB_APP.testHitSound()">🔊</button></span>
+                        <span class="calib-ctl">打撃音量 <button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(-15)">−</button><b id="cfg-sfx-val">75%</b><button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(15)">＋</button></span>
                     </div>
                     <button type="button" id="btn-start-selected-song" onclick="MB_APP.startSelectedSong()">🥁 演奏スタート!! ▶</button>
                 </div>
@@ -730,11 +732,11 @@
 <script src="../../js/chars/amaterasu.js?v=2d133"></script>
 <script src="../../js/chars/hellshred.js?v=2d133"></script>
 
-<script src="tracks_data.js?v=6"></script>
-<script src="tracks.js?v=6"></script>
-<script src="music.js?v=6"></script>
-<script src="charts.js?v=6"></script>
-<script src="renderer.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="tracks_data.js?v=7"></script>
+<script src="tracks.js?v=7"></script>
+<script src="music.js?v=7"></script>
+<script src="charts.js?v=7"></script>
+<script src="renderer.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>

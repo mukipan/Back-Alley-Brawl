@@ -82,6 +82,8 @@
             offeringLv: 1,
             hiSpeed: 1.4,
             offsetMs: 0,
+            hitKit: 'auto',
+            hitSfxVol: 75,
             clearedTracks: {},  // { trackId: { easy, normal, hard, oni } }
             crowns: {},         // { `${trackId}_${diff}`: 0|1(銀)|2(金ノーミス)|3(虹全良) }
             bestScores: {},     // { `${trackId}_${diff}`: { score, rank, acc, fc, ap, crown } }
@@ -99,6 +101,8 @@
                 m.offeringLv = Math.max(1, Math.min(5, Number(m.offeringLv) || 1));
                 m.hiSpeed = Math.max(0.8, Math.min(2.6, Number(m.hiSpeed) || 1.4));
                 m.offsetMs = Math.max(-100, Math.min(100, Math.round(Number(m.offsetMs) || 0)));
+                if (typeof m.hitKit !== 'string') m.hitKit = 'auto';
+                m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 75)));
                 if (!m.clearedTracks || typeof m.clearedTracks !== 'object') m.clearedTracks = {};
                 if (!m.bestScores || typeof m.bestScores !== 'object') m.bestScores = {};
                 if (!m.crowns || typeof m.crowns !== 'object') m.crowns = {};
@@ -380,6 +384,13 @@
         if (spEl) spEl.textContent = `${saveData.hiSpeed.toFixed(1)}x`;
         const offEl = document.getElementById('cfg-offset-val');
         if (offEl) offEl.textContent = `${saveData.offsetMs >= 0 ? '+' : ''}${saveData.offsetMs}ms`;
+        const kitEl = document.getElementById('cfg-kit-btn');
+        if (kitEl && window.MB_MUSIC && window.MB_MUSIC.HIT_KITS) {
+            const ko = window.MB_MUSIC.HIT_KITS.find((k) => k.id === saveData.hitKit) || window.MB_MUSIC.HIT_KITS[0];
+            kitEl.textContent = ko.label;
+        }
+        const volEl = document.getElementById('cfg-sfx-val');
+        if (volEl) volEl.textContent = `${saveData.hitSfxVol}%`;
 
         const curDiffObj = window.MB_CHARTS.DIFFS.find((d) => d.id === selectedDiff) || window.MB_CHARTS.DIFFS[1];
         const goBtn = document.getElementById('btn-start-selected-song');
@@ -525,9 +536,10 @@
             durationSec: built.durationSec,
             visualTime: 0,
             songTime: useLeadIn > 0 ? -1.6 : 0,
-            activeBpm: track.bpm * speed,
+            activeBpm: (built.exactBpm || track.exactBpm || track.bpm) * speed,
+            beatPhaseOffset: built.phaseSec || 0,
             beatPhase: 0,
-            approachSec: 1.28 / saveData.hiSpeed,
+            approachSec: 1.48 / saveData.hiSpeed,
 
             // Taiko Soul/Norma Gauge (Standard: 0% -> 100%, Norma 70%!) / Endless Survival Gauge (100% -> 0%)
             soulGauge: isEndless ? 100 : 0,
@@ -579,13 +591,14 @@
         play.endlessTrackIdx = (play.endlessTrackIdx + 1) % tracks.length;
         play.speedMult = Math.min(1.28, 1.0 + (play.endlessStage - 1) * 0.04);
         play.track = tracks[play.endlessTrackIdx];
-        play.activeBpm = play.track.bpm * play.speedMult;
         const pre = play.track.isExternal ? window.MB_MUSIC.getPrebakedData(play.track.id) : null;
         const built = play.track.isExternal
             ? (pre && !window.MB_MUSIC.isBufferDecoded(play.track.id)
                 ? window.MB_CHARTS.buildChartFromPrebaked(pre, play.track, play.diff)
                 : window.MB_CHARTS.buildChartFromAudioAnalysis(window.MB_MUSIC.getExternalAnalysis(play.track.id), play.track, play.diff, { speed: play.speedMult, idStart: 1 }))
             : window.MB_CHARTS.buildChart(play.track, play.diff, { speed: play.speedMult, beatOffset: 0, idStart: 1 });
+        play.activeBpm = (built.exactBpm || play.track.exactBpm || play.track.bpm) * play.speedMult;
+        play.beatPhaseOffset = built.phaseSec || 0;
         play.notes = built.notes;
         play.bellEvent = built.bellEvent;
         play.durationSec = built.durationSec;
@@ -656,7 +669,7 @@
         play.fastSlow = grade === 'perfect' ? '' : (deltaSec < 0 ? 'FAST' : 'SLOW');
         play.judgeTextTimer = 0.55;
 
-        play.hitFx.push({ lane, color: play.judgeColor, life: 0.24, maxLife: 0.24 });
+        play.hitFx.push({ lane, color: play.judgeColor, life: 0.16, maxLife: 0.16 });
         window.MB_MUSIC.playHitSfx(grade, lane, isChord);
     }
 
@@ -758,7 +771,7 @@
 
         for (let l = 0; l < 4; l++) {
             if (play.laneDown[l]) play.lanePressGlow[l] = 1.0;
-            else play.lanePressGlow[l] = Math.max(0, play.lanePressGlow[l] - dt * 7.5);
+            else play.lanePressGlow[l] = Math.max(0, play.lanePressGlow[l] - dt * 13.5);
         }
         for (let i = play.hitFx.length - 1; i >= 0; i--) {
             play.hitFx[i].life -= dt;
@@ -776,7 +789,8 @@
         play.songTime = songT;
 
         const beatSec = 60 / play.activeBpm;
-        play.beatPhase = songT >= 0 ? ((songT / beatSec) % 1) : 0;
+        const pOff = play.beatPhaseOffset || 0;
+        play.beatPhase = songT >= pOff ? (((songT - pOff) / beatSec) % 1) : 0;
 
         const be = play.bellEvent;
         if (be && songT >= be.startTime && songT <= be.endTime) {
@@ -1221,7 +1235,7 @@
             if (appState === 'playing') stepGameplay(dt);
             const cv = document.getElementById('stageCanvas');
             if (cv && syncStageCanvas()) {
-                const ctx = cv.getContext('2d');
+                const ctx = cv.getContext('2d', { alpha: false });
                 if (ctx) window.MB_RENDER.render(ctx, canvasCssW, canvasCssH, play, canvasDpr);
             }
         }
@@ -1316,6 +1330,30 @@
             window.MB_MUSIC.playUiClick(740);
             renderDiffSelectStep();
         },
+        cycleHitKit() {
+            const kits = window.MB_MUSIC.HIT_KITS || [];
+            if (!kits.length) return;
+            const idx = kits.findIndex((k) => k.id === saveData.hitKit);
+            const nxt = kits[(idx + 1) % kits.length];
+            saveData.hitKit = nxt.id;
+            window.MB_MUSIC.setHitKit(saveData.hitKit);
+            persistSave();
+            const tr = window.MB_MUSIC.TRACKS.find((t) => t.id === selectedTrackId);
+            window.MB_MUSIC.testHitSfx(null, tr);
+            renderDiffSelectStep();
+        },
+        adjustHitSfxVol(deltaPct) {
+            saveData.hitSfxVol = Math.max(0, Math.min(100, saveData.hitSfxVol + deltaPct));
+            window.MB_MUSIC.setHitSfxVol(saveData.hitSfxVol / 100);
+            persistSave();
+            const tr = window.MB_MUSIC.TRACKS.find((t) => t.id === selectedTrackId);
+            if (saveData.hitSfxVol > 0) window.MB_MUSIC.playHitSfx('perfect', 1, false, null, tr);
+            renderDiffSelectStep();
+        },
+        testHitSound() {
+            const tr = window.MB_MUSIC.TRACKS.find((t) => t.id === selectedTrackId);
+            window.MB_MUSIC.testHitSfx(null, tr);
+        },
         togglePreview(trackId) {
             if (previewTrackId === trackId) {
                 stopPreview();
@@ -1406,6 +1444,10 @@
             return;
         }
         saveData = loadSave();
+        if (window.MB_MUSIC) {
+            if (window.MB_MUSIC.setHitKit) window.MB_MUSIC.setHitKit(saveData.hitKit);
+            if (window.MB_MUSIC.setHitSfxVol) window.MB_MUSIC.setHitSfxVol(saveData.hitSfxVol / 100);
+        }
         try {
             if (window.MB_MUSIC && window.MB_MUSIC.restoreSavedLocalTracks) {
                 await window.MB_MUSIC.restoreSavedLocalTracks();

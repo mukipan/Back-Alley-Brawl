@@ -17,7 +17,17 @@
     let muted = false;
     let bgmVol = 0.85;
     let vocalVol = 0.92;
-    let sfxVol = 0.85;
+    let sfxVol = 0.75;
+    let hitKitPref = 'auto'; // 'auto' | 'temple' | 'pop' | 'rock' | 'soft' | 'off'
+
+    const HIT_KITS = [
+        { id: 'auto',   label: '🎵 曲に自動' },
+        { id: 'temple', label: '🥁 木魚＆太鼓' },
+        { id: 'pop',    label: '👏 ポップドラム' },
+        { id: 'rock',   label: '🎸 ロックリム' },
+        { id: 'soft',   label: '🪵 ソフトタップ' },
+        { id: 'off',    label: '🔇 打撃音OFF' }
+    ];
 
     // Decoded AudioBuffer cache & AudioBufferSourceNode for 0-drift real vocal MP3/WAV playback!
     const bufferCache = new Map();
@@ -28,7 +38,10 @@
     let audioClockAnchorSec = 0;
     let audioClockReady = false;
     let audioFailedMsg = null;
+    let lastRawAudioT = -1;
+    let lastReportedSongT = 0;
     let lastMissSfxAt = 0;
+    let lastHitSfxAt = 0;
 
     // Japanese Vowel Formant Table (Hz): [F1, F2, F3]
     const VOWEL_FORMANTS = {
@@ -313,50 +326,137 @@
     // =========================================================================
     // Player Hit Feedback SFX (zero-latency on tap!)
     // =========================================================================
-    function playHitSfx(grade, lane, isChord) {
-        if (muted) return;
+    function resolveHitKit(trackObj) {
+        if (hitKitPref === 'off') return 'off';
+        if (hitKitPref && hitKitPref !== 'auto') return hitKitPref;
+        const tr = trackObj || seqTrack;
+        if (tr && tr.hitKit) return tr.hitKit;
+        return 'temple';
+    }
+
+    function fireNoiseBurst(c, dest, now, dur, filterType, freq, q, gainPeak) {
+        if (!noiseBuffer || gainPeak <= 0.0005) return;
+        const src = c.createBufferSource();
+        src.buffer = noiseBuffer;
+        // Start from random offset inside buffer so consecutive hits sound organic, not robotic!
+        const off = Math.random() * 0.45;
+        const flt = c.createBiquadFilter();
+        flt.type = filterType;
+        flt.frequency.setValueAtTime(freq, now);
+        if (q) flt.Q.setValueAtTime(q, now);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gainPeak, now + 0.0025);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+        src.connect(flt); flt.connect(g); g.connect(dest);
+        src.start(now, off, dur + 0.015);
+    }
+
+    function fireDrumBody(c, dest, now, fStart, fEnd, dur, gainPeak, waveType) {
+        if (gainPeak <= 0.0005) return;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = waveType || 'sine';
+        o.frequency.setValueAtTime(fStart, now);
+        o.frequency.exponentialRampToValueAtTime(Math.max(36, fEnd), now + Math.min(dur * 0.72, 0.045));
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gainPeak, now + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+        o.connect(g); g.connect(dest);
+        o.start(now); o.stop(now + dur + 0.012);
+    }
+
+    function playHitSfx(grade, lane, isChord, kitOverride, trackObj) {
+        if (muted || sfxVol <= 0.01) return;
+        const kit = kitOverride ? kitOverride : resolveHitKit(trackObj);
+        if (kit === 'off') return;
         const c = init(); if (!c) return;
         const now = c.currentTime;
+        const nowMs = performance.now();
+
         if (grade === 'miss') {
-            const nowMs = performance.now();
-            if (nowMs - lastMissSfxAt < 60) return;
+            if (nowMs - lastMissSfxAt < 65) return;
             lastMissSfxAt = nowMs;
-            const o = c.createOscillator(), g = c.createGain();
-            o.type = 'sawtooth'; o.frequency.setValueAtTime(145, now); o.frequency.exponentialRampToValueAtTime(92, now + 0.08);
-            g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-            o.connect(g); g.connect(sfxGain); o.start(now); o.stop(now + 0.10);
+            // Gentle muted wooden thud (never harsh sawtooth buzz!)
+            fireDrumBody(c, sfxGain, now, 112, 62, 0.055, 0.085, 'sine');
+            fireNoiseBurst(c, sfxGain, now, 0.025, 'lowpass', 420, 0.9, 0.045);
             return;
         }
-        const pitches = [540, 650, 770, 910];
-        const f = pitches[lane % 4] || 680;
-        const o = c.createOscillator(), g = c.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(f * 1.16, now); o.frequency.exponentialRampToValueAtTime(f, now + 0.025);
-        const v = grade === 'perfect' ? 0.16 : (grade === 'great' ? 0.12 : 0.08);
-        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0008, now + 0.068);
-        o.connect(g); g.connect(sfxGain); o.start(now); o.stop(now + 0.075);
 
-        if (isChord || grade === 'perfect') {
-            const chime = c.createOscillator(), cg = c.createGain();
-            chime.type = 'sine'; chime.frequency.setValueAtTime(isChord ? f * 2 : f * 1.5, now);
-            cg.gain.setValueAtTime(isChord ? 0.08 : 0.04, now);
-            cg.gain.exponentialRampToValueAtTime(0.0005, now + 0.08);
-            chime.connect(cg); cg.connect(sfxGain); chime.start(now); chime.stop(now + 0.09);
+        // Coalesce simultaneous 2-lane chord hits (within 14ms) into ONE crisp fat accent!
+        if (!kitOverride && (nowMs - lastHitSfxAt < 14)) return;
+        lastHitSfxAt = nowMs;
+
+        const isOuter = (lane === 0 || lane === 3);
+        const accent = (grade === 'perfect' ? 1.0 : (grade === 'great' ? 0.84 : 0.64)) * (isChord ? 1.18 : 1.0);
+        const laneTone = isOuter ? 0.93 : 1.06; // subtle organic left/right drum feel without dissonant melody!
+
+        if (kit === 'temple') {
+            // 🥁 Authentic Hollow Mokugyo Woodblock + Warm Low Taiko Punch (blends into ANY song key!)
+            const woodF = (isOuter ? 330 : 395) * (isChord ? 0.92 : 1.0);
+            const o = c.createOscillator(), flt = c.createBiquadFilter(), g = c.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(woodF * 1.28, now);
+            o.frequency.exponentialRampToValueAtTime(woodF, now + 0.018);
+            flt.type = 'bandpass'; flt.frequency.setValueAtTime(woodF * 1.35, now); flt.Q.value = 2.6;
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.26 * accent, now + 0.003);
+            g.gain.exponentialRampToValueAtTime(0.0006, now + 0.058);
+            o.connect(flt); flt.connect(g); g.connect(sfxGain);
+            o.start(now); o.stop(now + 0.068);
+
+            // Crisp wooden striker click + warm low taiko body
+            fireNoiseBurst(c, sfxGain, now, 0.016, 'bandpass', 1650 * laneTone, 1.8, 0.16 * accent);
+            fireDrumBody(c, sfxGain, now, isChord ? 155 : 138, 66, isChord ? 0.082 : 0.060, (isChord ? 0.24 : 0.15) * accent, 'sine');
+        } else if (kit === 'pop') {
+            // 👏 Modern Arcade Rhythm-Game Tight Drum & Handclap (perfect for EDM / J-Pop / Idol!)
+            fireDrumBody(c, sfxGain, now, 152 * laneTone, 58, 0.052, (isChord ? 0.25 : 0.18) * accent, 'sine');
+            fireNoiseBurst(c, sfxGain, now, 0.014, 'bandpass', 2400 * laneTone, 1.6, 0.20 * accent);
+            // Crisp airy handclap layer on perfect/chord
+            if (grade === 'perfect' || isChord) {
+                fireNoiseBurst(c, sfxGain, now + 0.004, 0.044, 'bandpass', 1550, 1.3, (isChord ? 0.18 : 0.12) * accent);
+            }
+        } else if (kit === 'rock') {
+            // 🎸 Crisp Acoustic Rimshot + Punchy Tom Body (ideal for Gothic Pop-Rock / Metal!)
+            fireDrumBody(c, sfxGain, now, 185 * laneTone, 88, 0.058, (isChord ? 0.24 : 0.17) * accent, 'triangle');
+            fireNoiseBurst(c, sfxGain, now, 0.015, 'bandpass', 2200 * laneTone, 2.2, 0.24 * accent);
+            if (grade === 'perfect' || isChord) {
+                fireNoiseBurst(c, sfxGain, now + 0.002, 0.052, 'highpass', 3200, 0.9, (isChord ? 0.13 : 0.08) * accent);
+            }
+        } else {
+            // 🪵 Soft Percussive Tap (warm, quiet, lets vocals shine through!)
+            fireDrumBody(c, sfxGain, now, 210 * laneTone, 118, 0.036, 0.11 * accent, 'sine');
+            fireNoiseBurst(c, sfxGain, now, 0.012, 'lowpass', 980, 0.8, 0.09 * accent);
         }
     }
 
     function playBellHitSfx(combo) {
-        if (muted) return;
+        if (muted || sfxVol <= 0.01) return;
         const c = init(); if (!c) return;
         const now = c.currentTime;
-        const base = m2f(50 + Math.min(12, Math.floor((combo || 0) / 3)));
-        [1, 2.0, 2.42].forEach((r, idx) => {
+        // Warm deep bronze temple bell (rich & full, never shrill!)
+        const base = m2f(43 + Math.min(7, Math.floor((combo || 0) / 5)));
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.setValueAtTime(1950, now);
+        lp.connect(sfxGain);
+        fireDrumBody(c, lp, now, 118, 55, 0.09, 0.18, 'sine');
+        fireNoiseBurst(c, lp, now, 0.022, 'bandpass', 1200, 1.5, 0.12);
+        [[1.0, 0.13], [1.98, 0.06], [2.52, 0.035]].forEach(([r, amp]) => {
             const o = c.createOscillator(), g = c.createGain();
             o.type = 'sine'; o.frequency.setValueAtTime(base * r, now);
-            g.gain.setValueAtTime(0.11 / (idx + 1), now);
-            g.gain.exponentialRampToValueAtTime(0.0006, now + 0.42);
-            o.connect(g); g.connect(sfxGain); o.start(now); o.stop(now + 0.45);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(amp, now + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.36);
+            o.connect(g); g.connect(lp); o.start(now); o.stop(now + 0.40);
         });
+    }
+
+    function testHitSfx(kitOverride, trackObj) {
+        const kit = kitOverride || resolveHitKit(trackObj);
+        if (kit === 'off') return;
+        playHitSfx('perfect', 0, false, kit, trackObj);
+        setTimeout(() => playHitSfx('perfect', 1, false, kit, trackObj), 170);
+        setTimeout(() => playHitSfx('perfect', 2, true,  kit, trackObj), 340);
     }
 
     function playUiClick(pitch) {
@@ -517,6 +617,7 @@
 
         return {
             id: 'pumpkin_swing',
+            hitKit: 'temple',
             num: 1,
             title: 'PUMPKIN MOKUGYO SWING',
             sub: 'ハロウィンスウィング × 爆音木魚グルーヴ',
@@ -596,6 +697,7 @@
 
         return {
             id: 'obake_funk',
+            hitKit: 'pop',
             num: 2,
             title: 'MIDNIGHT OBAKE FUNK',
             sub: '怪奇スラップベース × テルミン＆読経ファンク',
@@ -707,6 +809,7 @@
 
         return {
             id: 'trick_or_joubutsu',
+            hitKit: 'pop',
             num: 3,
             title: 'TRICK OR JOU-BUTSU',
             sub: 'ゴシックハープシコード × サイバー除夜の鐘エレクトロ',
@@ -788,6 +891,7 @@
 
         return {
             id: 'halloween_fudomyoo',
+            hitKit: 'rock',
             num: 4,
             title: 'HALLOWEEN FUDOMYOO',
             sub: 'シンフォニックハロウィンメタル × 不動明王オーバードライブ',
@@ -1296,6 +1400,8 @@
                 audioClockAnchorSec = targetOff;
                 audioClockAnchorPerf = performance.now();
                 audioClockReady = false;
+                lastRawAudioT = -1;
+                lastReportedSongT = targetOff;
                 activeAudioEl = el;
                 seqActive = true;
                 seqStartTime = c.currentTime; // Lead-in = 0s for immediate tap gesture start!
@@ -1349,32 +1455,51 @@
         }
         audioClockReady = false;
         audioFailedMsg = null;
+        lastRawAudioT = -1;
+        lastReportedSongT = 0;
     }
 
     function getSongTimeSec() {
         if (!seqActive) return 0;
         if (activeAudioEl) {
             const rawT = activeAudioEl.currentTime;
+            const nowP = performance.now();
             // Wait calmly while initial MP3 buffering finishes so notes never silently pass before sound starts!
             if ((activeAudioEl.paused && rawT <= 0.01) || (activeAudioEl.readyState < 2 && rawT <= (seqStartSecOffset || 0) + 0.01)) {
-                audioClockAnchorPerf = performance.now();
-                return seqStartSecOffset || 0;
+                audioClockAnchorPerf = nowP;
+                audioClockAnchorSec = seqStartSecOffset || 0;
+                lastReportedSongT = audioClockAnchorSec;
+                return audioClockAnchorSec;
             }
-            const nowP = performance.now();
-            if (!audioClockReady || Math.abs(rawT - audioClockAnchorSec) > 0.002) {
+            // Monotonic PLL: ONLY adjust clock when browser actually updates rawT (prevents 60fps backwards micro-jitter!)
+            if (!audioClockReady) {
+                audioClockAnchorSec = rawT;
+                audioClockAnchorPerf = nowP;
+                lastRawAudioT = rawT;
+                lastReportedSongT = rawT;
+                audioClockReady = true;
+            } else if (rawT !== lastRawAudioT) {
                 const pred = audioClockAnchorSec + ((nowP - audioClockAnchorPerf) / 1000) * seqSpeed;
-                // Snap cleanly on big seek/drift, otherwise blend smoothly to eliminate frame stutter!
-                if (!audioClockReady || Math.abs(rawT - pred) > 0.045) {
+                lastRawAudioT = rawT;
+                const err = rawT - pred;
+                if (Math.abs(err) > 0.095) {
+                    // Genuine seek / loop wrap / tab resume -> snap immediately
                     audioClockAnchorSec = rawT;
                     audioClockAnchorPerf = nowP;
-                    audioClockReady = true;
+                    lastReportedSongT = rawT;
                 } else {
-                    audioClockAnchorSec = pred + (rawT - pred) * 0.30;
+                    // Smooth low-pass phase steer (zero visual shake!)
+                    audioClockAnchorSec = pred + err * 0.16;
                     audioClockAnchorPerf = nowP;
                 }
             }
-            const interp = audioClockAnchorSec + ((nowP - audioClockAnchorPerf) / 1000) * seqSpeed;
-            return Math.max(0, interp);
+            let out = audioClockAnchorSec + ((nowP - audioClockAnchorPerf) / 1000) * seqSpeed;
+            // Enforce strict forward monotonicity during playback (eliminates all note ghosting/double-vision!)
+            if (out < lastReportedSongT && (lastReportedSongT - out) < 0.25) {
+                out = lastReportedSongT;
+            }
+            lastReportedSongT = Math.max(0, out);
+            return lastReportedSongT;
         }
         if (!ctx) return 0;
         const elapsed = ctx.currentTime - seqStartTime;
@@ -1422,6 +1547,16 @@
             if (activeAudioEl) activeAudioEl.volume = muted ? 0 : bgmVol;
             return muted;
         },
+        HIT_KITS,
+        setHitKit(kitId) { hitKitPref = kitId || 'auto'; },
+        getHitKit() { return hitKitPref; },
+        setHitSfxVol(v) {
+            sfxVol = Math.max(0, Math.min(1, Number(v)));
+            if (sfxGain && ctx) sfxGain.gain.setTargetAtTime(sfxVol, ctx.currentTime, 0.015);
+        },
+        getHitSfxVol() { return sfxVol; },
+        resolveHitKit,
+        testHitSfx,
         playHitSfx,
         playBellHitSfx,
         playUiClick,
