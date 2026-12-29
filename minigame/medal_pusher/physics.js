@@ -109,9 +109,9 @@
             // Slot Machine State
             slot: {
                 state: 'idle', // 'idle' | 'spinning' | 'win_flash'
-                reels: [5, 5, 5],       // Current displayed symbol indices (0..5)
-                targets: [0, 1, 2],     // Decided target symbol indices
-                reelPos: [0, 0, 0],     // Continuous visual scroll phase
+                reels: [6, 6, 6],       // Current displayed symbol indices (0..6, 6 = 777)
+                targets: [6, 6, 6],     // Decided target symbol indices
+                reelPos: [6, 6, 6],     // Continuous visual scroll phase
                 stopped: [true, true, true],
                 timer: 0,
                 isReach: false,

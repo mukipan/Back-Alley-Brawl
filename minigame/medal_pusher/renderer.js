@@ -171,23 +171,28 @@
                 ctx.fillRect(rx, reelY, reelW, reelH);
             }
 
-            // Scrolling symbol strip
+            // Scrolling symbol strip (pitch = 68px = reelH so stopped reel shows 1 crisp centered symbol!)
             const pos = sl.reelPos[r];
-            const baseIdx = Math.floor(pos) % P.SLOT_SYMBOLS.length;
+            const symCount = P.SLOT_SYMBOLS.length;
+            const baseIdx = ((Math.floor(pos) % symCount) + symCount) % symCount;
             const frac = pos - Math.floor(pos);
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const isWinFlash = (sl.state === 'win_flash');
             for (let off = -1; off <= 1; off++) {
-                const symIdx = ((baseIdx + off) % P.SLOT_SYMBOLS.length + P.SLOT_SYMBOLS.length) % P.SLOT_SYMBOLS.length;
+                const symIdx = ((baseIdx + off) % symCount + symCount) % symCount;
                 const sym = P.SLOT_SYMBOLS[symIdx];
-                const sy = reelY + reelH * 0.5 + (off - frac) * 56;
-                if (sy < reelY - 30 || sy > reelY + reelH + 30) continue;
-                if (sym.id === 'kinoko' && drawAuthenticKinokoFace(ctx, rx + reelW * 0.5, sy + 2, 54, sl.isReach || sl.state === 'win_flash')) {
-                    // Authentic main-game 『キノコばぁ』 portrait rendered on reel!
-                } else {
-                    ctx.font = '900 40px "Noto Sans JP", sans-serif';
-                    ctx.fillText(sym.icon, rx + reelW * 0.5, sy + 2);
-                }
+                const sy = reelY + reelH * 0.5 + (off - frac) * 68;
+                if (sy < reelY - 38 || sy > reelY + reelH + 38) continue;
+                drawSlotSymbolVector(ctx, sym, rx + reelW * 0.5, sy, 52, t, sl.isReach || isWinFlash);
             }
+
+            // Subtle 3D cylindrical top/bottom shading over symbols (authentic curved drum depth!)
+            const shadeG = ctx.createLinearGradient(rx, reelY, rx, reelY + reelH);
+            shadeG.addColorStop(0,    'rgba(15, 23, 42, 0.34)');
+            shadeG.addColorStop(0.18, 'rgba(15, 23, 42, 0.00)');
+            shadeG.addColorStop(0.82, 'rgba(15, 23, 42, 0.00)');
+            shadeG.addColorStop(1,    'rgba(15, 23, 42, 0.38)');
+            ctx.fillStyle = shadeG;
+            ctx.fillRect(rx, reelY, reelW, reelH);
             ctx.restore();
 
             // Reel metallic frame
@@ -257,10 +262,12 @@
         try {
             const def = window.BABCharRegistry.get ? window.BABCharRegistry.get('kinokobaa') : null;
             const headX = (def && typeof def.portraitOffsetX === 'number') ? def.portraitOffsetX : 0;
-            const basePortraitSc = (def && typeof def.portraitScale === 'number') ? def.portraitScale : 0.62;
-            const sc = basePortraitSc * (boxSize / 58);
+            const basePortraitSc = (def && typeof def.portraitScale === 'number') ? def.portraitScale : 0.96;
+            // Fit 52x44 face sprite cleanly inside boxSize with zero edge clipping!
+            const sc = Math.min(basePortraitSc, 0.96) * (boxSize / 56);
             ctx.save();
-            ctx.translate(cx, cy + boxSize * 0.32);
+            // BABCharRegistry.renderFace places face at headY = -26 (scaled by sc), so translate by +26*sc to center dead-on at cy!
+            ctx.translate(cx, cy + 26 * sc);
             window.drawRealisticHead(ctx, 'kinokobaa', headX, 0, sc, false, {
                 faceState: angry ? 'attack' : 'normal',
                 isLowHp: false,
@@ -272,6 +279,218 @@
         } catch (_) {
             return false;
         }
+    }
+
+    // =========================================================================
+    // Crisp Custom Canvas 2D Arcade Slot Symbols (100% iOS Safari / Mobile Safe!)
+    // Zero emoji/gradient fillStyle issues — vivid high-contrast vector art!
+    // =========================================================================
+    function drawSlotSymbolVector(ctx, sym, cx, cy, size, t, excited) {
+        if (!sym) return;
+        const r = size * 0.46; // ~24px radius inside 114x68 reel window
+
+        // 1. Authentic Main-Game 『キノコばぁ』 Portrait Symbol
+        if (sym.id === 'kinoko') {
+            if (drawAuthenticKinokoFace(ctx, cx, cy, size * 0.96, excited)) {
+                return;
+            }
+            // Vector fallback mushroom grandma if standalone
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.fillStyle = '#9333ea'; ctx.strokeStyle = '#3b0764'; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.arc(0, -4, r * 0.92, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(-8, -12, 3.6, 0, Math.PI * 2); ctx.arc(7, -14, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f5d0a9'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 6, r * 0.56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath(); ctx.arc(-5, 5, 2.2, 0, Math.PI * 2); ctx.arc(5, 5, 2.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            return;
+        }
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        if (sym.id === 'cherry') {
+            // 🍒 Twin Glossy Crimson Cherries + Green Stems & Leaf
+            ctx.strokeStyle = '#15803d'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-11, 5); ctx.quadraticCurveTo(-8, -12, 2, -20);
+            ctx.moveTo(12, 8);  ctx.quadraticCurveTo(10, -8, 2, -20);
+            ctx.stroke();
+
+            // Emerald leaf at top stem
+            ctx.fillStyle = '#22c55e'; ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(2, -20);
+            ctx.quadraticCurveTo(16, -24, 21, -13);
+            ctx.quadraticCurveTo(10, -10, 2, -20);
+            ctx.fill(); ctx.stroke();
+
+            // Left & Right Cherries
+            [[-12, 9, 11.5], [11, 11, 11.5]].forEach(([bx, by, br]) => {
+                const cg = ctx.createRadialGradient(bx - 3.5, by - 4, 1.5, bx, by, br);
+                cg.addColorStop(0, '#fda4af');
+                cg.addColorStop(0.32, '#e11d48');
+                cg.addColorStop(1, '#881337');
+                ctx.fillStyle = cg; ctx.strokeStyle = '#4c0519'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.80)';
+                ctx.beginPath(); ctx.ellipse(bx - 3.8, by - 4.2, 3.4, 2.0, -0.5, 0, Math.PI * 2); ctx.fill();
+            });
+        } else if (sym.id === 'bell') {
+            // 🔔 Lustrous 3D Golden Arcade Bell
+            // Top loop
+            ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, -19, 4.5, 0, Math.PI * 2); ctx.stroke();
+
+            // Clapper underneath
+            ctx.fillStyle = '#b45309'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(0, 18, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Bell dome
+            const bg = ctx.createLinearGradient(-20, -16, 20, 16);
+            bg.addColorStop(0, '#fef9c3');
+            bg.addColorStop(0.35, '#facc15');
+            bg.addColorStop(0.75, '#d97706');
+            bg.addColorStop(1, '#78350f');
+            ctx.fillStyle = bg; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(0, -17);
+            ctx.bezierCurveTo(-15, -17, -16, 3, -22, 13);
+            ctx.quadraticCurveTo(0, 19, 22, 13);
+            ctx.bezierCurveTo(16, 3, 15, -17, 0, -17);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Rim band & specular highlight
+            ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(-16, 11); ctx.quadraticCurveTo(0, 15, 16, 11); ctx.stroke();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.beginPath(); ctx.ellipse(-7, -3, 3.2, 8.5, 0.2, 0, Math.PI * 2); ctx.fill();
+        } else if (sym.id === 'gem') {
+            // 💎 Faceted Sparkling Sky-Blue Diamond
+            const dg = ctx.createLinearGradient(-22, -18, 22, 22);
+            dg.addColorStop(0, '#f0f9ff');
+            dg.addColorStop(0.32, '#38bdf8');
+            dg.addColorStop(0.72, '#0284c7');
+            dg.addColorStop(1, '#0c4a6e');
+            ctx.fillStyle = dg; ctx.strokeStyle = '#082f49'; ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(-14, -18);
+            ctx.lineTo(14, -18);
+            ctx.lineTo(24, -4);
+            ctx.lineTo(0, 22);
+            ctx.lineTo(-24, -4);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Crisp internal facets
+            ctx.fillStyle = 'rgba(224, 242, 254, 0.55)';
+            ctx.beginPath(); ctx.moveTo(-14, -18); ctx.lineTo(14, -18); ctx.lineTo(9, -4); ctx.lineTo(-9, -4); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-24, -4); ctx.lineTo(24, -4);
+            ctx.moveTo(-14, -18); ctx.lineTo(-9, -4); ctx.lineTo(0, 22);
+            ctx.moveTo(14, -18);  ctx.lineTo(9, -4);  ctx.lineTo(0, 22);
+            ctx.stroke();
+
+            // Twinkle sparkle
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(-11, -11); ctx.lineTo(-9, -15); ctx.lineTo(-7, -11); ctx.lineTo(-3, -9);
+            ctx.lineTo(-7, -7); ctx.lineTo(-9, -3); ctx.lineTo(-11, -7); ctx.lineTo(-15, -9);
+            ctx.closePath(); ctx.fill();
+        } else if (sym.id === 'orb') {
+            // 🔮 Mystical Jackpot Orb (Matches physical playfield JP Orb!)
+            const og = ctx.createRadialGradient(-7, -8, 2, 0, 0, r * 0.96);
+            og.addColorStop(0, '#ffffff');
+            og.addColorStop(0.28, '#f0abfc');
+            og.addColorStop(0.66, '#9333ea');
+            og.addColorStop(1, '#3b0764');
+            ctx.fillStyle = og; ctx.strokeStyle = '#581c87'; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Golden orbital ring
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.ellipse(0, 0, r * 1.15, r * 0.36, -0.32, 0, Math.PI * 2); ctx.stroke();
+
+            // Crisp "JP" crest
+            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2e1065'; ctx.lineWidth = 3.2;
+            ctx.font = '900 17px "Black Ops One", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.strokeText('JP', 0, 1);
+            ctx.fillText('JP', 0, 1);
+        } else if (sym.id === 'crown') {
+            // 👑 Jeweled Golden Arcade Crown
+            const cg = ctx.createLinearGradient(-24, -18, 24, 18);
+            cg.addColorStop(0, '#fef9c3');
+            cg.addColorStop(0.42, '#facc15');
+            cg.addColorStop(0.80, '#d97706');
+            cg.addColorStop(1, '#78350f');
+            ctx.fillStyle = cg; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(-22, 14);
+            ctx.lineTo(-25, -10);
+            ctx.lineTo(-11, 1);
+            ctx.lineTo(0, -18);
+            ctx.lineTo(11, 1);
+            ctx.lineTo(25, -10);
+            ctx.lineTo(22, 14);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            // Crimson velvet lower band
+            ctx.fillStyle = '#dc2626'; ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(-21, 9, 42, 8, 3); ctx.fill(); ctx.stroke();
+
+            // Crown tips & center gems
+            [[-25, -12, '#fef08a'], [0, -20, '#fef08a'], [25, -12, '#fef08a']].forEach(([tx, ty, col]) => {
+                ctx.fillStyle = col; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(tx, ty, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            });
+            ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0c4a6e'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(0, 2, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(-13, 4, 2.8, 0, Math.PI * 2); ctx.arc(13, 4, 2.8, 0, Math.PI * 2); ctx.fill();
+        } else if (sym.id === 'seven') {
+            // 7️⃣ Iconic Blazing Red & Gold Arcade "7"
+            // Subtle radiant backing burst
+            const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, 28);
+            sg.addColorStop(0, excited ? 'rgba(250, 204, 21, 0.72)' : 'rgba(251, 146, 60, 0.42)');
+            sg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+
+            ctx.font = '900 50px "Black Ops One", Impact, "Arial Black", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            // 3D dark drop shadow
+            ctx.fillStyle = '#450a0a';
+            ctx.fillText('7', 3, 5);
+            // Outer thick dark rim + gold metallic border
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 8;
+            ctx.strokeText('7', 0, 2);
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4.2;
+            ctx.strokeText('7', 0, 2);
+            // Fiery red-orange body fill
+            const sevG = ctx.createLinearGradient(0, -22, 0, 22);
+            sevG.addColorStop(0, '#fef08a');
+            sevG.addColorStop(0.28, '#f97316');
+            sevG.addColorStop(0.62, '#ef4444');
+            sevG.addColorStop(1, '#991b1b');
+            ctx.fillStyle = sevG;
+            ctx.fillText('7', 0, 2);
+        } else {
+            // Safe solid-color fallback for any future symbol
+            ctx.fillStyle = sym.color || '#0f172a';
+            ctx.font = '900 34px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(sym.icon || '★', 0, 2);
+        }
+
+        ctx.restore();
     }
 
     function drawSlotJackEmblem(ctx, x, y, r, excited, t) {
