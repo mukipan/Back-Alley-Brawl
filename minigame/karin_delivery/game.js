@@ -305,6 +305,7 @@
                 jumpVy: 0,
                 invuln: 0,
                 boosting: false,
+                boostTimer: 0,
                 justDodgeFlash: 0
             },
             finished: false
@@ -314,7 +315,7 @@
         boostBtnHeld = false;
         boostKeyHeld = false;
         const bBtn0 = document.getElementById('btn-act-boost');
-        if (bBtn0) bBtn0.classList.remove('active');
+        if (bBtn0) { bBtn0.classList.remove('active'); bBtn0.textContent = '🔥 全開3秒'; }
 
         document.getElementById('menu-view').classList.add('hidden');
         document.getElementById('play-view').classList.remove('hidden');
@@ -552,10 +553,11 @@
         if (run.zoneBannerTimer > 0) run.zoneBannerTimer = Math.max(0, run.zoneBannerTimer - rawDt);
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - rawDt);
         if (p.justDodgeFlash > 0) p.justDodgeFlash = Math.max(0, p.justDodgeFlash - rawDt);
+        if (p.boostTimer > 0) p.boostTimer = Math.max(0, p.boostTimer - rawDt);
         p.laneShiftAge += rawDt;
 
         // Speed & Distance Progression (Stage progress OR Endless Zone progress!)
-        p.boosting = (boostBtnHeld || boostKeyHeld);
+        p.boosting = (boostBtnHeld || boostKeyHeld || p.boostTimer > 0);
         const prog = run.isEndless
             ? Math.min(1, (run.distance % run.zoneLen) / run.zoneLen)
             : Math.min(1, run.distance / st.length);
@@ -757,6 +759,7 @@
                         const dmg = Math.round(bk.spillDamage * endlessSpillMult);
                         run.hits++;
                         run.combo = 0;
+                        p.boostTimer = 0;
                         run.soup = Math.max(0, run.soup - dmg);
                         run.clockSec = Math.max(0, run.clockSec - 7);
                         p.invuln = bk.invulnDur;
@@ -913,7 +916,7 @@
         boostBtnHeld = false;
         boostKeyHeld = false;
         const bBtnF = document.getElementById('btn-act-boost');
-        if (bBtnF) bBtnF.classList.remove('active');
+        if (bBtnF) { bBtnF.classList.remove('active'); bBtnF.textContent = '🔥 全開3秒'; }
 
         document.getElementById('res-stats-grid').innerHTML = run.isEndless ? `
             <div class="rs-box"><span>走行距離</span><b>${Math.floor(run.distance).toLocaleString()} m</b></div>
@@ -1001,6 +1004,13 @@
                 cbEl.classList.add('hidden');
             }
         }
+
+        const boostBtn = document.getElementById('btn-act-boost');
+        if (boostBtn && run.player) {
+            const bt = run.player.boostTimer || 0;
+            boostBtn.classList.toggle('active', !!run.player.boosting);
+            boostBtn.textContent = bt > 0 ? `🔥 全開 ${bt.toFixed(1)}s` : '🔥 全開3秒';
+        }
     }
 
     // =========================================================================
@@ -1033,6 +1043,25 @@
         if (p.jumpY > 10) {
             p.jumpVy = Math.min(p.jumpVy, -680);
             if (window.KD_AUDIO) window.KD_AUDIO.playSlam();
+        }
+    }
+
+    function triggerTimedBoost(sec) {
+        if (!run || appState !== 'playing') return;
+        const p = run.player;
+        const dur = sec || 3.0;
+        const wasBoosting = (p.boostTimer > 0 || p.boosting);
+        // 空中での下スワイプなら急降下＋3秒全開ブーストを同時発動！
+        if (p.jumpY > 10) {
+            triggerFastFall();
+        } else if (!wasBoosting && window.KD_AUDIO) {
+            window.KD_AUDIO.playBell();
+        }
+        p.boostTimer = Math.max(p.boostTimer, dur);
+        p.boosting = true;
+        if (!wasBoosting) {
+            spawnBurst(p.lanePos, 0, 26, '#fb923c', 12);
+            spawnPopup('🔥 全開ブースト 3秒!!', p.lanePos, 0, 96, '#fde047', false);
         }
     }
 
@@ -1073,7 +1102,7 @@
                     } else if (dy < 0) {
                         triggerJump();
                     } else {
-                        triggerFastFall();
+                        triggerTimedBoost(3.0);
                     }
                 }
             }, { passive: false });
@@ -1118,12 +1147,13 @@
         bindInstantPad('btn-act-jump',  () => triggerJump());
         bindInstantPad('btn-act-right', () => shiftLane(1));
 
-        // Bind tactile Boost button press/release cleanly for touch + mouse
+        // Bind tactile Boost button: tap for 3s timed boost OR hold for continuous boost!
         const boostBtn = document.getElementById('btn-act-boost');
         if (boostBtn) {
             const setB = (on) => {
                 boostBtnHeld = on;
-                boostBtn.classList.toggle('active', on);
+                if (on) triggerTimedBoost(3.0);
+                boostBtn.classList.toggle('active', on || !!(run && run.player && run.player.boostTimer > 0));
             };
             boostBtn.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); setB(true); }, { passive: false });
             boostBtn.addEventListener('touchend',   (e) => { if (e.cancelable) e.preventDefault(); setB(false); }, { passive: false });
@@ -1138,7 +1168,7 @@
             if (e.code === 'ArrowLeft' || e.code === 'KeyA')  { e.preventDefault(); shiftLane(-1); }
             if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); shiftLane(1); }
             if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') { e.preventDefault(); triggerJump(); }
-            if (e.code === 'ArrowDown' || e.code === 'KeyS')  { e.preventDefault(); triggerFastFall(); }
+            if (e.code === 'ArrowDown' || e.code === 'KeyS')  { e.preventDefault(); triggerTimedBoost(3.0); }
             if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') boostKeyHeld = true;
         });
         window.addEventListener('keyup', (e) => {
@@ -1201,7 +1231,7 @@
             boostBtnHeld = false;
             boostKeyHeld = false;
             const bBtnR = document.getElementById('btn-act-boost');
-            if (bBtnR) bBtnR.classList.remove('active');
+            if (bBtnR) { bBtnR.classList.remove('active'); bBtnR.textContent = '🔥 全開3秒'; }
             document.getElementById('play-view').classList.add('hidden');
             document.getElementById('result-overlay').classList.add('hidden');
             document.getElementById('menu-view').classList.remove('hidden');
