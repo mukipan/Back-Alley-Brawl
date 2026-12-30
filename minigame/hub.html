@@ -45,6 +45,16 @@
         }
         .back-btn:hover { background: rgba(244, 63, 94, 0.38); }
         .back-btn:active { transform: scale(0.95); }
+        .hall2-btn {
+            background: linear-gradient(135deg, #0284c7, #7e22ce);
+            border: 1.5px solid #7dd3fc;
+            color: #fef08a; border-radius: 999px; padding: 7px 14px;
+            font-size: 12px; font-weight: 900; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.32);
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .hall2-btn:hover { filter: brightness(1.12); }
+        .hall2-btn:active { transform: scale(0.95); }
 
         .game-grid {
             display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
@@ -132,7 +142,7 @@
             .hub-header { padding-bottom: 10px; margin-bottom: 12px; gap: 8px; }
             .hub-title { font-size: clamp(20px, 3.6vw, 28px); }
             .hub-sub { font-size: 11px; }
-            .bp-pill, .back-btn { padding: 5px 11px; font-size: 11px; }
+            .bp-pill, .back-btn, .hall2-btn { padding: 5px 11px; font-size: 11px; }
             .game-grid { gap: 10px; }
             .game-card { padding: 11px; border-radius: 14px; gap: 8px; }
             .card-head { gap: 8px; }
@@ -157,6 +167,7 @@
             </div>
             <div class="top-actions">
                 <div class="bp-pill" id="hub-bp-pill">💰 本編所持BP：読込中...</div>
+                <button type="button" class="hall2-btn" onclick="window.location.href='../minigame2/hub.html'">🆕 ミニゲーム館Ⅱへ ▶</button>
                 <button type="button" class="back-btn" onclick="window.location.href='../index.html'">🏠 本編（格闘モード）へ戻る</button>
             </div>
         </header>
