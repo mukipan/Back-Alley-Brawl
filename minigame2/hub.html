@@ -75,6 +75,9 @@
             overflow: hidden; overflow-wrap: anywhere;
         }
         .game-card.sachiko { border-color: rgba(244, 63, 94, 0.90); }
+        .game-card.masaki  { border-color: rgba(56, 189, 248, 0.92); }
+        .game-card.sayuri  { border-color: rgba(244, 114, 182, 0.92); }
+        .game-card.mofu    { border-color: rgba(250, 204, 21, 0.92); }
         .game-card.soon    { border-color: rgba(100, 116, 139, 0.45); opacity: 0.78; }
         .game-card.locked  { filter: grayscale(0.35); opacity: 0.92; }
 
@@ -92,6 +95,9 @@
             padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;
         }
         .tag-sachiko { background: rgba(244, 63, 94, 0.28); color: #fef08a; border: 1px solid #fb7185; }
+        .tag-masaki  { background: rgba(2, 132, 199, 0.30); color: #fef08a; border: 1px solid #38bdf8; }
+        .tag-sayuri  { background: rgba(190, 18, 60, 0.34); color: #fef08a; border: 1px solid #f472b6; }
+        .tag-mofu    { background: rgba(180, 83, 9, 0.38); color: #fef08a; border: 1px solid #facc15; }
         .tag-soon    { background: rgba(51, 65, 85, 0.45); color: #cbd5e1; border: 1px solid #64748b; }
 
         .card-title { font-size: 17.5px; font-weight: 900; color: #fff; line-height: 1.2; }
@@ -184,7 +190,76 @@
                 </div>
             </section>
 
-            <!-- 拡張枠（次回追加用） -->
+            <!-- 第2弾：剛速球・マサキ専用 本格野球ゲーム -->
+            <section class="game-card masaki" id="card-masaki">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-masaki" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-masaki">⚾ マサキ専用</span>
+                            <div class="card-title">路地裏パワフル甲子園!!</div>
+                            <div class="card-char">主役：剛速球・マサキ ／ パワプロ風・投打本格野球</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">本編キャラ9人チームで挑む本格野球！3段階ロックオン対応の打撃＆コース・球種・魔球を選ぶ投球の両方プレイ！3/5/9回制の甲子園3試合＋10球勝負のホームランダービー収録！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🏟️ 3/5/9回制＆HRダービー ／ チーム特訓5種＆14称号</div>
+                        <div id="hub-masaki-reward">キノコばぁ・エラー98・バルカンら本編エースと魔球対決!!</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-masaki-status">🔒 本編で『剛速球・マサキ』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-masaki-btn" disabled>🔒 マサキ未解放</button>
+                </div>
+            </section>
+
+            <!-- 第3弾：SAYURI専用 見下ろしステルスかくれんぼ脱出 -->
+            <section class="game-card sayuri" id="card-sayuri">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-sayuri" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-sayuri">🔦 SAYURI専用</span>
+                            <div class="card-title">深夜の路地裏かくれんぼ脱出!!</div>
+                            <div class="card-char">主役：SAYURI ／ 深夜廃病棟ステルス＆新ボス『這い怨霊・ヨミバイ』</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">懐中電灯の明かりだけを頼りに非常口の鍵を集めろ！徘徊するHANAKO・零号室・総看護師長・新ボス『這い怨霊・ヨミバイ』を404番ロッカー＆閃光フラッシュでかわして脱出！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🏥 全3病棟＋♾️無限深夜回診 ／ 装備強化5種＆14称号</div>
+                        <div id="hub-sayuri-reward">404番ロッカーに隠れすぎると異変が起きるスリル満点ステルス!!</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-sayuri-status">🔒 本編で『SAYURI』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-sayuri-btn" disabled>🔒 SAYURI未解放</button>
+                </div>
+            </section>
+
+            <!-- 第4弾：モフモフ様店長 2D物理UFOキャッチャー＆全24種図鑑 -->
+            <section class="game-card mofu" id="card-mofu">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-mofu" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-mofu">🧸 モフモフ店長</span>
+                            <div class="card-title">路地裏UFOキャッチャー!! 3D</div>
+                            <div class="card-char">店長：モフモフ様 ／ 本格3D物理クレーン＆360°フィギュア鑑賞</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">山積み・本格橋渡し・たこ焼き・Dリング・キノコ婆逃走キャッチ・黄金VIPの全6機種！台を支点に左右へ回り込み、全38種（AIKIパンツ一丁＆姫キス像含む）を360°鑑賞しよう!!</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">📖 全38種・3D景品図鑑＆自動BP買取 ／ 6機種＆20称号</div>
+                        <div id="hub-mofu-reward">SSR純金フィギュア＆図鑑コンプで大量BPを獲得しよう!!</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-mofu-status">🔒 本編で『モフモフ様』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-mofu-btn" disabled>🔒 モフモフ様未解放</button>
+                </div>
+            </section>
+
+            <!-- 拡張枠（第5弾追加用） -->
             <section class="game-card soon">
                 <div>
                     <div class="card-head">
@@ -192,10 +267,10 @@
                         <div>
                             <span class="genre-tag tag-soon">COMING SOON</span>
                             <div class="card-title">新作ミニゲーム 準備中!!</div>
-                            <div class="card-char">ミニゲーム館Ⅱ・第2弾スロット</div>
+                            <div class="card-char">ミニゲーム館Ⅱ・第5弾スロット</div>
                         </div>
                     </div>
-                    <p class="card-desc">マトリョーナ物理合体パズル・剛速球マサキの魔球ホームラン・カニビアン弾幕STGなど、次なる新作がここに追加されます！</p>
+                    <p class="card-desc">次なる新作ミニゲームがここに追加されます！リクエストがあればいつでも拡張可能です！</p>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     <div class="status-line status-soon">🔧 フォルダ分割済み（minigame2/）で簡単追加対応</div>
@@ -245,12 +320,17 @@
     <script src="../js/char-registry.js?v=2d133"></script>
     <script src="../js/renderer.js?v=2d133"></script>
     <script src="../js/chars/sachiko.js?v=2d133"></script>
+    <script src="../js/chars/masaki.js?v=2d133"></script>
+    <script src="../js/chars/mofumofu.js?v=2d133"></script>
 
     <script>
         (function() {
             const MAIN_SAVE_KEY = 'back_alley_brawl_save_v2';
             const SECRET_PASS_KEY = 'rojiura_brawl_secret_pass_chars_v2';
             const SACHIKO_SAVE_KEY = 'back_alley_sachiko_survivor_save_v1';
+            const MASAKI_SAVE_KEY = 'back_alley_masaki_baseball_save_v1';
+            const SAYURI_SAVE_KEY = 'back_alley_sayuri_hide_save_v1';
+            const CRANE_SAVE_KEY = 'back_alley_mofumofu_crane_save_v1';
 
             let mainSave = null;
             let hasFullPass = false;
@@ -339,7 +419,106 @@
                 c.fillText('🛍️', 32, 34);
             }
 
+            const masakiUnlocked = isMainCharUnlocked('masaki');
+            const mCard = document.getElementById('card-masaki');
+            const mSt = document.getElementById('hub-masaki-status');
+            const mBtn = document.getElementById('hub-masaki-btn');
+            const mRew = document.getElementById('hub-masaki-reward');
+            try {
+                const rawMb = localStorage.getItem(MASAKI_SAVE_KEY);
+                if (rawMb && mRew) {
+                    const mb = JSON.parse(rawMb);
+                    const wCnt = Array.isArray(mb.beatenTeams) ? mb.beatenTeams.filter(Boolean).length : 0;
+                    const tCnt = Array.isArray(mb.unlockedTitles) ? mb.unlockedTitles.length : 0;
+                    const hrTot = Number(mb.totalHR || 0);
+                    if (wCnt > 0 || tCnt > 0 || hrTot > 0) {
+                        mRew.textContent = `🏟️ 制覇 ${wCnt}/3 ／ 💥 通算HR ${hrTot}本 ／ 🏆 称号 ${tCnt}/14`;
+                    }
+                }
+            } catch (_) {}
+
+            if (masakiUnlocked) {
+                mSt.className = 'status-line status-open';
+                mSt.textContent = '✅ プレイ可能（本編『剛速球・マサキ』解放済み！）';
+                mBtn.disabled = false;
+                mBtn.classList.remove('disabled');
+                mBtn.textContent = '⚾ 『パワフル甲子園!!』を遊ぶ ▶';
+                mBtn.onclick = function() { window.location.href = 'masaki_baseball/index.html'; };
+            } else {
+                mCard.classList.add('locked');
+                mSt.className = 'status-line status-lock';
+                mSt.textContent = '🔒 未解放：本編で『剛速球・マサキ』を解放すると遊べます';
+                mBtn.disabled = true;
+            }
+
             drawPortrait('hub-cv-sachiko', 'sachiko', !sachikoUnlocked);
+            drawPortrait('hub-cv-masaki', 'masaki', !masakiUnlocked);
+
+            const sayuriUnlocked = isMainCharUnlocked('sayuri');
+            const yCard = document.getElementById('card-sayuri');
+            const ySt = document.getElementById('hub-sayuri-status');
+            const yBtn = document.getElementById('hub-sayuri-btn');
+            const yRew = document.getElementById('hub-sayuri-reward');
+            try {
+                const rawSh = localStorage.getItem(SAYURI_SAVE_KEY);
+                if (rawSh && yRew) {
+                    const sh = JSON.parse(rawSh);
+                    const clrCnt = Array.isArray(sh.clearedStages) ? sh.clearedStages.filter(Boolean).length : 0;
+                    const tCnt = Array.isArray(sh.unlockedTitles) ? sh.unlockedTitles.length : 0;
+                    const bFl = Number(sh.endlessBestFloor || 0);
+                    if (clrCnt > 0 || tCnt > 0 || bFl > 0) {
+                        yRew.textContent = `🔓 脱出 ${clrCnt}/3 ／ ♾️ 最深 ${bFl}F ／ 🏆 称号 ${tCnt}/14`;
+                    }
+                }
+            } catch (_) {}
+
+            if (sayuriUnlocked) {
+                ySt.className = 'status-line status-open';
+                ySt.textContent = '✅ プレイ可能（本編『SAYURI』解放済み！）';
+                yBtn.disabled = false;
+                yBtn.classList.remove('disabled');
+                yBtn.textContent = '🔦 『かくれんぼ脱出!!』を遊ぶ ▶';
+                yBtn.onclick = function() { window.location.href = 'sayuri_hide/index.html'; };
+            } else {
+                yCard.classList.add('locked');
+                ySt.className = 'status-line status-lock';
+                ySt.textContent = '🔒 未解放：本編で『SAYURI』を解放すると遊べます';
+                yBtn.disabled = true;
+            }
+            drawPortrait('hub-cv-sayuri', 'sayuri', !sayuriUnlocked);
+
+            const mofuUnlocked = isMainCharUnlocked('mofumofu');
+            const fCard = document.getElementById('card-mofu');
+            const fSt = document.getElementById('hub-mofu-status');
+            const fBtn = document.getElementById('hub-mofu-btn');
+            const fRew = document.getElementById('hub-mofu-reward');
+            try {
+                const rawMc = localStorage.getItem(CRANE_SAVE_KEY);
+                if (rawMc && fRew) {
+                    const mc = JSON.parse(rawMc);
+                    const dexCnt = mc.collection ? Object.keys(mc.collection).filter((k) => mc.collection[k] > 0).length : 0;
+                    const tCnt = Array.isArray(mc.unlockedTitles) ? mc.unlockedTitles.length : 0;
+                    const wTot = Number(mc.totalWins || 0);
+                    if (dexCnt > 0 || tCnt > 0 || wTot > 0) {
+                        fRew.textContent = `📖 図鑑 ${dexCnt}/38種 ／ 🧸 累計GET ${wTot}個 ／ 🏆 称号 ${tCnt}/20`;
+                    }
+                }
+            } catch (_) {}
+
+            if (mofuUnlocked) {
+                fSt.className = 'status-line status-open';
+                fSt.textContent = '✅ プレイ可能（本編『モフモフ様』解放済み！）';
+                fBtn.disabled = false;
+                fBtn.classList.remove('disabled');
+                fBtn.textContent = '🧸 『UFOキャッチャー!!』を遊ぶ ▶';
+                fBtn.onclick = function() { window.location.href = 'mofumofu_crane/index.html'; };
+            } else {
+                fCard.classList.add('locked');
+                fSt.className = 'status-line status-lock';
+                fSt.textContent = '🔒 未解放：本編で『モフモフ様』を解放すると遊べます';
+                fBtn.disabled = true;
+            }
+            drawPortrait('hub-cv-mofu', 'mofumofu', !mofuUnlocked);
         })();
     </script>
 </body>
