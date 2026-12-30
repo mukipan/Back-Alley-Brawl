@@ -919,12 +919,13 @@
         });
     }
 
-    function drawOverlays(ctx, W, H, run, camX, camY, t) {
+    function drawOverlays(ctx, W, H, run, camX, camY, t, viewZoom) {
+        const z = viewZoom || 1;
         // Subtle Overhead Supermarket Red/White/Yellow Bargain Bunting Flags along very top edge!
         ctx.save();
         ctx.globalAlpha = 0.52;
         const flagStep = 44;
-        const flagOffset = -((camX * 0.35) % (flagStep * 3));
+        const flagOffset = -((camX * 0.35 * z) % (flagStep * 3));
         const flagCols = ['#dc2626', '#fef08a', '#ffffff'];
         let fi = 0;
         for (let fx = flagOffset - flagStep * 3; fx < W + flagStep; fx += flagStep) {
@@ -938,13 +939,11 @@
         }
         ctx.restore();
 
-        const ox = W * 0.5 - camX;
-        const oy = H * 0.5 - camY;
-
-        // Offscreen Boss Pointer Arrow
-        const boss = (run.enemies || []).find((e) => e.isBoss);
+        // Offscreen Boss Pointer Arrow (converted accurately from zoomed world space to screen space!)
+        const boss = (run.enemies || []).find((e) => !e.dead && e.isBoss);
         if (boss) {
-            const bsx = boss.x + ox, bsy = boss.y + oy;
+            const bsx = (boss.x - camX) * z + W * 0.5;
+            const bsy = (boss.y - camY) * z + H * 0.5;
             if (bsx < 16 || bsx > W - 16 || bsy < 16 || bsy > H - 16) {
                 const ang = Math.atan2(bsy - H * 0.5, bsx - W * 0.5);
                 const ax = Math.max(26, Math.min(W - 26, W * 0.5 + Math.cos(ang) * (W * 0.42)));
@@ -990,33 +989,38 @@
         }
     }
 
-    function render(ctx, W, H, run, dpr) {
+    function render(ctx, W, H, run, dpr, viewZoom) {
         const scale = dpr || 1;
+        const z = (viewZoom && viewZoom > 0.25) ? viewZoom : 1;
+        const vW = W / z;
+        const vH = H / z;
         window.frameCounter = Math.floor((run.time || 0) * 60);
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
-        ctx.clearRect(0, 0, W, H);
+
+        // 1. World Space Pass (zoomed out cleanly on mobile so player sees a wide tactical arena!)
+        ctx.setTransform(scale * z, 0, 0, scale * z, 0, 0);
+        ctx.clearRect(0, 0, vW, vH);
 
         const p = run.player;
         const shX = run.shake > 0 ? (Math.random() - 0.5) * run.shake : 0;
         const shY = run.shake > 0 ? (Math.random() - 0.5) * run.shake : 0;
         const camX = p.x + shX;
         const camY = p.y + shY;
-        const ox = W * 0.5 - camX;
-        const oy = H * 0.5 - camY;
+        const ox = vW * 0.5 - camX;
+        const oy = vH * 0.5 - camY;
         const t = run.time || 0;
 
-        drawSupermarketWorld(ctx, W, H, camX, camY, run);
+        drawSupermarketWorld(ctx, vW, vH, camX, camY, run);
 
         (run.pickups || []).forEach((pk) => {
             const sx = pk.x + ox, sy = pk.y + oy;
-            if (sx < -24 || sx > W + 24 || sy < -24 || sy > H + 24) return;
+            if (sx < -28 || sx > vW + 28 || sy < -28 || sy > vH + 28) return;
             drawPickup(ctx, pk, sx, sy, t);
         });
 
         const actors = [];
         (run.enemies || []).forEach((e) => {
             const sx = e.x + ox, sy = e.y + oy;
-            if (sx < -100 || sx > W + 100 || sy < -100 || sy > H + 100) return;
+            if (sx < -120 || sx > vW + 120 || sy < -120 || sy > vH + 120) return;
             actors.push({ y: e.y, kind: 'enemy', obj: e, sx, sy });
         });
         actors.push({ y: p.y, kind: 'player', obj: p, sx: p.x + ox, sy: p.y + oy });
@@ -1030,6 +1034,8 @@
         drawProjectilesAndWeapons(ctx, run, ox, oy, t);
         drawParticlesAndPopups(ctx, run, ox, oy);
 
+        // 2. Screen Space Overlay Pass (1:1 CSS pixels — crisp joystick, banners, arrow & hurt flash!)
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
         if (run.hurtFlash > 0) {
             ctx.save();
             ctx.fillStyle = `rgba(239, 68, 68, ${run.hurtFlash * 0.34})`;
@@ -1037,7 +1043,7 @@
             ctx.restore();
         }
 
-        drawOverlays(ctx, W, H, run, camX, camY, t);
+        drawOverlays(ctx, W, H, run, camX, camY, t, z);
     }
 
     window.SS_RENDER = {

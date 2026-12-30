@@ -17,6 +17,29 @@
     let canvasCssW = 800;
     let canvasCssH = 600;
     let canvasDpr = 1;
+    let viewZoom = 1.0;
+
+    const ZOOM_MODES = [
+        { id: 'wide',   label: '🔍 広域',   mult: 1.00 },
+        { id: 'ultra',  label: '🔍 超広域', mult: 0.80 },
+        { id: 'normal', label: '🔍 近め',   mult: 1.24 }
+    ];
+
+    function computeViewZoom(sw, sh) {
+        // On compact mobile portrait/landscape screens, automatically zoom out so a wide 640x540+ arena is visible!
+        const base = Math.min(1.0, Math.max(0.56, Math.min(sw / 640, sh / 540)));
+        const modeId = (saveData && saveData.zoomMode) || 'wide';
+        const modeObj = ZOOM_MODES.find((m) => m.id === modeId) || ZOOM_MODES[0];
+        return Math.max(0.45, Math.min(1.05, base * modeObj.mult));
+    }
+
+    function refreshZoomBtnUI() {
+        const b = document.getElementById('btn-zoom-mode');
+        if (!b) return;
+        const modeId = (saveData && saveData.zoomMode) || 'wide';
+        const modeObj = ZOOM_MODES.find((m) => m.id === modeId) || ZOOM_MODES[0];
+        b.textContent = modeObj.label;
+    }
 
     const heldKeys = new Set();
     let joyPointerId = null;
@@ -80,7 +103,8 @@
             endlessBestKills: 0,
             totalEarnedBP: 0,
             unlockedTitles: [],
-            equippedTitle: ''
+            equippedTitle: '',
+            zoomMode: 'wide'
         };
         try {
             const raw = localStorage.getItem(SACHIKO_SAVE_KEY);
@@ -337,6 +361,7 @@
         document.getElementById('result-overlay').classList.add('hidden');
 
         syncArenaCanvas();
+        refreshZoomBtnUI();
         if (window.SS_AUDIO) {
             window.SS_AUDIO.init();
             window.SS_AUDIO.startBgm(false);
@@ -525,7 +550,16 @@
         let ex = forcedX, ey = forcedY;
         if (ex === undefined || ey === undefined) {
             const ang = Math.random() * Math.PI * 2;
-            const dist = Math.max(canvasCssW, canvasCssH) * 0.56 + 64;
+            const z = viewZoom || 1;
+            const halfW = (canvasCssW / z) * 0.5 + 56;
+            const halfH = (canvasCssH / z) * 0.5 + 56;
+            const ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang));
+            // Exact distance to just outside the visible zoomed screen edge along `ang`!
+            const edgeDist = Math.min(
+                ca > 0.01 ? (halfW / ca) : 9999,
+                sa > 0.01 ? (halfH / sa) : 9999
+            );
+            const dist = Math.max(360, Math.min(820, edgeDist));
             ex = Math.max(105, Math.min(ws - 105, p.x + Math.cos(ang) * dist));
             ey = Math.max(105, Math.min(ws - 105, p.y + Math.sin(ang) * dist));
         }
@@ -625,7 +659,7 @@
             run.weaponCd.leek -= dt;
             if (run.weaponCd.leek <= 0) {
                 run.weaponCd.leek = cfg.cd;
-                const tgt = findNearestEnemy(620);
+                const tgt = findNearestEnemy(Math.max(620, Math.max(canvasCssW, canvasCssH) / (viewZoom || 1) * 0.58));
                 const baseAng = tgt ? Math.atan2(tgt.y - p.y, tgt.x - p.x) : p.aimAngle;
                 for (let k = 0; k < cfg.count; k++) {
                     const spread = cfg.count === 1 ? 0 : ((k - (cfg.count - 1) * 0.5) * 0.34);
@@ -703,7 +737,8 @@
             run.weaponCd.fish -= dt;
             if (run.weaponCd.fish <= 0) {
                 run.weaponCd.fish = cfg.cd;
-                const alive = run.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 420);
+                const fishR = Math.max(440, Math.min(canvasCssW, canvasCssH) / (viewZoom || 1) * 0.62);
+                const alive = run.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < fishR);
                 for (let k = 0; k < cfg.count; k++) {
                     let tx, ty;
                     if (alive.length) {
@@ -1530,6 +1565,7 @@
             cv.width = pw; cv.height = ph;
             canvasCssW = sw; canvasCssH = sh; canvasDpr = dpr;
         }
+        viewZoom = computeViewZoom(sw, sh);
         return true;
     }
 
@@ -1654,7 +1690,7 @@
             const cv = document.getElementById('arenaCanvas');
             if (cv && syncArenaCanvas()) {
                 const ctx = cv.getContext('2d', { alpha: false });
-                if (ctx) window.SS_RENDER.render(ctx, canvasCssW, canvasCssH, run, canvasDpr);
+                if (ctx) window.SS_RENDER.render(ctx, canvasCssW, canvasCssH, run, canvasDpr, viewZoom);
             }
         }
         requestAnimationFrame(tickLoop);
@@ -1677,6 +1713,18 @@
         },
         pickLevelChoice(idx) { applyLevelChoice(idx); },
         triggerRush() { activateCartRush(); },
+        cycleZoomMode() {
+            const cur = (saveData && saveData.zoomMode) || 'wide';
+            const idx = ZOOM_MODES.findIndex((m) => m.id === cur);
+            const nxt = ZOOM_MODES[(idx + 1) % ZOOM_MODES.length];
+            if (saveData) {
+                saveData.zoomMode = nxt.id;
+                persistSave();
+            }
+            viewZoom = computeViewZoom(canvasCssW, canvasCssH);
+            refreshZoomBtnUI();
+            if (window.SS_AUDIO) window.SS_AUDIO.playClick(820);
+        },
         togglePause() {
             if (!run) return;
             if (appState === 'playing') {
