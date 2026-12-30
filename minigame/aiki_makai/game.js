@@ -995,7 +995,7 @@
         if (el && player && WEAPONS[player.weapon]) el.textContent = WEAPONS[player.weapon].icon;
     }
 
-    function initMakaiStage(idx, fromCheckpoint = false) {
+    function initMakaiStage(idx, fromCheckpoint = false, carryLoadout = null) {
         if (!isAikiUnlockedInMainGame()) { showLockOverlay(); return; }
         currentStageIdx = idx;
         stage = buildMakaiStage(idx);
@@ -1012,9 +1012,16 @@
             stage.enemies = stage.enemies.filter((e) => Math.abs((e.x + e.w * 0.5) - respawnX) > 340);
         }
         player = createAikiPlayer(respawnX, respawnY);
+        if (!fromCheckpoint && carryLoadout) {
+            // ステージクリアから連続進行時：鎧状態（0=パンツ一丁〜3=黄金鎧）＆武器をそのまま継続！
+            player.armor = Math.max(0, Math.min(3, Number(carryLoadout.armor) || 0));
+            player.hasShield = !!(player.armor >= 3 && carryLoadout.hasShield);
+            if (carryLoadout.weapon && WEAPONS[carryLoadout.weapon]) {
+                player.weapon = carryLoadout.weapon;
+            }
+        }
         if (fromCheckpoint) {
             player.invuln = 110;
-            spawnPopup('🚩 チェックポイント再開!', respawnX + 22, respawnY - 26, '#86efac', '安全無敵タイム中!');
         }
         bossActive = false;
         princessFreed = false;
@@ -1032,6 +1039,17 @@
         hitStop = 0; shakeTime = 0; magicFlashTimer = 0;
         gamePhase = 'playing';
         updateWeaponIconUI();
+
+        if (fromCheckpoint) {
+            spawnPopup('🚩 チェックポイント再開!', respawnX + 22, respawnY - 26, '#86efac', '安全無敵タイム中!');
+        } else if (carryLoadout) {
+            const wSpec = WEAPONS[player.weapon] || WEAPONS.phone;
+            if (player.armor === 0) {
+                spawnPopup('🍓 パンツのまま突入!!', respawnX + 22, respawnY - 26, '#fb7185', `${wSpec.icon} ${wSpec.name} 継続!`);
+            } else {
+                spawnPopup(`${ARMOR_NAMES[player.armor]} 継続!!`, respawnX + 22, respawnY - 26, player.armor >= 3 ? '#fde047' : '#86efac', `${wSpec.icon} ${wSpec.name} 装備中!`);
+            }
+        }
 
         document.getElementById('title-overlay').classList.add('hidden');
         document.getElementById('result-overlay').classList.add('hidden');
@@ -1463,7 +1481,11 @@
         document.getElementById('res-kicker').textContent = stage.hasPrincess ? '👑 ALL STAGES CLEAR & PRINCESS RESCUED!!' : `${stage.code} BOSS DEFEATED!!`;
         document.getElementById('res-title').textContent = justUnlockedDarkUnko ? '👹 闇落ちUNKO 本編解放!!' : (stage.hasPrincess ? '👑 美しき姫を救出!!' : `${stage.boss.name} 撃破!!`);
         const endLabel = player.armor >= 3 ? '👑黄金鎧キスEND達成!!' : (player.armor === 2 ? '💚緑鎧キスEND達成!!' : (player.armor === 1 ? '🛡銀鎧キスEND達成!!' : '🍓パンツ一丁キスEND達成!!'));
-        document.getElementById('res-sub').textContent = stage.hasPrincess ? `【${endLabel}】最終形態の闇落ちUNKOを倒し、愛のキスで姫を救い出した！` : `AIKIが『${stage.name}』を突破した！ 次はさらなる異形が待ち受ける…`;
+        const wNow = WEAPONS[player.weapon] || WEAPONS.phone;
+        const carryArmorTxt = player.armor === 0 ? '🍓パンツ一丁' : ARMOR_NAMES[player.armor];
+        document.getElementById('res-sub').textContent = stage.hasPrincess
+            ? `【${endLabel}】最終形態の闇落ちUNKOを倒し、愛のキスで姫を救い出した！`
+            : `AIKIが『${stage.name}』を突破！（次ステージへ ${carryArmorTxt}＆${wNow.icon}${wNow.name} を継続！）`;
         document.getElementById('res-score').textContent = score.toLocaleString();
         document.getElementById('res-coins').textContent = `🪙${coinsCollected} (+${coinBp}BP)`;
         document.getElementById('res-armor').textContent = ARMOR_NAMES[player.armor] + (armorBonus > 0 ? ` (+${armorBonus}BP)` : '');
@@ -3969,7 +3991,14 @@
     window.handleMakaiResultPrimary = function () {
         const act = document.getElementById('res-primary-btn').dataset.action;
         if (act === 'main') { goBackToMainGame(); return; }
-        if (act === 'next') initMakaiStage(Math.min(2, currentStageIdx + 1), false);
+        if (act === 'next') {
+            const carry = player ? {
+                armor: Math.max(0, Math.min(3, Number(player.armor) || 0)),
+                hasShield: !!(player.armor >= 3 && player.hasShield),
+                weapon: (player.weapon && WEAPONS[player.weapon]) ? player.weapon : 'phone'
+            } : null;
+            initMakaiStage(Math.min(2, currentStageIdx + 1), false, carry);
+        }
         else if (act === 'checkpoint') initMakaiStage(currentStageIdx, true);
         else initMakaiStage(currentStageIdx, false);
     };
