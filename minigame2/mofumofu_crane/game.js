@@ -810,6 +810,20 @@
             refreshCameraBtns();
             if (window.MC_AUDIO) window.MC_AUDIO.playClick(860);
         },
+        cycleCabinetZoom() {
+            const steps = [
+                { mult: 1.00, label: '🔍 全体' },
+                { mult: 1.18, label: '🔍 遠め' },
+                { mult: 0.84, label: '🔍 近め' }
+            ];
+            const st = window.MC_RENDER3D.camState;
+            const curIdx = steps.findIndex((s) => Math.abs((st.zoomMult || 1.0) - s.mult) < 0.05);
+            const nxt = steps[(curIdx + 1) % steps.length];
+            st.zoomMult = nxt.mult;
+            const b = document.getElementById('btn-cab-zoom');
+            if (b) b.textContent = nxt.label;
+            if (window.MC_AUDIO) window.MC_AUDIO.playClick(840);
+        },
         insertCoin() {
             if (!world || world.crane.state !== 'ready') return;
             const m = world.machine;

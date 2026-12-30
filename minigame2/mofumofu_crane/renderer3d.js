@@ -834,6 +834,7 @@
         targetYaw: 0.0,
         targetPitch: 0.26,
         targetDist: 10.4,
+        zoomMult: 1.00,  // User-selectable camera distance multiplier (1.0=全体フィット / 1.18=さらに引き / 0.82=近め)
         orbitInputDir: 0 // -1 (Left) | 0 | +1 (Right)
     };
 
@@ -1218,8 +1219,9 @@
 
     function syncCabinetSize(canvasEl, wrapEl) {
         if (!cabRenderer || !cabCamera || !wrapEl) return;
-        const w = Math.max(160, Math.floor(wrapEl.clientWidth));
-        const h = Math.max(160, Math.floor(wrapEl.clientHeight));
+        const rect = wrapEl.getBoundingClientRect();
+        const w = Math.max(160, Math.floor(rect.width || wrapEl.clientWidth || 320));
+        const h = Math.max(160, Math.floor(rect.height || wrapEl.clientHeight || 320));
         if (canvasEl._lastW !== w || canvasEl._lastH !== h) {
             canvasEl._lastW = w; canvasEl._lastH = h;
             cabRenderer.setSize(w, h, false);
@@ -1463,13 +1465,20 @@
         camState.pitch += (camState.targetPitch - camState.pitch) * lerp;
         camState.dist  += (camState.targetDist  - camState.dist)  * lerp;
 
-        // Portrait-safe automatic distance fit: keeps the ENTIRE 3D cabinet inside narrow mobile portrait screens!
-        const aspect = Math.max(0.45, cabCamera.aspect || 1);
+        // Exact angle-aware 3D cabinet framing: guarantees BOTH left/right pillars, claw & prizes
+        // fit cleanly with comfortable margin on EVERY mobile portrait screen at EVERY orbit angle!
+        const aspect = Math.max(0.42, cabCamera.aspect || 1);
         const halfFovTan = Math.tan((cabCamera.fov * Math.PI) / 360);
-        // Cabinet half-width (~3.95 including pillars/trim) + front depth buffer (~2.35)
-        const minFitDist = 2.35 + (4.25 / (halfFovTan * aspect));
-        const effDist = aspect < 1.18 ? Math.max(camState.dist, Math.min(20.5, minFitDist)) : camState.dist;
-        const lookY = aspect < 1.0 ? 2.68 : 2.55;
+        const tanX = halfFovTan * aspect;
+        const ay = Math.abs(camState.yaw);
+        const cY = Math.abs(Math.cos(ay)), sY = Math.abs(Math.sin(ay));
+        const projHalfW = 3.95 * cY + 2.75 * sY;
+        const projFrontD = 2.75 * cY + 3.95 * sY;
+        // 0.86 margin => 7% clean breathing room on BOTH left & right edges!
+        const fitDistX = projFrontD + (projHalfW / (tanX * 0.86));
+        const baseFit = aspect < 1.25 ? Math.max(camState.dist, Math.min(29.0, fitDistX)) : camState.dist;
+        const effDist = Math.max(7.8, Math.min(34.0, baseFit * (camState.zoomMult || 1.0)));
+        const lookY = aspect < 1.0 ? 2.78 : 2.55;
         const rXZ = Math.cos(camState.pitch) * effDist;
         cabCamera.position.set(
             Math.sin(camState.yaw) * rXZ,

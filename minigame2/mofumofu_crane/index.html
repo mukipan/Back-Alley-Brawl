@@ -369,9 +369,10 @@
                         <button type="button" id="btn-cam-right" class="cam-btn orbit">視点右 ▶</button>
                     </div>
                     <div class="cam-group">
-                        <button type="button" class="cam-btn"    data-cam="left"  onclick="MC_APP.setCamera('left')">左側面</button>
+                        <button type="button" id="btn-cab-zoom" class="cam-btn" onclick="MC_APP.cycleCabinetZoom()">🔍 全体</button>
+                        <button type="button" class="cam-btn"    data-cam="left"  onclick="MC_APP.setCamera('left')">左</button>
                         <button type="button" class="cam-btn on" data-cam="front" onclick="MC_APP.setCamera('front')">正面</button>
-                        <button type="button" class="cam-btn"    data-cam="right" onclick="MC_APP.setCamera('right')">右側面</button>
+                        <button type="button" class="cam-btn"    data-cam="right" onclick="MC_APP.setCamera('right')">右</button>
                     </div>
                 </div>
                 <div class="orbit-hint">👆 ドラッグ / Q・E で視点移動 ／ 🐰後ろのうさぎタップで会話</div>
@@ -526,10 +527,10 @@
 <script src="../../js/chars/amaterasu.js?v=2d133"></script>
 <script src="../../minigame/aiki_makai/sprites.js?v=5"></script>
 
-<script src="audio.js?v=8"></script>
-<script src="data.js?v=8"></script>
-<script src="physics3d.js?v=8"></script>
-<script src="renderer3d.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<script src="audio.js?v=9"></script>
+<script src="data.js?v=9"></script>
+<script src="physics3d.js?v=9"></script>
+<script src="renderer3d.js?v=9"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
