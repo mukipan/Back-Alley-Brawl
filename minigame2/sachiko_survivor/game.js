@@ -20,6 +20,9 @@
 
     const heldKeys = new Set();
     let joyPointerId = null;
+    let lastWeaponsKey = '';
+    let lastRushKey = '';
+    let lastBossKey = '';
 
     function escHtml(s) {
         return String(s === undefined || s === null ? '' : s)
@@ -328,7 +331,9 @@
 
         document.getElementById('menu-view').classList.add('hidden');
         document.getElementById('play-view').classList.remove('hidden');
+        lastWeaponsKey = ''; lastRushKey = ''; lastBossKey = '';
         document.getElementById('levelup-overlay').classList.add('hidden');
+        document.getElementById('pause-overlay').classList.add('hidden');
         document.getElementById('result-overlay').classList.add('hidden');
 
         syncArenaCanvas();
@@ -388,6 +393,51 @@
         });
     }
 
+    // Smooth circle-vs-AABB sliding collision against supermarket gondola islands & outer walls
+    // Returns the collided island (if any) so AI can cleanly steer around shelves!
+    function clampToSupermarket(ent, rad, ignoreIslands) {
+        const ws = window.SS_DATA.WORLD_SIZE;
+        const margin = 76 + rad;
+        ent.x = Math.max(margin, Math.min(ws - margin, ent.x));
+        ent.y = Math.max(margin, Math.min(ws - margin, ent.y));
+        if (ignoreIslands) return null;
+        const islands = window.SS_DATA.SUPERMARKET_ISLANDS || [];
+        let hitIsl = null;
+        for (let i = 0; i < islands.length; i++) {
+            const isl = islands[i];
+            const hw = isl.w * 0.5, hh = isl.h * 0.5;
+            const cx = Math.max(isl.x - hw, Math.min(ent.x, isl.x + hw));
+            const cy = Math.max(isl.y - hh, Math.min(ent.y, isl.y + hh));
+            const dx = ent.x - cx, dy = ent.y - cy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < rad * rad) {
+                hitIsl = isl;
+                if (d2 > 0.0001) {
+                    const d = Math.sqrt(d2);
+                    const push = rad - d;
+                    ent.x += (dx / d) * push;
+                    ent.y += (dy / d) * push;
+                } else {
+                    const ox1 = (ent.x - (isl.x - hw)), ox2 = ((isl.x + hw) - ent.x);
+                    const oy1 = (ent.y - (isl.y - hh)), oy2 = ((isl.y + hh) - ent.y);
+                    const m = Math.min(ox1, ox2, oy1, oy2);
+                    if (m === ox1) ent.x = isl.x - hw - rad;
+                    else if (m === ox2) ent.x = isl.x + hw + rad;
+                    else if (m === oy1) ent.y = isl.y - hh - rad;
+                    else ent.y = isl.y + hh + rad;
+                }
+            }
+        }
+        return hitIsl;
+    }
+
+    function spawnPickup(kind, x, y, val, phase) {
+        if (!run) return;
+        const pk = { kind, x, y, val, phase: phase !== undefined ? phase : Math.random() * 6.28 };
+        clampToSupermarket(pk, 12, false);
+        run.pickups.push(pk);
+    }
+
     function damageEnemy(e, rawDmg, kbX, kbY, applySticker, heavySfx) {
         if (!run || !e || e.dead) return;
         if (applySticker) {
@@ -417,43 +467,49 @@
             }
             spawnParticles(e.x, e.y, e.isBoss ? '#fde047' : '#fb7185', e.isBoss ? 26 : 7);
 
-            // Drop XP gem, occasional BP coin / Bento / Magnet!
+            // Drop XP gem, occasional BP coin / Bento / Magnet cleanly outside shelves!
             const xpVal = e.isBoss ? 65 : (e.isElite ? 22 : (e.xpVal || 5));
-            run.pickups.push({ kind: 'xp', x: e.x, y: e.y, val: xpVal, phase: Math.random() * 6.28 });
+            spawnPickup('xp', e.x, e.y, xpVal);
 
             const bpRoll = Math.random();
+            const bpChance = e.bpBonus || 0.09;
             if (e.isBoss) {
                 for (let k = 0; k < 6; k++) {
                     const a = (k / 6) * Math.PI * 2;
-                    run.pickups.push({ kind: 'bp', x: e.x + Math.cos(a) * 32, y: e.y + Math.sin(a) * 32, val: 12, phase: k });
+                    spawnPickup('bp', e.x + Math.cos(a) * 32, e.y + Math.sin(a) * 32, 14, k);
                 }
-                run.pickups.push({ kind: 'bento', x: e.x + 18, y: e.y, val: 45, phase: 0 });
-                run.pickups.push({ kind: 'magnet', x: e.x - 18, y: e.y, val: 1, phase: 1 });
-            } else if (e.isElite || bpRoll < 0.085) {
-                run.pickups.push({ kind: 'bp', x: e.x + 10, y: e.y - 6, val: e.isElite ? 10 : 3, phase: Math.random() * 6 });
-            } else if (bpRoll < 0.102) {
-                run.pickups.push({ kind: 'bento', x: e.x, y: e.y, val: 28, phase: Math.random() * 6 });
-            } else if (bpRoll < 0.108) {
-                run.pickups.push({ kind: 'magnet', x: e.x, y: e.y, val: 1, phase: Math.random() * 6 });
+                spawnPickup('bento', e.x + 18, e.y, 45, 0);
+                spawnPickup('magnet', e.x - 18, e.y, 1, 1);
+            } else if (e.isElite || bpRoll < bpChance) {
+                const coinVal = e.kind === 'incho' ? 7 : (e.isElite ? 12 : 3);
+                spawnPickup('bp', e.x + 10, e.y - 6, coinVal);
+            } else if (bpRoll < bpChance + 0.017) {
+                spawnPickup('bento', e.x, e.y, 28);
+            } else if (bpRoll < bpChance + 0.023) {
+                spawnPickup('magnet', e.x, e.y, 1);
             }
 
-            if (e.kind === 'boss_omega') {
-                run.bossActive = false;
-                if (window.SS_AUDIO) window.SS_AUDIO.setBossBgm(false);
+            if (e.kind === 'boss_kaiser') {
+                const otherBossAlive = run.enemies.some((x) => x !== e && !x.dead && x.isBoss);
+                run.bossActive = otherBossAlive;
+                if (!otherBossAlive && window.SS_AUDIO) window.SS_AUDIO.setBossBgm(false);
                 if (!run.isEndless) {
                     run.bossDefeated = true;
                     finishRun(true);
                 } else {
-                    const bonus = Math.round(160 * (1 + Math.floor(run.time / 60) * 0.25) * run.stats.bpMult);
+                    const bonus = Math.round(180 * (1 + Math.floor(run.time / 60) * 0.25) * run.stats.bpMult);
                     run.liveBP += bonus;
-                    run.bannerText = `💥 オメガ撃破!! +${bonus} BP!! 深夜耐久続行!!`;
+                    run.bannerText = `👑 レジ皇帝撃破!! +${bonus} BP!! 深夜耐久続行!!`;
                     run.bannerTimer = 2.6;
                     if (window.SS_AUDIO) window.SS_AUDIO.playFanfare(true);
                 }
-            } else if (e.kind === 'mid_kinoko') {
-                const bonus = Math.round(60 * run.stats.bpMult);
+            } else if (e.kind === 'mid_kinoko' || e.kind === 'mid_matron') {
+                const bonus = Math.round(70 * run.stats.bpMult);
                 run.liveBP += bonus;
-                run.bannerText = `🍄 キノコばぁ退散!! +${bonus} BP＆大お宝ドロップ!!`;
+                spawnPickup('bento', e.x, e.y, 38, 0);
+                run.bannerText = e.kind === 'mid_matron'
+                    ? `👓 総看護師長退散!! +${bonus} BP＆特売弁当ドロップ!!`
+                    : `🍄 巨大キノコばぁ退散!! +${bonus} BP＆特売弁当ドロップ!!`;
                 run.bannerTimer = 2.4;
             }
         }
@@ -469,27 +525,56 @@
         let ex = forcedX, ey = forcedY;
         if (ex === undefined || ey === undefined) {
             const ang = Math.random() * Math.PI * 2;
-            const dist = Math.max(canvasCssW, canvasCssH) * 0.56 + 60;
-            ex = Math.max(48, Math.min(ws - 48, p.x + Math.cos(ang) * dist));
-            ey = Math.max(48, Math.min(ws - 48, p.y + Math.sin(ang) * dist));
+            const dist = Math.max(canvasCssW, canvasCssH) * 0.56 + 64;
+            ex = Math.max(105, Math.min(ws - 105, p.x + Math.cos(ang) * dist));
+            ey = Math.max(105, Math.min(ws - 105, p.y + Math.sin(ang) * dist));
         }
 
-        const defs = {
-            rival:      { r: 15, hp: 32,  spd: 112, dmg: 9,  xp: 5,  elite: false, boss: false },
-            cart_mob:   { r: 18, hp: 62,  spd: 92,  dmg: 13, xp: 8,  elite: false, boss: false },
-            drone:      { r: 14, hp: 44,  spd: 86,  dmg: 10, xp: 9,  elite: false, boss: false },
-            guard:      { r: 22, hp: 130, spd: 72,  dmg: 16, xp: 14, elite: true,  boss: false },
-            mid_kinoko: { r: 30, hp: 560, spd: 102, dmg: 18, xp: 35, elite: true,  boss: false },
-            boss_omega: { r: 44, hp: st.bossHp, spd: 86, dmg: 22, xp: 80, elite: true, boss: true }
-        };
-        const d = defs[kind] || defs.rival;
-        const hpVal = d.boss
-            ? Math.round(d.hp * (run.isEndless ? (1 + Math.floor(run.time / 90) * 0.45) : 1.0))
-            : Math.round(d.hp * st.enemyHpMult * tScale);
+        if (kind === 'boss_kaiser') {
+            const hpVal = Math.round(st.bossHp * (run.isEndless ? (1 + Math.floor(run.time / 90) * 0.45) : 1.0));
+            const boss = {
+                id: run.nextEnemyId++,
+                kind: 'boss_kaiser',
+                charId: 'boss_kaiser',
+                name: st.bossName,
+                tier: st.bossTier || 1,
+                x: ex, y: ey,
+                r: 40,
+                hp: hpVal,
+                maxHp: hpVal,
+                spd: 92 * st.enemySpdMult,
+                dmg: 22,
+                xpVal: 90,
+                isElite: true,
+                isBoss: true,
+                ranged: true,
+                facing: ex < p.x ? 1 : -1,
+                seed: Math.random() * 10,
+                hitFlash: 0,
+                stickerTimer: 0,
+                shootCd: 2.0,
+                telegraphTimer: 0,
+                dashTimer: 0,
+                dashVx: 0, dashVy: 0,
+                awakenedDone: false,
+                orbitHitCd: 0,
+                dead: false
+            };
+            clampToSupermarket(boss, boss.r, true);
+            run.enemies.push(boss);
+            return;
+        }
 
-        run.enemies.push({
+        const defs = window.SS_DATA.HUMANOID_ENEMIES;
+        const d = defs[kind] || defs.ume;
+        const hpVal = Math.round(d.hp * st.enemyHpMult * tScale);
+
+        const ent = {
             id: run.nextEnemyId++,
             kind,
+            charId: d.charId,
+            name: d.name,
+            drawScale: d.drawScale || 0.42,
             x: ex, y: ey,
             r: d.r,
             hp: hpVal,
@@ -497,18 +582,22 @@
             spd: d.spd * st.enemySpdMult * (run.isEndless ? (1 + Math.min(0.45, run.time / 480)) : 1.0),
             dmg: d.dmg,
             xpVal: d.xp,
-            isElite: d.elite,
-            isBoss: d.boss,
+            bpBonus: d.bpBonus || 0.09,
+            ranged: !!d.ranged,
+            bulletCol: d.bulletCol || '#38bdf8',
+            isElite: !!d.elite,
+            isBoss: false,
             facing: ex < p.x ? 1 : -1,
             seed: Math.random() * 10,
             hitFlash: 0,
             stickerTimer: 0,
-            shootCd: 2.0 + Math.random() * 1.5,
+            shootCd: 2.2 + Math.random() * 1.4,
             telegraphTimer: 0,
-            telegraphAngle: 0,
             orbitHitCd: 0,
             dead: false
-        });
+        };
+        clampToSupermarket(ent, ent.r, false);
+        run.enemies.push(ent);
     }
 
     function findNearestEnemy(maxDist) {
@@ -732,8 +821,9 @@
         const spd = getMoveSpeed();
         p.vx = ix * spd;
         p.vy = iy * spd;
-        p.x = Math.max(36, Math.min(ws - 36, p.x + p.vx * dt));
-        p.y = Math.max(36, Math.min(ws - 36, p.y + p.vy * dt));
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        clampToSupermarket(p, 18, false);
         p.moving = Math.hypot(ix, iy) > 0.12;
         if (Math.abs(ix) > 0.1) p.facing = ix > 0 ? 1 : -1;
         if (p.moving) p.aimAngle = Math.atan2(iy, ix);
@@ -754,21 +844,24 @@
             }
         }
 
-        // 2. Enemy Spawning & Boss Triggers
+        // 2. Authentic Main-Game Humanoid Wave Spawner & New Boss 『極安大帝・レジ皇帝』
         if (!run.isEndless) {
             if (!run.midBossSpawned && run.time >= st.midBossAt) {
                 run.midBossSpawned = true;
-                spawnEnemy('mid_kinoko');
-                run.bannerText = '🍄 乱入中ボス『激おこキノコばぁ』出現!!';
+                const mk = st.midBossKind || 'mid_kinoko';
+                spawnEnemy(mk);
+                run.bannerText = mk === 'mid_matron'
+                    ? '👓 乱入中ボス『特売巡回・総看護師長』出現!!'
+                    : '🍄 乱入中ボス『巨大・激おこキノコばぁ』出現!!';
                 run.bannerTimer = 3.0;
                 if (window.SS_AUDIO) window.SS_AUDIO.playBossAlarm();
             }
             if (!run.finalBossSpawned && run.time >= st.durationSec) {
                 run.finalBossSpawned = true;
                 run.bossActive = true;
-                spawnEnemy('boss_omega');
-                run.bannerText = `🚨 BOSS出現!!『${st.bossName}』を撃破せよ!!`;
-                run.bannerTimer = 3.6;
+                spawnEnemy('boss_kaiser');
+                run.bannerText = `👑 新ボス降臨!!『${st.bossName}』を撃破せよ!!`;
+                run.bannerTimer = 3.8;
                 if (window.SS_AUDIO) {
                     window.SS_AUDIO.playBossAlarm();
                     window.SS_AUDIO.setBossBgm(true);
@@ -776,30 +869,37 @@
             }
         } else {
             if (run.time >= run.nextEndlessBossAt) {
-                const isOmega = (Math.round(run.nextEndlessBossAt / 90) % 2 === 0);
+                const waveNo = Math.round(run.nextEndlessBossAt / 90);
                 run.nextEndlessBossAt += 90;
-                spawnEnemy(isOmega ? 'boss_omega' : 'mid_kinoko');
-                if (isOmega) run.bossActive = true;
-                run.bannerText = isOmega ? '🚨 深夜のメガマート・オメガ Ω 襲来!!' : '🍄 激おこキノコばぁ 深夜乱入!!';
-                run.bannerTimer = 3.0;
+                const isKaiser = (waveNo % 2 === 0);
+                const mk = isKaiser ? 'boss_kaiser' : (waveNo % 4 === 1 ? 'mid_kinoko' : 'mid_matron');
+                spawnEnemy(mk);
+                if (isKaiser) run.bossActive = true;
+                run.bannerText = isKaiser
+                    ? '👑 極安大帝・レジ皇帝 深夜降臨!!'
+                    : (mk === 'mid_matron' ? '👓 総看護師長 深夜巡回乱入!!' : '🍄 巨大キノコばぁ 深夜乱入!!');
+                run.bannerTimer = 3.2;
                 if (window.SS_AUDIO) {
                     window.SS_AUDIO.playBossAlarm();
-                    if (isOmega) window.SS_AUDIO.setBossBgm(true);
+                    if (isKaiser) window.SS_AUDIO.setBossBgm(true);
                 }
             }
         }
 
-        const maxEnemies = run.bossActive ? 62 : 85;
+        const maxEnemies = run.bossActive ? 54 : 74;
         if (run.enemies.length < maxEnemies) {
-            const perSec = (1.35 + (run.time / 48) * 0.95) * st.spawnRate;
+            const perSec = (1.30 + (run.time / 50) * 0.90) * st.spawnRate;
             run.spawnAcc += perSec * dt;
             while (run.spawnAcc >= 1.0 && run.enemies.length < maxEnemies) {
                 run.spawnAcc -= 1.0;
                 const r = Math.random();
-                let k = 'rival';
-                if (run.time > 90 && r < 0.14) k = 'guard';
-                else if (run.time > 45 && r < 0.34) k = 'drone';
-                else if (run.time > 18 && r < 0.60) k = 'cart_mob';
+                let k = (r < 0.52) ? 'ume' : 'kinokobaa';
+                if (run.time > 80 && r < 0.11) k = 'gigapump';
+                else if (run.time > 60 && r < 0.22) k = 'incho';
+                else if (run.time > 45 && r < 0.34) k = 'totonoi';
+                else if (run.time > 32 && r < 0.46) k = 'mira';
+                else if (run.time > 20 && r < 0.58) k = 'gensan';
+                else if (run.time > 12 && r < 0.72) k = 'tanaka';
                 spawnEnemy(k);
             }
         }
@@ -869,18 +969,23 @@
                 }
             }
             if (fx.life <= 0) {
-                if (fx.kind === 'boss_warn') {
-                    // Fire the actual barcode laser!
-                    run.effects.push({ kind: 'boss_laser', x: fx.x, y: fx.y, angle: fx.angle, width: 26, life: 0.32, maxLife: 0.32 });
+                if (fx.kind === 'boss_warn' && (!fx.owner || !fx.owner.dead)) {
+                    const len = fx.len || 680;
+                    run.effects.push({ kind: 'boss_laser', x: fx.x, y: fx.y, angle: fx.angle, width: 26, len, life: 0.32, maxLife: 0.32 });
                     if (window.SS_AUDIO) window.SS_AUDIO.playStickerPulse();
-                    // Check line-segment hit on player
                     const lx = Math.cos(fx.angle), ly = Math.sin(fx.angle);
                     const px = p.x - fx.x, py = p.y - fx.y;
                     const proj = px * lx + py * ly;
-                    if (proj > 0 && proj < 680) {
+                    if (proj > 0 && proj < len) {
                         const perp = Math.abs(px * ly - py * lx);
                         if (perp < 26) hurtPlayer(20);
                     }
+                } else if (fx.kind === 'boss_dash_warn' && fx.owner && !fx.owner.dead) {
+                    // Launch Imperial Halberd Charge Dash!
+                    fx.owner.dashTimer = 0.56;
+                    fx.owner.dashVx = Math.cos(fx.angle) * 580;
+                    fx.owner.dashVy = Math.sin(fx.angle) * 580;
+                    if (window.SS_AUDIO) window.SS_AUDIO.playBossDash();
                 }
                 run.effects.splice(i, 1);
             }
@@ -898,38 +1003,92 @@
             const dx = p.x - e.x, dy = p.y - e.y;
             const d = Math.hypot(dx, dy) || 1;
             const slowMult = e.stickerTimer > 0 ? 0.80 : 1.0;
-            const awakMult = (e.kind === 'boss_omega' && (e.hp / e.maxHp) <= 0.40) ? 1.25 : 1.0;
 
-            e.x += (dx / d) * e.spd * slowMult * awakMult * dt;
-            e.y += (dy / d) * e.spd * slowMult * awakMult * dt;
-            e.x = Math.max(30, Math.min(ws - 30, e.x));
-            e.y = Math.max(30, Math.min(ws - 30, e.y));
-            if (Math.abs(dx) > 4) e.facing = dx > 0 ? 1 : -1;
-
-            // Ranged attacks (Drone & Boss Omega!)
-            if (e.kind === 'drone' && d < 360) {
-                e.shootCd -= dt;
-                if (e.shootCd <= 0) {
-                    e.shootCd = 3.1;
-                    const ang = Math.atan2(dy, dx);
-                    run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(ang) * 200, vy: Math.sin(ang) * 200, r: 7, dmg: 11, color: '#38bdf8', life: 2.6 });
+            if (e.kind === 'boss_kaiser') {
+                const awak = (e.hp / e.maxHp) <= 0.50;
+                if (awak && !e.awakenedDone) {
+                    e.awakenedDone = true;
+                    run.shake = 16;
+                    run.bannerText = '🔥 レジ皇帝『閉店3分前・赤札覚醒!! 全品定価3倍!!』🔥';
+                    run.bannerTimer = 3.2;
+                    if (window.SS_AUDIO) window.SS_AUDIO.playBossAlarm();
+                    spawnParticles(e.x, e.y, '#ef4444', 24);
                 }
-            } else if (e.kind === 'boss_omega') {
-                const awak = (e.hp / e.maxHp) <= 0.40;
+                if (e.dashTimer > 0) {
+                    e.dashTimer = Math.max(0, e.dashTimer - dt);
+                    e.x += e.dashVx * dt;
+                    e.y += e.dashVy * dt;
+                    if (Math.random() < 0.6) spawnParticles(e.x, e.y, awak ? '#ef4444' : '#facc15', 1);
+                } else if (e.telegraphTimer <= 0) {
+                    const bMult = awak ? 1.24 : 1.0;
+                    e.x += (dx / d) * e.spd * slowMult * bMult * dt;
+                    e.y += (dy / d) * e.spd * slowMult * bMult * dt;
+                }
+                clampToSupermarket(e, e.r, true);
+                if (Math.abs(dx) > 4 && e.dashTimer <= 0) e.facing = dx > 0 ? 1 : -1;
+
+                // Varied Telegraphed Imperial Boss Moveset!
                 e.shootCd -= dt;
-                if (e.shootCd <= 0) {
-                    e.shootCd = awak ? 2.1 : 2.9;
+                if (e.shootCd <= 0 && e.dashTimer <= 0 && e.telegraphTimer <= 0) {
+                    e.shootCd = awak ? 1.95 : 2.75;
                     const ang = Math.atan2(dy, dx);
-                    if (Math.random() < 0.5) {
-                        // Barcode Scanner Laser with clear 0.72s red telegraph!
+                    const roll = Math.random();
+                    if (roll < 0.34) {
+                        // 1. Barcode Scanner Laser (3-way fan when Awakened!)
                         e.telegraphTimer = 0.72;
-                        run.effects.push({ kind: 'boss_warn', x: e.x, y: e.y, angle: ang, width: 22, life: 0.72, maxLife: 0.72 });
-                    } else {
-                        // Canned-Food Spread Barrage!
+                        const fans = awak ? [-0.28, 0, 0.28] : [0];
+                        fans.forEach((off) => {
+                            run.effects.push({ kind: 'boss_warn', x: e.x, y: e.y, angle: ang + off, width: 22, len: 680, owner: e, life: 0.72, maxLife: 0.72 });
+                        });
+                    } else if (roll < 0.64 && (e.tier >= 2 || awak)) {
+                        // 2. Imperial Halberd Charge Dash!
+                        e.telegraphTimer = 0.64;
+                        run.effects.push({ kind: 'boss_dash_warn', x: e.x, y: e.y, angle: ang, owner: e, life: 0.64, maxLife: 0.64 });
+                    } else if (roll < 0.84) {
+                        // 3. Red 3x Price-Tag Spread!
                         const cnt = awak ? 7 : 5;
                         for (let k = 0; k < cnt; k++) {
-                            const a = ang + (k - (cnt - 1) * 0.5) * 0.24;
-                            run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 9, dmg: 15, color: '#fb923c', life: 3.0 });
+                            const a = ang + (k - (cnt - 1) * 0.5) * 0.22;
+                            run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 235, vy: Math.sin(a) * 235, r: 9, dmg: 15, shape: 'tag', color: '#dc2626', life: 3.0 });
+                        }
+                    } else {
+                        // 4. Full-Store Price-Hike Ring Barrage!
+                        const cnt = awak ? 14 : 10;
+                        for (let k = 0; k < cnt; k++) {
+                            const a = ang + (k / cnt) * Math.PI * 2;
+                            run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 195, vy: Math.sin(a) * 195, r: 8, dmg: 14, color: '#f59e0b', life: 3.2 });
+                        }
+                    }
+                }
+            } else {
+                const stepD = e.spd * slowMult * dt;
+                e.x += (dx / d) * stepD;
+                e.y += (dy / d) * stepD;
+                const hitIsl = clampToSupermarket(e, e.r, false);
+                if (hitIsl) {
+                    // Smooth tangent slide around supermarket gondola so enemies NEVER stall on shelves!
+                    const isHoriz = hitIsl.w >= hitIsl.h;
+                    if (isHoriz) {
+                        const goRight = Math.abs(e.x - hitIsl.x) > 1 ? (e.x > hitIsl.x) : (p.x !== hitIsl.x ? p.x > hitIsl.x : (e.id & 1) === 0);
+                        e.x += (goRight ? 1 : -1) * stepD * 0.95;
+                    } else {
+                        const goDown = Math.abs(e.y - hitIsl.y) > 1 ? (e.y > hitIsl.y) : (p.y !== hitIsl.y ? p.y > hitIsl.y : (e.id & 1) === 0);
+                        e.y += (goDown ? 1 : -1) * stepD * 0.95;
+                    }
+                    clampToSupermarket(e, e.r, false);
+                }
+                if (Math.abs(dx) > 4) e.facing = dx > 0 ? 1 : -1;
+
+                // Ranged main-game humanoids (バズ姫ミラ / 成金院長 / 総看護師長)
+                if (e.ranged && d < 370) {
+                    e.shootCd -= dt;
+                    if (e.shootCd <= 0) {
+                        e.shootCd = (e.kind === 'mid_matron') ? 2.4 : 3.2;
+                        const ang = Math.atan2(dy, dx);
+                        const cnt = (e.kind === 'mid_matron') ? 3 : 1;
+                        for (let k = 0; k < cnt; k++) {
+                            const a = ang + (cnt === 1 ? 0 : (k - 1) * 0.24);
+                            run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, r: 7.5, dmg: 11, color: e.bulletCol || '#38bdf8', life: 2.6 });
                         }
                     }
                 }
@@ -1298,46 +1457,59 @@
         if (hpFill) hpFill.style.width = `${Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)).toFixed(1)}%`;
         if (hpTxt) hpTxt.textContent = `HP ${Math.ceil(p.hp)}/${p.maxHp}`;
 
-        // Active weapons compact icons strip
+        // Active weapons compact icons strip (Memoized — zero 60fps DOM thrashing!)
         const wBar = document.getElementById('hud-weapons');
         if (wBar) {
-            wBar.innerHTML = Object.keys(run.weapons).map((wid) => {
-                const w = window.SS_DATA.WEAPONS.find((x) => x.id === wid);
-                const lv = run.weapons[wid];
-                return w ? `<span class="hw-pill ${lv >= 5 ? 'max' : ''}">${w.icon}${lv >= 5 ? 'M' : lv}</span>` : '';
-            }).join('');
+            const wKey = Object.keys(run.weapons).map((wid) => `${wid}:${run.weapons[wid]}`).join('|');
+            if (wKey !== lastWeaponsKey) {
+                lastWeaponsKey = wKey;
+                wBar.innerHTML = Object.keys(run.weapons).map((wid) => {
+                    const w = window.SS_DATA.WEAPONS.find((x) => x.id === wid);
+                    const lv = run.weapons[wid];
+                    return w ? `<span class="hw-pill ${lv >= 5 ? 'max' : ''}">${w.icon}${lv >= 5 ? 'M' : lv}</span>` : '';
+                }).join('');
+            }
         }
 
         // Boss HP bar
         const bossBar = document.getElementById('boss-hp-wrap');
-        const boss = run.enemies.find((e) => e.isBoss);
+        const boss = run.enemies.find((e) => !e.dead && e.isBoss);
         if (bossBar) {
             if (boss) {
-                bossBar.classList.remove('hidden');
                 const pct = Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100));
-                document.getElementById('boss-hp-fill').style.width = `${pct.toFixed(1)}%`;
-                document.getElementById('boss-hp-lbl').textContent = `👹 ${st.bossName} (${Math.ceil(pct)}%)`;
-            } else {
+                const bKey = `${boss.id}:${Math.ceil(pct)}`;
+                if (bKey !== lastBossKey) {
+                    lastBossKey = bKey;
+                    bossBar.classList.remove('hidden');
+                    document.getElementById('boss-hp-fill').style.width = `${pct.toFixed(1)}%`;
+                    document.getElementById('boss-hp-lbl').textContent = `👑 ${st.bossName} (${Math.ceil(pct)}%)`;
+                }
+            } else if (lastBossKey !== '') {
+                lastBossKey = '';
                 bossBar.classList.add('hidden');
             }
         }
 
-        // Cart Rush Special Button
+        // Cart Rush Special Button (Memoized — never destroys child span mid-tap on iOS!)
         const rBtn = document.getElementById('btn-cart-rush');
         if (rBtn) {
             const pct = Math.floor(p.rushGauge);
-            if (p.rushTimer > 0) {
-                rBtn.className = 'rush-btn active';
-                rBtn.disabled = false;
-                rBtn.innerHTML = `🛒 暴走中!!<br><span>${p.rushTimer.toFixed(1)}s</span>`;
-            } else if (pct >= 100) {
-                rBtn.className = 'rush-btn ready';
-                rBtn.disabled = false;
-                rBtn.innerHTML = '🛒 暴走ラッシュ<br><span>TAP!!</span>';
-            } else {
-                rBtn.className = 'rush-btn';
-                rBtn.disabled = true;
-                rBtn.innerHTML = `🛒 ラッシュ<br><span>${pct}%</span>`;
+            const rKey = p.rushTimer > 0 ? `A:${p.rushTimer.toFixed(1)}` : (pct >= 100 ? 'R:100' : `C:${pct}`);
+            if (rKey !== lastRushKey) {
+                lastRushKey = rKey;
+                if (p.rushTimer > 0) {
+                    rBtn.className = 'rush-btn active';
+                    rBtn.disabled = false;
+                    rBtn.innerHTML = `🛒 暴走中!!<br><span>${p.rushTimer.toFixed(1)}s</span>`;
+                } else if (pct >= 100) {
+                    rBtn.className = 'rush-btn ready';
+                    rBtn.disabled = false;
+                    rBtn.innerHTML = '🛒 暴走ラッシュ<br><span>TAP!!</span>';
+                } else {
+                    rBtn.className = 'rush-btn';
+                    rBtn.disabled = true;
+                    rBtn.innerHTML = `🛒 ラッシュ<br><span>${pct}%</span>`;
+                }
             }
         }
     }
@@ -1435,7 +1607,30 @@
             cv.addEventListener('pointercancel', onPtrEnd);
         }
 
+        // Instant multi-touch Rush button (works simultaneously while moving joystick with other thumb!)
+        const rushBtn = document.getElementById('btn-cart-rush');
+        if (rushBtn) {
+            let lastRushTouch = 0;
+            rushBtn.addEventListener('touchstart', (e) => {
+                e.stopPropagation();
+                if (e.cancelable) e.preventDefault();
+                lastRushTouch = performance.now();
+                activateCartRush();
+            }, { passive: false });
+            rushBtn.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastRushTouch < 500) return;
+                e.stopPropagation();
+                e.preventDefault();
+                activateCartRush();
+            });
+        }
+
         window.addEventListener('keydown', (e) => {
+            if (e.code === 'Escape' && (appState === 'playing' || appState === 'paused')) {
+                e.preventDefault();
+                window.SS_APP.togglePause();
+                return;
+            }
             if (appState !== 'playing') return;
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
             heldKeys.add(e.code);
@@ -1454,7 +1649,7 @@
         const dt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
 
-        if ((appState === 'playing' || appState === 'levelup' || appState === 'result') && run) {
+        if ((appState === 'playing' || appState === 'levelup' || appState === 'paused' || appState === 'result') && run) {
             if (appState === 'playing') stepRun(dt);
             const cv = document.getElementById('arenaCanvas');
             if (cv && syncArenaCanvas()) {
@@ -1482,6 +1677,20 @@
         },
         pickLevelChoice(idx) { applyLevelChoice(idx); },
         triggerRush() { activateCartRush(); },
+        togglePause() {
+            if (!run) return;
+            if (appState === 'playing') {
+                appState = 'paused';
+                run.joy.active = false; joyPointerId = null; heldKeys.clear();
+                document.getElementById('pause-overlay').classList.remove('hidden');
+                if (window.SS_AUDIO) window.SS_AUDIO.playClick(620);
+            } else if (appState === 'paused') {
+                appState = 'playing';
+                lastTs = performance.now();
+                document.getElementById('pause-overlay').classList.add('hidden');
+                if (window.SS_AUDIO) window.SS_AUDIO.playClick(840);
+            }
+        },
         returnToMenu() {
             if (window.SS_AUDIO) window.SS_AUDIO.stopBgm();
             appState = 'menu';
@@ -1490,6 +1699,7 @@
             joyPointerId = null;
             document.getElementById('play-view').classList.add('hidden');
             document.getElementById('levelup-overlay').classList.add('hidden');
+            document.getElementById('pause-overlay').classList.add('hidden');
             document.getElementById('result-overlay').classList.add('hidden');
             document.getElementById('menu-view').classList.remove('hidden');
             renderMenu();

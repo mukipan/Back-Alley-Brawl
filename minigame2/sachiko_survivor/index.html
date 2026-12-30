@@ -226,7 +226,7 @@
             background: rgba(127, 29, 29, 0.88); border-bottom: 1.5px solid #fde047;
             display: flex; align-items: center; gap: 8px;
         }
-        #boss-hp-lbl { font-size: 10.5px; font-weight: 900; color: #fef08a; white-space: nowrap; }
+        #boss-hp-lbl { font-size: 10.5px; font-weight: 900; color: #fef08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 58%; }
         .boss-track { flex: 1; height: 10px; border-radius: 999px; background: #1c0a0a; border: 1px solid #fca5a5; overflow: hidden; }
         #boss-hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #dc2626, #f97316, #fde047); }
 
@@ -428,7 +428,7 @@
             <div id="hud-weapons"></div>
             <div class="ph-group">
                 <span id="hud-kills" class="ph-chip" style="color:#fda4af;">💥 0</span>
-                <button type="button" class="nav-btn" style="padding:2px 7px;font-size:10px;" onclick="SS_APP.returnToMenu()">↩ 戻る</button>
+                <button type="button" class="nav-btn" style="padding:2px 7px;font-size:10px;" onclick="SS_APP.togglePause()">⏸ ポーズ</button>
             </div>
         </div>
         <div id="boss-hp-wrap" class="hidden">
@@ -437,7 +437,7 @@
         </div>
         <div id="arena-wrap">
             <canvas id="arenaCanvas" width="800" height="600"></canvas>
-            <button type="button" id="btn-cart-rush" class="rush-btn" disabled onclick="SS_APP.triggerRush()">🛒 ラッシュ<br><span>25%</span></button>
+            <button type="button" id="btn-cart-rush" class="rush-btn" disabled>🛒 ラッシュ<br><span>25%</span></button>
         </div>
     </section>
 
@@ -465,6 +465,20 @@
                 <span style="font-size:11px;color:#bae6fd;font-weight:800;">特売パワーを1つ選べ！</span>
             </div>
             <div id="lvup-choices"></div>
+        </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pause-overlay" class="modal-bg hidden">
+        <div class="modal-card" style="text-align:center;">
+            <div style="font-size:32px;">⏸</div>
+            <h2 style="margin:4px 0 8px;color:#fef08a;font-size:18px;">一時停止中</h2>
+            <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;">タイムセール無双を中断しています。</p>
+            <div class="res-btn-grid">
+                <button type="button" class="m-btn gold" style="grid-column:1 / -1;" onclick="SS_APP.togglePause()">▶ プレイを再開する</button>
+                <button type="button" class="m-btn" onclick="SS_APP.retryRun()">🔄 最初からやり直す</button>
+                <button type="button" class="m-btn" onclick="SS_APP.returnToMenu()">🛍️ ステージ選択へ</button>
+            </div>
         </div>
     </div>
 
@@ -524,12 +538,13 @@
 <script src="../../js/char-registry.js?v=2d133"></script>
 <script src="../../js/renderer.js?v=2d133"></script>
 <script src="../../js/chars/sachiko.js?v=2d133"></script>
-<script src="../../js/chars/megamart.js?v=2d133"></script>
 <script src="../../js/chars/kinokobaa.js?v=2d133"></script>
+<script src="../../js/chars/tanaka.js?v=2d133"></script>
+<script src="../../js/chars/mira.js?v=2d133"></script>
 
-<script src="audio.js?v=1"></script>
-<script src="data.js?v=1"></script>
-<script src="renderer.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="audio.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="renderer.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

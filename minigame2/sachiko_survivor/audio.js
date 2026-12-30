@@ -174,6 +174,10 @@
             playTone(660, 1320, 0.22, 'triangle', 0.16, sfxGain, 0.08);
             playNoise(0.14, 'bandpass', 1100, 0.16, 0.04);
         },
+        playBossDash() {
+            playTone(380, 120, 0.22, 'sawtooth', 0.16);
+            playNoise(0.16, 'bandpass', 900, 0.16);
+        },
         playBossAlarm() {
             [660, 880, 660, 1174].forEach((f, i) => {
                 playTone(f, f, 0.10, 'sawtooth', 0.14, sfxGain, i * 0.09);
