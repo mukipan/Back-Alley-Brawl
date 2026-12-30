@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BACK ALLEY ARCADE II — 路地裏ミニゲーム館Ⅱ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; max-width: 100%; min-height: 100%;
+            overflow-x: hidden;
+            background: radial-gradient(circle at 50% 14%, #102a43 0%, #140c24 58%, #06040c 100%);
+            color: #fff; font-family: 'Noto Sans JP', system-ui, sans-serif;
+        }
+        .hub-wrap {
+            width: 100%; max-width: 980px; margin: 0 auto;
+            padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+        }
+        .hub-header {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+            border-bottom: 2px solid rgba(56, 189, 248, 0.42);
+            padding-bottom: 14px; margin-bottom: 18px;
+        }
+        .hub-title {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(23px, 5vw, 35px); line-height: 1.08;
+            background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 52%, #f43f5e 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 0 rgba(0,0,0,0.8));
+        }
+        .hub-sub { font-size: 12px; color: #bae6fd; font-weight: 700; margin-top: 3px; }
+        .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .bp-pill {
+            background: rgba(245, 158, 11, 0.18); border: 1.5px solid rgba(251, 191, 36, 0.72);
+            color: #fef08a; border-radius: 999px; padding: 6px 14px;
+            font-size: 12px; font-weight: 900;
+        }
+        .hall1-btn {
+            background: rgba(168, 85, 247, 0.24); border: 1.5px solid rgba(192, 132, 252, 0.78);
+            color: #f3e8ff; border-radius: 999px; padding: 7px 14px;
+            font-size: 12px; font-weight: 900; cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+        }
+        .hall1-btn:hover { background: rgba(168, 85, 247, 0.40); }
+        .hall1-btn:active { transform: scale(0.95); }
+        .back-btn {
+            background: rgba(244, 63, 94, 0.22); border: 1.5px solid rgba(251, 113, 133, 0.75);
+            color: #fecdd3; border-radius: 999px; padding: 7px 14px;
+            font-size: 12px; font-weight: 900; cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+        }
+        .back-btn:hover { background: rgba(244, 63, 94, 0.38); }
+        .back-btn:active { transform: scale(0.95); }
+
+        .game-grid {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+            width: 100%;
+        }
+        @media (max-width: 900px) {
+            .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 720px) and (orientation: portrait), (max-width: 560px) {
+            .game-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+
+        .game-card {
+            position: relative; min-width: 0; width: 100%;
+            background: linear-gradient(165deg, rgba(24, 18, 42, 0.95) 0%, rgba(11, 9, 22, 0.98) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            border-radius: 18px; padding: 14px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+            overflow: hidden; overflow-wrap: anywhere;
+        }
+        .game-card.sachiko { border-color: rgba(244, 63, 94, 0.90); }
+        .game-card.soon    { border-color: rgba(100, 116, 139, 0.45); opacity: 0.78; }
+        .game-card.locked  { filter: grayscale(0.35); opacity: 0.92; }
+
+        .card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .card-head > div:last-child { min-width: 0; flex: 1; }
+        .portrait-box {
+            width: 66px; height: 66px; flex-shrink: 0; border-radius: 14px;
+            background: rgba(8, 10, 20, 0.85); border: 2px solid rgba(255, 255, 255, 0.22);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+            font-size: 30px;
+        }
+        .portrait-box canvas { width: 64px; height: 64px; display: block; }
+        .genre-tag {
+            display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 0.06em;
+            padding: 2px 8px; border-radius: 999px; margin-bottom: 4px;
+        }
+        .tag-sachiko { background: rgba(244, 63, 94, 0.28); color: #fef08a; border: 1px solid #fb7185; }
+        .tag-soon    { background: rgba(51, 65, 85, 0.45); color: #cbd5e1; border: 1px solid #64748b; }
+
+        .card-title { font-size: 17.5px; font-weight: 900; color: #fff; line-height: 1.2; }
+        .card-char  { font-size: 11px; color: #fde68a; font-weight: 700; margin-top: 2px; }
+        .card-desc  { font-size: 12px; color: #d4d4d8; line-height: 1.55; margin: 8px 0 0; }
+        .reward-box {
+            background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(251, 191, 36, 0.35);
+            border-radius: 12px; padding: 9px 11px; font-size: 11px; line-height: 1.5;
+        }
+        .reward-title { font-weight: 900; color: #fde047; margin-bottom: 2px; }
+        .status-line {
+            font-size: 11px; font-weight: 900; padding: 6px 10px; border-radius: 10px; text-align: center;
+        }
+        .status-open { background: rgba(16, 185, 129, 0.20); border: 1px solid rgba(52, 211, 153, 0.7); color: #a7f3d0; }
+        .status-lock { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(251, 113, 133, 0.55); color: #fecdd3; }
+        .status-soon { background: rgba(100, 116, 139, 0.20); border: 1px solid rgba(148, 163, 184, 0.45); color: #cbd5e1; }
+
+        .play-btn {
+            width: 100%; padding: 12px 14px; border-radius: 14px; border: 2px solid #fef08a;
+            background: linear-gradient(90deg, #e11d48 0%, #f97316 50%, #eab308 100%);
+            color: #fff; font-size: 15px; font-weight: 900; cursor: pointer;
+            box-shadow: 0 6px 20px rgba(244, 63, 94, 0.42);
+            transition: transform 0.1s, filter 0.15s;
+        }
+        .play-btn:hover { filter: brightness(1.08); }
+        .play-btn:active { transform: scale(0.97); }
+        .play-btn.disabled {
+            background: rgba(63, 63, 70, 0.75); border-color: rgba(161, 161, 170, 0.45);
+            color: #d4d4d8; box-shadow: none; cursor: not-allowed;
+        }
+
+        @media (orientation: landscape) and (max-height: 540px), (orientation: landscape) and (max-width: 960px) {
+            .hub-wrap {
+                padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+            }
+            .hub-header { padding-bottom: 10px; margin-bottom: 12px; gap: 8px; }
+            .hub-title { font-size: clamp(20px, 3.6vw, 28px); }
+            .hub-sub { font-size: 11px; }
+            .bp-pill, .hall1-btn, .back-btn { padding: 5px 11px; font-size: 11px; }
+            .game-grid { gap: 10px; }
+            .game-card { padding: 11px; border-radius: 14px; gap: 8px; }
+            .card-head { gap: 8px; }
+            .portrait-box { width: 52px; height: 52px; border-radius: 11px; font-size: 24px; }
+            .portrait-box canvas { width: 50px; height: 50px; }
+            .card-title { font-size: 15px; }
+            .card-char { font-size: 10px; }
+            .card-desc { font-size: 11px; line-height: 1.45; margin: 6px 0 0; }
+            .reward-box { padding: 7px 9px; font-size: 10.5px; }
+            .status-line { font-size: 10.5px; padding: 5px 8px; }
+            .play-btn { padding: 10px; font-size: 13px; border-radius: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="hub-wrap">
+        <header class="hub-header">
+            <div>
+                <div style="font-size:10px;font-weight:900;color:#7dd3fc;letter-spacing:0.14em;">BACK ALLEY BRAWL — MINI-GAME HALL II</div>
+                <div class="hub-title">🎮 路地裏ミニゲーム館Ⅱ</div>
+                <div class="hub-sub">新館の新作ミニゲーム集！獲得BP＆キャラ解放は本編と完全連動！</div>
+            </div>
+            <div class="top-actions">
+                <div class="bp-pill" id="hub-bp-pill">💰 本編所持BP：読込中...</div>
+                <button type="button" class="hall1-btn" onclick="window.location.href='../minigame/hub.html'">◀ ミニゲーム館Ⅰへ</button>
+                <button type="button" class="back-btn" onclick="window.location.href='../index.html'">🏠 本編へ戻る</button>
+            </div>
+        </header>
+
+        <main class="game-grid">
+            <!-- 第1弾：サチコ専用 360°見下ろしサバイバー -->
+            <section class="game-card sachiko" id="card-sachiko">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-sachiko" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-sachiko">🛍️ サチコ専用</span>
+                            <div class="card-title">タイムセール無双!! 爆買いサバイバー</div>
+                            <div class="card-char">主役：特売ハンター・サチコ ／ 360°見下ろし無双アクション</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">指1本のスティック操作で特売会場を駆け回り、長ネギ・買い物カゴバリア・半額シール衝撃波・冷凍ブリを自動発射＆強化！迫る特売客の大群と超巨大ボス『メガマート・オメガ』をなぎ倒せ！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🛒 全3ステージ＋♾️深夜の棚卸し耐久 ／ 永続強化＆14称号</div>
+                        <div id="hub-sachiko-reward">レベルアップ3択ビルド＆暴走カート無双で大量BP獲得！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-sachiko-status">🔒 本編で『特売ハンター・サチコ』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-sachiko-btn" disabled>🔒 サチコ未解放</button>
+                </div>
+            </section>
+
+            <!-- 拡張枠（次回追加用） -->
+            <section class="game-card soon">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box">🆕</div>
+                        <div>
+                            <span class="genre-tag tag-soon">COMING SOON</span>
+                            <div class="card-title">新作ミニゲーム 準備中!!</div>
+                            <div class="card-char">ミニゲーム館Ⅱ・第2弾スロット</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">マトリョーナ物理合体パズル・剛速球マサキの魔球ホームラン・カニビアン弾幕STGなど、次なる新作がここに追加されます！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="status-line status-soon">🔧 フォルダ分割済み（minigame2/）で簡単追加対応</div>
+                    <button type="button" class="play-btn disabled" disabled>準備中...</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Lightweight read-only shim to render authentic main-game portraits -->
+    <script>
+        (function() {
+            window.gameState = 'title';
+            window.gameMode = 'vs';
+            window.frameCounter = 0;
+            window.player1 = null;
+            window.player2 = null;
+            window.equippedAuraId = 'none';
+            window.AURA_CATALOG = [];
+            window.superFreezeFrames = 0;
+            window.superFreezeMax = 24;
+            window.superAttacker = null;
+            window.shakeTime = 0;
+            window.shakeMag = 0;
+            window.survivalStreak = 0;
+            window.challengeStageIndex = 0;
+            window.challengeUnlocked = {};
+            window.vsUnlocked = {};
+            window.charUpgrades = {};
+            window.intrusionState = { active: false, charId: null };
+            window.isOnlineActive = function() { return false; };
+            window.isChallengeLoop2Active = function() { return false; };
+            window.isIntrusionCharId = function() { return false; };
+            window.getActiveChallengeStageIndex = function() { return 0; };
+            window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+            window.buildCharacterSelectDOM = function() {};
+            window.refreshCharacterCardsUI = function() {};
+            window.updateTitleUnlockStatus = function() {};
+            window.resolveHit = function() {};
+            window.checkKO = function() {};
+            window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+                get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+            });
+        })();
+    </script>
+    <script src="../js/characters.js?v=2d133"></script>
+    <script src="../js/char-registry.js?v=2d133"></script>
+    <script src="../js/renderer.js?v=2d133"></script>
+    <script src="../js/chars/sachiko.js?v=2d133"></script>
+
+    <script>
+        (function() {
+            const MAIN_SAVE_KEY = 'back_alley_brawl_save_v2';
+            const SECRET_PASS_KEY = 'rojiura_brawl_secret_pass_chars_v2';
+            const SACHIKO_SAVE_KEY = 'back_alley_sachiko_survivor_save_v1';
+
+            let mainSave = null;
+            let hasFullPass = false;
+            try {
+                const raw = localStorage.getItem(MAIN_SAVE_KEY);
+                if (raw) mainSave = JSON.parse(raw);
+                hasFullPass = localStorage.getItem(SECRET_PASS_KEY) === '1';
+            } catch (_) {}
+
+            function isMainCharUnlocked(cid) {
+                if (hasFullPass) return true;
+                if (!mainSave) return false;
+                return !!(
+                    (mainSave.vsUnlocked && mainSave.vsUnlocked[cid]) ||
+                    (mainSave.challengeUnlocked && mainSave.challengeUnlocked[cid])
+                );
+            }
+
+            const bpEl = document.getElementById('hub-bp-pill');
+            if (bpEl) {
+                const bp = mainSave && typeof mainSave.brawlPoints === 'number' ? mainSave.brawlPoints : null;
+                bpEl.textContent = bp !== null ? `💰 本編所持BP：${bp.toLocaleString()} BP` : '💰 本編未起動（初回起動でBP自動連動）';
+            }
+
+            const sachikoUnlocked = isMainCharUnlocked('sachiko');
+            const sCard = document.getElementById('card-sachiko');
+            const sSt = document.getElementById('hub-sachiko-status');
+            const sBtn = document.getElementById('hub-sachiko-btn');
+            const sRew = document.getElementById('hub-sachiko-reward');
+            try {
+                const rawSs = localStorage.getItem(SACHIKO_SAVE_KEY);
+                if (rawSs && sRew) {
+                    const ss = JSON.parse(rawSs);
+                    const clr = Array.isArray(ss.clearedStages) ? ss.clearedStages.filter(Boolean).length : 0;
+                    const tCnt = Array.isArray(ss.unlockedTitles) ? ss.unlockedTitles.length : 0;
+                    const bestK = Number(ss.bestKills || 0);
+                    if (clr > 0 || tCnt > 0 || bestK > 0) {
+                        sRew.textContent = `🏁 踏破 ${clr}/3 ／ 💥 最高撃破 ${bestK.toLocaleString()}体 ／ 🏆 称号 ${tCnt}/14`;
+                    }
+                }
+            } catch (_) {}
+
+            if (sachikoUnlocked) {
+                sSt.className = 'status-line status-open';
+                sSt.textContent = '✅ プレイ可能（本編『特売ハンター・サチコ』解放済み！）';
+                sBtn.disabled = false;
+                sBtn.classList.remove('disabled');
+                sBtn.textContent = '🛍️ 『爆買いサバイバー』を遊ぶ ▶';
+                sBtn.onclick = function() { window.location.href = 'sachiko_survivor/index.html'; };
+            } else {
+                sCard.classList.add('locked');
+                sSt.className = 'status-line status-lock';
+                sSt.textContent = '🔒 未解放：本編で『特売ハンター・サチコ』を解放すると遊べます';
+                sBtn.disabled = true;
+            }
+
+            function drawPortrait(canvasId, charId, locked) {
+                const cv = document.getElementById(canvasId);
+                if (!cv || !cv.getContext) return;
+                const c = cv.getContext('2d');
+                c.clearRect(0, 0, 64, 64);
+                if (locked) {
+                    c.fillStyle = '#090d18';
+                    c.fillRect(0, 0, 64, 64);
+                    c.fillStyle = '#94a3b8';
+                    c.font = '900 28px "Black Ops One", sans-serif';
+                    c.textAlign = 'center'; c.textBaseline = 'middle';
+                    c.fillText('🔒', 32, 34);
+                    return;
+                }
+                const dummy = {
+                    id: charId, name: charId, hp: 1000, maxHp: 1000, meter: 0,
+                    state: 'idle', _trueState: 'idle', animTime: 12, customState: {}, eyeSwellLevel: 0
+                };
+                try {
+                    if (typeof drawHudFighterPortrait === 'function') {
+                        drawHudFighterPortrait(c, dummy, 2, 2, 60, true);
+                        return;
+                    }
+                } catch (_) {}
+                c.fillStyle = '#881337';
+                c.fillRect(0, 0, 64, 64);
+                c.fillStyle = '#fef08a';
+                c.font = '900 28px sans-serif';
+                c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText('🛍️', 32, 34);
+            }
+
+            drawPortrait('hub-cv-sachiko', 'sachiko', !sachikoUnlocked);
+        })();
+    </script>
+</body>
+</html>
