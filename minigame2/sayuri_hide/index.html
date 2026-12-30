@@ -162,7 +162,9 @@
         .tc-btn.eq { background: #be123c; border-color: #fef08a; color: #fef08a; }
         .tc-un { font-size: 10px; color: #64748b; font-weight: 900; white-space: nowrap; }
 
-        /* PLAY VIEW */
+        /* PLAY VIEW — Fullscreen Immersive Mobile Stealth Layout */
+        body.in-play #top-nav { display: none !important; }
+
         #play-view {
             flex: 1 1 0; min-height: 0; width: 100%;
             display: flex; flex-direction: column; overflow: hidden;
@@ -172,8 +174,9 @@
             flex-shrink: 0;
             display: flex; align-items: center; justify-content: space-between; gap: 6px;
             padding: 4px 9px;
-            background: rgba(12, 8, 22, 0.96);
+            background: rgba(12, 8, 22, 0.94);
             border-bottom: 1.5px solid rgba(244, 63, 94, 0.45);
+            z-index: 15;
         }
         .ph-group { display: flex; align-items: center; gap: 5px; min-width: 0; }
         .ph-chip {
@@ -186,26 +189,123 @@
         #ward-wrap { position: relative; flex: 1 1 0; min-height: 0; width: 100%; overflow: hidden; }
         #wardCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
 
-        /* Bottom Stealth Action Bar */
-        #action-bar {
-            flex-shrink: 0;
-            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-            padding: 6px 8px;
-            background: rgba(8, 8, 18, 0.98);
-            border-top: 2px solid rgba(244, 63, 94, 0.42);
+        /* Translucent Idle Virtual Joystick Guide Ring (Left thumb default) */
+        #joy-hint-pad {
+            position: absolute;
+            left: max(20px, calc(env(safe-area-inset-left) + 14px));
+            bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px));
+            width: 96px; height: 96px; border-radius: 50%;
+            border: 2px dashed rgba(125, 211, 252, 0.40);
+            background: radial-gradient(circle, rgba(15, 23, 42, 0.28) 0%, rgba(15, 23, 42, 0.08) 70%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            color: rgba(186, 230, 253, 0.72); font-size: 10px; font-weight: 900;
+            pointer-events: none; z-index: 10; transition: opacity 0.16s ease;
         }
-        .act-btn {
-            padding: 10px 4px; border-radius: 10px; border: 2px solid #475569;
-            background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 900;
-            cursor: pointer; touch-action: manipulation; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        #joy-hint-pad .jh-dot {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: rgba(56, 189, 248, 0.26); border: 1.5px solid rgba(186, 230, 253, 0.55);
         }
-        .act-btn.on { background: linear-gradient(180deg, #16a34a, #14532d); border-color: #86efac; color: #fff; }
-        .act-btn.sprint.on { background: linear-gradient(180deg, #ea580c, #9a3412); border-color: #fde047; color: #fef08a; }
-        .act-btn.flash { background: linear-gradient(180deg, #0284c7, #1e3a8a); border-color: #7dd3fc; color: #fff; }
-        .act-btn.hide-ready { background: linear-gradient(180deg, #16a34a, #065f46); border-color: #fde047; color: #fef08a; box-shadow: 0 0 12px rgba(74, 222, 128, 0.55); }
-        .act-btn.hide-out   { background: linear-gradient(180deg, #dc2626, #7f1d1d); border-color: #fef08a; color: #fff; }
-        .act-btn:active { transform: scale(0.95); }
-        .act-btn:disabled { opacity: 0.42; }
+        #joy-hint-pad.faded { opacity: 0; }
+
+        /* Ergonomic Floating Thumb-Arc Action Pad (Right thumb default — 0 overlap, >=14px clearance!) */
+        #float-pad {
+            position: absolute;
+            right: max(12px, calc(env(safe-area-inset-right) + 8px));
+            bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+            width: 176px; height: 172px;
+            pointer-events: none; z-index: 14;
+        }
+        .fab-btn {
+            position: absolute;
+            border-radius: 50%;
+            border: 2.2px solid rgba(148, 163, 184, 0.72);
+            background: rgba(15, 23, 42, 0.74);
+            color: #f8fafc;
+            backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+            padding: 0; cursor: pointer; pointer-events: auto; touch-action: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+            transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+        }
+        .fab-btn .fb-ic  { font-size: 20px; line-height: 1; }
+        .fab-btn .fb-lbl { font-size: 9.5px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+        .fab-btn:active  { transform: scale(0.92); }
+        .fab-btn:disabled { opacity: 0.36; box-shadow: none; }
+
+        /* 1. Primary Right-Thumb Home: Sprint (72x72) */
+        #btn-sprint {
+            right: 4px; bottom: 4px; width: 72px; height: 72px;
+            background: radial-gradient(circle at 35% 30%, rgba(234, 88, 12, 0.80), rgba(124, 45, 18, 0.84));
+            border-color: rgba(253, 224, 71, 0.82);
+        }
+        #btn-sprint .fb-ic { font-size: 23px; }
+        #btn-sprint.on {
+            background: radial-gradient(circle at 35% 30%, rgba(251, 146, 60, 0.96), rgba(194, 65, 12, 0.96));
+            border-color: #fef08a; box-shadow: 0 0 18px rgba(251, 146, 60, 0.78);
+            transform: scale(0.95);
+        }
+
+        /* 2. Left of Sprint: Sneak Toggle (58x58) */
+        #btn-sneak {
+            right: 90px; bottom: 8px; width: 58px; height: 58px;
+            background: rgba(15, 23, 42, 0.76);
+            border-color: rgba(148, 163, 184, 0.72);
+        }
+        #btn-sneak.on {
+            background: radial-gradient(circle at 35% 30%, rgba(34, 197, 94, 0.92), rgba(20, 83, 45, 0.94));
+            border-color: #86efac; color: #fff;
+            box-shadow: 0 0 16px rgba(74, 222, 128, 0.65);
+        }
+
+        /* 3. Directly Above Sprint: Flashbang Light (60x60) */
+        #btn-flash {
+            right: 8px; bottom: 92px; width: 60px; height: 60px;
+            background: radial-gradient(circle at 35% 30%, rgba(2, 132, 199, 0.86), rgba(30, 58, 138, 0.88));
+            border-color: #7dd3fc;
+        }
+        .fb-badge {
+            position: absolute; top: -3px; right: -3px;
+            min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px;
+            background: #facc15; border: 2px solid #09090b; color: #09090b;
+            font-size: 10.5px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* 4. Upper-Left Arc Diagonal: 404 Locker Interact (62x62) */
+        #btn-hide {
+            right: 84px; bottom: 84px; width: 62px; height: 62px;
+            background: rgba(30, 41, 59, 0.74);
+            border-color: rgba(148, 163, 184, 0.65);
+        }
+        #btn-hide.hide-ready {
+            background: radial-gradient(circle at 35% 30%, rgba(34, 197, 94, 0.96), rgba(6, 95, 70, 0.96));
+            border-color: #fde047; color: #fef08a; opacity: 1;
+            box-shadow: 0 0 18px rgba(74, 222, 128, 0.85);
+            animation: hidePulse 0.95s infinite ease-in-out;
+        }
+        #btn-hide.hide-out {
+            background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.96), rgba(127, 29, 29, 0.96));
+            border-color: #fef08a; color: #fff; opacity: 1;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.90);
+            animation: hidePulse 0.7s infinite ease-in-out;
+        }
+        @keyframes hidePulse {
+            0%, 100% { transform: scale(1.00); }
+            50%      { transform: scale(1.08); }
+        }
+
+        /* Left-Handed Mirrored Mode (`#ward-wrap.pad-left`) */
+        #ward-wrap.pad-left #joy-hint-pad {
+            left: auto;
+            right: max(20px, calc(env(safe-area-inset-right) + 14px));
+        }
+        #ward-wrap.pad-left #float-pad {
+            right: auto;
+            left: max(12px, calc(env(safe-area-inset-left) + 8px));
+        }
+        #ward-wrap.pad-left #btn-sprint { right: auto; left: 4px; }
+        #ward-wrap.pad-left #btn-sneak  { right: auto; left: 90px; }
+        #ward-wrap.pad-left #btn-flash  { right: auto; left: 8px; }
+        #ward-wrap.pad-left #btn-hide   { right: auto; left: 84px; }
 
         /* Modals */
         .modal-bg {
@@ -249,14 +349,15 @@
             .sc-go-btn, .eb-btn { width: 100%; padding: 8px; text-align: center; }
             #endless-box { flex-direction: column; align-items: stretch; gap: 8px; }
             #shop-grid, #titles-grid { grid-template-columns: 1fr; }
-            #play-hud-bar { flex-wrap: wrap; padding: 4px 6px; gap: 4px; }
+            #play-hud-bar { flex-wrap: nowrap; padding: 4px 6px; gap: 4px; }
             .ph-chip { font-size: 10px; padding: 2px 5px; }
-            .stam-wrap { width: 48px; }
-            #action-bar { padding: 5px 6px; gap: 4px; }
-            .act-btn { padding: 11px 2px; font-size: 10.5px; }
+            .stam-wrap { width: 44px; }
+            #joy-hint-pad { width: 88px; height: 88px; bottom: max(26px, calc(env(safe-area-inset-bottom) + 20px)); }
+            #float-pad { bottom: max(22px, calc(env(safe-area-inset-bottom) + 16px)); right: max(10px, env(safe-area-inset-right)); }
+            #ward-wrap.pad-left #float-pad { left: max(10px, env(safe-area-inset-left)); }
         }
 
-        /* Compact Mobile Landscape */
+        /* Compact Mobile Landscape (iPhone SE / 15 / Android Horizontal!) */
         @media (orientation: landscape) and (max-height: 540px) {
             #top-nav { padding: 3px 8px; gap: 6px; }
             .nav-logo { font-size: 12.5px; }
@@ -268,8 +369,33 @@
             .tab-long { display: inline; } .tab-short { display: none; }
             #play-hud-bar { padding: 2.5px 8px; }
             .ph-chip { font-size: 9.5px; padding: 1.5px 5px; }
-            #action-bar { padding: 4px 8px; gap: 5px; }
-            .act-btn { padding: 6px 4px; font-size: 11px; }
+            #joy-hint-pad {
+                width: 82px; height: 82px;
+                left: max(18px, calc(env(safe-area-inset-left) + 12px));
+                bottom: max(14px, calc(env(safe-area-inset-bottom) + 10px));
+            }
+            #ward-wrap.pad-left #joy-hint-pad {
+                left: auto; right: max(18px, calc(env(safe-area-inset-right) + 12px));
+            }
+            #float-pad {
+                width: 156px; height: 152px;
+                right: max(14px, calc(env(safe-area-inset-right) + 10px));
+                bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
+            }
+            #ward-wrap.pad-left #float-pad {
+                right: auto; left: max(14px, calc(env(safe-area-inset-left) + 10px));
+            }
+            .fab-btn .fb-ic  { font-size: 18px; }
+            .fab-btn .fb-lbl { font-size: 8.5px; }
+            #btn-sprint { right: 4px;  bottom: 4px;  width: 64px; height: 64px; }
+            #btn-sprint .fb-ic { font-size: 20px; }
+            #btn-sneak  { right: 82px; bottom: 8px;  width: 52px; height: 52px; }
+            #btn-flash  { right: 8px;  bottom: 82px; width: 54px; height: 54px; }
+            #btn-hide   { right: 76px; bottom: 74px; width: 56px; height: 56px; }
+            #ward-wrap.pad-left #btn-sprint { right: auto; left: 4px; }
+            #ward-wrap.pad-left #btn-sneak  { right: auto; left: 82px; }
+            #ward-wrap.pad-left #btn-flash  { right: auto; left: 8px; }
+            #ward-wrap.pad-left #btn-hide   { right: auto; left: 76px; }
         }
     </style>
 </head>
@@ -299,7 +425,7 @@
         <section id="tab-stages" class="tab-scroll">
             <div id="menu-summary-bar"></div>
             <div class="ctrl-tip">
-                <b>🎮 操作方法</b>：画面ドラッグ（PCは <b>WASD / 矢印</b>）で移動！<b>🔇忍び足(C)</b>で音を消し、<b>🏃ダッシュ(Shift)</b>で逃げ、ピンチは<b>🚪404番ロッカー(E)</b>へ隠れるか<b>⚡閃光(Space)</b>で足止め！非常口の鍵を集めて脱出せよ！
+                <b>🎮 操作方法</b>：左親指ドラッグ（PCは <b>WASD / 矢印</b>）で移動、右下の円形ボタンで <b>🏃ダッシュ(Shift)</b>・<b>🔇忍び足(C)</b>・<b>⚡閃光(Space)</b>・<b>🚪404ロッカー(E)</b>！ボタン位置はポーズ画面で左右反転できます！
             </div>
             <div id="stage-list"></div>
             <div id="endless-box"></div>
@@ -336,13 +462,29 @@
 
         <div id="ward-wrap">
             <canvas id="wardCanvas" width="800" height="540"></canvas>
-        </div>
 
-        <div id="action-bar">
-            <button type="button" id="btn-sneak"  class="act-btn">🔇 忍び足</button>
-            <button type="button" id="btn-sprint" class="act-btn sprint">🏃 ダッシュ</button>
-            <button type="button" id="btn-flash"  class="act-btn flash">⚡ 閃光 (2)</button>
-            <button type="button" id="btn-hide"   class="act-btn" disabled>🚪 404ロッカー</button>
+            <!-- Idle Virtual Stick Hint Ring (fades away while dragging!) -->
+            <div id="joy-hint-pad">
+                <div class="jh-dot"></div>
+                <span>移動</span>
+            </div>
+
+            <!-- Ergonomic Floating Thumb-Arc Controls (Right-Thumb default; mirrorable in Pause!) -->
+            <div id="float-pad">
+                <button type="button" id="btn-sprint" class="fab-btn" aria-label="ダッシュ">
+                    <span class="fb-ic">🏃</span><span class="fb-lbl">ダッシュ</span>
+                </button>
+                <button type="button" id="btn-sneak" class="fab-btn" aria-label="忍び足">
+                    <span class="fb-ic">🔇</span><span class="fb-lbl" id="lbl-sneak">忍び足</span>
+                </button>
+                <button type="button" id="btn-flash" class="fab-btn" aria-label="閃光フラッシュ">
+                    <span class="fb-ic">⚡</span><span class="fb-lbl">閃光</span>
+                    <span class="fb-badge" id="badge-flash">2</span>
+                </button>
+                <button type="button" id="btn-hide" class="fab-btn" disabled aria-label="404ロッカー">
+                    <span class="fb-ic">🚪</span><span class="fb-lbl" id="lbl-hide">404</span>
+                </button>
+            </div>
         </div>
     </section>
 
@@ -370,6 +512,8 @@
             <p style="font-size:11.5px;color:#cbd5e1;margin:0 0 10px;">404番ロッカーに長く隠れすぎると追い出されるので注意！</p>
             <div class="res-btn-grid">
                 <button type="button" class="m-btn gold" style="grid-column:1 / -1;" onclick="SH_APP.togglePause()">▶ 探索を再開する</button>
+                <button type="button" id="btn-pad-side" class="m-btn" onclick="SH_APP.togglePadSide()">⇄ ボタン位置：右側</button>
+                <button type="button" id="btn-pause-mute" class="m-btn" onclick="SH_APP.toggleMute()">🔊 音ON</button>
                 <button type="button" class="m-btn" onclick="SH_APP.retryRun()">🔄 最初からやり直す</button>
                 <button type="button" class="m-btn" onclick="SH_APP.returnToMenu()">🔦 ステージ選択へ</button>
             </div>
@@ -432,9 +576,9 @@
 <script src="../../js/char-registry.js?v=2d133"></script>
 <script src="../../js/renderer.js?v=2d133"></script>
 
-<script src="audio.js?v=3"></script>
-<script src="data.js?v=3"></script>
-<script src="renderer.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="audio.js?v=4"></script>
+<script src="data.js?v=4"></script>
+<script src="renderer.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

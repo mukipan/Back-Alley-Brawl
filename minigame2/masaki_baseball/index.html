@@ -100,6 +100,20 @@
         }
         .pill-btn.on { background: #0284c7; border-color: #fde047; color: #fef08a; }
         .opt-hint { font-size: 10.5px; color: #fde68a; opacity: 0.92; }
+        .team-preview-strip { display: flex; flex-wrap: wrap; gap: 4px; font-size: 10px; color: #e2e8f0; padding-top: 2px; }
+        .tp-chip { background: rgba(30, 41, 59, 0.9); border: 1px solid #475569; border-radius: 6px; padding: 2px 6px; font-weight: 800; }
+        .tp-chip.ace { background: rgba(220, 38, 38, 0.35); border-color: #fde047; color: #fef08a; }
+        #tb-selected-strip { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 9px; margin: 6px 0; min-height: 36px; }
+        .tb-sel-chip { background: #1e293b; border: 1.5px solid #38bdf8; color: #e0f2fe; border-radius: 7px; padding: 3px 7px; font-size: 10.5px; font-weight: 900; cursor: pointer; }
+        .tb-sel-chip.ace { background: linear-gradient(135deg, #dc2626, #ea580c); border-color: #fef08a; color: #fef08a; }
+        #tb-roster-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; max-height: 44dvh; overflow-y: auto; padding-right: 2px; margin: 6px 0; }
+        .tb-char-card { text-align: left; background: rgba(15, 23, 42, 0.92); border: 1.5px solid #334155; border-radius: 8px; padding: 6px; cursor: pointer; color: #e2e8f0; }
+        .tb-char-card.picked { background: rgba(2, 132, 199, 0.28); border-color: #38bdf8; }
+        .tb-char-card.ace { background: rgba(220, 38, 38, 0.30); border-color: #fde047; }
+        .tb-ch-top { display: flex; justify-content: space-between; align-items: center; gap: 3px; }
+        .tb-ch-name { font-size: 10.5px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tb-ch-tag { font-size: 9px; font-weight: 900; color: #fde047; flex-shrink: 0; }
+        .tb-ch-stats { font-size: 9px; color: #94a3b8; margin-top: 2px; }
 
         #rival-list { display: flex; flex-direction: column; gap: 8px; }
         .rival-card {
@@ -273,6 +287,7 @@
             .rc-go-btn { width: 100%; padding: 8px; text-align: center; }
             .db-go-btn { width: 100%; text-align: center; }
             #shop-grid, #titles-grid { grid-template-columns: 1fr; }
+            #tb-roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
             #play-hud-bar { flex-wrap: wrap; padding: 4px 6px; gap: 4px; }
             .ph-chip { font-size: 10px; padding: 2px 5px; }
@@ -394,6 +409,27 @@
         </div>
     </div>
 
+    <!-- TEAM BUILDER OVERLAY -->
+    <div id="team-overlay" class="modal-bg hidden">
+        <div class="modal-card" style="width:min(620px,100%);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                    <div style="font-size:11px;font-weight:900;color:#7dd3fc;">👥 味方9人カスタムオーダー</div>
+                    <div id="tb-count" style="font-size:16px;font-weight:900;color:#fef08a;">選択中：9 / 9 人</div>
+                </div>
+                <button type="button" class="nav-btn danger" onclick="MBB_APP.closeTeamBuilder()">✕ 閉じる</button>
+            </div>
+            <div style="font-size:10px;color:#cbd5e1;margin-top:4px;">下の30名から9人を選択！上段のメンバーをタップすると<b>⚾先発投手</b>を指定できます（味方キャラは敵に出ません）。</div>
+            <div id="tb-selected-strip"></div>
+            <div style="display:flex;gap:6px;margin-bottom:4px;">
+                <button type="button" class="pill-btn on" onclick="MBB_APP.randomizeDraftTeam()">🎲 ランダム9人</button>
+                <button type="button" class="pill-btn" onclick="MBB_APP.resetDraftTeam()">🔄 標準メンバー</button>
+            </div>
+            <div id="tb-roster-grid"></div>
+            <button type="button" id="btn-tb-save" class="m-btn gold" style="width:100%;margin-top:6px;" onclick="MBB_APP.saveDraftTeam()">✅ この9人で決定!!</button>
+        </div>
+    </div>
+
     <!-- RESULT OVERLAY -->
     <div id="result-overlay" class="modal-bg hidden">
         <div class="modal-card">
@@ -457,10 +493,17 @@
 <script src="../../js/chars/kinokobaa.js?v=2d133"></script>
 <script src="../../js/chars/error98.js?v=2d133"></script>
 <script src="../../js/chars/vulcan.js?v=2d133"></script>
+<script src="../../js/chars/mira.js?v=2d133"></script>
+<script src="../../js/chars/matryona.js?v=2d133"></script>
+<script src="../../js/chars/kanibbean.js?v=2d133"></script>
+<script src="../../js/chars/kouramaru.js?v=2d133"></script>
+<script src="../../js/chars/mofumofu.js?v=2d133"></script>
+<script src="../../js/chars/locker404.js?v=2d133"></script>
+<script src="../../js/chars/circusjoker.js?v=2d133"></script>
 
-<script src="audio.js?v=3"></script>
-<script src="data.js?v=3"></script>
-<script src="renderer.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<script src="audio.js?v=4"></script>
+<script src="data.js?v=4"></script>
+<script src="renderer.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

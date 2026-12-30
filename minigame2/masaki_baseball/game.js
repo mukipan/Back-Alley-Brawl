@@ -73,6 +73,9 @@
         const def = {
             upgrades: { meet: 1, power: 1, pitch: 1, speed: 1, bp: 1 },
             lockonMode: 'semi', // 'semi' | 'manual' | 'auto'
+            teamMode: 'default', // 'default' | 'random' | 'custom'
+            customLineup: window.MBB_DATA.PLAYER_TEAM.lineup.slice(),
+            customAceId: window.MBB_DATA.PLAYER_TEAM.aceId,
             beatenTeams: [false, false, false],
             totalWins: 0,
             totalHR: 0,
@@ -92,6 +95,9 @@
                     m.upgrades[k] = Math.max(1, Math.min(5, Number(m.upgrades[k]) || 1));
                 });
                 if (!['semi', 'manual', 'auto'].includes(m.lockonMode)) m.lockonMode = 'semi';
+                if (!['default', 'random', 'custom'].includes(m.teamMode)) m.teamMode = 'default';
+                if (!Array.isArray(m.customLineup) || m.customLineup.length !== 9) m.customLineup = window.MBB_DATA.PLAYER_TEAM.lineup.slice();
+                if (!m.customAceId || !m.customLineup.includes(m.customAceId)) m.customAceId = m.customLineup[0];
                 if (!Array.isArray(m.beatenTeams) || m.beatenTeams.length < 3) m.beatenTeams = [false, false, false];
                 if (!Array.isArray(m.unlockedTitles)) m.unlockedTitles = [];
                 return m;
@@ -187,7 +193,28 @@
                         <button type="button" class="pill-btn ${selectedBatOrder === 'second' ? 'on' : ''}" onclick="MBB_APP.setBatOrder('second')">後攻（サヨナラ狙い）</button>
                     </div>
                 </div>
-                <div class="opt-hint">💡 ${lk.label}：${lk.desc}</div>
+                <div class="opt-row">
+                    <span class="opt-lbl">👥 味方チーム編成</span>
+                    <div class="opt-pills">
+                        <button type="button" class="pill-btn ${saveData.teamMode === 'default' ? 'on' : ''}" onclick="MBB_APP.setTeamMode('default')">⚾ 標準9人</button>
+                        <button type="button" class="pill-btn ${saveData.teamMode === 'random'  ? 'on' : ''}" onclick="MBB_APP.setTeamMode('random')">🎲 毎回ランダム</button>
+                        <button type="button" class="pill-btn ${saveData.teamMode === 'custom'  ? 'on' : ''}" onclick="MBB_APP.setTeamMode('custom')">✏️ 自分で選択</button>
+                        ${saveData.teamMode === 'custom' ? `<button type="button" class="pill-btn on" style="background:#dc2626;border-color:#fef08a;" onclick="MBB_APP.openTeamBuilder()">⚙️ 9人を編集</button>` : ''}
+                    </div>
+                </div>
+                <div class="team-preview-strip">
+                    ${saveData.teamMode === 'random'
+                        ? '🎲 <b>毎回ランダム編成</b>：全30キャラから毎回9人を選出！（味方にいるキャラは敵チームに出ません）'
+                        : (() => {
+                            const lu = saveData.teamMode === 'custom' ? saveData.customLineup : window.MBB_DATA.PLAYER_TEAM.lineup;
+                            const ace = saveData.teamMode === 'custom' ? saveData.customAceId : window.MBB_DATA.PLAYER_TEAM.aceId;
+                            return lu.map((id, i) => {
+                                const pl = window.MBB_DATA.PLAYERS[id];
+                                return pl ? `<span class="tp-chip ${id === ace ? 'ace' : ''}">${i + 1}.${escHtml(pl.name)}${id === ace ? '⚾' : ''}</span>` : '';
+                            }).join('');
+                        })()}
+                </div>
+                <div class="opt-hint">💡 ${lk.label}：${lk.desc}（味方にいるキャラは敵チームに重複しません！）</div>
             `;
         }
 
@@ -283,6 +310,52 @@
         }).join('');
     }
 
+    let draftLineup = [];
+    let draftAceId = 'masaki';
+
+    function renderTeamBuilder() {
+        const cntEl = document.getElementById('tb-count');
+        if (cntEl) cntEl.textContent = `選択中：${draftLineup.length} / 9 人`;
+        const saveBtn = document.getElementById('btn-tb-save');
+        if (saveBtn) {
+            saveBtn.disabled = (draftLineup.length !== 9);
+            saveBtn.textContent = draftLineup.length === 9 ? '✅ この9人で決定!!' : `あと ${9 - draftLineup.length} 人選んでください`;
+        }
+
+        const selEl = document.getElementById('tb-selected-strip');
+        if (selEl) {
+            if (!draftLineup.length) {
+                selEl.innerHTML = '<span style="font-size:11px;color:#94a3b8;">下の一覧から9人タップして選んでください</span>';
+            } else {
+                selEl.innerHTML = draftLineup.map((id, idx) => {
+                    const pl = window.MBB_DATA.PLAYERS[id];
+                    const isAce = (id === draftAceId);
+                    return `<button type="button" class="tb-sel-chip ${isAce ? 'ace' : ''}" onclick="MBB_APP.setDraftAce('${id}')">
+                        ${idx + 1}.${escHtml(pl.name)} ${isAce ? '⚾先発' : ''}
+                    </button>`;
+                }).join('');
+            }
+        }
+
+        const grid = document.getElementById('tb-roster-grid');
+        if (grid) {
+            const ids = Object.keys(window.MBB_DATA.PLAYERS);
+            grid.innerHTML = ids.map((id) => {
+                const pl = window.MBB_DATA.PLAYERS[id];
+                const orderIdx = draftLineup.indexOf(id);
+                const picked = orderIdx >= 0;
+                const isAce = (id === draftAceId && picked);
+                return `<button type="button" class="tb-char-card ${picked ? 'picked' : ''} ${isAce ? 'ace' : ''}" onclick="MBB_APP.toggleDraftPlayer('${id}')">
+                    <div class="tb-ch-top">
+                        <span class="tb-ch-name">${picked ? `${orderIdx + 1}番 ` : ''}${escHtml(pl.name)}</span>
+                        <span class="tb-ch-tag">${isAce ? '⚾先発' : (picked ? '✓' : pl.pos)}</span>
+                    </div>
+                    <div class="tb-ch-stats">ミ:${pl.meet} パ:${pl.power} 走:${pl.speed} 球:${pl.fastKmh}</div>
+                </button>`;
+            }).join('');
+        }
+    }
+
     // =========================================================================
     // 3. Match & Home Run Derby Initialization
     // =========================================================================
@@ -291,20 +364,25 @@
     }
 
     function startMatch(rivalIdx) {
-        const rival = window.MBB_DATA.RIVAL_TEAMS[rivalIdx] || window.MBB_DATA.RIVAL_TEAMS[0];
+        const rivalTpl = window.MBB_DATA.RIVAL_TEAMS[rivalIdx] || window.MBB_DATA.RIVAL_TEAMS[0];
         const mods = window.MBB_DATA.getTeamMods(saveData.upgrades);
         const playerIsTop = (selectedBatOrder === 'first');
+        const { allyTeam, rivalTeam } = window.MBB_DATA.buildMatchRosters(
+            saveData.teamMode, saveData.customLineup, saveData.customAceId, rivalTpl
+        );
 
         game = {
             mode: 'match',
-            rivalIdx: rival.id,
-            rival,
+            rivalIdx: rivalTeam.id,
+            allyTeam,
+            rivalTeam,
+            rival: rivalTeam,
             teamMods: mods,
-            skyTheme: rival.skyTheme || 'day',
+            skyTheme: rivalTeam.skyTheme || 'day',
             maxInnings: selectedInnings,
             playerIsTop,
             inning: 1,
-            half: 'top', // 'top' (表) | 'bot' (裏)
+            half: 'top',
             pScore: 0,
             cScore: 0,
             pHits: 0,
@@ -317,18 +395,18 @@
             balls: 0,
             strikes: 0,
             outs: 0,
-            bases: [null, null, null], // [1B, 2B, 3B] playerId or null
+            bases: [null, null, null],
             magicUsedThisBatter: false,
             stealAttempt: false,
 
             isPlayerPitching: !playerIsTop,
             activePitcher: null,
             activeBatter: null,
-            viewMode: 'pitch', // 'pitch' | 'field'
-            pitchPhase: 'ready', // 'ready' | 'aim' | 'meter' | 'windup' | 'flight' | 'result_pause'
+            viewMode: 'ceremony',
+            ceremony: { kind: 'pre', timer: 0, dur: 3.35, won: null, bowSfxDone: false },
+            pitchPhase: 'ready',
             phaseTimer: 0.9,
 
-            // Batting & Pitching Interactive States
             batCurX: 0, batCurY: 0,
             powerSwingMode: false,
             swingAnim: { active: false, progress: 0, isPower: false },
@@ -340,17 +418,18 @@
             fieldPlay: null,
 
             visualTime: 0,
-            calloutText: 'PLAY BALL!!',
-            calloutSub: `${window.MBB_DATA.PLAYER_TEAM.name} vs ${rival.name}`,
+            calloutText: '',
+            calloutSub: '',
             calloutColor: '#fde047',
-            calloutTimer: 1.5,
+            calloutTimer: 0,
             speedGunText: '',
             speedGunTimer: 0,
             sayonaraWin: false,
+            postCeremonyStarted: false,
             finished: false
         };
 
-        syncMatchupActors();
+        syncMatchupActors(true);
         enterPlayScreen();
     }
 
@@ -422,10 +501,10 @@
         updateScoreboardHud();
     }
 
-    function syncMatchupActors() {
+    function syncMatchupActors(keepView) {
         if (!game || game.mode !== 'match') return;
-        const pTeam = window.MBB_DATA.PLAYER_TEAM;
-        const rTeam = game.rival;
+        const pTeam = game.allyTeam || window.MBB_DATA.PLAYER_TEAM;
+        const rTeam = game.rivalTeam || game.rival;
         const playerBatting = (game.half === 'top') ? game.playerIsTop : !game.playerIsTop;
         game.isPlayerPitching = !playerBatting;
 
@@ -439,7 +518,6 @@
             game.activePitcher = getPlayerObj(pTeam.aceId);
             game.pitchPhase = 'aim';
             game.phaseTimer = 0;
-            // Ensure selectedPitchId is valid for Masaki
             const plist = game.activePitcher.pitches || ['straight'];
             if (!plist.includes(game.selectedPitchId)) game.selectedPitchId = plist[0];
         }
@@ -447,7 +525,7 @@
         game.pitchAnim = { phase: 'idle', progress: 0 };
         game.swingAnim = { active: false, progress: 0, isPower: game.powerSwingMode };
         game.livePitch = null;
-        game.viewMode = 'pitch';
+        if (!keepView) game.viewMode = 'pitch';
     }
 
     function isFinalInningClutch() {
@@ -847,12 +925,12 @@
             if (homeIsPlayer && game.pScore > game.cScore) {
                 game.sayonaraWin = true;
                 setCallout('😭 劇的サヨナラ勝ち!!', `${game.pScore} - ${game.cScore}`, '#fde047', 2.4);
-                setTimeout(() => { if (game && !game.finished) finishGame(true); }, 1600);
+                setTimeout(() => { if (game && !game.finished) startPostGameCeremony(true); }, 1400);
                 return true;
             }
             if (!homeIsPlayer && game.cScore > game.pScore) {
                 setCallout('💦 サヨナラ負け…', `${game.pScore} - ${game.cScore}`, '#f87171', 2.2);
-                setTimeout(() => { if (game && !game.finished) finishGame(false); }, 1600);
+                setTimeout(() => { if (game && !game.finished) startPostGameCeremony(false); }, 1400);
                 return true;
             }
         }
@@ -898,20 +976,18 @@
             // Check if home team already leads entering bottom of final inning!
             if (game.inning >= game.maxInnings) {
                 const homeIsPlayer = !game.playerIsTop;
-                if (homeIsPlayer && game.pScore > game.cScore) { finishGame(true); return; }
-                if (!homeIsPlayer && game.cScore > game.pScore) { finishGame(false); return; }
+                if (homeIsPlayer && game.pScore > game.cScore) { startPostGameCeremony(true); return; }
+                if (!homeIsPlayer && game.cScore > game.pScore) { startPostGameCeremony(false); return; }
             }
             game.half = 'bot';
         } else {
-            // End of full inning: check winner if >= maxInnings (or tie-break up to +2 extra innings!)
             if (game.inning >= game.maxInnings) {
                 if (game.pScore !== game.cScore) {
-                    finishGame(game.pScore > game.cScore);
+                    startPostGameCeremony(game.pScore > game.cScore);
                     return;
                 }
                 if (game.inning >= game.maxInnings + 2) {
-                    // Draw after 2 extra innings -> coin-flip/tie finish
-                    finishGame(game.pScore >= game.cScore);
+                    startPostGameCeremony(game.pScore >= game.cScore);
                     return;
                 }
             }
@@ -1023,7 +1099,7 @@
         }
 
         // Build 9 authentic main-game fielders from defending team!
-        const defTeam = game.isPlayerPitching ? window.MBB_DATA.PLAYER_TEAM : game.rival;
+        const defTeam = game.isPlayerPitching ? (game.allyTeam || window.MBB_DATA.PLAYER_TEAM) : (game.rivalTeam || game.rival);
         const defSpdMult = game.isPlayerPitching ? game.teamMods.speedMult : (0.90 + (game.rival.aiSkill || 0.5) * 0.18);
         const fielders = FIELDER_HOMES.map((fh, idx) => {
             const cid = defTeam.lineup[idx % 9];
@@ -1680,6 +1756,19 @@
             if (game.swingAnim.progress >= 1.0) game.swingAnim.active = false;
         }
 
+        if (game.viewMode === 'ceremony' && game.ceremony) {
+            const cer = game.ceremony;
+            cer.timer += dt;
+            if (!cer.bowSfxDone && cer.timer >= 1.0) {
+                cer.bowSfxDone = true;
+                if (window.MBB_AUDIO) window.MBB_AUDIO.playCall(cer.kind === 'post' ? 'safe' : 'strike');
+            }
+            if (cer.timer >= cer.dur) {
+                finishCeremony();
+            }
+            return;
+        }
+
         if (game.viewMode === 'field') {
             stepFieldPlay(dt);
             return;
@@ -1796,6 +1885,33 @@
     // =========================================================================
     // 7. Match & Derby Finish, Save Progress, Award BP & 14 Titles!
     // =========================================================================
+    function startPostGameCeremony(won) {
+        if (!game || game.finished || game.postCeremonyStarted) return;
+        game.postCeremonyStarted = true;
+        game.fieldPlay = null;
+        game.livePitch = null;
+        game.viewMode = 'ceremony';
+        game.ceremony = { kind: 'post', timer: 0, dur: 3.55, won: !!won, bowSfxDone: false };
+        if (window.MBB_AUDIO) window.MBB_AUDIO.playCall('safe');
+        refreshActionControls();
+        updateScoreboardHud();
+    }
+
+    function finishCeremony() {
+        if (!game || !game.ceremony) return;
+        const cer = game.ceremony;
+        game.ceremony = null;
+        if (cer.kind === 'pre') {
+            game.viewMode = 'pitch';
+            setCallout('⚾ PLAY BALL!!', `${game.allyTeam.name} vs ${game.rivalTeam.name}`, '#fde047', 1.3);
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playCall('safe');
+            refreshActionControls();
+            updateScoreboardHud();
+        } else {
+            finishGame(!!cer.won);
+        }
+    }
+
     function finishGame(won) {
         if (!game || game.finished) return;
         game.finished = true;
@@ -1944,6 +2060,16 @@
         const bar = document.getElementById('action-bar');
         if (!bar || !game) return;
 
+        if (game.viewMode === 'ceremony') {
+            const isPost = game.ceremony && game.ceremony.kind === 'post';
+            bar.innerHTML = `
+                <button type="button" class="act-btn pitch" style="grid-column:1 / -1;" onclick="MBB_APP.skipCeremony()">
+                    ⏭ ${isPost ? '結果画面へ進む' : '挨拶をスキップしてプレイボール!!'} (Space)
+                </button>
+            `;
+            return;
+        }
+
         if (game.viewMode === 'field') {
             if (!game.isPlayerPitching) {
                 bar.innerHTML = `
@@ -2080,7 +2206,8 @@
             heldKeys.add(e.code);
             if (e.code === 'KeyZ') window.MBB_APP.swing(false);
             if (e.code === 'KeyX' || e.code === 'Space') {
-                if (game.isPlayerPitching) window.MBB_APP.pitchAction();
+                if (game.viewMode === 'ceremony') window.MBB_APP.skipCeremony();
+                else if (game.isPlayerPitching) window.MBB_APP.pitchAction();
                 else window.MBB_APP.swing(true);
             }
         });
@@ -2113,6 +2240,73 @@
         setTab(t) { activeTab = t; if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(760); renderMenu(); },
         setInnings(n) { selectedInnings = n; if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(820); renderPlayTab(); },
         setBatOrder(o) { selectedBatOrder = o; if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(820); renderPlayTab(); },
+        setTeamMode(mode) {
+            saveData.teamMode = mode;
+            persistSave();
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(840);
+            renderPlayTab();
+            if (mode === 'custom') window.MBB_APP.openTeamBuilder();
+        },
+        openTeamBuilder() {
+            draftLineup = (saveData.customLineup || window.MBB_DATA.PLAYER_TEAM.lineup).slice(0, 9);
+            draftAceId = saveData.customAceId || draftLineup[0] || 'masaki';
+            renderTeamBuilder();
+            document.getElementById('team-overlay').classList.remove('hidden');
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(860);
+        },
+        closeTeamBuilder() {
+            document.getElementById('team-overlay').classList.add('hidden');
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(720);
+        },
+        toggleDraftPlayer(id) {
+            const idx = draftLineup.indexOf(id);
+            if (idx >= 0) {
+                draftLineup.splice(idx, 1);
+                if (draftAceId === id) draftAceId = draftLineup[0] || '';
+            } else {
+                if (draftLineup.length >= 9) return;
+                draftLineup.push(id);
+                if (!draftAceId || !draftLineup.includes(draftAceId)) draftAceId = id;
+            }
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(idx >= 0 ? 640 : 880);
+            renderTeamBuilder();
+        },
+        setDraftAce(id) {
+            if (!draftLineup.includes(id)) return;
+            draftAceId = id;
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(960);
+            renderTeamBuilder();
+        },
+        randomizeDraftTeam() {
+            const all = Object.keys(window.MBB_DATA.PLAYERS);
+            for (let i = all.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = all[i]; all[i] = all[j]; all[j] = tmp;
+            }
+            draftLineup = all.slice(0, 9);
+            draftAceId = draftLineup.includes('masaki') ? 'masaki' : draftLineup.slice().sort((a, b) => window.MBB_DATA.PLAYERS[b].fastKmh - window.MBB_DATA.PLAYERS[a].fastKmh)[0];
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(900);
+            renderTeamBuilder();
+        },
+        resetDraftTeam() {
+            draftLineup = window.MBB_DATA.PLAYER_TEAM.lineup.slice();
+            draftAceId = window.MBB_DATA.PLAYER_TEAM.aceId;
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(780);
+            renderTeamBuilder();
+        },
+        saveDraftTeam() {
+            if (draftLineup.length !== 9) return;
+            saveData.teamMode = 'custom';
+            saveData.customLineup = draftLineup.slice();
+            saveData.customAceId = draftLineup.includes(draftAceId) ? draftAceId : draftLineup[0];
+            persistSave();
+            document.getElementById('team-overlay').classList.add('hidden');
+            if (window.MBB_AUDIO) window.MBB_AUDIO.playCall('safe');
+            renderPlayTab();
+        },
+        skipCeremony() {
+            if (game && game.viewMode === 'ceremony') finishCeremony();
+        },
         setDerbyPitcher(pid) { selectedDerbyPitcher = pid; if (window.MBB_AUDIO) window.MBB_AUDIO.playClick(840); renderPlayTab(); },
         setLockon(modeId) {
             saveData.lockonMode = modeId;

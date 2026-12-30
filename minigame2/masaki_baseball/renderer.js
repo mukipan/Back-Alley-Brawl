@@ -1042,12 +1042,162 @@
         }
     }
 
+    // =========================================================================
+    // 2B. PRE-GAME & POST-GAME TEAM LINEUP & BOWING GREETING CEREMONY!
+    //     Both 9-player teams line up facing each other on the stadium diamond,
+    //     bow together with authentic main-game visuals & greet!
+    // =========================================================================
+    function drawCeremonyView(ctx, W, H, game) {
+        const m = getPitchViewMetrics(W, H);
+        const t = game.visualTime || 0;
+        const cer = game.ceremony || { kind: 'pre', timer: 0, dur: 3.4, won: null };
+        drawStadiumBackdrop(ctx, W, H, m, game.skyTheme || 'day', t);
+
+        const isPost = (cer.kind === 'post');
+        const ct = cer.timer || 0;
+
+        // Smooth bowing envelope (0 -> 1 -> 0 between 0.95s and 2.45s!)
+        let bow = 0;
+        if (ct >= 0.95 && ct <= 2.45) {
+            if (ct < 1.28) bow = (ct - 0.95) / 0.33;
+            else if (ct <= 2.12) bow = 1.0;
+            else bow = Math.max(0, 1 - (ct - 2.12) / 0.33);
+        }
+        const cheerPhase = isPost && ct > 2.40;
+
+        const allyLineup = (game.allyTeam && game.allyTeam.lineup) || window.MBB_DATA.PLAYER_TEAM.lineup;
+        const rivalLineup = (game.rivalTeam && game.rivalTeam.lineup) || (game.rival && game.rival.lineup) || [];
+
+        // Perspective line coordinates from back-near-mound to front-near-plate
+        const yBack = m.moundY + 14;
+        const yFront = Math.min(H - 22, m.plateY + 18);
+        const xSpreadBack = Math.min(W * 0.16, 118);
+        const xSpreadFront = Math.min(W * 0.34, 240);
+
+        const drawRow = (lineup, sideSign, teamColor, isWinner) => {
+            // Draw back-to-front (index 8 -> 0) for crisp depth layering!
+            for (let i = 8; i >= 0; i--) {
+                const u = (8 - i) / 8; // 0 = back, 1 = front
+                const sy = yBack + (yFront - yBack) * u;
+                const sx = W * 0.5 + sideSign * (xSpreadBack + (xSpreadFront - xSpreadBack) * u);
+                const baseSc = Math.max(0.24, Math.min(0.56, (0.28 + u * 0.28) * Math.min(1.15, Math.min(W, H) / 460)));
+
+                // Shadow under cleats
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+                ctx.beginPath(); ctx.ellipse(sx, sy + 2, 16 * (baseSc / 0.4), 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+                // Winning team celebration hops after bowing!
+                const hopY = (cheerPhase && isWinner) ? -Math.abs(Math.sin(t * 11 + i * 0.9)) * 18 * (0.6 + u * 0.5) : 0;
+
+                ctx.save();
+                ctx.translate(sx, sy + hopY);
+                // Bowing lean toward center of field (`-sideSign` is inward toward center!)
+                if (bow > 0.01) {
+                    ctx.rotate((-sideSign) * bow * 0.46);
+                    ctx.scale(1, 1 - bow * 0.10);
+                }
+
+                const cid = lineup[i] || 'masaki';
+                const drawn = drawAuthenticCharLive(ctx, cid, 0, 0, baseSc, {
+                    facing: -sideSign, // Left team faces RIGHT (+1), Right team faces LEFT (-1)!
+                    state: (cheerPhase && isWinner) ? 'attack' : 'idle',
+                    faceState: (cheerPhase && isWinner) ? 'win' : 'normal',
+                    animTime: t * 60 + i * 7
+                });
+                if (!drawn) {
+                    ctx.fillStyle = teamColor;
+                    ctx.beginPath(); ctx.arc(0, -24, 14, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+            }
+        };
+
+        drawRow(allyLineup, -1, '#ef4444', isPost && cer.won === true);
+        drawRow(rivalLineup, 1, (game.rival && game.rival.accent) || '#38bdf8', isPost && cer.won === false);
+
+        // Team Name Header Badges on Left & Right
+        const drawTeamTag = (x, label, sub, col) => {
+            const tw = Math.min(W * 0.44, 196);
+            const bx = Math.max(6, Math.min(W - tw - 6, x - tw * 0.5));
+            const by = Math.max(46, m.horizonY + 8);
+            ctx.save();
+            ctx.fillStyle = 'rgba(10, 16, 30, 0.88)';
+            ctx.strokeStyle = col; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(bx, by, tw, 36, 9); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fef9c3'; ctx.font = '900 12px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(label, bx + tw * 0.5, by + 13, tw - 10);
+            ctx.fillStyle = '#cbd5e1'; ctx.font = '800 9.5px "Noto Sans JP", sans-serif';
+            ctx.fillText(sub, bx + tw * 0.5, by + 27, tw - 10);
+            ctx.restore();
+        };
+        const allyAce = window.MBB_DATA.PLAYERS[game.allyTeam.aceId] || window.MBB_DATA.PLAYERS.masaki;
+        const rivalAce = window.MBB_DATA.PLAYERS[game.rivalTeam.aceId] || window.MBB_DATA.PLAYERS.kinokobaa;
+        drawTeamTag(W * 0.24, game.allyTeam.name, `先発：${allyAce.name}`, '#ef4444');
+        drawTeamTag(W * 0.76, game.rivalTeam.name, `先発：${rivalAce.name}`, game.rivalTeam.accent || '#38bdf8');
+
+        // Speech Bubbles during Bow!
+        if (bow > 0.25) {
+            const greetTxt = isPost ? 'ありがとうございましたー!!' : 'お願いしまーす!!';
+            const drawBubble = (bx, by, col) => {
+                const bw = Math.min(W * 0.44, 188), bh = 30;
+                const rx = Math.max(6, Math.min(W - bw - 6, bx - bw * 0.5));
+                ctx.save();
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+                ctx.strokeStyle = col; ctx.lineWidth = 2.6;
+                ctx.beginPath(); ctx.roundRect(rx, by, bw, bh, 12); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#0f172a'; ctx.font = '900 12px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(greetTxt, rx + bw * 0.5, by + bh * 0.5 + 0.5, bw - 12);
+                ctx.restore();
+            };
+            const bubY = Math.max(92, m.moundY - 12);
+            drawBubble(W * 0.25, bubY, '#ef4444');
+            drawBubble(W * 0.75, bubY, game.rivalTeam.accent || '#38bdf8');
+        }
+
+        // Center Umpire / Broadcast Ceremony Banner!
+        let mainBanner = '';
+        let subBanner = '';
+        let banCol = '#fde047';
+        if (!isPost) {
+            if (ct < 0.95) { mainBanner = '⚾ 両チーム 整列!!'; subBanner = `${game.allyTeam.name} vs ${game.rivalTeam.name}`; banCol = '#7dd3fc'; }
+            else if (ct <= 2.45) { mainBanner = '🙇 気をつけ！ 礼!!'; subBanner = '「お願いしまーす!!」'; banCol = '#fef08a'; }
+            else { mainBanner = '🔥 PLAY BALL!!'; subBanner = '試合開始!!'; banCol = '#4ade80'; }
+        } else {
+            if (ct < 0.95) { mainBanner = '⚾ 試合終了!! 整列!!'; subBanner = `${game.allyTeam.short} ${game.pScore} - ${game.cScore} ${game.rivalTeam.short}`; banCol = '#7dd3fc'; }
+            else if (ct <= 2.45) { mainBanner = '🙇 礼!! ありがとうございました!!'; subBanner = `${game.allyTeam.short} ${game.pScore} - ${game.cScore} ${game.rivalTeam.short}`; banCol = '#fef08a'; }
+            else { mainBanner = cer.won ? '👑 VICTORY!! 勝利!!' : '👏 熱い試合だった!!'; subBanner = `${game.allyTeam.short} ${game.pScore} - ${game.cScore} ${game.rivalTeam.short}`; banCol = cer.won ? '#4ade80' : '#fca5a5'; }
+        }
+
+        ctx.save();
+        const cy = Math.max(24, m.horizonY - 18);
+        ctx.font = `900 ${Math.max(17, Math.min(28, Math.round(W * 0.058)))}px "Black Ops One", "Noto Sans JP", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 6;
+        ctx.strokeText(mainBanner, W * 0.5, cy, W - 20);
+        ctx.fillStyle = banCol;
+        ctx.fillText(mainBanner, W * 0.5, cy, W - 20);
+        if (subBanner) {
+            ctx.font = '900 12.5px "Noto Sans JP", sans-serif';
+            ctx.lineWidth = 4;
+            ctx.strokeText(subBanner, W * 0.5, cy + 24, W - 20);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(subBanner, W * 0.5, cy + 24, W - 20);
+        }
+        ctx.restore();
+    }
+
     function render(ctx, W, H, game, dpr) {
         const scale = dpr || 1;
         window.frameCounter = Math.floor((game.visualTime || 0) * 60);
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.clearRect(0, 0, W, H);
 
+        if (game.viewMode === 'ceremony') {
+            drawCeremonyView(ctx, W, H, game);
+            return;
+        }
         if (game.viewMode === 'field') {
             drawFieldPlayView(ctx, W, H, game);
         } else {

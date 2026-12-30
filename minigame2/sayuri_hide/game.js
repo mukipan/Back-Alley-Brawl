@@ -28,6 +28,7 @@
     const heldKeys = new Set();
     let joyPointerId = null;
     let sprintBtnHeld = false;
+    let sprintTouchId = null;
     let lastHudKey = '';
     let lastActionKey = '';
 
@@ -79,6 +80,7 @@
         const def = {
             upgrades: { light: 1, sneak: 1, flash: 1, vital: 1, bp: 1 },
             zoomMode: 'wide',
+            padSide: 'right',
             clearedStages: [false, false, false],
             bestTimes: [0, 0, 0],
             endlessBestFloor: 0,
@@ -547,8 +549,10 @@
         lastActionKey = '';
         appState = 'playing';
 
+        document.body.classList.add('in-play');
         document.getElementById('menu-view').classList.add('hidden');
         document.getElementById('play-view').classList.remove('hidden');
+        applyPadSideUI();
         document.getElementById('pause-overlay').classList.add('hidden');
         document.getElementById('result-overlay').classList.add('hidden');
 
@@ -619,7 +623,7 @@
             updatePlayHud();
             return;
         }
-        const lk = findNearestLocker(58);
+        const lk = findNearestLocker(68);
         if (!lk) return;
         p.hidingLocker = lk;
         p.x = lk.x; p.y = lk.y;
@@ -1204,6 +1208,14 @@
         return Math.max(0.48, Math.min(1.05, base * modeObj.mult));
     }
 
+    function applyPadSideUI() {
+        const isLeft = !!(saveData && saveData.padSide === 'left');
+        const wrap = document.getElementById('ward-wrap');
+        if (wrap) wrap.classList.toggle('pad-left', isLeft);
+        const btn = document.getElementById('btn-pad-side');
+        if (btn) btn.textContent = isLeft ? '⇄ ボタン位置：左側' : '⇄ ボタン位置：右側';
+    }
+
     function refreshZoomBtnUI() {
         const b = document.getElementById('btn-zoom-mode');
         if (!b) return;
@@ -1215,7 +1227,7 @@
     function updatePlayHud() {
         if (!run) return;
         const p = run.player;
-        const nearLk = !!findNearestLocker(58);
+        const nearLk = !!findNearestLocker(68);
         const mm = Math.floor(run.time / 60), ss = Math.floor(run.time % 60).toString().padStart(2, '0');
         const hKey = `${p.hp}/${p.maxHp}|${run.keysGot}/${run.keysNeeded}|${mm}:${ss}|${Math.floor(p.stamina/5)}|${run.endlessFloor}`;
         if (hKey !== lastHudKey) {
@@ -1233,34 +1245,39 @@
             if (stFill) stFill.style.width = `${Math.round(p.stamina)}%`;
         }
 
-        // Action buttons memoized state (never thrashes DOM mid-tap!)
+        // Fade idle joystick guide ring when thumb is dragging or hiding inside 404 locker
+        const jHint = document.getElementById('joy-hint-pad');
+        if (jHint) jHint.classList.toggle('faded', !!(run.joy.active || p.hidingLocker));
+
+        // Floating Arc Action Buttons memoized state (never thrashes DOM mid-tap!)
         const aKey = `${p.sneaking}|${!!p.hidingLocker}|${nearLk}|${p.flashCharges}|${p.flashCd > 0 ? 1 : 0}`;
         if (aKey !== lastActionKey) {
             lastActionKey = aKey;
             const snBtn = document.getElementById('btn-sneak');
-            if (snBtn) {
-                snBtn.classList.toggle('on', p.sneaking);
-                snBtn.textContent = p.sneaking ? '🔇 忍び足ON' : '🔇 忍び足';
-            }
+            const snLbl = document.getElementById('lbl-sneak');
+            if (snBtn) snBtn.classList.toggle('on', p.sneaking);
+            if (snLbl) snLbl.textContent = p.sneaking ? '忍びON' : '忍び足';
+
             const flBtn = document.getElementById('btn-flash');
-            if (flBtn) {
-                flBtn.disabled = (p.flashCharges <= 0 || p.flashCd > 0 || !!p.hidingLocker);
-                flBtn.textContent = `⚡ 閃光 (${p.flashCharges})`;
-            }
+            const flBadge = document.getElementById('badge-flash');
+            if (flBtn) flBtn.disabled = (p.flashCharges <= 0 || p.flashCd > 0 || !!p.hidingLocker);
+            if (flBadge) flBadge.textContent = String(p.flashCharges);
+
             const lkBtn = document.getElementById('btn-hide');
+            const lkLbl = document.getElementById('lbl-hide');
             if (lkBtn) {
                 if (p.hidingLocker) {
                     lkBtn.disabled = false;
-                    lkBtn.className = 'act-btn hide-out';
-                    lkBtn.textContent = '🚪 外へ出る';
+                    lkBtn.className = 'fab-btn hide-out';
+                    if (lkLbl) lkLbl.textContent = '出る!!';
                 } else if (nearLk) {
                     lkBtn.disabled = false;
-                    lkBtn.className = 'act-btn hide-ready';
-                    lkBtn.textContent = '🚪 404へ隠れる!!';
+                    lkBtn.className = 'fab-btn hide-ready';
+                    if (lkLbl) lkLbl.textContent = '隠れる!!';
                 } else {
                     lkBtn.disabled = true;
-                    lkBtn.className = 'act-btn';
-                    lkBtn.textContent = '🚪 404ロッカー';
+                    lkBtn.className = 'fab-btn';
+                    if (lkLbl) lkLbl.textContent = '404';
                 }
             }
         }
@@ -1357,19 +1374,40 @@
         bindTap('btn-flash', () => triggerFlashbang());
         bindTap('btn-hide',  () => toggleLockerHide());
 
-        // Sprint hold button
+        // Bulletproof Multi-Touch Sprint Hold Button (tracks its own touch identifier!)
         const spBtn = document.getElementById('btn-sprint');
         if (spBtn) {
             const setSp = (on) => {
                 sprintBtnHeld = on;
                 spBtn.classList.toggle('on', on);
-                if (on && run && run.player) run.player.sneaking = false;
+                if (on && run && run.player) {
+                    run.player.sneaking = false;
+                    updatePlayHud();
+                }
             };
-            spBtn.addEventListener('touchstart', (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); setSp(true); }, { passive: false });
-            spBtn.addEventListener('touchend',   () => setSp(false), { passive: true });
-            spBtn.addEventListener('touchcancel',() => setSp(false), { passive: true });
-            spBtn.addEventListener('mousedown',  () => setSp(true));
-            window.addEventListener('mouseup',   () => setSp(false));
+            spBtn.addEventListener('touchstart', (e) => {
+                e.stopPropagation();
+                if (e.cancelable) e.preventDefault();
+                if (e.changedTouches && e.changedTouches[0]) {
+                    sprintTouchId = e.changedTouches[0].identifier;
+                }
+                setSp(true);
+            }, { passive: false });
+            const endSpTouch = (e) => {
+                e.stopPropagation();
+                if (!e.changedTouches) { sprintTouchId = null; setSp(false); return; }
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (sprintTouchId === null || e.changedTouches[i].identifier === sprintTouchId) {
+                        sprintTouchId = null;
+                        setSp(false);
+                        break;
+                    }
+                }
+            };
+            spBtn.addEventListener('touchend', endSpTouch, { passive: true });
+            spBtn.addEventListener('touchcancel', endSpTouch, { passive: true });
+            spBtn.addEventListener('mousedown', (e) => { e.stopPropagation(); setSp(true); });
+            window.addEventListener('mouseup', () => { if (sprintTouchId === null) setSp(false); });
         }
 
         window.addEventListener('keydown', (e) => {
@@ -1416,6 +1454,13 @@
             if (run.isEndless) setupFloor(99, true, 1, null);
             else setupFloor(run.stageIdx, false, 1, null);
         },
+        togglePadSide() {
+            if (!saveData) return;
+            saveData.padSide = (saveData.padSide === 'left') ? 'right' : 'left';
+            persistSave();
+            applyPadSideUI();
+            if (window.SH_AUDIO) window.SH_AUDIO.playClick(820);
+        },
         cycleZoomMode() {
             const cur = (saveData && saveData.zoomMode) || 'wide';
             const idx = ZOOM_MODES.findIndex((m) => m.id === cur);
@@ -1441,6 +1486,8 @@
             if (window.SH_AUDIO) window.SH_AUDIO.stopAmbience();
             appState = 'menu';
             run = null;
+            sprintBtnHeld = false; sprintTouchId = null;
+            document.body.classList.remove('in-play');
             document.getElementById('play-view').classList.add('hidden');
             document.getElementById('pause-overlay').classList.add('hidden');
             document.getElementById('result-overlay').classList.add('hidden');
@@ -1478,8 +1525,11 @@
         toggleMute() {
             if (!window.SH_AUDIO) return;
             const m = window.SH_AUDIO.toggleMute();
+            const txt = m ? '🔇 音OFF' : '🔊 音ON';
             const b = document.getElementById('btn-mute');
-            if (b) b.textContent = m ? '🔇 音OFF' : '🔊 音ON';
+            if (b) b.textContent = txt;
+            const pb = document.getElementById('btn-pause-mute');
+            if (pb) pb.textContent = txt;
         },
         goHub()  { if (window.SH_AUDIO) window.SH_AUDIO.stopAmbience(); window.location.href = '../hub.html'; },
         goMain() { if (window.SH_AUDIO) window.SH_AUDIO.stopAmbience(); window.location.href = '../../index.html'; }

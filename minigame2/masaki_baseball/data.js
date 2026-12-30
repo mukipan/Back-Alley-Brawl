@@ -58,8 +58,17 @@
 
         vulcan:    { id: 'vulcan',    name: 'バルカン・マッスル', pos: '投', bat: 'R', meet: 84, power: 98, speed: 76, fastKmh: 172, pitches: ['straight', 'shoot', 'fork', 'slider', 'magic_magma'], accent: '#f97316' },
         gigapump:  { id: 'gigapump',  name: 'ギガ・パンプ',   pos: '一', bat: 'R', meet: 78, power: 96, speed: 68, fastKmh: 158, pitches: ['straight', 'shoot', 'fork'], accent: '#fb923c' },
-        gallo:     { id: 'gallo',     name: 'Chickenleg',     pos: '中', bat: 'R', meet: 82, power: 88, speed: 88, fastKmh: 150, pitches: ['straight', 'slider', 'fork'], accent: '#facc15' },
-        musashi:   { id: 'musashi',   name: '零式・ムサシ',   pos: '三', bat: 'R', meet: 94, power: 90, speed: 90, fastKmh: 156, pitches: ['straight', 'slider', 'fork'], accent: '#22d3ee' }
+        gallo:       { id: 'gallo',       name: 'Chickenleg',         pos: '中', bat: 'R', meet: 82, power: 88, speed: 88, fastKmh: 150, pitches: ['straight', 'slider', 'fork'], accent: '#facc15' },
+        musashi:     { id: 'musashi',     name: '零式・ムサシ',       pos: '三', bat: 'R', meet: 94, power: 90, speed: 90, fastKmh: 156, pitches: ['straight', 'slider', 'fork'], accent: '#22d3ee' },
+
+        // 自由編成＆ランダム用の追加本編キャラ選手たち（計30名・全キャラ本編ビジュアル！）
+        mira:        { id: 'mira',        name: 'バズ姫・ミラ',       pos: '右', bat: 'L', meet: 84, power: 70, speed: 90, fastKmh: 136, pitches: ['straight', 'slider', 'curve'], accent: '#f472b6' },
+        matryona:    { id: 'matryona',    name: 'マトリョーナ',       pos: '二', bat: 'R', meet: 82, power: 76, speed: 78, fastKmh: 138, pitches: ['straight', 'curve', 'fork'],   accent: '#fb7185' },
+        kanibbean:   { id: 'kanibbean',   name: 'カニビアン',         pos: '一', bat: 'R', meet: 76, power: 90, speed: 72, fastKmh: 148, pitches: ['straight', 'shoot', 'fork'],   accent: '#ef4444' },
+        kouramaru:   { id: 'kouramaru',   name: '甲羅丸',             pos: '捕', bat: 'R', meet: 78, power: 84, speed: 68, fastKmh: 144, pitches: ['straight', 'fork', 'shoot'],   accent: '#22c55e' },
+        mofumofu:    { id: 'mofumofu',    name: 'モフモフ様',         pos: '中', bat: 'L', meet: 86, power: 78, speed: 84, fastKmh: 142, pitches: ['straight', 'curve', 'slider'], accent: '#f9a8d4' },
+        locker404:   { id: 'locker404',   name: '404番',              pos: '捕', bat: 'R', meet: 76, power: 88, speed: 62, fastKmh: 146, pitches: ['straight', 'fork', 'slider'],  accent: '#e11d48' },
+        circusjoker: { id: 'circusjoker', name: 'サーカス・ジョーカー', pos: '遊', bat: 'L', meet: 86, power: 82, speed: 88, fastKmh: 150, pitches: ['straight', 'curve', 'fork', 'slider'], accent: '#a855f7' }
     };
 
     const PLAYER_TEAM = {
@@ -83,7 +92,7 @@
             aceId: 'kinokobaa',
             aiSkill: 0.42,
             winBP: 340,
-            lineup: ['keita', 'sayuri', 'ume', 'totonoi', 'incho', 'slotjack', 'gensan', 'tanaka', 'kinokobaa']
+            lineup: ['keita', 'sayuri', 'ume', 'totonoi', 'incho', 'slotjack', 'mofumofu', 'kouramaru', 'kinokobaa']
         },
         {
             id: 1, num: 2,
@@ -96,7 +105,7 @@
             aceId: 'error98',
             aiSkill: 0.62,
             winBP: 580,
-            lineup: ['sayuri', 'hanako', 'matron', 'error98', 'slotjack', 'incho', 'keita', 'totonoi', 'melo']
+            lineup: ['sayuri', 'hanako', 'matron', 'error98', 'slotjack', 'locker404', 'mira', 'matryona', 'circusjoker']
         },
         {
             id: 2, num: 3,
@@ -109,7 +118,7 @@
             aceId: 'vulcan',
             aiSkill: 0.80,
             winBP: 960,
-            lineup: ['gallo', 'musashi', 'ryuji', 'vulcan', 'gigapump', 'takeshi', 'matron', 'incho', 'keita']
+            lineup: ['gallo', 'musashi', 'vulcan', 'gigapump', 'kanibbean', 'matron', 'totonoi', 'incho', 'keita']
         }
     ];
 
@@ -190,6 +199,78 @@
         };
     }
 
+    function shuffleIds(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+        }
+        return a;
+    }
+
+    // Build guaranteed NON-OVERLAPPING 9-player rosters for Ally & Rival!
+    function buildMatchRosters(teamMode, customLineup, customAceId, rivalTemplate) {
+        const allIds = Object.keys(PLAYERS);
+        let allyLineup = [];
+        let allyAceId = PLAYER_TEAM.aceId;
+
+        if (teamMode === 'random') {
+            allyLineup = shuffleIds(allIds).slice(0, 9);
+            // Pick fastest pitcher (or masaki if present) as starting ace!
+            if (allyLineup.includes('masaki')) allyAceId = 'masaki';
+            else allyAceId = allyLineup.slice().sort((a, b) => (PLAYERS[b].fastKmh || 0) - (PLAYERS[a].fastKmh || 0))[0];
+        } else if (teamMode === 'custom' && Array.isArray(customLineup) && customLineup.length === 9) {
+            const seen = new Set();
+            customLineup.forEach((id) => {
+                if (PLAYERS[id] && !seen.has(id)) { seen.add(id); allyLineup.push(id); }
+            });
+            for (let i = 0; i < PLAYER_TEAM.lineup.length && allyLineup.length < 9; i++) {
+                const id = PLAYER_TEAM.lineup[i];
+                if (!seen.has(id)) { seen.add(id); allyLineup.push(id); }
+            }
+            allyAceId = (customAceId && allyLineup.includes(customAceId))
+                ? customAceId
+                : (allyLineup.includes('masaki') ? 'masaki' : allyLineup.slice().sort((a, b) => (PLAYERS[b].fastKmh || 0) - (PLAYERS[a].fastKmh || 0))[0]);
+        } else {
+            allyLineup = PLAYER_TEAM.lineup.slice(0, 9);
+            allyAceId = PLAYER_TEAM.aceId;
+        }
+
+        const allySet = new Set(allyLineup);
+
+        // Build Rival 9-player lineup STRICTLY excluding every character in `allySet`!
+        const rivalLineup = [];
+        const rivalSet = new Set();
+        const tryAddRival = (id) => {
+            if (!id || !PLAYERS[id] || allySet.has(id) || rivalSet.has(id) || rivalLineup.length >= 9) return;
+            rivalSet.add(id);
+            rivalLineup.push(id);
+        };
+
+        // 1) Rival's signature lineup (skipping anyone who is on the player's team)
+        (rivalTemplate.lineup || []).forEach(tryAddRival);
+        tryAddRival(rivalTemplate.aceId);
+
+        // 2) Fill remaining slots up to 9 from unused characters (stronger pool for higher rounds)
+        const remaining = shuffleIds(allIds.filter((id) => !allySet.has(id) && !rivalSet.has(id)));
+        if (rivalTemplate.id >= 2) {
+            remaining.sort((a, b) => ((PLAYERS[b].power + PLAYERS[b].meet) - (PLAYERS[a].power + PLAYERS[a].meet)));
+        }
+        for (let i = 0; i < remaining.length && rivalLineup.length < 9; i++) {
+            tryAddRival(remaining[i]);
+        }
+
+        // Rival's ace: signature ace if available on rival team, else fastest pitcher in rivalLineup!
+        const rivalAceId = rivalSet.has(rivalTemplate.aceId)
+            ? rivalTemplate.aceId
+            : rivalLineup.slice().sort((a, b) => (PLAYERS[b].fastKmh || 0) - (PLAYERS[a].fastKmh || 0))[0];
+
+        return {
+            allyTeam: Object.assign({}, PLAYER_TEAM, { lineup: allyLineup, aceId: allyAceId }),
+            rivalTeam: Object.assign({}, rivalTemplate, { lineup: rivalLineup, aceId: rivalAceId })
+        };
+    }
+
     window.MBB_DATA = {
         PITCH_TYPES,
         PLAYERS,
@@ -198,6 +279,7 @@
         LOCKON_MODES,
         SHOP_UPGRADES,
         TITLES,
-        getTeamMods
+        getTeamMods,
+        buildMatchRosters
     };
 })();

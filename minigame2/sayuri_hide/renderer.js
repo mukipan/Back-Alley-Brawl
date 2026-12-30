@@ -506,7 +506,7 @@
             const sx = lk.x + ox, sy = lk.y + oy;
             if (sx < -60 || sx > vW + 60 || sy < -60 || sy > vH + 60) return;
             const isOccupied = (run.player.hidingLocker === lk);
-            const near = (!run.player.hidingLocker && Math.hypot(run.player.x - lk.x, run.player.y - lk.y) < 54);
+            const near = (!run.player.hidingLocker && Math.hypot(run.player.x - lk.x, run.player.y - lk.y) < 68);
             const dangerRatio = isOccupied ? Math.min(1, run.player.hideTimer / Math.max(1, run.mods.lockerMaxSec)) : 0;
             const shake = (isOccupied && dangerRatio > 0.65) ? Math.sin(t * 48) * 3.5 : 0;
 

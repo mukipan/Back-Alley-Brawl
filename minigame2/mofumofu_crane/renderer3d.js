@@ -1463,11 +1463,17 @@
         camState.pitch += (camState.targetPitch - camState.pitch) * lerp;
         camState.dist  += (camState.targetDist  - camState.dist)  * lerp;
 
-        const lookY = 2.55;
-        const rXZ = Math.cos(camState.pitch) * camState.dist;
+        // Portrait-safe automatic distance fit: keeps the ENTIRE 3D cabinet inside narrow mobile portrait screens!
+        const aspect = Math.max(0.45, cabCamera.aspect || 1);
+        const halfFovTan = Math.tan((cabCamera.fov * Math.PI) / 360);
+        // Cabinet half-width (~3.95 including pillars/trim) + front depth buffer (~2.35)
+        const minFitDist = 2.35 + (4.25 / (halfFovTan * aspect));
+        const effDist = aspect < 1.18 ? Math.max(camState.dist, Math.min(20.5, minFitDist)) : camState.dist;
+        const lookY = aspect < 1.0 ? 2.68 : 2.55;
+        const rXZ = Math.cos(camState.pitch) * effDist;
         cabCamera.position.set(
             Math.sin(camState.yaw) * rXZ,
-            lookY + Math.sin(camState.pitch) * camState.dist,
+            lookY + Math.sin(camState.pitch) * effDist,
             Math.cos(camState.yaw) * rXZ
         );
         cabCamera.lookAt(0, lookY, 0);
@@ -1621,10 +1627,12 @@
             }
         }
         if (scState.autoRotate) scState.yaw += (dt || 0.016) * 0.72;
-        const rXZ = Math.cos(scState.pitch) * scState.dist;
+        const scAsp = Math.max(0.55, scCamera.aspect || 1);
+        const scDist = scState.dist * (scAsp < 0.92 ? (0.92 / scAsp) : 1.0);
+        const rXZ = Math.cos(scState.pitch) * scDist;
         scCamera.position.set(
             Math.sin(scState.yaw) * rXZ,
-            Math.sin(scState.pitch) * scState.dist,
+            Math.sin(scState.pitch) * scDist,
             Math.cos(scState.yaw) * rXZ
         );
         scCamera.lookAt(0, -0.08, 0);
