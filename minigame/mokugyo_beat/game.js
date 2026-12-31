@@ -1010,7 +1010,8 @@
                 return rec && (rec.easy || rec.normal || rec.hard || rec.oni);
             }).length;
             if (clearedVocalCnt >= 6) unlockTitleIfNew('vocal_all6', newTitles);
-            if (bundledVocals.length > 0 && clearedVocalCnt >= bundledVocals.length) unlockTitleIfNew('vocal_all13', newTitles);
+            if (clearedVocalCnt >= 13) unlockTitleIfNew('vocal_all13', newTitles);
+            if (bundledVocals.length > 0 && clearedVocalCnt >= bundledVocals.length) unlockTitleIfNew('vocal_all17', newTitles);
             if (play.diff === 'hard') unlockTitleIfNew('hard_clear', newTitles);
             if (play.diff === 'oni') unlockTitleIfNew('oni_clear', newTitles);
             if (play.diff === 'oni' && play.track.id === 'halloween_fudomyoo') unlockTitleIfNew('boss_oni', newTitles);
