@@ -17,17 +17,21 @@
     let muted = false;
     let bgmVol = 0.85;
     let vocalVol = 0.92;
-    let sfxVol = 0.75;
-    let hitKitPref = 'auto'; // 'auto' | 'temple' | 'pop' | 'rock' | 'soft' | 'off'
+    let sfxVol = 0.85;
+    let hitKitPref = 'auto'; // 'auto' | 'drum' | 'rock' | 'taiko' | 'pop' | 'off'
 
     const HIT_KITS = [
-        { id: 'auto',   label: '🎵 曲に自動' },
-        { id: 'temple', label: '🥁 木魚＆太鼓' },
-        { id: 'pop',    label: '👏 ポップドラム' },
-        { id: 'rock',   label: '🎸 ロックリム' },
-        { id: 'soft',   label: '🪵 ソフトタップ' },
-        { id: 'off',    label: '🔇 打撃音OFF' }
+        { id: 'auto',  label: '🎵 曲に自動(ドラム)' },
+        { id: 'drum',  label: '🥁 スタジオドラム' },
+        { id: 'rock',  label: '🎸 ロックドラム' },
+        { id: 'taiko', label: '🏯 爆音和太鼓' },
+        { id: 'pop',   label: '⚡ エレクトロドラム' },
+        { id: 'off',   label: '🔇 打撃音OFF' }
     ];
+
+    // Pre-baked Zero-Latency Studio Drum PCM Buffers + Keep-Alive Node (prevents mobile wake-up lag!)
+    let drumBank = null;
+    let keepAliveSrc = null;
 
     // Decoded AudioBuffer cache & AudioBufferSourceNode for 0-drift real vocal MP3/WAV playback!
     const bufferCache = new Map();
@@ -61,7 +65,11 @@
         if (!ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (!AC) return null;
-            ctx = new AC();
+            try {
+                ctx = new AC({ latencyHint: 'interactive' });
+            } catch (_) {
+                ctx = new AC();
+            }
 
             const comp = ctx.createDynamicsCompressor();
             comp.threshold.value = -14;
@@ -71,7 +79,7 @@
             comp.release.value = 0.16;
 
             masterGain = ctx.createGain();
-            masterGain.gain.value = muted ? 0 : 0.92;
+            masterGain.gain.value = muted ? 0 : 0.94;
 
             bgmGain = ctx.createGain();
             bgmGain.gain.value = bgmVol;
@@ -79,8 +87,9 @@
             vocalGain = ctx.createGain();
             vocalGain.gain.value = vocalVol;
 
+            // Direct zero-latency SFX bus (bypasses DynamicsCompressor 6ms lookahead & BGM ducking!)
             sfxGain = ctx.createGain();
-            sfxGain.gain.value = sfxVol;
+            sfxGain.gain.value = sfxVol * 1.28;
 
             // Spooky Cathedral Slapback Echo Send
             delayNode = ctx.createDelay(1.0);
@@ -101,14 +110,17 @@
 
             bgmGain.connect(comp);
             vocalGain.connect(comp);
-            sfxGain.connect(comp);
             comp.connect(masterGain);
+            sfxGain.connect(masterGain);
             masterGain.connect(ctx.destination);
 
             const len = Math.floor(ctx.sampleRate * 1.2);
             noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
             const d = noiseBuffer.getChannelData(0);
             for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+            // Pre-bake studio-mastered drum PCM buffers once so tap playback is 0-allocation & instant!
+            buildDrumBank(ctx);
         }
         if (ctx && ctx.state === 'suspended') {
             try { ctx.resume(); } catch (_) {}
@@ -324,139 +336,280 @@
     }
 
     // =========================================================================
-    // Player Hit Feedback SFX (zero-latency on tap!)
+    // Pre-Baked Zero-Latency Studio Drum PCM Bank & Mobile Audio Keep-Alive!
     // =========================================================================
+    function makePrng(seed) {
+        let s = (seed >>> 0) || 123456789;
+        return () => {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return (s / 4294967296) * 2 - 1;
+        };
+    }
+
+    function softClip(x, drive) {
+        const d = drive || 1.8;
+        return Math.tanh(x * d) / Math.tanh(d);
+    }
+
+    function filterBandNoise(n, sr, hpHz, lpHz, seed) {
+        const rnd = makePrng(seed);
+        const out = new Float32Array(n);
+        const aLp = 1 - Math.exp(-2 * Math.PI * lpHz / sr);
+        const aHp = 1 - Math.exp(-2 * Math.PI * hpHz / sr);
+        let lp = 0, hpLp = 0;
+        for (let i = 0; i < n; i++) {
+            const x = rnd();
+            hpLp += aHp * (x - hpLp);
+            const hp = x - hpLp;
+            lp += aLp * (hp - lp);
+            out[i] = lp;
+        }
+        return out;
+    }
+
+    function normalizeIntoBuffer(c, samples, targetPeak) {
+        const buf = c.createBuffer(1, samples.length, c.sampleRate);
+        const ch = buf.getChannelData(0);
+        let pk = 0.0001;
+        for (let i = 0; i < samples.length; i++) {
+            const a = Math.abs(samples[i]);
+            if (a > pk) pk = a;
+        }
+        const sc = (targetPeak || 0.96) / pk;
+        // Ultra-short 4-sample tail fade to avoid click at buffer end (sample 0 stays full punch!)
+        const tail = Math.min(256, Math.floor(samples.length * 0.08));
+        for (let i = 0; i < samples.length; i++) {
+            let v = samples[i] * sc;
+            if (i >= samples.length - tail) v *= (samples.length - 1 - i) / tail;
+            ch[i] = v;
+        }
+        return buf;
+    }
+
+    function bakeKitSample(c, spec) {
+        const sr = c.sampleRate;
+        const n = Math.max(1024, Math.floor(sr * spec.dur));
+        const out = new Float32Array(n);
+        const nz1 = spec.n1Gain ? filterBandNoise(n, sr, spec.n1Hp || 1200, spec.n1Lp || 7500, spec.seed || 11) : null;
+        const nz2 = spec.n2Gain ? filterBandNoise(n, sr, spec.n2Hp || 4500, spec.n2Lp || 12500, (spec.seed || 11) + 97) : null;
+        let ph1 = 0, ph2 = 0;
+        const twoPi = Math.PI * 2;
+
+        for (let i = 0; i < n; i++) {
+            const t = i / sr;
+            let s = 0;
+
+            // 1. Punchy Drum Body / Membrane Pitch Drop (instant transient right at sample 0!)
+            if (spec.bodyGain) {
+                const f = spec.fEnd + (spec.fStart - spec.fEnd) * Math.exp(-t / spec.fDecay);
+                ph1 += (twoPi * f) / sr;
+                const env = Math.exp(-t / spec.bodyDecay);
+                let b = Math.sin(ph1);
+                if (spec.harmRatio && spec.harmGain) {
+                    ph2 += (twoPi * f * spec.harmRatio) / sr;
+                    b += Math.sin(ph2) * spec.harmGain * Math.exp(-t / (spec.bodyDecay * 0.55));
+                }
+                s += b * env * spec.bodyGain;
+            }
+
+            // 2. Beater / Stick Click Transient (gives unmistakable tap-instant clarity!)
+            if (spec.clickGain) {
+                s += Math.sin(twoPi * (spec.clickFreq || 1350) * t) * Math.exp(-t / (spec.clickDecay || 0.006)) * spec.clickGain;
+            }
+
+            // 3. Snare Wire / Mallet Snap Noise Layer
+            if (nz1 && spec.n1Gain) {
+                let env1 = Math.exp(-t / (spec.n1Decay || 0.055));
+                if (spec.clapDouble && t >= 0.009) {
+                    env1 += Math.exp(-(t - 0.009) / 0.026) * 0.55;
+                }
+                s += nz1[i] * env1 * spec.n1Gain;
+            }
+
+            // 4. Crash / Splash Cymbal Air Shimmer (for 2-lane chords & heavy accents!)
+            if (nz2 && spec.n2Gain) {
+                s += nz2[i] * Math.exp(-t / (spec.n2Decay || 0.16)) * spec.n2Gain;
+            }
+
+            out[i] = softClip(s, spec.drive || 1.9);
+        }
+        return normalizeIntoBuffer(c, out, spec.peak || 0.96);
+    }
+
+    function buildDrumBank(c) {
+        if (!c || drumBank) return;
+        drumBank = {
+            // 🥁 スタジオドラム (Default: fat kick on outer lanes 1&4, cracking snare on inner lanes 2&3!)
+            drum: {
+                don:   bakeKitSample(c, { dur: 0.23, fStart: 205, fEnd: 52, fDecay: 0.021, bodyGain: 1.25, bodyDecay: 0.100, harmRatio: 2.02, harmGain: 0.18, clickFreq: 1450, clickDecay: 0.0055, clickGain: 0.55, n1Gain: 0.85, n1Hp: 1400, n1Lp: 5600, n1Decay: 0.008, drive: 2.1, peak: 0.98, seed: 101 }),
+                ka:    bakeKitSample(c, { dur: 0.18, fStart: 340, fEnd: 178, fDecay: 0.014, bodyGain: 0.92, bodyDecay: 0.048, harmRatio: 1.56, harmGain: 0.26, clickFreq: 2100, clickDecay: 0.0045, clickGain: 0.40, n1Gain: 1.22, n1Hp: 1350, n1Lp: 9200, n1Decay: 0.068, drive: 1.9, peak: 0.96, seed: 102 }),
+                chord: bakeKitSample(c, { dur: 0.28, fStart: 230, fEnd: 54, fDecay: 0.022, bodyGain: 1.30, bodyDecay: 0.115, harmRatio: 1.80, harmGain: 0.25, clickFreq: 1850, clickDecay: 0.006, clickGain: 0.55, n1Gain: 1.05, n1Hp: 1400, n1Lp: 8500, n1Decay: 0.070, n2Gain: 0.62, n2Hp: 4600, n2Lp: 13000, n2Decay: 0.165, drive: 2.1, peak: 0.99, seed: 103 })
+            },
+            // 🎸 ロックドラム (Heavy punchy rock kick + snappy rimshot snare + bright crash!)
+            rock: {
+                don:   bakeKitSample(c, { dur: 0.22, fStart: 235, fEnd: 56, fDecay: 0.018, bodyGain: 1.28, bodyDecay: 0.090, harmRatio: 2.0, harmGain: 0.22, clickFreq: 1900, clickDecay: 0.005, clickGain: 0.68, n1Gain: 1.05, n1Hp: 1800, n1Lp: 6400, n1Decay: 0.0075, drive: 2.25, peak: 0.98, seed: 201 }),
+                ka:    bakeKitSample(c, { dur: 0.20, fStart: 390, fEnd: 192, fDecay: 0.013, bodyGain: 0.96, bodyDecay: 0.052, harmRatio: 1.62, harmGain: 0.32, clickFreq: 2450, clickDecay: 0.004, clickGain: 0.52, n1Gain: 1.35, n1Hp: 1400, n1Lp: 10200, n1Decay: 0.082, drive: 2.05, peak: 0.97, seed: 202 }),
+                chord: bakeKitSample(c, { dur: 0.30, fStart: 245, fEnd: 58, fDecay: 0.020, bodyGain: 1.32, bodyDecay: 0.110, harmRatio: 1.62, harmGain: 0.28, clickFreq: 2200, clickDecay: 0.005, clickGain: 0.60, n1Gain: 1.15, n1Hp: 1450, n1Lp: 9600, n1Decay: 0.080, n2Gain: 0.72, n2Hp: 4400, n2Lp: 13500, n2Decay: 0.19, drive: 2.2, peak: 0.99, seed: 203 })
+            },
+            // 🏯 爆音和太鼓 (Thunderous Taiko DON + Crisp Wooden Fuchi Rim KA!)
+            taiko: {
+                don:   bakeKitSample(c, { dur: 0.26, fStart: 215, fEnd: 64, fDecay: 0.028, bodyGain: 1.22, bodyDecay: 0.125, harmRatio: 2.03, harmGain: 0.28, clickFreq: 460, clickDecay: 0.013, clickGain: 0.45, n1Gain: 0.95, n1Hp: 900, n1Lp: 3800, n1Decay: 0.010, drive: 1.95, peak: 0.98, seed: 301 }),
+                ka:    bakeKitSample(c, { dur: 0.14, fStart: 620, fEnd: 245, fDecay: 0.011, bodyGain: 0.82, bodyDecay: 0.032, harmRatio: 1.54, harmGain: 0.42, clickFreq: 920, clickDecay: 0.015, clickGain: 0.38, n1Gain: 1.20, n1Hp: 1550, n1Lp: 6200, n1Decay: 0.018, drive: 1.85, peak: 0.96, seed: 302 }),
+                chord: bakeKitSample(c, { dur: 0.28, fStart: 240, fEnd: 60, fDecay: 0.030, bodyGain: 1.35, bodyDecay: 0.135, harmRatio: 2.01, harmGain: 0.34, clickFreq: 540, clickDecay: 0.014, clickGain: 0.50, n1Gain: 1.10, n1Hp: 1100, n1Lp: 5200, n1Decay: 0.016, n2Gain: 0.42, n2Hp: 3200, n2Lp: 9500, n2Decay: 0.11, drive: 2.05, peak: 0.99, seed: 303 })
+            },
+            // ⚡ エレクトロドラム (Punchy 909 EDM Kick + Layered Snare/Clap!)
+            pop: {
+                don:   bakeKitSample(c, { dur: 0.22, fStart: 240, fEnd: 50, fDecay: 0.020, bodyGain: 1.28, bodyDecay: 0.095, harmRatio: 2.0, harmGain: 0.15, clickFreq: 1650, clickDecay: 0.0045, clickGain: 0.58, n1Gain: 0.72, n1Hp: 2100, n1Lp: 7600, n1Decay: 0.006, drive: 2.1, peak: 0.98, seed: 401 }),
+                ka:    bakeKitSample(c, { dur: 0.17, fStart: 350, fEnd: 185, fDecay: 0.014, bodyGain: 0.80, bodyDecay: 0.042, harmRatio: 1.5, harmGain: 0.18, clickFreq: 1950, clickDecay: 0.004, clickGain: 0.36, n1Gain: 1.25, n1Hp: 1450, n1Lp: 8800, n1Decay: 0.056, clapDouble: true, drive: 1.85, peak: 0.96, seed: 402 }),
+                chord: bakeKitSample(c, { dur: 0.25, fStart: 250, fEnd: 52, fDecay: 0.021, bodyGain: 1.30, bodyDecay: 0.105, harmRatio: 1.5, harmGain: 0.20, clickFreq: 2000, clickDecay: 0.005, clickGain: 0.52, n1Gain: 1.15, n1Hp: 1500, n1Lp: 8800, n1Decay: 0.062, clapDouble: true, n2Gain: 0.55, n2Hp: 5200, n2Lp: 13500, n2Decay: 0.14, drive: 2.05, peak: 0.99, seed: 403 })
+            },
+            // Muted gentle wooden thump for miss
+            miss: bakeKitSample(c, { dur: 0.075, fStart: 120, fEnd: 62, fDecay: 0.025, bodyGain: 0.65, bodyDecay: 0.036, n1Gain: 0.35, n1Hp: 220, n1Lp: 650, n1Decay: 0.020, drive: 1.3, peak: 0.42, seed: 501 }),
+            // Pre-baked Joya-no-Kane Bell Hit (deep mallet thump + resonant bronze overtones!)
+            bell: (function () {
+                const sr = c.sampleRate;
+                const n = Math.floor(sr * 0.42);
+                const out = new Float32Array(n);
+                const nz = filterBandNoise(n, sr, 900, 3200, 601);
+                const base = 110; // A2 deep temple bell
+                const partials = [[1.0, 0.42, 0.28], [2.0, 0.24, 0.22], [2.44, 0.16, 0.17], [3.02, 0.10, 0.13]];
+                let phKick = 0;
+                for (let i = 0; i < n; i++) {
+                    const t = i / sr;
+                    const fk = 58 + 130 * Math.exp(-t / 0.022);
+                    phKick += (Math.PI * 2 * fk) / sr;
+                    let s = Math.sin(phKick) * Math.exp(-t / 0.09) * 0.85 + nz[i] * Math.exp(-t / 0.012) * 0.65;
+                    for (let p = 0; p < partials.length; p++) {
+                        s += Math.sin(Math.PI * 2 * base * partials[p][0] * t) * Math.exp(-t / partials[p][2]) * partials[p][1];
+                    }
+                    out[i] = softClip(s, 1.75);
+                }
+                return normalizeIntoBuffer(c, out, 0.94);
+            })()
+        };
+    }
+
+    // Keep mobile Web Audio render thread wide-awake during HTMLAudioElement MP3 playback!
+    function startKeepAlive() {
+        const c = init();
+        if (!c || keepAliveSrc) return;
+        try {
+            const buf = c.createBuffer(1, 2048, c.sampleRate);
+            const ch = buf.getChannelData(0);
+            ch[0] = 0.00001; // Inaudible non-zero sample prevents OS audio idle suspension!
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            src.loop = true;
+            const g = c.createGain();
+            g.gain.value = 0.0001;
+            src.connect(g);
+            g.connect(c.destination);
+            src.start(0);
+            keepAliveSrc = src;
+        } catch (_) {}
+    }
+
+    function stopKeepAlive() {
+        if (keepAliveSrc) {
+            try { keepAliveSrc.stop(); keepAliveSrc.disconnect(); } catch (_) {}
+            keepAliveSrc = null;
+        }
+    }
+
+    function normalizeKitId(id) {
+        if (id === 'temple') return 'taiko';
+        if (id === 'soft')   return 'drum';
+        if (id === 'drum' || id === 'rock' || id === 'taiko' || id === 'pop' || id === 'off') return id;
+        return 'drum';
+    }
+
     function resolveHitKit(trackObj) {
         if (hitKitPref === 'off') return 'off';
-        if (hitKitPref && hitKitPref !== 'auto') return hitKitPref;
+        if (hitKitPref && hitKitPref !== 'auto') return normalizeKitId(hitKitPref);
         const tr = trackObj || seqTrack;
-        if (tr && tr.hitKit) return tr.hitKit;
-        return 'temple';
+        if (tr && tr.hitKit) {
+            // Map track defaults into punchy studio drum kits!
+            if (tr.hitKit === 'rock')   return 'rock';
+            if (tr.hitKit === 'pop')    return 'pop';
+            if (tr.hitKit === 'temple') return 'drum'; // Use punchy Studio Drum by default even on temple tracks!
+            return normalizeKitId(tr.hitKit);
+        }
+        return 'drum';
     }
 
-    function fireNoiseBurst(c, dest, now, dur, filterType, freq, q, gainPeak) {
-        if (!noiseBuffer || gainPeak <= 0.0005) return;
+    function playBufferInstant(c, buf, gainVal, rate) {
+        if (!c || !buf || gainVal <= 0.001) return;
         const src = c.createBufferSource();
-        src.buffer = noiseBuffer;
-        // Start from random offset inside buffer so consecutive hits sound organic, not robotic!
-        const off = Math.random() * 0.45;
-        const flt = c.createBiquadFilter();
-        flt.type = filterType;
-        flt.frequency.setValueAtTime(freq, now);
-        if (q) flt.Q.setValueAtTime(q, now);
-        const g = c.createGain();
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(gainPeak, now + 0.0025);
-        g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
-        src.connect(flt); flt.connect(g); g.connect(dest);
-        src.start(now, off, dur + 0.015);
-    }
-
-    function fireDrumBody(c, dest, now, fStart, fEnd, dur, gainPeak, waveType) {
-        if (gainPeak <= 0.0005) return;
-        const o = c.createOscillator();
-        const g = c.createGain();
-        o.type = waveType || 'sine';
-        o.frequency.setValueAtTime(fStart, now);
-        o.frequency.exponentialRampToValueAtTime(Math.max(36, fEnd), now + Math.min(dur * 0.72, 0.045));
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(gainPeak, now + 0.003);
-        g.gain.exponentialRampToValueAtTime(0.0005, now + dur);
-        o.connect(g); g.connect(dest);
-        o.start(now); o.stop(now + dur + 0.012);
+        src.buffer = buf;
+        if (rate && rate !== 1.0) src.playbackRate.value = rate;
+        if (Math.abs(gainVal - 1.0) < 0.02) {
+            src.connect(sfxGain);
+        } else {
+            const g = c.createGain();
+            g.gain.value = gainVal;
+            src.connect(g);
+            g.connect(sfxGain);
+        }
+        // `start(0)` tells Web Audio to play on the VERY NEXT hardware quantum with ZERO scheduling delay!
+        src.start(0);
     }
 
     function playHitSfx(grade, lane, isChord, kitOverride, trackObj) {
         if (muted || sfxVol <= 0.01) return;
-        const kit = kitOverride ? kitOverride : resolveHitKit(trackObj);
+        const kit = kitOverride ? normalizeKitId(kitOverride) : resolveHitKit(trackObj);
         if (kit === 'off') return;
         const c = init(); if (!c) return;
-        const now = c.currentTime;
+        if (!drumBank) buildDrumBank(c);
+        if (!drumBank) return;
+
         const nowMs = performance.now();
 
         if (grade === 'miss') {
             if (nowMs - lastMissSfxAt < 65) return;
             lastMissSfxAt = nowMs;
-            // Gentle muted wooden thud (never harsh sawtooth buzz!)
-            fireDrumBody(c, sfxGain, now, 112, 62, 0.055, 0.085, 'sine');
-            fireNoiseBurst(c, sfxGain, now, 0.025, 'lowpass', 420, 0.9, 0.045);
+            playBufferInstant(c, drumBank.miss, 0.72, 1.0);
             return;
         }
 
-        // Coalesce simultaneous 2-lane chord hits (within 14ms) into ONE crisp fat accent!
-        if (!kitOverride && (nowMs - lastHitSfxAt < 14)) return;
+        // Coalesce simultaneous 2-lane chord hits (within 12ms) into ONE fat drum+crash accent!
+        if (!kitOverride && (nowMs - lastHitSfxAt < 12)) return;
         lastHitSfxAt = nowMs;
 
-        const isOuter = (lane === 0 || lane === 3);
-        const accent = (grade === 'perfect' ? 1.0 : (grade === 'great' ? 0.84 : 0.64)) * (isChord ? 1.18 : 1.0);
-        const laneTone = isOuter ? 0.93 : 1.06; // subtle organic left/right drum feel without dissonant melody!
+        const bank = drumBank[kit] || drumBank.drum;
+        const isOuter = (lane === 0 || lane === 3); // Lanes 1 & 4 = Kick/DON, Lanes 2 & 3 = Snare/KA!
 
-        if (kit === 'temple') {
-            // 🥁 Authentic Hollow Mokugyo Woodblock + Warm Low Taiko Punch (blends into ANY song key!)
-            const woodF = (isOuter ? 330 : 395) * (isChord ? 0.92 : 1.0);
-            const o = c.createOscillator(), flt = c.createBiquadFilter(), g = c.createGain();
-            o.type = 'triangle';
-            o.frequency.setValueAtTime(woodF * 1.28, now);
-            o.frequency.exponentialRampToValueAtTime(woodF, now + 0.018);
-            flt.type = 'bandpass'; flt.frequency.setValueAtTime(woodF * 1.35, now); flt.Q.value = 2.6;
-            g.gain.setValueAtTime(0.0001, now);
-            g.gain.linearRampToValueAtTime(0.26 * accent, now + 0.003);
-            g.gain.exponentialRampToValueAtTime(0.0006, now + 0.058);
-            o.connect(flt); flt.connect(g); g.connect(sfxGain);
-            o.start(now); o.stop(now + 0.068);
-
-            // Crisp wooden striker click + warm low taiko body
-            fireNoiseBurst(c, sfxGain, now, 0.016, 'bandpass', 1650 * laneTone, 1.8, 0.16 * accent);
-            fireDrumBody(c, sfxGain, now, isChord ? 155 : 138, 66, isChord ? 0.082 : 0.060, (isChord ? 0.24 : 0.15) * accent, 'sine');
-        } else if (kit === 'pop') {
-            // 👏 Modern Arcade Rhythm-Game Tight Drum & Handclap (perfect for EDM / J-Pop / Idol!)
-            fireDrumBody(c, sfxGain, now, 152 * laneTone, 58, 0.052, (isChord ? 0.25 : 0.18) * accent, 'sine');
-            fireNoiseBurst(c, sfxGain, now, 0.014, 'bandpass', 2400 * laneTone, 1.6, 0.20 * accent);
-            // Crisp airy handclap layer on perfect/chord
-            if (grade === 'perfect' || isChord) {
-                fireNoiseBurst(c, sfxGain, now + 0.004, 0.044, 'bandpass', 1550, 1.3, (isChord ? 0.18 : 0.12) * accent);
-            }
-        } else if (kit === 'rock') {
-            // 🎸 Crisp Acoustic Rimshot + Punchy Tom Body (ideal for Gothic Pop-Rock / Metal!)
-            fireDrumBody(c, sfxGain, now, 185 * laneTone, 88, 0.058, (isChord ? 0.24 : 0.17) * accent, 'triangle');
-            fireNoiseBurst(c, sfxGain, now, 0.015, 'bandpass', 2200 * laneTone, 2.2, 0.24 * accent);
-            if (grade === 'perfect' || isChord) {
-                fireNoiseBurst(c, sfxGain, now + 0.002, 0.052, 'highpass', 3200, 0.9, (isChord ? 0.13 : 0.08) * accent);
-            }
-        } else {
-            // 🪵 Soft Percussive Tap (warm, quiet, lets vocals shine through!)
-            fireDrumBody(c, sfxGain, now, 210 * laneTone, 118, 0.036, 0.11 * accent, 'sine');
-            fireNoiseBurst(c, sfxGain, now, 0.012, 'lowpass', 980, 0.8, 0.09 * accent);
+        let buf = isChord ? bank.chord : (isOuter ? bank.don : bank.ka);
+        let vol = 1.0;
+        if (grade === 'tap') {
+            // Empty tap between notes: crisp, slightly lighter drum response so tapping ALWAYS feels instant!
+            vol = 0.56;
+        } else if (grade === 'great') {
+            vol = 0.90;
+        } else if (grade === 'good') {
+            vol = 0.76;
         }
+        if (isChord) vol = Math.min(1.12, vol * 1.08);
+
+        // Subtle left/right drum tuning (L0 slightly deeper than L3; L1 slightly deeper than L2)
+        const rate = (lane === 0) ? 0.97 : (lane === 3 ? 1.03 : (lane === 1 ? 0.98 : 1.03));
+        playBufferInstant(c, buf, vol, rate);
     }
 
     function playBellHitSfx(combo) {
         if (muted || sfxVol <= 0.01) return;
         const c = init(); if (!c) return;
-        const now = c.currentTime;
-        // Warm deep bronze temple bell (rich & full, never shrill!)
-        const base = m2f(43 + Math.min(7, Math.floor((combo || 0) / 5)));
-        const lp = c.createBiquadFilter();
-        lp.type = 'lowpass'; lp.frequency.setValueAtTime(1950, now);
-        lp.connect(sfxGain);
-        fireDrumBody(c, lp, now, 118, 55, 0.09, 0.18, 'sine');
-        fireNoiseBurst(c, lp, now, 0.022, 'bandpass', 1200, 1.5, 0.12);
-        [[1.0, 0.13], [1.98, 0.06], [2.52, 0.035]].forEach(([r, amp]) => {
-            const o = c.createOscillator(), g = c.createGain();
-            o.type = 'sine'; o.frequency.setValueAtTime(base * r, now);
-            g.gain.setValueAtTime(0.0001, now);
-            g.gain.linearRampToValueAtTime(amp, now + 0.006);
-            g.gain.exponentialRampToValueAtTime(0.0005, now + 0.36);
-            o.connect(g); g.connect(lp); o.start(now); o.stop(now + 0.40);
-        });
+        if (!drumBank) buildDrumBank(c);
+        if (!drumBank) return;
+        const rate = 1.0 + Math.min(0.28, Math.floor((combo || 0) / 5) * 0.035);
+        playBufferInstant(c, drumBank.bell, 0.95, rate);
     }
 
     function testHitSfx(kitOverride, trackObj) {
-        const kit = kitOverride || resolveHitKit(trackObj);
+        const kit = kitOverride ? normalizeKitId(kitOverride) : resolveHitKit(trackObj);
         if (kit === 'off') return;
         playHitSfx('perfect', 0, false, kit, trackObj);
-        setTimeout(() => playHitSfx('perfect', 1, false, kit, trackObj), 170);
-        setTimeout(() => playHitSfx('perfect', 2, true,  kit, trackObj), 340);
+        setTimeout(() => playHitSfx('perfect', 1, false, kit, trackObj), 160);
+        setTimeout(() => playHitSfx('perfect', 2, true,  kit, trackObj), 320);
     }
 
     function playUiClick(pitch) {
@@ -1352,6 +1505,7 @@
         seqStartSecOffset = o.startSec || 0;
         const leadInSec = o.leadInSec !== undefined ? o.leadInSec : 1.6;
         seqStartTime = c.currentTime + leadInSec;
+        startKeepAlive();
 
         if (track.isExternal) {
             // 1. Pre-baked bundled vocal MP3s (tracks/vocal_01.mp3 .. vocal_06.mp3):
@@ -1453,6 +1607,7 @@
             try { activeAudioEl.pause(); } catch (_) {}
             activeAudioEl = null;
         }
+        stopKeepAlive();
         audioClockReady = false;
         audioFailedMsg = null;
         lastRawAudioT = -1;
@@ -1535,6 +1690,8 @@
         isAudioEnded() { return !!(activeAudioEl && activeAudioEl.ended); },
         startTrack,
         stopTrack,
+        startKeepAlive,
+        stopKeepAlive,
         getSongTimeSec,
         getTrackDurationSec,
         getActiveLyric,
@@ -1552,7 +1709,7 @@
         getHitKit() { return hitKitPref; },
         setHitSfxVol(v) {
             sfxVol = Math.max(0, Math.min(1, Number(v)));
-            if (sfxGain && ctx) sfxGain.gain.setTargetAtTime(sfxVol, ctx.currentTime, 0.015);
+            if (sfxGain && ctx) sfxGain.gain.setTargetAtTime(sfxVol * 1.28, ctx.currentTime, 0.012);
         },
         getHitSfxVol() { return sfxVol; },
         resolveHitKit,

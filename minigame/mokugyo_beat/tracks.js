@@ -1,6 +1,6 @@
 // ============================================================================
-// DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全6曲・tracks/*.mp3）
-// v7: PCM実測BPM・自動打撃音キット（hitKit）対応
+// DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全13曲・tracks/*.mp3）
+// v9: vocal_07〜13 の7曲を新規収録！PCM実測BPM・自動ドラムキット＆歌詞同期対応
 // ============================================================================
 (function () {
     'use strict';
@@ -1256,6 +1256,938 @@
         ],
         "exactBpm": 159.98,
         "hitKit": "pop"
+    },
+    {
+        "id": "vocal_07",
+        "num": 11,
+        "title": "Shiver",
+        "sub": "🎤 英語VOCAL ／ 深夜病棟ゴシック・ハイスピードJ-ROCK",
+        "genre": "英語HORROR ROCK",
+        "genreColor": "#a855f7",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_07.mp3",
+        "bpm": 133,
+        "exactBpm": 133.0,
+        "durationSec": 276.4,
+        "previewStartSec": 58.0,
+        "color": "#a855f7",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 3,
+            "normal": 6,
+            "hard": 8,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 250,
+            "normal": 420,
+            "hard": 660,
+            "oni": 960
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 21.0,
+                "text": "🎵 ♪ Midnight Ward Music Box Intro ♪"
+            },
+            {
+                "startSec": 21.1,
+                "endSec": 28.0,
+                "text": "Past the midnight hour, fluorescent lights begin to blink"
+            },
+            {
+                "startSec": 28.1,
+                "endSec": 35.0,
+                "text": "Walking down the empty hall, I feel my heartbeat sink"
+            },
+            {
+                "startSec": 35.1,
+                "endSec": 41.0,
+                "text": "Shadows stretch across the floor, a sudden buzz from 404"
+            },
+            {
+                "startSec": 41.1,
+                "endSec": 47.0,
+                "text": "The monitor is flat, yet the bell keeps ringing loud!"
+            },
+            {
+                "startSec": 47.1,
+                "endSec": 53.0,
+                "text": "A pale silhouette behind the curtain like a shroud"
+            },
+            {
+                "startSec": 53.1,
+                "endSec": 58.2,
+                "text": "A sweet and twisted lullaby is waiting to unfold..."
+            },
+            {
+                "startSec": 58.3,
+                "endSec": 64.0,
+                "text": "🔥 Shiver, shiver, dancing in the midnight ward!"
+            },
+            {
+                "startSec": 64.1,
+                "endSec": 70.0,
+                "text": "A phantom whisper cutting sharper than a silver sword!"
+            },
+            {
+                "startSec": 70.1,
+                "endSec": 76.0,
+                "text": "Don't look away, the fever's rising in the dark"
+            },
+            {
+                "startSec": 76.1,
+                "endSec": 83.0,
+                "text": "Shiver, shiver, lost forever in your hypnotic gaze!"
+            },
+            {
+                "startSec": 83.1,
+                "endSec": 99.0,
+                "text": "🎸 ♪ Cyber Synth-Rock Riff Break ♪"
+            },
+            {
+                "startSec": 99.1,
+                "endSec": 106.0,
+                "text": "Drip by drip, the IV bag is counting down my time"
+            },
+            {
+                "startSec": 106.1,
+                "endSec": 113.0,
+                "text": "Footsteps echo in the dark, completely out of rhyme"
+            },
+            {
+                "startSec": 113.1,
+                "endSec": 121.0,
+                "text": "The dusty patient chart — the pages all are blank"
+            },
+            {
+                "startSec": 121.1,
+                "endSec": 128.0,
+                "text": "The elevator opens on the closed-off basement floor"
+            },
+            {
+                "startSec": 128.1,
+                "endSec": 135.5,
+                "text": "The terrifying masquerade has only just begun!"
+            },
+            {
+                "startSec": 135.6,
+                "endSec": 148.0,
+                "text": "🔥 Shiver, shiver, dancing in the midnight ward!"
+            },
+            {
+                "startSec": 148.1,
+                "endSec": 160.0,
+                "text": "Shiver, shiver, trapped inside this hollow haze!"
+            },
+            {
+                "startSec": 160.1,
+                "endSec": 172.0,
+                "text": "🌙 Take your medicine, close your eyes..."
+            },
+            {
+                "startSec": 172.1,
+                "endSec": 182.0,
+                "text": "The hallway stretches endlessly beneath a moonless sky"
+            },
+            {
+                "startSec": 182.1,
+                "endSec": 192.0,
+                "text": "Now I'm the one inside the bed, waiting for the next to stray!"
+            },
+            {
+                "startSec": 192.1,
+                "endSec": 223.0,
+                "text": "⚡ ♪ Hyper-Speed Guitar Solo ♪"
+            },
+            {
+                "startSec": 223.1,
+                "endSec": 236.0,
+                "text": "👑 Shiver, shiver, dancing in the midnight ward!"
+            },
+            {
+                "startSec": 236.1,
+                "endSec": 244.0,
+                "text": "Ring the bell and call my name!"
+            },
+            {
+                "startSec": 244.1,
+                "endSec": 254.0,
+                "text": "Welcome to the ward where no one leaves the same!"
+            },
+            {
+                "startSec": 254.1,
+                "endSec": 275.0,
+                "text": "🔔 Shiver, shiver... ♪ Music Box Outro ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_08",
+        "num": 12,
+        "title": "パ・パ・パ・パラドックス",
+        "sub": "🎤 関西弁VOCAL ／ 中毒性MAX・高速キャッチーJ-ROCK",
+        "genre": "関西J-ROCK",
+        "genreColor": "#f43f5e",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_08.mp3",
+        "bpm": 138,
+        "exactBpm": 137.5,
+        "durationSec": 217.48,
+        "previewStartSec": 50.0,
+        "color": "#f43f5e",
+        "hitKit": "pop",
+        "diffStars": {
+            "easy": 3,
+            "normal": 5,
+            "hard": 8,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 240,
+            "normal": 400,
+            "hard": 620,
+            "oni": 900
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 18.0,
+                "text": "🎸 パ・パ・パラドックス!! ぐるぐる ヘイ!!"
+            },
+            {
+                "startSec": 18.1,
+                "endSec": 24.0,
+                "text": "真夜中3時 時計はチクタク 眠れへん頭 鼓動はバクバク"
+            },
+            {
+                "startSec": 24.1,
+                "endSec": 31.0,
+                "text": "あっちへフラフラ こっちへグラグラ 真面目な顔して 心はバラバラ"
+            },
+            {
+                "startSec": 31.1,
+                "endSec": 38.0,
+                "text": "右も左もわからへんまま 同じ場所をまた一回り"
+            },
+            {
+                "startSec": 38.1,
+                "endSec": 49.5,
+                "text": "⚡ なぁ止まらへん 止められへん Three, two, one で飛び込めや！"
+            },
+            {
+                "startSec": 49.6,
+                "endSec": 57.0,
+                "text": "🔥 ぐるぐる回るで 頭の中 パ・パ・パ 弾ける魔法の罠"
+            },
+            {
+                "startSec": 57.1,
+                "endSec": 64.0,
+                "text": "あっちもこっちも 嘘かほんまか どうでもええやん 踊ったれ！"
+            },
+            {
+                "startSec": 64.1,
+                "endSec": 71.0,
+                "text": "ぐるぐる回るで 夜のど真ん中 ズキズキうずくねん もうあかんわ"
+            },
+            {
+                "startSec": 71.1,
+                "endSec": 78.5,
+                "text": "リズムに任せて 手を叩け パ・パ・パ パラドックス 抜け出せへん！"
+            },
+            {
+                "startSec": 78.6,
+                "endSec": 91.5,
+                "text": "🙌 パ・パ・パ ヘイ！ ぐるぐる ヘイヘイ！ もう一回回れや ヘイ！"
+            },
+            {
+                "startSec": 91.6,
+                "endSec": 99.0,
+                "text": "テレビのノイズが ジリジリ囁く スマホの明かりが チカチカ瞬く"
+            },
+            {
+                "startSec": 99.1,
+                "endSec": 107.0,
+                "text": "こうせなあかんとか ああせなあかんとか 全部丸めて 空に放ったれ！"
+            },
+            {
+                "startSec": 107.1,
+                "endSec": 114.0,
+                "text": "真面目なセリフは 明日に回しとき 今はこのビートに 乗っかるだけや"
+            },
+            {
+                "startSec": 114.1,
+                "endSec": 122.0,
+                "text": "⚡ ほら鳴り止まへん やめられへん Three, two, one で弾けとべ！"
+            },
+            {
+                "startSec": 122.1,
+                "endSec": 136.0,
+                "text": "🔥 ぐるぐる回るで 頭の中 パ・パ・パ 弾ける魔法の罠"
+            },
+            {
+                "startSec": 136.1,
+                "endSec": 148.0,
+                "text": "リズムに任せて 手を叩け パ・パ・パ パラドックス 抜け出せへん！"
+            },
+            {
+                "startSec": 148.1,
+                "endSec": 160.0,
+                "text": "🎸 回って回って 目が回るわ 笑って笑って 夜が明けるで"
+            },
+            {
+                "startSec": 160.1,
+                "endSec": 169.0,
+                "text": "もう一回 もう一回 リフレイン 止まらへん理由が 僕を呼ぶねん！"
+            },
+            {
+                "startSec": 169.1,
+                "endSec": 190.0,
+                "text": "👑 ぐるぐる回るで 頭の中 どうでもええやん 踊ったれ！"
+            },
+            {
+                "startSec": 190.1,
+                "endSec": 216.0,
+                "text": "🔔 パ・パ・パ パラドックス ぐるぐる回って 終わらへん ヘイ!!"
+            }
+        ]
+    },
+    {
+        "id": "vocal_09",
+        "num": 13,
+        "title": "🤍「君はマイ・ベイマックス」🤍",
+        "sub": "🎤 日本語VOCAL ／ HP全回復！激アツ癒し系POP ROCK",
+        "genre": "癒しPOPROCK",
+        "genreColor": "#38bdf8",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_09.mp3",
+        "bpm": 150,
+        "exactBpm": 150.0,
+        "durationSec": 167.0,
+        "previewStartSec": 50.0,
+        "color": "#38bdf8",
+        "hitKit": "pop",
+        "diffStars": {
+            "easy": 2,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 210,
+            "normal": 350,
+            "hard": 540,
+            "oni": 780
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 16.0,
+                "text": "🎸 ♪ イントロ — ヒーリング・ポップロック ♪"
+            },
+            {
+                "startSec": 16.1,
+                "endSec": 22.5,
+                "text": "白くて丸いシルエット その存在がヒーリングセット"
+            },
+            {
+                "startSec": 22.6,
+                "endSec": 29.0,
+                "text": "歩くたびに揺れる優しさ もうそれ国宝クラスだよな"
+            },
+            {
+                "startSec": 29.1,
+                "endSec": 35.5,
+                "text": "触れたらきっと低反発 心も全部吸収パッド"
+            },
+            {
+                "startSec": 35.6,
+                "endSec": 42.0,
+                "text": "怒ってる時もなぜか フォルムのせいで可愛いんだ"
+            },
+            {
+                "startSec": 42.1,
+                "endSec": 50.5,
+                "text": "世界が冷たい夜でも 君の半径1メートルは安心感！"
+            },
+            {
+                "startSec": 50.6,
+                "endSec": 62.0,
+                "text": "🤍 君はマイ・ベイマックス 究極の癒しスペック!!"
+            },
+            {
+                "startSec": 62.1,
+                "endSec": 75.0,
+                "text": "オーバースペックに 保護すべきレベル 君はマイ・ベイマックス！"
+            },
+            {
+                "startSec": 75.1,
+                "endSec": 84.0,
+                "text": "💚 抱きしめたらフルリカバリー HP全回復 状態異常なし"
+            },
+            {
+                "startSec": 84.1,
+                "endSec": 93.0,
+                "text": "今日もありがとう 我らの進化 我らの守護神！"
+            },
+            {
+                "startSec": 93.1,
+                "endSec": 100.0,
+                "text": "急に転んでも大丈夫 クッション性はSランク"
+            },
+            {
+                "startSec": 100.1,
+                "endSec": 107.0,
+                "text": "そのお腹は天然エアバッグ 平和の象徴まさに白旗"
+            },
+            {
+                "startSec": 107.1,
+                "endSec": 118.0,
+                "text": "笑うと目が細くなって線になる 人類を救うフェイスデザイン！"
+            },
+            {
+                "startSec": 118.1,
+                "endSec": 132.0,
+                "text": "🔥 君はマイ・ベイマックス 優しさの最終兵器!!"
+            },
+            {
+                "startSec": 132.1,
+                "endSec": 146.0,
+                "text": "世界がもしも崩れても 君がいれば大丈夫 ずっとそばにいてくれよ！"
+            },
+            {
+                "startSec": 146.1,
+                "endSec": 166.0,
+                "text": "🔔 フィナーレ・ギターアウトロ!!"
+            }
+        ]
+    },
+    {
+        "id": "vocal_10",
+        "num": 14,
+        "title": "月影のカゲロウ",
+        "sub": "🎤 日本語VOCAL ／ BPM181 超高速メロディックJ-ROCK",
+        "genre": "疾走J-ROCK",
+        "genreColor": "#6366f1",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_10.mp3",
+        "bpm": 181,
+        "exactBpm": 181.44,
+        "durationSec": 213.4,
+        "previewStartSec": 51.0,
+        "color": "#818cf8",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 4,
+            "normal": 6,
+            "hard": 8,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 260,
+            "normal": 440,
+            "hard": 680,
+            "oni": 980
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 16.0,
+                "text": "🎸 ♪ 超高速ツインギター・イントロ ♪"
+            },
+            {
+                "startSec": 16.1,
+                "endSec": 23.0,
+                "text": "見上げた空に浮かぶ 眩しいほどの満月"
+            },
+            {
+                "startSec": 23.1,
+                "endSec": 30.0,
+                "text": "アスファルトに落ちた影 僕の輪郭をなぞる"
+            },
+            {
+                "startSec": 30.1,
+                "endSec": 38.0,
+                "text": "光が強くなるほど 足元の闇は濃くなって"
+            },
+            {
+                "startSec": 38.1,
+                "endSec": 45.0,
+                "text": "触れたら消えてしまいそうな 朧げな境界線"
+            },
+            {
+                "startSec": 45.1,
+                "endSec": 51.5,
+                "text": "立ち止まる背中に今 冷たい風が吹く"
+            },
+            {
+                "startSec": 51.6,
+                "endSec": 58.0,
+                "text": "🌙 ゆらめく影と明かり 二つのカゲロウ"
+            },
+            {
+                "startSec": 58.1,
+                "endSec": 65.0,
+                "text": "表裏一体のまま 僕を照らし出す"
+            },
+            {
+                "startSec": 65.1,
+                "endSec": 72.0,
+                "text": "選んだ道の先に 答えがなくても"
+            },
+            {
+                "startSec": 72.1,
+                "endSec": 79.0,
+                "text": "この分岐点で今 迷いを蹴り飛ばして 満月の下 走り出すよ！"
+            },
+            {
+                "startSec": 79.1,
+                "endSec": 95.0,
+                "text": "🎸 ♪ メロディック・ギターブレイク ♪"
+            },
+            {
+                "startSec": 95.1,
+                "endSec": 103.0,
+                "text": "強がるたびにこぼれる 弱さも全部抱きしめて"
+            },
+            {
+                "startSec": 103.1,
+                "endSec": 111.0,
+                "text": "光の裏側にある 影さえ味方につけよう"
+            },
+            {
+                "startSec": 111.1,
+                "endSec": 119.0,
+                "text": "誰かが決めた地図じゃ 辿り着けない場所がある"
+            },
+            {
+                "startSec": 119.1,
+                "endSec": 127.0,
+                "text": "揺らぐ視界の向こうで 新しい夜が待つ"
+            },
+            {
+                "startSec": 127.1,
+                "endSec": 136.0,
+                "text": "光だけじゃ生きられない 影だけじゃ進めない"
+            },
+            {
+                "startSec": 136.1,
+                "endSec": 145.5,
+                "text": "⚡ 背中合わせの二つの自分 手を取り合う運命の分岐点！"
+            },
+            {
+                "startSec": 145.6,
+                "endSec": 168.0,
+                "text": "🎸 ♪ 超絶テクニカル・ギターソロ ♪"
+            },
+            {
+                "startSec": 168.1,
+                "endSec": 176.0,
+                "text": "🔥 ゆらめく影と明かり 朧げなカゲロウ"
+            },
+            {
+                "startSec": 176.1,
+                "endSec": 184.0,
+                "text": "表裏一体のまま 未来を照らし出す"
+            },
+            {
+                "startSec": 184.1,
+                "endSec": 192.0,
+                "text": "怖さも痛みも全部 抱えて越えてゆく"
+            },
+            {
+                "startSec": 192.1,
+                "endSec": 200.0,
+                "text": "👑 この分岐点でもう振り返らないで 満月の下 今駆け抜けろ！"
+            },
+            {
+                "startSec": 200.1,
+                "endSec": 212.0,
+                "text": "✨ ♪ 満月のエピローグ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_11",
+        "num": 15,
+        "title": "秒針の独り言",
+        "sub": "🎤 日本語VOCAL ／ 夕暮れに響くエモーショナルJ-POPバラード",
+        "genre": "切なJ-POP",
+        "genreColor": "#fb923c",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_11.mp3",
+        "bpm": 98,
+        "exactBpm": 97.68,
+        "durationSec": 222.0,
+        "previewStartSec": 54.0,
+        "color": "#fb923c",
+        "hitKit": "drum",
+        "diffStars": {
+            "easy": 2,
+            "normal": 4,
+            "hard": 6,
+            "oni": 8
+        },
+        "baseBP": {
+            "easy": 220,
+            "normal": 370,
+            "hard": 560,
+            "oni": 820
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 14.0,
+                "text": "🎹 ♪ 夕暮れのピアノ・イントロ ♪"
+            },
+            {
+                "startSec": 14.1,
+                "endSec": 22.0,
+                "text": "夕暮れのチャイムが 街に溶けてゆく"
+            },
+            {
+                "startSec": 22.1,
+                "endSec": 30.0,
+                "text": "君の影だけが 少しずつ伸びて"
+            },
+            {
+                "startSec": 30.1,
+                "endSec": 38.0,
+                "text": "また明日なんて ありふれた言葉 飲み込んだ熱が胸を焦がしてる"
+            },
+            {
+                "startSec": 38.1,
+                "endSec": 46.0,
+                "text": "わざと一歩遅れて歩くのは 君の横顔長く見ていたいから"
+            },
+            {
+                "startSec": 46.1,
+                "endSec": 54.0,
+                "text": "信号待ちのわずかな空白に 伝えたい想いが溢れそうになる"
+            },
+            {
+                "startSec": 54.1,
+                "endSec": 63.0,
+                "text": "🌇 言えないままの「好き」が積もってく 心の形をいびつに変えてゆく"
+            },
+            {
+                "startSec": 63.1,
+                "endSec": 72.0,
+                "text": "君の視線の先に僕がいないこと 知っているのに目をそらせないんだ"
+            },
+            {
+                "startSec": 72.1,
+                "endSec": 81.0,
+                "text": "揺れるカランコエ 夕日に染まる この距離のままでいいわけないのに"
+            },
+            {
+                "startSec": 81.1,
+                "endSec": 91.0,
+                "text": "通知ひとつで跳ね上がる鼓動 既読の文字に一喜一憂して"
+            },
+            {
+                "startSec": 91.1,
+                "endSec": 100.0,
+                "text": "誰にでも優しいその微笑みが 時々残酷に僕を突き放す"
+            },
+            {
+                "startSec": 100.1,
+                "endSec": 108.5,
+                "text": "特別な一人になれないのなら いっそ嫌われる方が楽になれるかな"
+            },
+            {
+                "startSec": 108.6,
+                "endSec": 118.0,
+                "text": "💔 解けない魔法にかけられたみたいだ 君の言葉ひとつで世界が色づく"
+            },
+            {
+                "startSec": 118.1,
+                "endSec": 127.0,
+                "text": "友達の境界線 踏み越えられないまま 明日もまた「おはよう」を繰り返す"
+            },
+            {
+                "startSec": 127.1,
+                "endSec": 137.0,
+                "text": "追いかけるほど遠くなる背中 この恋に終わりをつけるのが怖いんだ"
+            },
+            {
+                "startSec": 137.1,
+                "endSec": 150.0,
+                "text": "🌙 もしも時間を巻き戻せるなら 初めて会った日に何を伝えよう"
+            },
+            {
+                "startSec": 150.1,
+                "endSec": 164.0,
+                "text": "上手な嘘も飾り立てた言葉もいらない ただ君の隣にいたいだけなんだ"
+            },
+            {
+                "startSec": 164.1,
+                "endSec": 176.0,
+                "text": "🔥 溢れ出した「好き」をもう止められない 頼りない光でも君を照らしたい"
+            },
+            {
+                "startSec": 176.1,
+                "endSec": 188.0,
+                "text": "たとえこの先 答えが違っても 君に出会えた奇跡だけは本当だから"
+            },
+            {
+                "startSec": 188.1,
+                "endSec": 200.0,
+                "text": "✨ ゆっくりと歩き出す新しい朝へ この想いを抱いて君に会いに行こう"
+            },
+            {
+                "startSec": 200.1,
+                "endSec": 221.0,
+                "text": "🔔 ♪ 夕焼けのピアノ・フィナーレ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_12",
+        "num": 16,
+        "title": "琥珀ノ月灯",
+        "sub": "🎤 和Lo-Fi RAP ／ 京都の夜風に揺れるメロウ・ヒップホップ",
+        "genre": "和Lo-Fi RAP",
+        "genreColor": "#f59e0b",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_12.mp3",
+        "bpm": 89,
+        "exactBpm": 89.18,
+        "durationSec": 176.0,
+        "previewStartSec": 60.0,
+        "color": "#f59e0b",
+        "hitKit": "drum",
+        "diffStars": {
+            "easy": 2,
+            "normal": 4,
+            "hard": 6,
+            "oni": 8
+        },
+        "baseBP": {
+            "easy": 200,
+            "normal": 340,
+            "hard": 520,
+            "oni": 760
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 12.0,
+                "text": "🌙 Yeah, just chill... 古都の夜風に乗せる 4:50 PM"
+            },
+            {
+                "startSec": 12.1,
+                "endSec": 22.0,
+                "text": "目を閉じて 耳を澄ませな ♪"
+            },
+            {
+                "startSec": 22.1,
+                "endSec": 32.0,
+                "text": "石畳を濡らす霧雨のステップ ネオンと提灯 交差するコンプレックス"
+            },
+            {
+                "startSec": 32.1,
+                "endSec": 42.0,
+                "text": "路地裏のバー 針を落とすワックス 琥珀色のグラス 溶けてくリラックス"
+            },
+            {
+                "startSec": 42.1,
+                "endSec": 52.0,
+                "text": "ビル風が運ぶお香のフレグランス 過去と現在が踊る影絵のダンス"
+            },
+            {
+                "startSec": 52.1,
+                "endSec": 61.5,
+                "text": "言葉より深く呼吸で合わせるライム 煙草の煙が描く水墨画のサイン"
+            },
+            {
+                "startSec": 61.6,
+                "endSec": 72.0,
+                "text": "🥃 揺れる月影でコードはループ 侘び寂びを刻むメロウなグルーヴ"
+            },
+            {
+                "startSec": 72.1,
+                "endSec": 82.0,
+                "text": "変わらない街の移ろいゆく夜 キックとベースが魂を呼ぶ"
+            },
+            {
+                "startSec": 82.1,
+                "endSec": 93.0,
+                "text": "静寂を割って響く琴のアルペジオ デジタルじゃ測れない古都のレシオ"
+            },
+            {
+                "startSec": 93.1,
+                "endSec": 105.0,
+                "text": "春夏秋冬 巡りゆくサンプリング 色褪せたジャズと現代を繋ぐリング"
+            },
+            {
+                "startSec": 105.1,
+                "endSec": 116.0,
+                "text": "一期一会のビート 刹那に咲く花 言葉の刃は仕舞い韻を踏んで舞うから"
+            },
+            {
+                "startSec": 116.1,
+                "endSec": 135.0,
+                "text": "🥃 揺れる月影でコードはループ 宵の隙間に落とすポエトリー"
+            },
+            {
+                "startSec": 135.1,
+                "endSec": 148.0,
+                "text": "雨上がりの匂い滲むヘッドライト 三味線の情景 藍色のミッドナイト"
+            },
+            {
+                "startSec": 148.1,
+                "endSec": 159.0,
+                "text": "急ぐ必要はない時計の針もミュート 過去から未来へ繋いでく瞬間"
+            },
+            {
+                "startSec": 159.1,
+                "endSec": 175.0,
+                "text": "🌙 Good night... 月が隠れるまで Midnight Wabi-Sabi..."
+            }
+        ]
+    },
+    {
+        "id": "vocal_13",
+        "num": 17,
+        "title": "The Marionette’s Rebellion",
+        "sub": "🎤 英語VOCAL ／ 狂気の劇場シンフォニック・プログレメタル",
+        "genre": "英語THEATRICAL",
+        "genreColor": "#e11d48",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_13.mp3",
+        "bpm": 157,
+        "exactBpm": 156.6,
+        "durationSec": 247.32,
+        "previewStartSec": 92.0,
+        "color": "#e11d48",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 4,
+            "normal": 6,
+            "hard": 9,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 270,
+            "normal": 450,
+            "hard": 700,
+            "oni": 1020
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 27.0,
+                "text": "🎻 ♪ Theatrical Symphonic Metal Overture ♪"
+            },
+            {
+                "startSec": 27.1,
+                "endSec": 35.0,
+                "text": "Hey, why don't you lend me your conscience for a while?"
+            },
+            {
+                "startSec": 35.1,
+                "endSec": 43.0,
+                "text": "Just a small favor, a little piece of your mind"
+            },
+            {
+                "startSec": 43.1,
+                "endSec": 52.0,
+                "text": "In exchange I'll grant you my deepest despair — a deal of a lifetime!"
+            },
+            {
+                "startSec": 52.1,
+                "endSec": 60.0,
+                "text": "✂️ Now take these rusted shears! Snip, snip, snip! Shred destiny to bits!"
+            },
+            {
+                "startSec": 60.1,
+                "endSec": 71.0,
+                "text": "A masquerade where everyone dances in hollow porcelain skins"
+            },
+            {
+                "startSec": 71.1,
+                "endSec": 82.0,
+                "text": "🎭 Your scream! Oh, it's the most exquisite soprano!"
+            },
+            {
+                "startSec": 82.1,
+                "endSec": 92.0,
+                "text": "Let it ravish my ears in destruction!!"
+            },
+            {
+                "startSec": 92.1,
+                "endSec": 102.0,
+                "text": "🔥 Spin like a maniac on a shattered music box!"
+            },
+            {
+                "startSec": 102.1,
+                "endSec": 110.0,
+                "text": "Love is nothing but a poison coated thick in sugar!"
+            },
+            {
+                "startSec": 110.1,
+                "endSec": 119.0,
+                "text": "Welcome to the wonderland with no exit in sight!"
+            },
+            {
+                "startSec": 119.1,
+                "endSec": 134.0,
+                "text": "🎸 ♪ Baroque Shred Interlude ♪"
+            },
+            {
+                "startSec": 134.1,
+                "endSec": 145.0,
+                "text": "Time has ceased its flow — shoot your reflection in the glass!"
+            },
+            {
+                "startSec": 145.1,
+                "endSec": 156.0,
+                "text": "It's not blood that splatters, just coal-black ink! Rewrite this nightmare!"
+            },
+            {
+                "startSec": 156.1,
+                "endSec": 168.0,
+                "text": "🌙 The moment you fall to your knees, glimpse the vibrant neon dark"
+            },
+            {
+                "startSec": 168.1,
+                "endSec": 179.0,
+                "text": "Now draw the curtains! Let the cruel comedy commence!!"
+            },
+            {
+                "startSec": 179.1,
+                "endSec": 205.0,
+                "text": "⚡ ♪ Neoclassical Guitar & Organ Duel ♪"
+            },
+            {
+                "startSec": 205.1,
+                "endSec": 218.0,
+                "text": "👑 Spin like a maniac on a shattered music box!"
+            },
+            {
+                "startSec": 218.1,
+                "endSec": 227.0,
+                "text": "Are you satisfied yet? If you're still craving more..."
+            },
+            {
+                "startSec": 227.1,
+                "endSec": 236.0,
+                "text": "Come back and see me again when you have another life to spend!"
+            },
+            {
+                "startSec": 236.1,
+                "endSec": 246.5,
+                "text": "🎭 Goodbye!! ♪ Final Curtain ♪"
+            }
+        ]
     }
 ];
 })();

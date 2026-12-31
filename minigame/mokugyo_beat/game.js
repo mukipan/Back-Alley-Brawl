@@ -83,7 +83,7 @@
             hiSpeed: 1.4,
             offsetMs: 0,
             hitKit: 'auto',
-            hitSfxVol: 75,
+            hitSfxVol: 85,
             clearedTracks: {},  // { trackId: { easy, normal, hard, oni } }
             crowns: {},         // { `${trackId}_${diff}`: 0|1(銀)|2(金ノーミス)|3(虹全良) }
             bestScores: {},     // { `${trackId}_${diff}`: { score, rank, acc, fc, ap, crown } }
@@ -100,9 +100,11 @@
                 const m = Object.assign({}, def, d);
                 m.offeringLv = Math.max(1, Math.min(5, Number(m.offeringLv) || 1));
                 m.hiSpeed = Math.max(0.8, Math.min(2.6, Number(m.hiSpeed) || 1.4));
-                m.offsetMs = Math.max(-100, Math.min(100, Math.round(Number(m.offsetMs) || 0)));
+                m.offsetMs = Math.max(-200, Math.min(200, Math.round(Number(m.offsetMs) || 0)));
                 if (typeof m.hitKit !== 'string') m.hitKit = 'auto';
-                m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 75)));
+                if (m.hitKit === 'temple') m.hitKit = 'taiko';
+                if (m.hitKit === 'soft')   m.hitKit = 'drum';
+                m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 85)));
                 if (!m.clearedTracks || typeof m.clearedTracks !== 'object') m.clearedTracks = {};
                 if (!m.bestScores || typeof m.bestScores !== 'object') m.bestScores = {};
                 if (!m.crowns || typeof m.crowns !== 'object') m.crowns = {};
@@ -619,7 +621,7 @@
         updatePlayHud();
     }
 
-    function registerJudgment(grade, lane, deltaSec, isChord) {
+    function registerJudgment(grade, lane, deltaSec, isChord, skipSfx) {
         if (!play) return;
         play.counts[grade]++;
         play.lastHitAge = 0;
@@ -638,7 +640,7 @@
             play.judgeColor = '#f87171';
             play.fastSlow = '';
             play.judgeTextTimer = 0.55;
-            window.MB_MUSIC.playHitSfx('miss', lane, false);
+            if (!skipSfx) window.MB_MUSIC.playHitSfx('miss', lane, false);
             return;
         }
 
@@ -670,17 +672,20 @@
         play.judgeTextTimer = 0.55;
 
         play.hitFx.push({ lane, color: play.judgeColor, life: 0.16, maxLife: 0.16 });
-        window.MB_MUSIC.playHitSfx(grade, lane, isChord);
+        if (!skipSfx) window.MB_MUSIC.playHitSfx(grade, lane, isChord);
     }
 
     function onLanePress(lane) {
         if (!play || appState !== 'playing' || play.finished) return;
-        play.laneDown[lane] = true;
-        play.lanePressGlow[lane] = 1.0;
-        const pad = document.getElementById(`pad-l${lane}`);
-        if (pad) pad.classList.add('pressed');
 
+        // 1. Bell Mash Mode -> Fire Bell SFX FIRST (zero delay before DOM/HUD work!)
         if (play.bellActive) {
+            window.MB_MUSIC.playBellHitSfx(play.bellHits + 1);
+            play.laneDown[lane] = true;
+            play.lanePressGlow[lane] = 1.0;
+            const pad = document.getElementById(`pad-l${lane}`);
+            if (pad) pad.classList.add('pressed');
+
             play.bellHits++;
             play.combo++;
             play.purifiedTotal++;
@@ -692,12 +697,12 @@
             play.liveBP += Math.round(4 * play.offeringMult);
             play.soulGauge = Math.min(100, play.soulGauge + 0.9);
             play.hitFx.push({ lane, color: '#fde047', life: 0.22, maxLife: 0.22 });
-            window.MB_MUSIC.playBellHitSfx(play.bellHits);
             updatePlayHud();
             return;
         }
 
-        const songT = play.songTime;
+        // 2. Sample exact current audio clock right at tap instant (eliminates up to 16ms rAF frame lag!)
+        const songT = window.MB_MUSIC.getSongTimeSec() - (saveData.offsetMs / 1000);
         let bestNote = null, bestAbs = 999, bestDelta = 0;
 
         for (let i = 0; i < play.notes.length; i++) {
@@ -711,27 +716,44 @@
             if (nt.time > songT + WIN_MISS + 0.05) break;
         }
 
+        let grade = null;
+        if (bestNote) {
+            if (bestAbs <= WIN_PERFECT) grade = 'perfect';
+            else if (bestAbs <= WIN_GREAT) grade = 'great';
+            else if (bestAbs <= WIN_GOOD) grade = 'good';
+            else grade = 'miss';
+        }
+
+        // 3. FIRE ZERO-LATENCY DRUM SFX IMMEDIATELY — BEFORE ANY DOM / HUD WORK!
+        //    Even empty taps play a crisp lighter drum tap so every tap feels physically locked to your finger!
+        window.MB_MUSIC.playHitSfx(
+            grade || 'tap',
+            lane,
+            !!(bestNote && bestNote.kind === 'chord')
+        );
+
+        // 4. Visual Pad Flash & Judgment Bookkeeping
+        play.laneDown[lane] = true;
+        play.lanePressGlow[lane] = 1.0;
+        const pad = document.getElementById(`pad-l${lane}`);
+        if (pad) pad.classList.add('pressed');
+
         if (!bestNote) return;
 
         bestNote.judged = true;
-        let grade = 'miss';
-        if (bestAbs <= WIN_PERFECT) grade = 'perfect';
-        else if (bestAbs <= WIN_GREAT) grade = 'great';
-        else if (bestAbs <= WIN_GOOD) grade = 'good';
-
         if (bestNote.kind === 'hold') {
             if (grade === 'miss') {
                 bestNote.missed = true;
-                registerJudgment('miss', lane, bestDelta, false);
+                registerJudgment('miss', lane, bestDelta, false, true);
             } else {
                 bestNote.holding = true;
                 bestNote.lastTickTime = songT;
-                registerJudgment(grade, lane, bestDelta, false);
+                registerJudgment(grade, lane, bestDelta, false, true);
             }
         } else {
             bestNote.completed = true;
             if (grade === 'miss') bestNote.missed = true;
-            registerJudgment(grade, lane, bestDelta, bestNote.kind === 'chord');
+            registerJudgment(grade, lane, bestDelta, bestNote.kind === 'chord', true);
         }
         updatePlayHud();
     }
@@ -743,7 +765,7 @@
         if (pad) pad.classList.remove('pressed');
 
         if (appState !== 'playing' || play.finished) return;
-        const songT = play.songTime;
+        const songT = window.MB_MUSIC.getSongTimeSec() - (saveData.offsetMs / 1000);
         for (let i = 0; i < play.notes.length; i++) {
             const nt = play.notes[i];
             if (nt.kind === 'hold' && nt.lane === lane && nt.holding && !nt.completed) {
@@ -927,11 +949,12 @@
             if (all4) unlockTitleIfNew('all4_clear', newTitles);
             if (play.track.hasVocal) unlockTitleIfNew('vocal_first', newTitles);
             const bundledVocals = window.MB_MUSIC.TRACKS.filter((t) => t.hasVocal && !t.isLocalCustom);
-            const allVoc = bundledVocals.length > 0 && bundledVocals.every((tr) => {
+            const clearedVocalCnt = bundledVocals.filter((tr) => {
                 const rec = saveData.clearedTracks[tr.id];
                 return rec && (rec.easy || rec.normal || rec.hard || rec.oni);
-            });
-            if (allVoc) unlockTitleIfNew('vocal_all6', newTitles);
+            }).length;
+            if (clearedVocalCnt >= 6) unlockTitleIfNew('vocal_all6', newTitles);
+            if (bundledVocals.length > 0 && clearedVocalCnt >= bundledVocals.length) unlockTitleIfNew('vocal_all13', newTitles);
             if (play.diff === 'hard') unlockTitleIfNew('hard_clear', newTitles);
             if (play.diff === 'oni') unlockTitleIfNew('oni_clear', newTitles);
             if (play.diff === 'oni' && play.track.id === 'halloween_fudomyoo') unlockTitleIfNew('boss_oni', newTitles);
@@ -1325,7 +1348,7 @@
             renderDiffSelectStep();
         },
         adjustOffset(deltaMs) {
-            saveData.offsetMs = Math.max(-100, Math.min(100, saveData.offsetMs + deltaMs));
+            saveData.offsetMs = Math.max(-200, Math.min(200, saveData.offsetMs + deltaMs));
             persistSave();
             window.MB_MUSIC.playUiClick(740);
             renderDiffSelectStep();
@@ -1454,6 +1477,13 @@
             }
         } catch (_) {}
         selectedTrackId = window.MB_MUSIC.TRACKS[0].id;
+        const unlockOnce = () => {
+            if (window.MB_MUSIC) window.MB_MUSIC.init();
+            window.removeEventListener('touchstart', unlockOnce);
+            window.removeEventListener('pointerdown', unlockOnce);
+        };
+        window.addEventListener('touchstart', unlockOnce, { passive: true });
+        window.addEventListener('pointerdown', unlockOnce, { passive: true });
         bindInputs();
         window.addEventListener('resize', () => { if (appState === 'playing' || appState === 'result') syncStageCanvas(); });
         window.addEventListener('orientationchange', () => {

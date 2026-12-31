@@ -593,8 +593,8 @@
                     <div class="calib-group">
                         <span class="calib-ctl">落下速度 <button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(-0.2)">−</button><b id="cfg-speed-val">1.4x</b><button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(0.2)">＋</button></span>
                         <span class="calib-ctl">音ズレ <button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(-10)">−</button><b id="cfg-offset-val">+0ms</b><button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(10)">＋</button></span>
-                        <span class="calib-ctl">打撃音 <button type="button" id="cfg-kit-btn" class="calib-btn" onclick="MB_APP.cycleHitKit()">🎵 曲に自動</button><button type="button" class="calib-btn" title="打撃音を試し打ち" onclick="MB_APP.testHitSound()">🔊</button></span>
-                        <span class="calib-ctl">打撃音量 <button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(-15)">−</button><b id="cfg-sfx-val">75%</b><button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(15)">＋</button></span>
+                        <span class="calib-ctl">打撃音 <button type="button" id="cfg-kit-btn" class="calib-btn" onclick="MB_APP.cycleHitKit()">🎵 曲に自動(ドラム)</button><button type="button" class="calib-btn" title="打撃音を試し打ち" onclick="MB_APP.testHitSound()">🔊</button></span>
+                        <span class="calib-ctl">打撃音量 <button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(-15)">−</button><b id="cfg-sfx-val">85%</b><button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(15)">＋</button></span>
                     </div>
                     <button type="button" id="btn-start-selected-song" onclick="MB_APP.startSelectedSong()">🥁 演奏スタート!! ▶</button>
                 </div>
@@ -610,7 +610,7 @@
         <!-- Tab 3: 16 Titles & Bonus BP -->
         <section id="tab-titles" class="tab-scroll hidden">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:900;color:#fde68a;">
-                <span id="titles-count-lbl">獲得称号：0 / 16 種</span>
+                <span id="titles-count-lbl">獲得称号：0 / 17 種</span>
                 <span style="font-size:10.5px;color:#86efac;">達成時にボーナスBPが即座に本編へ加算！</span>
             </div>
             <div id="titles-grid"></div>
@@ -646,10 +646,10 @@
 
         <div id="lane-pads-wrap">
         <div id="lane-pads">
-            <button type="button" id="pad-l0" class="lane-pad l0">🎃 1<span class="pad-sub">ポク (D/1)</span></button>
-            <button type="button" id="pad-l1" class="lane-pad l1">👻 2<span class="pad-sub">コク (F/2)</span></button>
-            <button type="button" id="pad-l2" class="lane-pad l2">🥁 3<span class="pad-sub">ポク (J/3)</span></button>
-            <button type="button" id="pad-l3" class="lane-pad l3">🔔 4<span class="pad-sub">コク (K/4)</span></button>
+            <button type="button" id="pad-l0" class="lane-pad l0">🥁 1<span class="pad-sub">ドン (D/1)</span></button>
+            <button type="button" id="pad-l1" class="lane-pad l1">⚡ 2<span class="pad-sub">タン (F/2)</span></button>
+            <button type="button" id="pad-l2" class="lane-pad l2">⚡ 3<span class="pad-sub">タン (J/3)</span></button>
+            <button type="button" id="pad-l3" class="lane-pad l3">🥁 4<span class="pad-sub">ドン (K/4)</span></button>
         </div>
         </div>
     </section>
@@ -732,11 +732,11 @@
 <script src="../../js/chars/amaterasu.js?v=2d133"></script>
 <script src="../../js/chars/hellshred.js?v=2d133"></script>
 
-<script src="tracks_data.js?v=7"></script>
-<script src="tracks.js?v=7"></script>
-<script src="music.js?v=7"></script>
-<script src="charts.js?v=7"></script>
+<script src="tracks_data.js?v=9"></script>
+<script src="tracks.js?v=9"></script>
+<script src="music.js?v=9"></script>
+<script src="charts.js?v=9"></script>
 <script src="renderer.js?v=7"></script>
-<script src="game.js?v=7"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
