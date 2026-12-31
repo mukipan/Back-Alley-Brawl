@@ -83,6 +83,7 @@
             hiSpeed: 1.4,
             offsetMs: 0,
             hitKit: 'arcade',
+            hitSyncMode: 'just',
             hitSfxVol: 80,
             clearedTracks: {},  // { trackId: { easy, normal, hard, oni } }
             crowns: {},         // { `${trackId}_${diff}`: 0|1(銀)|2(金ノーミス)|3(虹全良) }
@@ -108,6 +109,7 @@
                     else if (m.hitKit === 'drum') m.hitKit = 'beatdrum';
                     else m.hitKit = 'arcade';
                 }
+                m.hitSyncMode = (m.hitSyncMode === 'live') ? 'live' : 'just';
                 m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 80)));
                 if (!m.clearedTracks || typeof m.clearedTracks !== 'object') m.clearedTracks = {};
                 if (!m.bestScores || typeof m.bestScores !== 'object') m.bestScores = {};
@@ -395,6 +397,11 @@
             const ko = window.MB_MUSIC.HIT_KITS.find((k) => k.id === saveData.hitKit) || window.MB_MUSIC.HIT_KITS[0];
             kitEl.textContent = ko.label;
         }
+        const syncEl = document.getElementById('cfg-sync-btn');
+        if (syncEl && window.MB_MUSIC && window.MB_MUSIC.HIT_SYNC_MODES) {
+            const sm = window.MB_MUSIC.HIT_SYNC_MODES.find((s) => s.id === saveData.hitSyncMode) || window.MB_MUSIC.HIT_SYNC_MODES[0];
+            syncEl.textContent = sm.label;
+        }
         const volEl = document.getElementById('cfg-sfx-val');
         if (volEl) volEl.textContent = `${saveData.hitSfxVol}%`;
 
@@ -570,6 +577,7 @@
             maxCombo: 0,
             purifiedTotal: 0,
             counts: { perfect: 0, great: 0, good: 0, miss: 0 },
+            hitDeltasMs: [],
             bellHits: 0,
             bellActive: false,
             bellRemainingSec: 0,
@@ -602,6 +610,9 @@
         syncStageCanvas();
         updateLyricsBar();
         window.MB_MUSIC.startTrack(track, { speed, leadInSec: useLeadIn, loop: false });
+        if (saveData.hitSyncMode === 'just' && window.MB_MUSIC.startBeatLockStem) {
+            window.MB_MUSIC.startBeatLockStem(play.notes);
+        }
         updatePlayHud();
     }
 
@@ -637,6 +648,9 @@
         clearAllPadPressed();
         updateLyricsBar();
         window.MB_MUSIC.startTrack(play.track, { speed: play.speedMult, leadInSec: (play.track.isExternal && !window.MB_MUSIC.isBufferDecoded(play.track.id)) ? 0 : 1.2, loop: false });
+        if (saveData.hitSyncMode === 'just' && window.MB_MUSIC.startBeatLockStem) {
+            window.MB_MUSIC.startBeatLockStem(play.notes);
+        }
         updatePlayHud();
     }
 
@@ -646,6 +660,9 @@
         play.lastHitAge = 0;
 
         if (grade === 'miss') {
+            if (saveData.hitSyncMode === 'just' && window.MB_MUSIC.setStemGate) {
+                window.MB_MUSIC.setStemGate(false);
+            }
             play.combo = 0;
             if (play.isEndless) {
                 const dmg = play.diff === 'oni' ? 14 : (play.diff === 'hard' ? 12 : (play.diff === 'normal' ? 10 : 8));
@@ -663,6 +680,9 @@
             return;
         }
 
+        if (typeof deltaSec === 'number' && isFinite(deltaSec) && Math.abs(deltaSec) <= WIN_GOOD && !isChord) {
+            play.hitDeltasMs.push(deltaSec * 1000);
+        }
         play.combo++;
         play.purifiedTotal++;
         if (play.combo > play.maxCombo) play.maxCombo = play.combo;
@@ -743,20 +763,30 @@
             else grade = 'miss';
         }
 
-        // 3. FIRE ZERO-LATENCY HIT SFX IMMEDIATELY — BEFORE ANY DOM / HUD WORK!
-        //    Passes musical `beatRole` ('kick'|'snare'|'hat'|'chord') so Beat-Synced Drums ALWAYS groove cleanly!
+        // 3. HIT SFX ROUTING:
+        //    - 'just' (0ms Beat-Lock Stem): hardware-scheduled on exact song beat! Open gate on hit (ZERO flam!).
+        //    - 'live' (Realtime Tap): fire instant 18ms tactile/drum feedback right on finger press!
         const isChordHit = !!(bestNote && bestNote.kind === 'chord');
         const beatRole = bestNote
             ? (bestNote.beatRole || (isChordHit ? 'chord' : computeLiveBeatRole(songT)))
             : computeLiveBeatRole(songT);
-        window.MB_MUSIC.playHitSfx(
-            grade || 'tap',
-            lane,
-            isChordHit,
-            null,
-            play.track,
-            beatRole
-        );
+        if (saveData.hitSyncMode === 'just') {
+            if (bestNote && grade !== 'miss') {
+                if (window.MB_MUSIC.setStemGate) window.MB_MUSIC.setStemGate(true);
+            } else if (bestNote && grade === 'miss') {
+                if (window.MB_MUSIC.setStemGate) window.MB_MUSIC.setStemGate(false);
+                window.MB_MUSIC.playHitSfx('miss', lane, false);
+            }
+        } else {
+            window.MB_MUSIC.playHitSfx(
+                grade || 'tap',
+                lane,
+                isChordHit,
+                null,
+                play.track,
+                beatRole
+            );
+        }
 
         // 4. Visual Pad Flash & Judgment Bookkeeping
         play.laneDown[lane] = true;
@@ -1045,6 +1075,29 @@
             <div class="rs-box"><span style="color:#f87171;">煩悩/雑念</span><b>${play.counts.good} / ${play.counts.miss}</b></div>
         `;
 
+        // Result-Screen Real-Play Timing Diagnostics & 1-Tap Offset Sync!
+        const timingBox = document.getElementById('res-timing-box');
+        if (timingBox) {
+            const deltas = (play.hitDeltasMs || []).slice().sort((a, b) => a - b);
+            if (deltas.length >= 6) {
+                const mid = Math.floor(deltas.length / 2);
+                const medMs = deltas.length % 2 === 1 ? deltas[mid] : (deltas[mid - 1] + deltas[mid]) * 0.5;
+                const rMed = Math.round(medMs);
+                const dirTxt = Math.abs(rMed) <= 6 ? '✨ ジャスト!!' : (rMed < 0 ? '早め (FAST傾向)' : '遅め (SLOW傾向)');
+                const suggested = Math.max(-200, Math.min(200, Math.round((saveData.offsetMs + medMs) / 5) * 5));
+                const canFix = (Math.abs(rMed) >= 8 && suggested !== saveData.offsetMs);
+                timingBox.classList.remove('hidden');
+                timingBox.innerHTML = `
+                    <div class="rt-row">
+                        <span>🎯 今回の平均タイミング：<b>${rMed >= 0 ? '+' : ''}${rMed}ms</b>（${dirTxt}）</span>
+                        ${canFix ? `<button type="button" id="btn-apply-play-offset" class="rt-fix-btn" onclick="MB_APP.applySuggestedOffset(${suggested})">音ズレを ${suggested >= 0 ? '+' : ''}${suggested}ms に自動補正</button>` : '<span style="color:#86efac;font-weight:900;">👌 音ズレ良好!</span>'}
+                    </div>
+                `;
+            } else {
+                timingBox.classList.add('hidden');
+            }
+        }
+
         const tBox = document.getElementById('res-new-titles');
         if (newTitles.length > 0) {
             tBox.classList.remove('hidden');
@@ -1258,7 +1311,7 @@
 
     function recordCalibrationTap() {
         if (!calib || !calib.active) return;
-        const tapT = window.MB_MUSIC.getCtxTime();
+        const tapT = window.MB_MUSIC.getSpeakerCtxTime ? window.MB_MUSIC.getSpeakerCtxTime() : window.MB_MUSIC.getCtxTime();
         window.MB_MUSIC.playHitSfx('perfect', 0, false, 'arcade');
         const btn = document.getElementById('calib-tap-pad');
         if (btn) {
@@ -1586,6 +1639,23 @@
             window.MB_MUSIC.testHitSfx(null, tr);
             renderDiffSelectStep();
         },
+        toggleHitSyncMode() {
+            saveData.hitSyncMode = (saveData.hitSyncMode === 'just') ? 'live' : 'just';
+            if (window.MB_MUSIC.setHitSyncMode) window.MB_MUSIC.setHitSyncMode(saveData.hitSyncMode);
+            persistSave();
+            window.MB_MUSIC.playUiClick(saveData.hitSyncMode === 'just' ? 920 : 720);
+            renderDiffSelectStep();
+        },
+        applySuggestedOffset(valMs) {
+            saveData.offsetMs = Math.max(-200, Math.min(200, Math.round(Number(valMs) || 0)));
+            persistSave();
+            window.MB_MUSIC.playUiClick(940);
+            const btn = document.getElementById('btn-apply-play-offset');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = `✅ ${saveData.offsetMs >= 0 ? '+' : ''}${saveData.offsetMs}ms を適用済み!`;
+            }
+        },
         adjustHitSfxVol(deltaPct) {
             saveData.hitSfxVol = Math.max(0, Math.min(100, saveData.hitSfxVol + deltaPct));
             window.MB_MUSIC.setHitSfxVol(saveData.hitSfxVol / 100);
@@ -1690,6 +1760,7 @@
         saveData = loadSave();
         if (window.MB_MUSIC) {
             if (window.MB_MUSIC.setHitKit) window.MB_MUSIC.setHitKit(saveData.hitKit);
+            if (window.MB_MUSIC.setHitSyncMode) window.MB_MUSIC.setHitSyncMode(saveData.hitSyncMode);
             if (window.MB_MUSIC.setHitSfxVol) window.MB_MUSIC.setHitSfxVol(saveData.hitSfxVol / 100);
         }
         try {

@@ -10,6 +10,7 @@
     let bgmGain = null;
     let vocalGain = null;
     let sfxGain = null;
+    let stemGateGain = null;
     let delayNode = null;
     let delayFeedback = null;
     let delayWet = null;
@@ -21,20 +22,33 @@
     let hitKitPref = 'arcade'; // 'arcade' | 'beatdrum' | 'beatrock' | 'beattaiko' | 'off'
 
     const HIT_KITS = [
-        { id: 'arcade',    label: '✨ 王道タップ(ズレ最強)' },
-        { id: 'beatdrum',  label: '🥁 拍連動ドラム(規則的)' },
-        { id: 'beatrock',  label: '🎸 拍連動ロックドラム' },
-        { id: 'beattaiko', label: '🏯 拍連動和太鼓(ドン/カッ)' },
-        { id: 'off',       label: '🔇 打撃音OFF(曲集中)' }
+        { id: 'arcade',    label: '✨ 王道タップ' },
+        { id: 'beatdrum',  label: '🥁 拍連動ドラム' },
+        { id: 'beatrock',  label: '🎸 拍連動ロック' },
+        { id: 'beattaiko', label: '🏯 拍連動和太鼓' },
+        { id: 'off',       label: '🔇 打撃音OFF' }
     ];
 
-    // Pre-baked Zero-Latency Hit PCM Buffers + Keep-Alive Node + Web Audio BGM State
+    const HIT_SYNC_MODES = [
+        { id: 'just', label: '⚡ ジャスト同期(0ms)' },
+        { id: 'live', label: '🎯 リアルタイム打音' }
+    ];
+
+    let hitSyncMode = 'just'; // 'just' (Guitar-Hero style 0ms beat-locked stem) | 'live' (reactive tap)
+
+    // Pre-baked Zero-Latency Hit PCM Buffers + Keep-Alive Node + Web Audio BGM + Beat-Lock Stem State
     let drumBank = null;
     let keepAliveSrc = null;
     const pendingBufferLoads = new Map();
     const bufferLruOrder = [];
     const MAX_DECODED_BUFFERS = 5;
     let activeBufEnded = false;
+
+    let stemEvents = [];
+    let stemCursor = 0;
+    let stemTimerId = null;
+    let stemGateOpen = true;
+    const activeStemSources = new Set();
 
     // Decoded AudioBuffer cache & AudioBufferSourceNode for 0-drift real vocal MP3/WAV playback!
     const bufferCache = new Map();
@@ -93,6 +107,11 @@
             // Direct zero-latency SFX bus (bypasses DynamicsCompressor 6ms lookahead & BGM ducking!)
             sfxGain = ctx.createGain();
             sfxGain.gain.value = sfxVol * 1.28;
+
+            // Guitar-Hero style Beat-Lock Stem Gate (instantly mutes on miss, opens on hit -> 0.00ms lag!)
+            stemGateGain = ctx.createGain();
+            stemGateGain.gain.value = 1.0;
+            stemGateGain.connect(sfxGain);
 
             // Spooky Cathedral Slapback Echo Send
             delayNode = ctx.createDelay(1.0);
@@ -484,7 +503,21 @@
             // ✨ 案A: 王道スマホ音ゲー式（短くキレの良い統一タップ音・曲のドラムと絶対喧嘩しない！）
             arcade: {
                 tap:   bakeArcadeTap(c, false),
-                chord: bakeArcadeTap(c, true)
+                chord: bakeArcadeTap(c, true),
+                // Razor-short 18ms live tactile tick (zero low-end, zero tail -> minimizes flam in Live mode!)
+                razor: (function () {
+                    const sr = c.sampleRate;
+                    const n = Math.max(512, Math.floor(sr * 0.020));
+                    const nz = filterBandNoise(n, sr, 4200, 13500, 709);
+                    const out = new Float32Array(n);
+                    for (let i = 0; i < n; i++) {
+                        const t = i / sr;
+                        const s = Math.sin(Math.PI * 2 * (1800 + 2200 * Math.exp(-t / 0.0025)) * t) * Math.exp(-t / 0.0042) * 0.85
+                                + nz[i] * Math.exp(-t / 0.0055) * 0.95;
+                        out[i] = softClip(s, 1.55);
+                    }
+                    return normalizeIntoBuffer(c, out, 0.82);
+                })()
             },
             // 🥁 案B-1: 拍連動スタジオドラム（1&3拍=キック / 2&4拍=スネア / 裏拍=チッ）
             beatdrum: {
@@ -572,20 +605,144 @@
         return normalizeKitId(hitKitPref);
     }
 
-    function playBufferInstant(c, buf, gainVal, rate) {
+    // Hardware speaker output buffer latency (seconds): keeps visual notes, calibration & speaker output 1:1!
+    function getSpeakerOutputLatency() {
+        if (!ctx) return 0;
+        const baseL = (typeof ctx.baseLatency === 'number' && isFinite(ctx.baseLatency)) ? ctx.baseLatency : 0;
+        const outL  = (typeof ctx.outputLatency === 'number' && isFinite(ctx.outputLatency)) ? ctx.outputLatency : 0;
+        return Math.max(0, Math.min(0.16, baseL + outL));
+    }
+
+    function playBufferAt(c, buf, gainVal, rate, whenSec, destNode, trackInStem) {
         if (!c || !buf || gainVal <= 0.001) return;
+        const dest = destNode || sfxGain;
         const src = c.createBufferSource();
         src.buffer = buf;
         if (rate && rate !== 1.0) src.playbackRate.value = rate;
         if (Math.abs(gainVal - 1.0) < 0.02) {
-            src.connect(sfxGain);
+            src.connect(dest);
         } else {
             const g = c.createGain();
             g.gain.value = gainVal;
             src.connect(g);
-            g.connect(sfxGain);
+            g.connect(dest);
         }
-        src.start(0);
+        if (trackInStem) {
+            activeStemSources.add(src);
+            src.onended = () => { activeStemSources.delete(src); };
+        }
+        src.start(whenSec || 0);
+    }
+
+    function playBufferInstant(c, buf, gainVal, rate) {
+        playBufferAt(c, buf, gainVal, rate, 0, sfxGain, false);
+    }
+
+    function resolveSampleForKit(kit, role, lane, isLiveMode) {
+        if (!drumBank || kit === 'off') return null;
+        if (kit === 'arcade') {
+            if (role === 'chord') return { buf: drumBank.arcade.chord, vol: 0.94, rate: 1.0 };
+            if (isLiveMode && drumBank.arcade.razor) return { buf: drumBank.arcade.razor, vol: 0.88, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
+            return { buf: drumBank.arcade.tap, vol: 0.92, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
+        }
+        const bank = drumBank[kit] || drumBank.beatdrum;
+        if (role === 'chord') return { buf: bank.chord, vol: 1.02, rate: 1.0 };
+        if (kit === 'beattaiko') {
+            if (role === 'kick')  return { buf: bank.don, vol: 0.96, rate: 0.98 };
+            if (role === 'snare') return { buf: bank.don, vol: 0.96, rate: 1.08 };
+            return { buf: bank.ka, vol: 0.84, rate: 1.02 };
+        }
+        if (role === 'kick')  return { buf: bank.don, vol: 0.96, rate: 1.0 };
+        if (role === 'snare') return { buf: bank.ka,  vol: 0.96, rate: 1.0 };
+        return { buf: bank.hat, vol: 0.78, rate: 1.0 };
+    }
+
+    // Guitar-Hero style 0ms Hardware-Scheduled Beat-Lock Stem!
+    function stopBeatLockStem() {
+        if (stemTimerId) { clearInterval(stemTimerId); stemTimerId = null; }
+        stemEvents = [];
+        stemCursor = 0;
+        activeStemSources.forEach((s) => {
+            try { s.onended = null; s.stop(); s.disconnect(); } catch (_) {}
+        });
+        activeStemSources.clear();
+    }
+
+    function setStemGate(isOpen) {
+        stemGateOpen = !!isOpen;
+        if (!ctx || !stemGateGain) return;
+        const now = ctx.currentTime;
+        try {
+            stemGateGain.gain.cancelScheduledValues(now);
+            stemGateGain.gain.setTargetAtTime(stemGateOpen ? 1.0 : 0.0, now, stemGateOpen ? 0.004 : 0.006);
+        } catch (_) {
+            stemGateGain.gain.value = stemGateOpen ? 1.0 : 0.0;
+        }
+    }
+
+    function pumpBeatLockStem() {
+        if (!seqActive || !ctx || hitSyncMode !== 'just' || !stemEvents.length) return;
+        const kit = resolveHitKit(seqTrack);
+        if (muted || sfxVol <= 0.01 || kit === 'off') return;
+        if (!drumBank) buildDrumBank(ctx);
+        if (!drumBank) return;
+
+        const now = ctx.currentTime;
+        const lookahead = 0.18;
+        const outLat = getSpeakerOutputLatency();
+
+        if (activeAudioEl) {
+            // HTMLAudioElement fallback path: align to speaker clock using PLL minus Web Audio outputLatency!
+            const rawSongT = getSongTimeSec();
+            if (activeAudioEl.paused && rawSongT <= 0.01) return;
+            while (stemCursor < stemEvents.length) {
+                const ev = stemEvents[stemCursor];
+                const dtSpeaker = (ev.time - rawSongT) / seqSpeed;
+                if (dtSpeaker > lookahead) break;
+                if (dtSpeaker >= -0.025) {
+                    const whenCtx = Math.max(now + 0.001, now + dtSpeaker - outLat);
+                    const smp = resolveSampleForKit(kit, ev.role, ev.lane, false);
+                    if (smp) playBufferAt(ctx, smp.buf, smp.vol, smp.rate, whenCtx, stemGateGain, true);
+                }
+                stemCursor++;
+            }
+            return;
+        }
+
+        // Unified Web Audio BGM / Built-in Synth path: 100% EXACT SAME HARDWARE CLOCK (+6ms compressor match)!
+        const compMatch = 0.006;
+        while (stemCursor < stemEvents.length) {
+            const ev = stemEvents[stemCursor];
+            const whenCtx = seqStartTime + ((ev.time - seqStartSecOffset) / seqSpeed) + compMatch;
+            if (whenCtx > now + lookahead) break;
+            if (whenCtx >= now - 0.025) {
+                const smp = resolveSampleForKit(kit, ev.role, ev.lane, false);
+                if (smp) playBufferAt(ctx, smp.buf, smp.vol, smp.rate, Math.max(now + 0.001, whenCtx), stemGateGain, true);
+            }
+            stemCursor++;
+        }
+    }
+
+    function startBeatLockStem(notes) {
+        stopBeatLockStem();
+        if (!notes || !notes.length) return;
+        // Deduplicate simultaneous 2-lane chords into ONE crisp scheduled beat event!
+        const dedup = [];
+        for (let i = 0; i < notes.length; i++) {
+            const nt = notes[i];
+            const isCh = nt.kind === 'chord';
+            const role = isCh ? 'chord' : (nt.beatRole || 'kick');
+            if (dedup.length > 0 && Math.abs(nt.time - dedup[dedup.length - 1].time) < 0.018) {
+                dedup[dedup.length - 1].role = 'chord';
+                continue;
+            }
+            dedup.push({ time: nt.time, lane: nt.lane, role });
+        }
+        stemEvents = dedup;
+        stemCursor = 0;
+        setStemGate(true);
+        stemTimerId = setInterval(pumpBeatLockStem, 25);
+        pumpBeatLockStem();
     }
 
     // Play ultra-low-latency hit feedback:
@@ -615,33 +772,10 @@
         const isEmptyTap = (grade === 'tap');
         let vol = isEmptyTap ? 0.50 : (grade === 'great' ? 0.90 : (grade === 'good' ? 0.76 : 1.0));
 
-        // 1. 案A: 王道タップ (Uniform ProSeka/Bandori-style crisp click — never clashes with track drums!)
-        if (kit === 'arcade') {
-            const buf = (isChord || beatRole === 'chord') ? drumBank.arcade.chord : drumBank.arcade.tap;
-            const rate = (isChord || beatRole === 'chord') ? 1.0 : (lane === 1 || lane === 2 ? 1.04 : 0.98);
-            playBufferInstant(c, buf, vol * 0.95, rate);
-            return;
-        }
-
-        // 2. 案B: 拍連動ドラム / 拍連動ロック / 拍連動和太鼓 (Musical groove locked to beat role!)
-        const bank = drumBank[kit] || drumBank.beatdrum;
         const role = (isChord || beatRole === 'chord') ? 'chord' : (beatRole || ((lane === 0 || lane === 3) ? 'kick' : 'snare'));
-
-        let buf = bank.don;
-        let rate = 1.0;
-        if (role === 'chord') {
-            buf = bank.chord;
-            vol = Math.min(1.10, vol * 1.06);
-        } else if (kit === 'beattaiko') {
-            if (role === 'kick') { buf = bank.don; rate = 0.98; }
-            else if (role === 'snare') { buf = bank.don; rate = 1.08; }
-            else { buf = bank.ka; rate = 1.02; vol *= 0.88; }
-        } else {
-            if (role === 'kick') { buf = bank.don; rate = 1.0; }
-            else if (role === 'snare') { buf = bank.ka; rate = 1.0; }
-            else { buf = bank.hat; rate = 1.0; vol *= 0.82; }
-        }
-        playBufferInstant(c, buf, vol, rate);
+        const smp = resolveSampleForKit(kit, role, lane, !kitOverride && hitSyncMode === 'live');
+        if (!smp) return;
+        playBufferInstant(c, smp.buf, Math.min(1.12, vol * smp.vol), smp.rate);
     }
 
     function playBellHitSfx(combo) {
@@ -1724,6 +1858,7 @@
 
     function stopTrack() {
         seqActive = false;
+        stopBeatLockStem();
         if (seqTimerId) { clearInterval(seqTimerId); seqTimerId = null; }
         if (activeBufSource) {
             try { activeBufSource.onended = null; activeBufSource.stop(); activeBufSource.disconnect(); } catch (_) {}
@@ -1784,7 +1919,8 @@
             return lastReportedSongT;
         }
         if (!ctx) return 0;
-        const elapsed = ctx.currentTime - seqStartTime;
+        // Subtract hardware output buffer latency so songT represents the EXACT audio exiting the speakers!
+        const elapsed = (ctx.currentTime - getSpeakerOutputLatency()) - seqStartTime;
         if (seqTrack && seqTrack.isExternal) {
             return elapsed < 0 ? elapsed : (elapsed * seqSpeed + seqStartSecOffset);
         }
@@ -1817,8 +1953,17 @@
         isAudioEnded() { return !!(activeBufEnded || (activeAudioEl && activeAudioEl.ended)); },
         isUsingWebAudioBgm() { return !!activeBufSource; },
         getCtxTime() { const c = init(); return c ? c.currentTime : 0; },
+        getSpeakerCtxTime() { const c = init(); return c ? (c.currentTime - getSpeakerOutputLatency()) : 0; },
+        getSpeakerOutputLatency,
         preloadBufferOnly,
         playMetronomeClick,
+        HIT_SYNC_MODES,
+        setHitSyncMode(m) { hitSyncMode = (m === 'live') ? 'live' : 'just'; },
+        getHitSyncMode() { return hitSyncMode; },
+        startBeatLockStem,
+        stopBeatLockStem,
+        setStemGate,
+        isStemGateOpen() { return stemGateOpen; },
         startTrack,
         stopTrack,
         startKeepAlive,

@@ -413,6 +413,10 @@
         .rs-box { background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 8px; padding: 6px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
         .rs-box span { font-size: 9.5px; color: #94a3b8; font-weight: 800; }
         .rs-box b { font-size: 13px; color: #fef08a; font-weight: 900; }
+        #res-timing-box { background: rgba(15, 23, 42, 0.90); border: 1.5px solid #38bdf8; border-radius: 10px; padding: 7px 10px; margin: 7px 0; font-size: 11.5px; color: #e0f2fe; }
+        .rt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .rt-fix-btn { background: linear-gradient(135deg, #0284c7, #7e22ce); border: 1.5px solid #7dd3fc; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+        .rt-fix-btn:disabled { opacity: 0.7; cursor: default; background: #166534; border-color: #4ade80; }
         #res-new-titles { background: rgba(88, 28, 135, 0.35); border: 1.5px solid #e879f9; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
         .new-title-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
         .new-title-row:last-child { border-bottom: none; }
@@ -612,7 +616,8 @@
                     <div class="calib-group">
                         <span class="calib-ctl">落下速度 <button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(-0.2)">−</button><b id="cfg-speed-val">1.4x</b><button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(0.2)">＋</button></span>
                         <span class="calib-ctl">音ズレ <button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(-10)">−</button><b id="cfg-offset-val">+0ms</b><button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(10)">＋</button><button type="button" class="calib-btn" style="background:#7e22ce;border-color:#e879f9;color:#fef08a;" onclick="MB_APP.openCalibration()">🎯 自動測定</button></span>
-                        <span class="calib-ctl">打撃音 <button type="button" id="cfg-kit-btn" class="calib-btn" onclick="MB_APP.cycleHitKit()">✨ 王道タップ(ズレ最強)</button><button type="button" class="calib-btn" title="打撃音を試し打ち" onclick="MB_APP.testHitSound()">🔊</button></span>
+                        <span class="calib-ctl">打撃音 <button type="button" id="cfg-kit-btn" class="calib-btn" onclick="MB_APP.cycleHitKit()">✨ 王道タップ</button><button type="button" class="calib-btn" title="打撃音を試し打ち" onclick="MB_APP.testHitSound()">🔊</button></span>
+                        <span class="calib-ctl">打音方式 <button type="button" id="cfg-sync-btn" class="calib-btn" style="background:#064e3b;border-color:#34d399;color:#a7f3d0;" onclick="MB_APP.toggleHitSyncMode()">⚡ ジャスト同期(0ms)</button></span>
                         <span class="calib-ctl">打撃音量 <button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(-15)">−</button><b id="cfg-sfx-val">80%</b><button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(15)">＋</button></span>
                     </div>
                     <button type="button" id="btn-start-selected-song" onclick="MB_APP.startSelectedSong()">🥁 演奏スタート!! ▶</button>
@@ -718,6 +723,7 @@
             <div id="res-crown-showcase" class="res-crown-box hidden"></div>
             <div id="res-bp-banner" class="res-banner"></div>
             <div id="res-stats-grid"></div>
+            <div id="res-timing-box" class="hidden"></div>
             <div id="res-new-titles" class="hidden"></div>
             <div class="res-btn-grid">
                 <button type="button" class="m-btn gold" onclick="MB_APP.retryPlay()">🔄 もう一度プレイ</button>
@@ -772,11 +778,11 @@
 <script src="../../js/chars/amaterasu.js?v=2d133"></script>
 <script src="../../js/chars/hellshred.js?v=2d133"></script>
 
-<script src="tracks_data.js?v=9"></script>
+<script src="tracks_data.js?v=11"></script>
 <script src="tracks.js?v=9"></script>
-<script src="music.js?v=10"></script>
-<script src="charts.js?v=10"></script>
+<script src="music.js?v=11"></script>
+<script src="charts.js?v=11"></script>
 <script src="renderer.js?v=7"></script>
-<script src="game.js?v=10"></script>
+<script src="game.js?v=11"></script>
 </body>
 </html>

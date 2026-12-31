@@ -411,6 +411,9 @@
         for (let i = 0; i < cands.length; i++) {
             const pt = cands[i];
             const tSec = pt[0], str = pt[1], brt = pt[2], sus = pt[3], sub = pt[4];
+            const dpRole = (pt.length >= 6 && pt[5] !== undefined)
+                ? (pt[5] === 0 ? 'kick' : (pt[5] === 1 ? 'snare' : 'hat'))
+                : null;
 
             let lane = brt < p25 ? 0 : (brt < p50 ? 1 : (brt < p75 ? 2 : 3));
             if (lane === prevLane && (i % 2 === 1)) {
@@ -432,7 +435,7 @@
                 const holdDur = Math.min(1.05, sus, gapToNext - 0.16);
                 if (holdDur >= 0.38) {
                     notes.push({
-                        id: nextId++, kind: 'hold', lane, subDiv: sub, beatRole: getBeatRole(bVal, sub, false),
+                        id: nextId++, kind: 'hold', lane, subDiv: sub, beatRole: dpRole || getBeatRole(bVal, sub, false),
                         beat: bVal, endBeat: (tSec + holdDur - phaseSec) / beatSec,
                         time: tSec, endTime: tSec + holdDur,
                         judged: false, holding: false, completed: false, missed: false, lastTickTime: tSec
@@ -457,7 +460,7 @@
                 }
             }
 
-            notes.push({ id: nextId++, kind: 'tap', lane, subDiv: sub, beatRole: getBeatRole(bVal, sub, false), beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+            notes.push({ id: nextId++, kind: 'tap', lane, subDiv: sub, beatRole: dpRole || getBeatRole(bVal, sub, false), beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
             laneBusyUntil[lane] = tSec;
             laneHist[lane]++;
             prevLane = lane;
