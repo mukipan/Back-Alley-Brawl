@@ -475,6 +475,17 @@
         });
     }
 
+    function refreshZoomBtnLabel() {
+        const b = document.getElementById('btn-cab-zoom');
+        if (!b) return;
+        const zm = window.MC_RENDER3D.camState.targetZoomMult || 1.0;
+        const pct = Math.round(100 / Math.max(0.42, zm));
+        if (Math.abs(zm - 1.00) < 0.03) b.textContent = '🔍 全体';
+        else if (Math.abs(zm - 1.18) < 0.03) b.textContent = '🔍 遠め';
+        else if (Math.abs(zm - 0.72) < 0.03) b.textContent = '🔍 近め';
+        else b.textContent = `🔍 ${pct}%`;
+    }
+
     function refreshControlDeck() {
         if (!world) return;
         const cr = world.crane;
@@ -659,17 +670,23 @@
         bindCamHold('btn-cam-left',  -1);
         bindCamHold('btn-cam-right',  1);
 
-        // 1. Cabinet 3D Free-Orbit Drag
+        // 1. Cabinet 3D 1-Finger Orbit Drag + 2-Finger Pinch-to-Zoom + Mouse Wheel Zoom!
         const cabCv = document.getElementById('craneCanvas');
         if (cabCv) {
             let cabTapX = 0, cabTapY = 0, cabMoved = 0;
+            let cabPinchActive = false;
+            let cabPinchStartDist = 0;
+            let cabPinchStartZoom = 1.0;
+
+            const touchDist = (t0, t1) => Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+
             const startD = (id, x, y) => {
                 if (world && world.crane.state === 'descending') { window.MC_APP.stopDescent(); return; }
                 cabDragPtr = id; cabDragLastX = x; cabDragLastY = y;
                 cabTapX = x; cabTapY = y; cabMoved = 0;
             };
             const moveD = (id, x, y) => {
-                if (cabDragPtr !== id) return;
+                if (cabDragPtr !== id || cabPinchActive) return;
                 const dx = x - cabDragLastX, dy = y - cabDragLastY;
                 cabMoved += Math.hypot(dx, dy);
                 cabDragLastX = x; cabDragLastY = y;
@@ -684,27 +701,109 @@
                 }
             };
 
-            cabCv.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); if (e.changedTouches[0]) startD(`t_${e.changedTouches[0].identifier}`, e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });
-            cabCv.addEventListener('touchmove',  (e) => { if (e.cancelable) e.preventDefault(); for (let i = 0; i < e.changedTouches.length; i++) moveD(`t_${e.changedTouches[i].identifier}`, e.changedTouches[i].clientX, e.changedTouches[i].clientY); }, { passive: false });
-            cabCv.addEventListener('touchend',   (e) => { for (let i = 0; i < e.changedTouches.length; i++) { const tc = e.changedTouches[i]; endD(`t_${tc.identifier}`, tc.clientX, tc.clientY); } }, { passive: true });
-            cabCv.addEventListener('touchcancel',(e) => { for (let i = 0; i < e.changedTouches.length; i++) endD(`t_${e.changedTouches[i].identifier}`); }, { passive: true });
+            cabCv.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                if (e.touches.length >= 2) {
+                    // Enter Two-Finger Pinch-to-Zoom!
+                    cabPinchActive = true;
+                    cabDragPtr = null;
+                    cabMoved = 999; // Never trigger rabbit poke after pinch!
+                    cabPinchStartDist = Math.max(12, touchDist(e.touches[0], e.touches[1]));
+                    cabPinchStartZoom = window.MC_RENDER3D.camState.targetZoomMult || 1.0;
+                    return;
+                }
+                if (e.touches.length === 1 && !cabPinchActive) {
+                    const tc = e.touches[0];
+                    startD(`t_${tc.identifier}`, tc.clientX, tc.clientY);
+                }
+            }, { passive: false });
 
+            cabCv.addEventListener('touchmove', (e) => {
+                if (e.cancelable) e.preventDefault();
+                if (e.touches.length >= 2) {
+                    const curD = touchDist(e.touches[0], e.touches[1]);
+                    if (!cabPinchActive || cabPinchStartDist < 12) {
+                        cabPinchActive = true;
+                        cabDragPtr = null;
+                        cabPinchStartDist = Math.max(12, curD);
+                        cabPinchStartZoom = window.MC_RENDER3D.camState.targetZoomMult || 1.0;
+                        return;
+                    }
+                    if (curD >= 12) {
+                        // Spread fingers apart -> larger curD -> smaller zoomMult -> ZOOM IN!
+                        const ratio = cabPinchStartDist / curD;
+                        window.MC_RENDER3D.setCabinetZoomMult(cabPinchStartZoom * ratio, false);
+                        refreshZoomBtnLabel();
+                    }
+                    return;
+                }
+                if (!cabPinchActive) {
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        const tc = e.changedTouches[i];
+                        moveD(`t_${tc.identifier}`, tc.clientX, tc.clientY);
+                    }
+                }
+            }, { passive: false });
+
+            const onCabTouchEnd = (e) => {
+                if (cabPinchActive) {
+                    if (e.touches.length < 2) {
+                        cabPinchActive = false;
+                        cabPinchStartDist = 0;
+                        // Smooth hand-off if 1 finger stays on screen (no camera jump!)
+                        if (e.touches.length === 1) {
+                            const rem = e.touches[0];
+                            cabDragPtr = `t_${rem.identifier}`;
+                            cabDragLastX = rem.clientX;
+                            cabDragLastY = rem.clientY;
+                            cabMoved = 999;
+                        } else {
+                            cabDragPtr = null;
+                        }
+                    }
+                    return;
+                }
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const tc = e.changedTouches[i];
+                    endD(`t_${tc.identifier}`, tc.clientX, tc.clientY);
+                }
+            };
+            cabCv.addEventListener('touchend', onCabTouchEnd, { passive: true });
+            cabCv.addEventListener('touchcancel', onCabTouchEnd, { passive: true });
+
+            // Block iOS Safari native pinch-page-zoom gesture on canvas
+            cabCv.addEventListener('gesturestart',  (e) => { e.preventDefault(); }, { passive: false });
+            cabCv.addEventListener('gesturechange', (e) => { e.preventDefault(); }, { passive: false });
+
+            // Desktop Pointer Orbit + Mouse Wheel Zoom!
             cabCv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; try { cabCv.setPointerCapture(e.pointerId); } catch (_) {} startD(`p_${e.pointerId}`, e.clientX, e.clientY); });
             cabCv.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') moveD(`p_${e.pointerId}`, e.clientX, e.clientY); });
             cabCv.addEventListener('pointerup',   (e) => { if (e.pointerType !== 'touch') endD(`p_${e.pointerId}`, e.clientX, e.clientY); });
             cabCv.addEventListener('pointercancel',(e) => { if (e.pointerType !== 'touch') endD(`p_${e.pointerId}`); });
+            cabCv.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const cur = window.MC_RENDER3D.camState.targetZoomMult || 1.0;
+                const factor = e.deltaY > 0 ? 1.09 : 0.91;
+                window.MC_RENDER3D.setCabinetZoomMult(cur * factor, false);
+                refreshZoomBtnLabel();
+            }, { passive: false });
         }
 
-        // 2. 360° Showcase 3D Free-Orbit Drag!
+        // 2. 360° Showcase 3D 1-Finger Orbit + 2-Finger Pinch-to-Zoom + Mouse Wheel!
         const scCv = document.getElementById('showcaseCanvas');
         if (scCv) {
+            let scPinchActive = false;
+            let scPinchStartDist = 0;
+            let scPinchStartCamDist = 4.4;
+            const touchDistS = (t0, t1) => Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+
             const startS = (id, x, y) => {
                 scDragPtr = id; scDragLastX = x; scDragLastY = y;
                 window.MC_RENDER3D.scState.autoRotate = false;
                 refreshShowcaseButtons();
             };
             const moveS = (id, x, y) => {
-                if (scDragPtr !== id) return;
+                if (scDragPtr !== id || scPinchActive) return;
                 const dx = x - scDragLastX, dy = y - scDragLastY;
                 scDragLastX = x; scDragLastY = y;
                 const st = window.MC_RENDER3D.scState;
@@ -713,10 +812,65 @@
             };
             const endS = (id) => { if (scDragPtr === id) scDragPtr = null; };
 
-            scCv.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); if (e.changedTouches[0]) startS(`t_${e.changedTouches[0].identifier}`, e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: false });
-            scCv.addEventListener('touchmove',  (e) => { if (e.cancelable) e.preventDefault(); for (let i = 0; i < e.changedTouches.length; i++) moveS(`t_${e.changedTouches[i].identifier}`, e.changedTouches[i].clientX, e.changedTouches[i].clientY); }, { passive: false });
-            scCv.addEventListener('touchend',   (e) => { for (let i = 0; i < e.changedTouches.length; i++) endS(`t_${e.changedTouches[i].identifier}`); }, { passive: true });
-            scCv.addEventListener('touchcancel',(e) => { for (let i = 0; i < e.changedTouches.length; i++) endS(`t_${e.changedTouches[i].identifier}`); }, { passive: true });
+            scCv.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                if (e.touches.length >= 2) {
+                    scPinchActive = true;
+                    scDragPtr = null;
+                    scPinchStartDist = Math.max(12, touchDistS(e.touches[0], e.touches[1]));
+                    scPinchStartCamDist = window.MC_RENDER3D.scState.dist || 4.4;
+                    return;
+                }
+                if (e.touches.length === 1 && !scPinchActive) {
+                    startS(`t_${e.touches[0].identifier}`, e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            scCv.addEventListener('touchmove', (e) => {
+                if (e.cancelable) e.preventDefault();
+                if (e.touches.length >= 2) {
+                    const curD = touchDistS(e.touches[0], e.touches[1]);
+                    if (!scPinchActive || scPinchStartDist < 12) {
+                        scPinchActive = true;
+                        scDragPtr = null;
+                        scPinchStartDist = Math.max(12, curD);
+                        scPinchStartCamDist = window.MC_RENDER3D.scState.dist || 4.4;
+                        return;
+                    }
+                    if (curD >= 12) {
+                        const st = window.MC_RENDER3D.scState;
+                        st.dist = Math.max(2.4, Math.min(7.2, scPinchStartCamDist * (scPinchStartDist / curD)));
+                    }
+                    return;
+                }
+                if (!scPinchActive) {
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        moveS(`t_${e.changedTouches[i].identifier}`, e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                    }
+                }
+            }, { passive: false });
+
+            const onScTouchEnd = (e) => {
+                if (scPinchActive) {
+                    if (e.touches.length < 2) {
+                        scPinchActive = false;
+                        scPinchStartDist = 0;
+                        if (e.touches.length === 1) {
+                            scDragPtr = `t_${e.touches[0].identifier}`;
+                            scDragLastX = e.touches[0].clientX;
+                            scDragLastY = e.touches[0].clientY;
+                        } else {
+                            scDragPtr = null;
+                        }
+                    }
+                    return;
+                }
+                for (let i = 0; i < e.changedTouches.length; i++) endS(`t_${e.changedTouches[i].identifier}`);
+            };
+            scCv.addEventListener('touchend', onScTouchEnd, { passive: true });
+            scCv.addEventListener('touchcancel', onScTouchEnd, { passive: true });
+            scCv.addEventListener('gesturestart',  (e) => { e.preventDefault(); }, { passive: false });
+            scCv.addEventListener('gesturechange', (e) => { e.preventDefault(); }, { passive: false });
 
             scCv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') return; try { scCv.setPointerCapture(e.pointerId); } catch (_) {} startS(`p_${e.pointerId}`, e.clientX, e.clientY); });
             scCv.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') moveS(`p_${e.pointerId}`, e.clientX, e.clientY); });
@@ -811,17 +965,14 @@
             if (window.MC_AUDIO) window.MC_AUDIO.playClick(860);
         },
         cycleCabinetZoom() {
-            const steps = [
-                { mult: 1.00, label: '🔍 全体' },
-                { mult: 1.18, label: '🔍 遠め' },
-                { mult: 0.84, label: '🔍 近め' }
-            ];
+            const steps = [1.00, 1.18, 0.72];
             const st = window.MC_RENDER3D.camState;
-            const curIdx = steps.findIndex((s) => Math.abs((st.zoomMult || 1.0) - s.mult) < 0.05);
-            const nxt = steps[(curIdx + 1) % steps.length];
-            st.zoomMult = nxt.mult;
-            const b = document.getElementById('btn-cab-zoom');
-            if (b) b.textContent = nxt.label;
+            const cur = st.targetZoomMult || 1.0;
+            const curIdx = steps.findIndex((m) => Math.abs(cur - m) < 0.04);
+            // If user custom-pinched to a non-preset zoom, tapping the button cleanly resets to 100% (全体)!
+            const nextMult = curIdx >= 0 ? steps[(curIdx + 1) % steps.length] : 1.00;
+            window.MC_RENDER3D.setCabinetZoomMult(nextMult, false);
+            refreshZoomBtnLabel();
             if (window.MC_AUDIO) window.MC_AUDIO.playClick(840);
         },
         insertCoin() {

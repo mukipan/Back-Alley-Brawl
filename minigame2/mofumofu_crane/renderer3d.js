@@ -834,7 +834,8 @@
         targetYaw: 0.0,
         targetPitch: 0.26,
         targetDist: 10.4,
-        zoomMult: 1.00,  // User-selectable camera distance multiplier (1.0=全体フィット / 1.18=さらに引き / 0.82=近め)
+        zoomMult: 1.00,
+        targetZoomMult: 1.00, // Smooth pinch/wheel/preset zoom multiplier (0.42=超アップ .. 1.45=引き)
         orbitInputDir: 0 // -1 (Left) | 0 | +1 (Right)
     };
 
@@ -1461,12 +1462,13 @@
             camState.preset = '';
         }
         const lerp = Math.min(1, (dt || 0.016) * 8.5);
-        camState.yaw   += (camState.targetYaw   - camState.yaw)   * lerp;
-        camState.pitch += (camState.targetPitch - camState.pitch) * lerp;
-        camState.dist  += (camState.targetDist  - camState.dist)  * lerp;
+        const zLerp = Math.min(1, (dt || 0.016) * 14.0);
+        camState.yaw      += (camState.targetYaw      - camState.yaw)      * lerp;
+        camState.pitch    += (camState.targetPitch    - camState.pitch)    * lerp;
+        camState.dist     += (camState.targetDist     - camState.dist)     * lerp;
+        camState.zoomMult += (camState.targetZoomMult - camState.zoomMult) * zLerp;
 
-        // Exact angle-aware 3D cabinet framing: guarantees BOTH left/right pillars, claw & prizes
-        // fit cleanly with comfortable margin on EVERY mobile portrait screen at EVERY orbit angle!
+        // Exact angle-aware 3D cabinet framing + continuous pinch-to-zoom!
         const aspect = Math.max(0.42, cabCamera.aspect || 1);
         const halfFovTan = Math.tan((cabCamera.fov * Math.PI) / 360);
         const tanX = halfFovTan * aspect;
@@ -1474,11 +1476,14 @@
         const cY = Math.abs(Math.cos(ay)), sY = Math.abs(Math.sin(ay));
         const projHalfW = 3.95 * cY + 2.75 * sY;
         const projFrontD = 2.75 * cY + 3.95 * sY;
-        // 0.86 margin => 7% clean breathing room on BOTH left & right edges!
+        // 0.86 margin => 7% clean breathing room on BOTH left & right edges at 100% zoom!
         const fitDistX = projFrontD + (projHalfW / (tanX * 0.86));
         const baseFit = aspect < 1.25 ? Math.max(camState.dist, Math.min(29.0, fitDistX)) : camState.dist;
-        const effDist = Math.max(7.8, Math.min(34.0, baseFit * (camState.zoomMult || 1.0)));
-        const lookY = aspect < 1.0 ? 2.78 : 2.55;
+        const zMult = Math.max(0.42, Math.min(1.45, camState.zoomMult || 1.0));
+        const effDist = Math.max(5.1, Math.min(36.0, baseFit * zMult));
+        // When zoomed in closely, gently lower aim center toward prizes & claw tips!
+        const zoomFocusShift = Math.max(0, 1.0 - zMult) * 0.62;
+        const lookY = (aspect < 1.0 ? 2.78 : 2.55) - zoomFocusShift;
         const rXZ = Math.cos(camState.pitch) * effDist;
         cabCamera.position.set(
             Math.sin(camState.yaw) * rXZ,
@@ -1502,6 +1507,13 @@
         camState.preset = '';
         camState.targetYaw = Math.max(-1.66, Math.min(1.66, camState.targetYaw + dYaw));
         camState.targetPitch = Math.max(0.06, Math.min(0.84, camState.targetPitch + dPitch));
+    }
+
+    function setCabinetZoomMult(mult, immediate) {
+        const clamped = Math.max(0.42, Math.min(1.45, Number(mult) || 1.0));
+        camState.targetZoomMult = clamped;
+        if (immediate) camState.zoomMult = clamped;
+        return clamped;
     }
 
     // =========================================================================
@@ -1668,6 +1680,7 @@
         renderCabinet3D,
         setCameraPreset,
         orbitCabinetBy,
+        setCabinetZoomMult,
         openShowcasePrize,
         rebuildShowcaseMesh,
         applyShowcaseLighting,
