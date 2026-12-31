@@ -74,6 +74,17 @@
         return base;
     }
 
+    // Determine musical drum role by beat position (1&3拍=kick, 2&4拍=snare, offbeats=hat, chord=chord)
+    function getBeatRole(beatVal, subDiv, isChord) {
+        if (isChord) return 'chord';
+        const isQuarter = (subDiv === 0) || (subDiv === undefined && Math.abs(beatVal - Math.round(beatVal)) < 0.16);
+        if (isQuarter) {
+            const q = ((Math.round(beatVal) % 4) + 4) % 4;
+            return (q === 0 || q === 2) ? 'kick' : 'snare';
+        }
+        return 'hat';
+    }
+
     // Build a 100% musically synced 4-lane chart for easy / normal / hard / oni!
     function buildChart(track, diffId, opts) {
         const o = opts || {};
@@ -147,7 +158,7 @@
             if (canHold && (!isEasy || i % 2 === 0)) {
                 const holdBeats = Math.min(2.0, c.dur);
                 notes.push({
-                    id: nextId++, kind: 'hold', lane,
+                    id: nextId++, kind: 'hold', lane, beatRole: getBeatRole(absBeat, undefined, false),
                     beat: absBeat, endBeat: absBeat + holdBeats,
                     time: timeSec, endTime: (absBeat + holdBeats) * beatSec,
                     judged: false, holding: false, completed: false, missed: false, lastTickTime: timeSec
@@ -167,8 +178,8 @@
             if (makeChord) {
                 const partnerLane = (lane <= 1) ? (lane + 2) : (lane - 2);
                 if (absBeat >= laneBusyUntil[partnerLane] + 0.30) {
-                    notes.push({ id: nextId++, kind: 'chord', lane, beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
-                    notes.push({ id: nextId++, kind: 'chord', lane: partnerLane, beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane, beatRole: 'chord', beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane: partnerLane, beatRole: 'chord', beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
                     laneBusyUntil[lane] = absBeat;
                     laneBusyUntil[partnerLane] = absBeat;
                     prevLane = lane;
@@ -176,7 +187,7 @@
                 }
             }
 
-            notes.push({ id: nextId++, kind: 'tap', lane, beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
+            notes.push({ id: nextId++, kind: 'tap', lane, beatRole: getBeatRole(absBeat, undefined, false), beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
             laneBusyUntil[lane] = absBeat;
             prevLane = lane;
         }
@@ -264,7 +275,7 @@
                 const holdDur = Math.min(1.05, on.sustainSec, gapToNext - 0.16);
                 if (holdDur >= 0.36) {
                     notes.push({
-                        id: nextId++, kind: 'hold', lane,
+                        id: nextId++, kind: 'hold', lane, beatRole: getBeatRole(bVal, undefined, false),
                         beat: bVal, endBeat: (tSec + holdDur) / beatSec,
                         time: tSec, endTime: tSec + holdDur,
                         judged: false, holding: false, completed: false, missed: false, lastTickTime: tSec
@@ -279,8 +290,8 @@
             if (!isEasy && on.strength >= chordStr) {
                 const partner = (lane <= 1) ? (lane + 2) : (lane - 2);
                 if (tSec >= laneBusyUntil[partner] + 0.16) {
-                    notes.push({ id: nextId++, kind: 'chord', lane, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
-                    notes.push({ id: nextId++, kind: 'chord', lane: partner, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane: partner, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
                     laneBusyUntil[lane] = tSec; laneBusyUntil[partner] = tSec;
                     laneHist[lane]++; laneHist[partner]++;
                     prevLane = lane;
@@ -288,7 +299,7 @@
                 }
             }
 
-            notes.push({ id: nextId++, kind: 'tap', lane, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+            notes.push({ id: nextId++, kind: 'tap', lane, beatRole: getBeatRole(bVal, undefined, false), beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
             laneBusyUntil[lane] = tSec;
             laneHist[lane]++;
             prevLane = lane;
@@ -319,6 +330,7 @@
         const cfg = (pre && pre.tuned && pre.tuned[diffId]) || { thr: 0.25, minGap: 0.28, chordThr: 0.85, subMode: 'e8' };
         const isEasy = diffId === 'easy';
         const isNormal = diffId === 'normal';
+        const isHard = diffId === 'hard';
         const isOni  = diffId === 'oni';
 
         const bellStart = (pre && typeof pre.bellStart === 'number') ? pre.bellStart : Math.max(20, dur - 16);
@@ -334,6 +346,14 @@
             if (cfg.subMode === 'q' && sub !== 0) continue;
             if (cfg.subMode === 'e8' && sub !== 0 && sub !== 2) continue;
             if (str < cfg.thr) continue;
+            // Groove Regularity Filter (Hard): prune isolated erratic 16th-note blips so rhythm stays tight & musical!
+            if (isHard && (sub === 1 || sub === 3) && str < cfg.thr + 0.14) {
+                const prevPt = i > 0 ? raw[i - 1] : null;
+                const nextPt = i + 1 < raw.length ? raw[i + 1] : null;
+                const nearPrev = prevPt && (tSec - prevPt[0] <= beatSec * 0.30) && prevPt[1] >= cfg.thr;
+                const nearNext = nextPt && (nextPt[0] - tSec <= beatSec * 0.30) && nextPt[1] >= cfg.thr;
+                if (!nearPrev && !nearNext) continue;
+            }
             if (tSec - lastT < cfg.minGap) continue;
             cands.push(pt);
             lastT = tSec;
@@ -412,7 +432,7 @@
                 const holdDur = Math.min(1.05, sus, gapToNext - 0.16);
                 if (holdDur >= 0.38) {
                     notes.push({
-                        id: nextId++, kind: 'hold', lane,
+                        id: nextId++, kind: 'hold', lane, subDiv: sub, beatRole: getBeatRole(bVal, sub, false),
                         beat: bVal, endBeat: (tSec + holdDur - phaseSec) / beatSec,
                         time: tSec, endTime: tSec + holdDur,
                         judged: false, holding: false, completed: false, missed: false, lastTickTime: tSec
@@ -428,8 +448,8 @@
             if (!isEasy && sub === 0 && str >= cfg.chordThr) {
                 const partner = (lane <= 1) ? (lane + 2) : (lane - 2);
                 if (tSec >= laneBusyUntil[partner] + 0.16) {
-                    notes.push({ id: nextId++, kind: 'chord', lane, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
-                    notes.push({ id: nextId++, kind: 'chord', lane: partner, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane, subDiv: sub, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane: partner, subDiv: sub, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
                     laneBusyUntil[lane] = tSec; laneBusyUntil[partner] = tSec;
                     laneHist[lane]++; laneHist[partner]++;
                     prevLane = lane;
@@ -437,7 +457,7 @@
                 }
             }
 
-            notes.push({ id: nextId++, kind: 'tap', lane, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+            notes.push({ id: nextId++, kind: 'tap', lane, subDiv: sub, beatRole: getBeatRole(bVal, sub, false), beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
             laneBusyUntil[lane] = tSec;
             laneHist[lane]++;
             prevLane = lane;

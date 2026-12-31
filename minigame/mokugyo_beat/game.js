@@ -82,8 +82,8 @@
             offeringLv: 1,
             hiSpeed: 1.4,
             offsetMs: 0,
-            hitKit: 'auto',
-            hitSfxVol: 85,
+            hitKit: 'arcade',
+            hitSfxVol: 80,
             clearedTracks: {},  // { trackId: { easy, normal, hard, oni } }
             crowns: {},         // { `${trackId}_${diff}`: 0|1(銀)|2(金ノーミス)|3(虹全良) }
             bestScores: {},     // { `${trackId}_${diff}`: { score, rank, acc, fc, ap, crown } }
@@ -101,10 +101,14 @@
                 m.offeringLv = Math.max(1, Math.min(5, Number(m.offeringLv) || 1));
                 m.hiSpeed = Math.max(0.8, Math.min(2.6, Number(m.hiSpeed) || 1.4));
                 m.offsetMs = Math.max(-200, Math.min(200, Math.round(Number(m.offsetMs) || 0)));
-                if (typeof m.hitKit !== 'string') m.hitKit = 'auto';
-                if (m.hitKit === 'temple') m.hitKit = 'taiko';
-                if (m.hitKit === 'soft')   m.hitKit = 'drum';
-                m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 85)));
+                if (typeof m.hitKit !== 'string') m.hitKit = 'arcade';
+                if (!['arcade', 'beatdrum', 'beatrock', 'beattaiko', 'off'].includes(m.hitKit)) {
+                    if (m.hitKit === 'taiko' || m.hitKit === 'temple') m.hitKit = 'beattaiko';
+                    else if (m.hitKit === 'rock') m.hitKit = 'beatrock';
+                    else if (m.hitKit === 'drum') m.hitKit = 'beatdrum';
+                    else m.hitKit = 'arcade';
+                }
+                m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 80)));
                 if (!m.clearedTracks || typeof m.clearedTracks !== 'object') m.clearedTracks = {};
                 if (!m.bestScores || typeof m.bestScores !== 'object') m.bestScores = {};
                 if (!m.crowns || typeof m.crowns !== 'object') m.crowns = {};
@@ -492,14 +496,28 @@
         const diff = isEndless ? selectedDiff : (diffId || selectedDiff);
         const speed = 1.0;
 
+        // Synchronously unlock Web Audio inside user tap gesture (essential on iOS Safari!)
+        window.MB_MUSIC.init();
+
         let built;
-        let useLeadIn = 1.65;
+        let useLeadIn = 1.60;
         if (track.isExternal) {
             const pre = window.MB_MUSIC.getPrebakedData(track.id);
-            if (pre && !window.MB_MUSIC.isBufferDecoded(track.id)) {
-                // Synchronous instant chart build & audio.play() inside user gesture (works on file:// & iOS Safari!)
+            if (pre) {
+                // Always use exact libmpg123 prebaked chart!
+                // On HTTP/HTTPS (GitHub Pages), decode MP3 into Web Audio AudioBuffer so BGM & Hit SFX share ONE hardware clock!
+                if (!window.MB_MUSIC.isBufferDecoded(track.id) && window.MB_MUSIC.preloadBufferOnly) {
+                    const goBtn = document.getElementById('btn-start-selected-song');
+                    const prevBtnTxt = goBtn ? goBtn.textContent : '';
+                    if (goBtn) { goBtn.disabled = true; goBtn.textContent = '⏳ 音源を同期ロード中…'; }
+                    try {
+                        await window.MB_MUSIC.preloadBufferOnly(track);
+                    } finally {
+                        if (goBtn) { goBtn.disabled = false; if (prevBtnTxt) goBtn.textContent = prevBtnTxt; }
+                    }
+                }
                 built = window.MB_CHARTS.buildChartFromPrebaked(pre, track, diff);
-                useLeadIn = 0;
+                useLeadIn = window.MB_MUSIC.isBufferDecoded(track.id) ? 1.20 : 0;
             } else {
                 try {
                     const { analysis } = await window.MB_MUSIC.ensureExternalLoaded(track);
@@ -579,6 +597,7 @@
         if (normaLine) normaLine.classList.toggle('hidden', !!isEndless);
 
         lastLyricCur = null; lastLyricNxt = null;
+        updatePadLabels();
         clearAllPadPressed();
         syncStageCanvas();
         updateLyricsBar();
@@ -595,7 +614,7 @@
         play.track = tracks[play.endlessTrackIdx];
         const pre = play.track.isExternal ? window.MB_MUSIC.getPrebakedData(play.track.id) : null;
         const built = play.track.isExternal
-            ? (pre && !window.MB_MUSIC.isBufferDecoded(play.track.id)
+            ? (pre
                 ? window.MB_CHARTS.buildChartFromPrebaked(pre, play.track, play.diff)
                 : window.MB_CHARTS.buildChartFromAudioAnalysis(window.MB_MUSIC.getExternalAnalysis(play.track.id), play.track, play.diff, { speed: play.speedMult, idStart: 1 }))
             : window.MB_CHARTS.buildChart(play.track, play.diff, { speed: play.speedMult, beatOffset: 0, idStart: 1 });
@@ -617,7 +636,7 @@
         lastLyricCur = null; lastLyricNxt = null;
         clearAllPadPressed();
         updateLyricsBar();
-        window.MB_MUSIC.startTrack(play.track, { speed: play.speedMult, leadInSec: play.track.isExternal ? 0 : 1.2, loop: false });
+        window.MB_MUSIC.startTrack(play.track, { speed: play.speedMult, leadInSec: (play.track.isExternal && !window.MB_MUSIC.isBufferDecoded(play.track.id)) ? 0 : 1.2, loop: false });
         updatePlayHud();
     }
 
@@ -724,12 +743,19 @@
             else grade = 'miss';
         }
 
-        // 3. FIRE ZERO-LATENCY DRUM SFX IMMEDIATELY — BEFORE ANY DOM / HUD WORK!
-        //    Even empty taps play a crisp lighter drum tap so every tap feels physically locked to your finger!
+        // 3. FIRE ZERO-LATENCY HIT SFX IMMEDIATELY — BEFORE ANY DOM / HUD WORK!
+        //    Passes musical `beatRole` ('kick'|'snare'|'hat'|'chord') so Beat-Synced Drums ALWAYS groove cleanly!
+        const isChordHit = !!(bestNote && bestNote.kind === 'chord');
+        const beatRole = bestNote
+            ? (bestNote.beatRole || (isChordHit ? 'chord' : computeLiveBeatRole(songT)))
+            : computeLiveBeatRole(songT);
         window.MB_MUSIC.playHitSfx(
             grade || 'tap',
             lane,
-            !!(bestNote && bestNote.kind === 'chord')
+            isChordHit,
+            null,
+            play.track,
+            beatRole
         );
 
         // 4. Visual Pad Flash & Judgment Bookkeeping
@@ -1143,6 +1169,149 @@
         return true;
     }
 
+    function computeLiveBeatRole(songT) {
+        if (!play) return 'kick';
+        const baseBpm = (play.activeBpm || 124) / (play.speedMult || 1.0);
+        const beatSec = 60 / Math.max(40, baseBpm);
+        const beatPos = (songT - (play.beatPhaseOffset || 0)) / beatSec;
+        const nearestQ = Math.round(beatPos);
+        if (Math.abs(beatPos - nearestQ) <= 0.22) {
+            const q = ((nearestQ % 4) + 4) % 4;
+            return (q === 0 || q === 2) ? 'kick' : 'snare';
+        }
+        return 'hat';
+    }
+
+    function updatePadLabels() {
+        const kit = window.MB_MUSIC && window.MB_MUSIC.resolveHitKit ? window.MB_MUSIC.resolveHitKit(play && play.track) : 'arcade';
+        const defs = kit === 'arcade'
+            ? [['✨ 1', 'タップ (D/1)'], ['✨ 2', 'タップ (F/2)'], ['✨ 3', 'タップ (J/3)'], ['✨ 4', 'タップ (K/4)']]
+            : (kit === 'beattaiko'
+                ? [['🏯 1', '太鼓 (D/1)'], ['🏯 2', '太鼓 (F/2)'], ['🏯 3', '太鼓 (J/3)'], ['🏯 4', '太鼓 (K/4)']]
+                : [['🥁 1', '拍連動 (D/1)'], ['🥁 2', '拍連動 (F/2)'], ['🥁 3', '拍連動 (J/3)'], ['🥁 4', '拍連動 (K/4)']]);
+        for (let l = 0; l < 4; l++) {
+            const p = document.getElementById(`pad-l${l}`);
+            if (p) p.innerHTML = `${defs[l][0]}<span class="pad-sub">${defs[l][1]}</span>`;
+        }
+    }
+
+    // =========================================================================
+    // 5-Second Auto-Calibration (Web Audio 120 BPM Metronome -> Median Offset ms)
+    // =========================================================================
+    const CALIB_BEAT_SEC = 0.500; // 120 BPM
+    const CALIB_TARGET_TAPS = 8;
+    let calib = null;
+
+    function startCalibrationSession() {
+        stopPreview();
+        window.MB_MUSIC.init();
+        const startCtxT = window.MB_MUSIC.getCtxTime() + 0.35;
+        calib = {
+            active: true,
+            startT: startCtxT,
+            nextBeatIdx: 0,
+            diffsMs: [],
+            measuredMs: null,
+            timerId: null,
+            rafId: null
+        };
+        const pump = () => {
+            if (!calib || !calib.active) return;
+            const nowT = window.MB_MUSIC.getCtxTime();
+            while (calib.startT + calib.nextBeatIdx * CALIB_BEAT_SEC < nowT + 0.16) {
+                const bt = calib.startT + calib.nextBeatIdx * CALIB_BEAT_SEC;
+                window.MB_MUSIC.playMetronomeClick(calib.nextBeatIdx % 4 === 0, bt);
+                calib.nextBeatIdx++;
+            }
+        };
+        calib.timerId = setInterval(pump, 25);
+        pump();
+
+        const anim = () => {
+            if (!calib || !calib.active) return;
+            const nowT = window.MB_MUSIC.getCtxTime();
+            const rel = (nowT - calib.startT) / CALIB_BEAT_SEC;
+            const dot = document.getElementById('calib-beat-dot');
+            if (dot) {
+                if (rel >= 0) {
+                    const frac = rel - Math.floor(rel);
+                    const pulse = Math.pow(1 - frac, 3.0);
+                    dot.style.transform = `scale(${(1 + pulse * 0.45).toFixed(3)})`;
+                    dot.style.boxShadow = `0 0 ${Math.round(10 + pulse * 26)}px rgba(253,224,71,${(0.35 + pulse * 0.65).toFixed(2)})`;
+                } else {
+                    dot.style.transform = 'scale(0.95)';
+                }
+            }
+            calib.rafId = requestAnimationFrame(anim);
+        };
+        calib.rafId = requestAnimationFrame(anim);
+        renderCalibrationUi('🎵 「ピッ・ポッ・ポッ・ポッ」に合わせて 8回タップしてください！');
+    }
+
+    function stopCalibrationSession() {
+        if (!calib) return;
+        calib.active = false;
+        if (calib.timerId) clearInterval(calib.timerId);
+        if (calib.rafId) cancelAnimationFrame(calib.rafId);
+        calib = null;
+    }
+
+    function recordCalibrationTap() {
+        if (!calib || !calib.active) return;
+        const tapT = window.MB_MUSIC.getCtxTime();
+        window.MB_MUSIC.playHitSfx('perfect', 0, false, 'arcade');
+        const btn = document.getElementById('calib-tap-pad');
+        if (btn) {
+            btn.classList.add('pressed');
+            setTimeout(() => btn.classList.remove('pressed'), 85);
+        }
+        if (tapT < calib.startT - 0.15) return;
+        const nearestIdx = Math.round((tapT - calib.startT) / CALIB_BEAT_SEC);
+        const nearestT = calib.startT + nearestIdx * CALIB_BEAT_SEC;
+        const diffMs = (tapT - nearestT) * 1000;
+        if (Math.abs(diffMs) > 230) return;
+
+        calib.diffsMs.push(diffMs);
+        if (calib.diffsMs.length >= CALIB_TARGET_TAPS) {
+            const usable = calib.diffsMs.slice(2).sort((a, b) => a - b);
+            const mid = Math.floor(usable.length / 2);
+            const med = usable.length % 2 === 1 ? usable[mid] : (usable[mid - 1] + usable[mid]) * 0.5;
+            const snapped = Math.max(-200, Math.min(200, Math.round(med / 5) * 5));
+            calib.measuredMs = snapped;
+            if (calib.timerId) { clearInterval(calib.timerId); calib.timerId = null; }
+            if (calib.rafId) { cancelAnimationFrame(calib.rafId); calib.rafId = null; }
+            renderCalibrationUi(`✅ 測定完了!! おすすめ音ズレ値：${snapped >= 0 ? '+' : ''}${snapped}ms`);
+        } else {
+            const sign = diffMs >= 0 ? '+' : '';
+            renderCalibrationUi(`タップ ${calib.diffsMs.length} / ${CALIB_TARGET_TAPS}（今回 ${sign}${Math.round(diffMs)}ms）`);
+        }
+    }
+
+    function renderCalibrationUi(statusMsg) {
+        const st = document.getElementById('calib-status');
+        const prog = document.getElementById('calib-progress');
+        const applyBtn = document.getElementById('calib-apply-btn');
+        const tapBtn = document.getElementById('calib-tap-pad');
+        if (st) st.textContent = statusMsg || '';
+        const cnt = calib ? calib.diffsMs.length : 0;
+        if (prog) {
+            prog.innerHTML = Array.from({ length: CALIB_TARGET_TAPS }, (_, i) =>
+                `<span class="cal-pip ${i < cnt ? 'on' : ''}"></span>`
+            ).join('');
+        }
+        const done = !!(calib && calib.measuredMs !== null);
+        if (applyBtn) {
+            applyBtn.disabled = !done;
+            applyBtn.textContent = done
+                ? `✅ ${calib.measuredMs >= 0 ? '+' : ''}${calib.measuredMs}ms を適用する`
+                : '✅ 測定完了後に適用できます';
+        }
+        if (tapBtn) {
+            tapBtn.disabled = done;
+            tapBtn.textContent = done ? '🎉 8回測定完了！' : `🥁 リズムに合わせてタップ!! (${cnt}/${CALIB_TARGET_TAPS})`;
+        }
+    }
+
     function bindInputs() {
         for (let l = 0; l < 4; l++) {
             const pad = document.getElementById(`pad-l${l}`);
@@ -1233,7 +1402,29 @@
 
         const keyMap = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 };
         const heldKeys = new Set();
+        const calPad = document.getElementById('calib-tap-pad');
+        if (calPad) {
+            let lastCalTouch = 0;
+            calPad.addEventListener('touchstart', (e) => {
+                if (e.cancelable) e.preventDefault();
+                lastCalTouch = performance.now();
+                recordCalibrationTap();
+            }, { passive: false });
+            calPad.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastCalTouch < 450) return;
+                e.preventDefault();
+                recordCalibrationTap();
+            });
+        }
+
         window.addEventListener('keydown', (e) => {
+            if (calib && calib.active && calib.measuredMs === null) {
+                if (e.code === 'Space' || keyMap[e.code] !== undefined) {
+                    e.preventDefault();
+                    recordCalibrationTap();
+                }
+                return;
+            }
             if (appState !== 'playing') return;
             const ln = keyMap[e.code];
             if (ln === undefined || heldKeys.has(e.code)) return;
@@ -1317,6 +1508,11 @@
             selectedTrackId = trackId;
             songStep = 'diff';
             window.MB_MUSIC.playUiClick(840);
+            // Background-decode vocal MP3 into Web Audio AudioBuffer so Start is instant & 0-drift!
+            const trObj = window.MB_MUSIC.TRACKS.find((t) => t.id === trackId);
+            if (trObj && trObj.isExternal && window.MB_MUSIC.hasPrebakedData(trObj) && window.MB_MUSIC.preloadBufferOnly) {
+                window.MB_MUSIC.preloadBufferOnly(trObj);
+            }
             // Automatically preview the chosen track on the difficulty screen just like Taiko!
             startPreviewFor(trackId);
             renderMenu();
@@ -1352,6 +1548,31 @@
             persistSave();
             window.MB_MUSIC.playUiClick(740);
             renderDiffSelectStep();
+        },
+        openCalibration() {
+            const ov = document.getElementById('calib-overlay');
+            if (ov) ov.classList.remove('hidden');
+            startCalibrationSession();
+        },
+        retryCalibration() {
+            stopCalibrationSession();
+            startCalibrationSession();
+        },
+        applyCalibration() {
+            if (!calib || calib.measuredMs === null) return;
+            saveData.offsetMs = calib.measuredMs;
+            persistSave();
+            stopCalibrationSession();
+            const ov = document.getElementById('calib-overlay');
+            if (ov) ov.classList.add('hidden');
+            window.MB_MUSIC.playUiClick(920);
+            renderDiffSelectStep();
+        },
+        closeCalibration() {
+            stopCalibrationSession();
+            const ov = document.getElementById('calib-overlay');
+            if (ov) ov.classList.add('hidden');
+            window.MB_MUSIC.playUiClick(620);
         },
         cycleHitKit() {
             const kits = window.MB_MUSIC.HIT_KITS || [];

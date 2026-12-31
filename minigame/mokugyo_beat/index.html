@@ -420,6 +420,25 @@
         .m-btn { padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 900; background: #1e293b; border: 1.5px solid #64748b; color: #f8fafc; cursor: pointer; }
         .m-btn.gold { background: linear-gradient(135deg, #b45309, #dc2626); border-color: #fde047; color: #fef08a; }
 
+        /* Auto-Calibration Modal */
+        #calib-beat-dot {
+            width: 58px; height: 58px; border-radius: 50%; margin: 10px auto;
+            background: radial-gradient(circle at 35% 30%, #fef9c3, #f59e0b 65%, #9a3412 100%);
+            border: 3px solid #fef08a; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; transition: transform 0.05s linear;
+        }
+        #calib-progress { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin: 10px 0; }
+        .cal-pip { height: 9px; border-radius: 999px; background: #1e293b; border: 1px solid #475569; }
+        .cal-pip.on { background: linear-gradient(90deg, #f97316, #fde047); border-color: #fef9c3; }
+        #calib-tap-pad {
+            width: 100%; padding: 22px 12px; border-radius: 14px; margin: 8px 0;
+            background: linear-gradient(135deg, #7e22ce, #ea580c); border: 2.5px solid #fde047;
+            color: #fff; font-size: 15px; font-weight: 900; cursor: pointer; touch-action: none;
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.45);
+        }
+        #calib-tap-pad.pressed { transform: scale(0.96); filter: brightness(1.35); }
+        #calib-tap-pad:disabled { opacity: 0.65; cursor: default; }
+
         /* =====================================================================
            Mobile Portrait Responsive
            ===================================================================== */
@@ -592,9 +611,9 @@
                 <div class="diff-launch-bar">
                     <div class="calib-group">
                         <span class="calib-ctl">落下速度 <button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(-0.2)">−</button><b id="cfg-speed-val">1.4x</b><button type="button" class="calib-btn" onclick="MB_APP.adjustSpeed(0.2)">＋</button></span>
-                        <span class="calib-ctl">音ズレ <button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(-10)">−</button><b id="cfg-offset-val">+0ms</b><button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(10)">＋</button></span>
-                        <span class="calib-ctl">打撃音 <button type="button" id="cfg-kit-btn" class="calib-btn" onclick="MB_APP.cycleHitKit()">🎵 曲に自動(ドラム)</button><button type="button" class="calib-btn" title="打撃音を試し打ち" onclick="MB_APP.testHitSound()">🔊</button></span>
-                        <span class="calib-ctl">打撃音量 <button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(-15)">−</button><b id="cfg-sfx-val">85%</b><button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(15)">＋</button></span>
+                        <span class="calib-ctl">音ズレ <button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(-10)">−</button><b id="cfg-offset-val">+0ms</b><button type="button" class="calib-btn" onclick="MB_APP.adjustOffset(10)">＋</button><button type="button" class="calib-btn" style="background:#7e22ce;border-color:#e879f9;color:#fef08a;" onclick="MB_APP.openCalibration()">🎯 自動測定</button></span>
+                        <span class="calib-ctl">打撃音 <button type="button" id="cfg-kit-btn" class="calib-btn" onclick="MB_APP.cycleHitKit()">✨ 王道タップ(ズレ最強)</button><button type="button" class="calib-btn" title="打撃音を試し打ち" onclick="MB_APP.testHitSound()">🔊</button></span>
+                        <span class="calib-ctl">打撃音量 <button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(-15)">−</button><b id="cfg-sfx-val">80%</b><button type="button" class="calib-btn" onclick="MB_APP.adjustHitSfxVol(15)">＋</button></span>
                     </div>
                     <button type="button" id="btn-start-selected-song" onclick="MB_APP.startSelectedSong()">🥁 演奏スタート!! ▶</button>
                 </div>
@@ -670,6 +689,27 @@
         </div>
     </div>
 
+    <!-- 5-SECOND AUTO-CALIBRATION OVERLAY -->
+    <div id="calib-overlay" class="modal-bg hidden">
+        <div class="modal-card" style="text-align:center;">
+            <div style="font-size:11px;font-weight:900;color:#e9d5ff;letter-spacing:0.06em;">🎯 5秒・音ズレ自動測定</div>
+            <h2 style="margin:4px 0 6px;color:#fde047;font-size:18px;">メトロノームに合わせて8回タップ！</h2>
+            <p style="font-size:11.5px;color:#cbd5e1;line-height:1.5;margin:0 0 6px;">
+                お使いのスマホ・イヤホンの遅延を自動測定して音ズレをピタッと合わせます。<br>
+                最初の2回は慣らし運転で、残り6回の中央値を採用します。
+            </p>
+            <div id="calib-beat-dot">🥁</div>
+            <div id="calib-status" style="font-size:13px;font-weight:900;color:#fef08a;min-height:20px;"></div>
+            <div id="calib-progress"></div>
+            <button type="button" id="calib-tap-pad">🥁 リズムに合わせてタップ!! (0/8)</button>
+            <div class="res-btn-grid">
+                <button type="button" id="calib-apply-btn" class="m-btn gold" disabled onclick="MB_APP.applyCalibration()">✅ 測定完了後に適用できます</button>
+                <button type="button" class="m-btn" onclick="MB_APP.retryCalibration()">🔄 やり直す</button>
+                <button type="button" class="m-btn" style="grid-column:1 / -1;" onclick="MB_APP.closeCalibration()">✕ 閉じる</button>
+            </div>
+        </div>
+    </div>
+
     <!-- RESULT OVERLAY -->
     <div id="result-overlay" class="modal-bg hidden">
         <div class="modal-card">
@@ -734,9 +774,9 @@
 
 <script src="tracks_data.js?v=9"></script>
 <script src="tracks.js?v=9"></script>
-<script src="music.js?v=9"></script>
-<script src="charts.js?v=9"></script>
+<script src="music.js?v=10"></script>
+<script src="charts.js?v=10"></script>
 <script src="renderer.js?v=7"></script>
-<script src="game.js?v=9"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>
