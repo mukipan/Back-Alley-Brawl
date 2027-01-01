@@ -466,15 +466,15 @@
             ctx.roundRect(x0 - 1.5, y0 - 1.5, nw + 3, nh + 3, rad + 1.5);
             ctx.fill();
 
-            // Solid vivid note body (Crash/Chord = Gold, Tom Fill = Emerald Mint, Standard = Lane Color!)
-            ctx.fillStyle = (isCrash || isChord) ? '#fde047' : (isTom ? '#34d399' : lc.main);
+            // Solid vivid note body (Climax Crash = Radiant Gold, Regular Chord = Warm Amber-Gold, Tom Fill = Emerald Mint, Standard = Lane Color!)
+            ctx.fillStyle = isCrash ? '#fef08a' : (isChord ? '#facc15' : (isTom ? '#34d399' : lc.main));
             ctx.beginPath();
             ctx.roundRect(x0, y0, nw, nh, rad);
             ctx.fill();
 
-            // Crisp bright border
-            ctx.strokeStyle = (isCrash || isChord) ? '#ffffff' : (isTom ? '#ecfdf5' : lc.hi);
-            ctx.lineWidth = (isCrash || isChord) ? Math.max(1.8, 2.5 * py.scale) : (isTom ? Math.max(1.5, 2.0 * py.scale) : Math.max(1.2, 1.6 * py.scale));
+            // Crisp bright border (extra radiant white rim on true Climax Crash!)
+            ctx.strokeStyle = isCrash ? '#ffffff' : (isChord ? '#fef9c3' : (isTom ? '#ecfdf5' : lc.hi));
+            ctx.lineWidth = isCrash ? Math.max(2.2, 3.0 * py.scale) : (isChord ? Math.max(1.6, 2.1 * py.scale) : (isTom ? Math.max(1.5, 2.0 * py.scale) : Math.max(1.2, 1.6 * py.scale)));
             ctx.stroke();
         });
 

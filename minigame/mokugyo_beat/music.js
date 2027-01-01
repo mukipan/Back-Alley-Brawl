@@ -480,36 +480,36 @@
 
     function bakeOpenHat(c, seed, hpHz, decaySec, peak) {
         const sr = c.sampleRate;
-        const dec = decaySec || 0.075;
-        const n = Math.max(2048, Math.floor(sr * Math.min(0.24, dec * 2.7 + 0.03)));
-        const nz = filterBandNoise(n, sr, hpHz || 5400, 14500, seed || 751);
+        const dec = decaySec || 0.058;
+        const n = Math.max(2048, Math.floor(sr * Math.min(0.18, dec * 2.5 + 0.025)));
+        const nz = filterBandNoise(n, sr, hpHz || 6200, 12800, seed || 751);
         const out = new Float32Array(n);
         const twoPi = Math.PI * 2;
         for (let i = 0; i < n; i++) {
             const t = i / sr;
-            const metal = (Math.sin(twoPi * 3920 * t) + Math.sin(twoPi * 5610 * t) + Math.sin(twoPi * 7390 * t)) * 0.11 * Math.exp(-t / (dec * 0.48));
-            const sizz = nz[i] * Math.exp(-t / dec) * 1.15;
-            out[i] = softClip(metal + sizz, 1.68);
+            const metal = (Math.sin(twoPi * 4180 * t) + Math.sin(twoPi * 5920 * t)) * 0.075 * Math.exp(-t / (dec * 0.42));
+            const sizz = nz[i] * Math.exp(-t / dec) * 0.92;
+            out[i] = softClip(metal + sizz, 1.45);
         }
-        return normalizeIntoBuffer(c, out, peak || 0.86);
+        return normalizeIntoBuffer(c, out, peak || 0.68);
     }
 
     function bakeRideCymbal(c, bellFreq, decaySec, seed, peak) {
         const sr = c.sampleRate;
-        const dec = decaySec || 0.12;
-        const n = Math.max(2048, Math.floor(sr * Math.min(0.32, dec * 2.4 + 0.05)));
-        const nz = filterBandNoise(n, sr, 5000, 13800, seed || 761);
+        const dec = decaySec || 0.095;
+        const n = Math.max(2048, Math.floor(sr * Math.min(0.24, dec * 2.2 + 0.04)));
+        const nz = filterBandNoise(n, sr, 5800, 12200, seed || 761);
         const out = new Float32Array(n);
         const twoPi = Math.PI * 2;
         const bf = bellFreq || 1920;
         for (let i = 0; i < n; i++) {
             const t = i / sr;
-            const ping = (Math.sin(twoPi * bf * t) * 0.46 + Math.sin(twoPi * bf * 1.48 * t) * 0.30 + Math.sin(twoPi * bf * 2.21 * t) * 0.18) * Math.exp(-t / (dec * 0.52));
-            const tip  = Math.sin(twoPi * bf * 2.9 * t) * Math.exp(-t / 0.005) * 0.38;
-            const wash = nz[i] * Math.exp(-t / dec) * 0.86;
-            out[i] = softClip(ping + tip + wash, 1.65);
+            const ping = (Math.sin(twoPi * bf * t) * 0.40 + Math.sin(twoPi * bf * 1.48 * t) * 0.24) * Math.exp(-t / (dec * 0.48));
+            const tip  = Math.sin(twoPi * bf * 2.6 * t) * Math.exp(-t / 0.0045) * 0.30;
+            const wash = nz[i] * Math.exp(-t / dec) * 0.62;
+            out[i] = softClip(ping + tip + wash, 1.45);
         }
-        return normalizeIntoBuffer(c, out, peak || 0.84);
+        return normalizeIntoBuffer(c, out, peak || 0.66);
     }
 
     function bakeTom(c, fStart, fEnd, decaySec, durSec, seed, drive, peak) {
@@ -533,29 +533,31 @@
     }
 
     function bakeCrashCymbal(c, kickEndHz, cymHpHz, cymDecay, brightGain, seed, isTaikoBronze) {
+        // Studio-mixed pleasant Crash + Kick: warm solid kick punch + airy silky cymbal shimmer (never harsh or loud!)
         const sr = c.sampleRate;
-        const dec = cymDecay || 0.24;
-        const n = Math.max(4096, Math.floor(sr * Math.min(0.76, dec * 2.6 + 0.12)));
-        const nzHi  = filterBandNoise(n, sr, cymHpHz || 4000, 14500, seed || 901);
-        const nzMid = filterBandNoise(n, sr, 2300, 7400, (seed || 901) + 17);
+        const dec = cymDecay || 0.175;
+        const n = Math.max(4096, Math.floor(sr * Math.min(0.56, dec * 2.5 + 0.10)));
+        const nzHi  = filterBandNoise(n, sr, cymHpHz || 5200, 12600, seed || 901);
+        const nzMid = filterBandNoise(n, sr, 3000, 6200, (seed || 901) + 17);
         const out = new Float32Array(n);
         const twoPi = Math.PI * 2;
         const mFreqs = isTaikoBronze
-            ? [420, 680, 1020, 1480, 2190, 3150]
-            : [318, 472, 628, 845, 1180, 1690];
+            ? [440, 710, 1080, 1620, 2410]
+            : [520, 790, 1180, 1740, 2580];
         let phK = 0;
+        const bg = (brightGain || 0.62);
         for (let i = 0; i < n; i++) {
             const t = i / sr;
-            const fk = (kickEndHz || 56) + 175 * Math.exp(-t / 0.020);
+            const fk = (kickEndHz || 54) + 165 * Math.exp(-t / 0.020);
             phK += (twoPi * fk) / sr;
-            const kick = Math.sin(phK) * Math.exp(-t / 0.095) * 1.12;
+            const kick = Math.sin(phK) * Math.exp(-t / 0.095) * 1.15;
             let metal = 0;
             for (let k = 0; k < mFreqs.length; k++) metal += Math.sin(twoPi * mFreqs[k] * t);
-            metal *= (isTaikoBronze ? 0.095 : 0.065) * Math.exp(-t / (dec * 0.56));
-            const wash = (nzHi[i] * 0.95 + nzMid[i] * 0.45) * (0.45 + 0.55 * (1 - Math.exp(-t / 0.008))) * Math.exp(-t / dec) * (brightGain || 1.10);
-            out[i] = softClip(kick + metal + wash, 1.95);
+            metal *= (isTaikoBronze ? 0.055 : 0.036) * Math.exp(-t / (dec * 0.50));
+            const wash = (nzHi[i] * 0.85 + nzMid[i] * 0.18) * (0.35 + 0.65 * (1 - Math.exp(-t / 0.010))) * Math.exp(-t / dec) * bg;
+            out[i] = softClip(kick + metal + wash, 1.65);
         }
-        return normalizeIntoBuffer(c, out, 0.98);
+        return normalizeIntoBuffer(c, out, 0.82);
     }
 
     function bakeCrossStick(c, woodHz, seed, peak) {
@@ -604,52 +606,52 @@
                 kick:    bakeKitSample(c, { dur: 0.20, fStart: 235, fEnd: 56, fDecay: 0.017, bodyGain: 1.24, bodyDecay: 0.084, harmRatio: 2.0, harmGain: 0.20, clickFreq: 1950, clickDecay: 0.0045, clickGain: 0.68, n1Gain: 1.02, n1Hp: 1850, n1Lp: 6500, n1Decay: 0.007, drive: 2.2, peak: 0.97, seed: 201 }),
                 snare:   bakeKitSample(c, { dur: 0.18, fStart: 395, fEnd: 194, fDecay: 0.012, bodyGain: 0.92, bodyDecay: 0.048, harmRatio: 1.62, harmGain: 0.30, clickFreq: 2500, clickDecay: 0.004, clickGain: 0.52, n1Gain: 1.32, n1Hp: 1450, n1Lp: 10400, n1Decay: 0.072, drive: 2.0, peak: 0.96, seed: 202 }),
                 rim:     bakeCrossStick(c, 1080, 203, 0.88),
-                hat:     bakeClosedHat(c, 204, 1.08, 6200, 0.014, 0.80),
-                openhat: bakeOpenHat(c, 205, 5600, 0.078, 0.88),
-                ride:    bakeRideCymbal(c, 2280, 0.115, 206, 0.84),
-                tomH:    bakeTom(c, 320, 222, 0.105, 0.21, 207, 1.95, 0.95),
-                tomM:    bakeTom(c, 240, 156, 0.125, 0.23, 208, 1.95, 0.95),
-                tomL:    bakeTom(c, 172,  98, 0.155, 0.27, 209, 2.00, 0.96),
-                crash:   bakeCrashCymbal(c, 56, 4200, 0.25, 1.15, 210, false)
+                hat:     bakeClosedHat(c, 204, 1.06, 6500, 0.013, 0.68),
+                openhat: bakeOpenHat(c, 205, 6200, 0.060, 0.68),
+                ride:    bakeRideCymbal(c, 2220, 0.095, 206, 0.66),
+                tomH:    bakeTom(c, 320, 222, 0.105, 0.21, 207, 1.95, 0.96),
+                tomM:    bakeTom(c, 240, 156, 0.125, 0.23, 208, 1.95, 0.96),
+                tomL:    bakeTom(c, 172,  98, 0.155, 0.27, 209, 2.00, 0.97),
+                crash:   bakeCrashCymbal(c, 56, 5200, 0.185, 0.66, 210, false)
             },
             // 🎷 ジャズドラム (Warm feathered acoustic bass drum, crisp jazz brush/snare, singing bebop toms & Turkish ride!)
             jazz: {
                 kick:    bakeKitSample(c, { dur: 0.22, fStart: 172, fEnd: 62, fDecay: 0.025, bodyGain: 1.12, bodyDecay: 0.105, harmRatio: 1.85, harmGain: 0.15, clickFreq: 780, clickDecay: 0.008, clickGain: 0.30, n1Gain: 0.48, n1Hp: 800, n1Lp: 3200, n1Decay: 0.010, drive: 1.55, peak: 0.93, seed: 301 }),
                 snare:   bakeKitSample(c, { dur: 0.17, fStart: 360, fEnd: 215, fDecay: 0.013, bodyGain: 0.78, bodyDecay: 0.044, harmRatio: 1.52, harmGain: 0.22, clickFreq: 1850, clickDecay: 0.005, clickGain: 0.34, n1Gain: 1.18, n1Hp: 1750, n1Lp: 11200, n1Decay: 0.064, drive: 1.60, peak: 0.92, seed: 302 }),
                 rim:     bakeCrossStick(c, 840, 303, 0.86),
-                hat:     bakeClosedHat(c, 304, 0.94, 5200, 0.015, 0.76),
-                openhat: bakeOpenHat(c, 305, 4800, 0.085, 0.84),
-                ride:    bakeRideCymbal(c, 1860, 0.135, 306, 0.88),
-                tomH:    bakeTom(c, 385, 275, 0.115, 0.22, 307, 1.65, 0.93),
-                tomM:    bakeTom(c, 285, 198, 0.135, 0.24, 308, 1.65, 0.93),
-                tomL:    bakeTom(c, 210, 136, 0.160, 0.27, 309, 1.70, 0.94),
-                crash:   bakeCrashCymbal(c, 62, 3300, 0.28, 0.98, 310, false)
+                hat:     bakeClosedHat(c, 304, 0.94, 5600, 0.014, 0.64),
+                openhat: bakeOpenHat(c, 305, 5400, 0.064, 0.64),
+                ride:    bakeRideCymbal(c, 1840, 0.110, 306, 0.68),
+                tomH:    bakeTom(c, 385, 275, 0.115, 0.22, 307, 1.65, 0.94),
+                tomM:    bakeTom(c, 285, 198, 0.135, 0.24, 308, 1.65, 0.94),
+                tomL:    bakeTom(c, 210, 136, 0.160, 0.27, 309, 1.70, 0.95),
+                crash:   bakeCrashCymbal(c, 62, 4600, 0.195, 0.50, 310, false)
             },
             // 🌙 R&B / チルドラム (Warm sub-kissed neo-soul kick, tight dry pocket snare, silky sidestick, mellow deep toms!)
             rnb: {
                 kick:    bakeKitSample(c, { dur: 0.24, fStart: 175, fEnd: 46, fDecay: 0.024, bodyGain: 1.28, bodyDecay: 0.115, harmRatio: 2.0, harmGain: 0.10, clickFreq: 980, clickDecay: 0.006, clickGain: 0.36, n1Gain: 0.45, n1Hp: 1100, n1Lp: 4200, n1Decay: 0.007, drive: 1.85, peak: 0.96, seed: 401 }),
                 snare:   bakeKitSample(c, { dur: 0.14, fStart: 315, fEnd: 172, fDecay: 0.012, bodyGain: 0.86, bodyDecay: 0.038, harmRatio: 1.50, harmGain: 0.18, clickFreq: 1950, clickDecay: 0.004, clickGain: 0.40, n1Gain: 1.15, n1Hp: 1650, n1Lp: 8600, n1Decay: 0.046, clapDouble: true, drive: 1.75, peak: 0.94, seed: 402 }),
                 rim:     bakeCrossStick(c, 960, 403, 0.90),
-                hat:     bakeClosedHat(c, 404, 1.02, 6800, 0.011, 0.74),
-                openhat: bakeOpenHat(c, 405, 6200, 0.068, 0.82),
-                ride:    bakeRideCymbal(c, 2050, 0.110, 406, 0.80),
-                tomH:    bakeTom(c, 275, 192, 0.100, 0.20, 407, 1.75, 0.93),
-                tomM:    bakeTom(c, 205, 136, 0.120, 0.22, 408, 1.75, 0.93),
-                tomL:    bakeTom(c, 150,  88, 0.145, 0.26, 409, 1.80, 0.94),
-                crash:   bakeCrashCymbal(c, 48, 3800, 0.22, 0.96, 410, false)
+                hat:     bakeClosedHat(c, 404, 1.00, 7000, 0.010, 0.62),
+                openhat: bakeOpenHat(c, 405, 6600, 0.054, 0.62),
+                ride:    bakeRideCymbal(c, 2020, 0.090, 406, 0.60),
+                tomH:    bakeTom(c, 275, 192, 0.100, 0.20, 407, 1.75, 0.94),
+                tomM:    bakeTom(c, 205, 136, 0.120, 0.22, 408, 1.75, 0.94),
+                tomL:    bakeTom(c, 150,  88, 0.145, 0.26, 409, 1.80, 0.95),
+                crash:   bakeCrashCymbal(c, 48, 5000, 0.165, 0.48, 410, false)
             },
             // ⚡ エレクトロ / POP (Punchy 909 EDM kick, snappy layered snare+clap, crisp synth toms & bright splash crash!)
             electro: {
                 kick:    bakeKitSample(c, { dur: 0.21, fStart: 245, fEnd: 50, fDecay: 0.019, bodyGain: 1.28, bodyDecay: 0.092, harmRatio: 2.0, harmGain: 0.14, clickFreq: 1700, clickDecay: 0.0045, clickGain: 0.60, n1Gain: 0.75, n1Hp: 2100, n1Lp: 7600, n1Decay: 0.006, drive: 2.1, peak: 0.98, seed: 501 }),
                 snare:   bakeKitSample(c, { dur: 0.16, fStart: 365, fEnd: 188, fDecay: 0.013, bodyGain: 0.82, bodyDecay: 0.042, harmRatio: 1.5, harmGain: 0.18, clickFreq: 2100, clickDecay: 0.004, clickGain: 0.38, n1Gain: 1.28, n1Hp: 1500, n1Lp: 9600, n1Decay: 0.056, clapDouble: true, drive: 1.88, peak: 0.96, seed: 502 }),
                 rim:     bakeCrossStick(c, 1280, 503, 0.88),
-                hat:     bakeClosedHat(c, 504, 1.14, 7200, 0.012, 0.80),
-                openhat: bakeOpenHat(c, 505, 6400, 0.072, 0.88),
-                ride:    bakeRideCymbal(c, 2550, 0.105, 506, 0.84),
-                tomH:    bakeTom(c, 355, 248, 0.095, 0.19, 507, 1.95, 0.95),
-                tomM:    bakeTom(c, 260, 172, 0.115, 0.21, 508, 1.95, 0.95),
-                tomL:    bakeTom(c, 185, 108, 0.145, 0.25, 509, 2.00, 0.96),
-                crash:   bakeCrashCymbal(c, 50, 4800, 0.24, 1.18, 510, false)
+                hat:     bakeClosedHat(c, 504, 1.12, 7400, 0.011, 0.68),
+                openhat: bakeOpenHat(c, 505, 6800, 0.056, 0.68),
+                ride:    bakeRideCymbal(c, 2480, 0.088, 506, 0.64),
+                tomH:    bakeTom(c, 355, 248, 0.095, 0.19, 507, 1.95, 0.96),
+                tomM:    bakeTom(c, 260, 172, 0.115, 0.21, 508, 1.95, 0.96),
+                tomL:    bakeTom(c, 185, 108, 0.145, 0.25, 509, 2.00, 0.97),
+                crash:   bakeCrashCymbal(c, 50, 5600, 0.175, 0.62, 510, false)
             },
             // 🏯 和モダン和太鼓 (Thunderous Nagado-daiko DON, Shime-daiko & Fuchi KA, 3-step Taiko roll & Chappa bronze crash!)
             taiko: {
@@ -657,12 +659,12 @@
                 snare:   bakeKitSample(c, { dur: 0.14, fStart: 560, fEnd: 235, fDecay: 0.011, bodyGain: 0.86, bodyDecay: 0.036, harmRatio: 1.54, harmGain: 0.38, clickFreq: 960, clickDecay: 0.012, clickGain: 0.40, n1Gain: 1.18, n1Hp: 1550, n1Lp: 6600, n1Decay: 0.019, drive: 1.88, peak: 0.95, seed: 602 }),
                 rim:     bakeCrossStick(c, 1180, 603, 0.90),
                 hat:     bakeKitSample(c, { dur: 0.095, fStart: 720, fEnd: 290, fDecay: 0.009, bodyGain: 0.72, bodyDecay: 0.022, harmRatio: 1.58, harmGain: 0.34, clickFreq: 1180, clickDecay: 0.010, clickGain: 0.38, n1Gain: 1.08, n1Hp: 1850, n1Lp: 7400, n1Decay: 0.014, drive: 1.75, peak: 0.86, seed: 604 }),
-                openhat: bakeOpenHat(c, 605, 4600, 0.075, 0.86),
-                ride:    bakeRideCymbal(c, 1680, 0.125, 606, 0.86),
-                tomH:    bakeTom(c, 420, 315, 0.090, 0.18, 607, 1.90, 0.95), // 小太鼓 (Shime-daiko high)
-                tomM:    bakeTom(c, 295, 205, 0.115, 0.22, 608, 1.95, 0.95), // 中太鼓 (Chudaiko mid)
-                tomL:    bakeTom(c, 195, 112, 0.155, 0.27, 609, 2.00, 0.97), // 大太鼓 (Odaiko low)
-                crash:   bakeCrashCymbal(c, 62, 3600, 0.28, 1.15, 610, true)  // チャッパ＋大太鼓!!
+                openhat: bakeOpenHat(c, 605, 5400, 0.058, 0.66),
+                ride:    bakeRideCymbal(c, 1680, 0.100, 606, 0.66),
+                tomH:    bakeTom(c, 420, 315, 0.090, 0.18, 607, 1.90, 0.96), // 小太鼓 (Shime-daiko high)
+                tomM:    bakeTom(c, 295, 205, 0.115, 0.22, 608, 1.95, 0.96), // 中太鼓 (Chudaiko mid)
+                tomL:    bakeTom(c, 195, 112, 0.155, 0.27, 609, 2.00, 0.98), // 大太鼓 (Odaiko low)
+                crash:   bakeCrashCymbal(c, 62, 4800, 0.20, 0.60, 610, true)  // 上品なチャッパ＋大太鼓!!
             },
             // ✨ 王道タップ (Uniform ProSeka/Bandori crisp tick + subtle pitch-shifted fill ticks + sparkling crash chord!)
             arcade: {
@@ -799,27 +801,33 @@
     function resolveSampleForKit(kit, role, lane, isLiveMode) {
         if (!drumBank || kit === 'off') return null;
         if (kit === 'arcade') {
-            if (role === 'crash' || role === 'chord') return { buf: drumBank.arcade.chord, vol: 0.96, rate: 1.0 };
-            if (role === 'tomH') return { buf: drumBank.arcade.tomH, vol: 0.92, rate: 1.0 };
-            if (role === 'tomM') return { buf: drumBank.arcade.tomM, vol: 0.92, rate: 1.0 };
-            if (role === 'tomL') return { buf: drumBank.arcade.tomL, vol: 0.94, rate: 1.0 };
-            if (isLiveMode && drumBank.arcade.razor) return { buf: drumBank.arcade.razor, vol: 0.88, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
-            return { buf: drumBank.arcade.tap, vol: 0.90, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
+            if (role === 'crash') return { buf: drumBank.arcade.chord, vol: 0.88, rate: 1.0 };
+            if (role === 'chord' || role === 'chordKick' || role === 'chordSnare') return { buf: drumBank.arcade.chord, vol: 0.76, rate: 0.96 };
+            if (role === 'tomH') return { buf: drumBank.arcade.tomH, vol: 0.90, rate: 1.0 };
+            if (role === 'tomM') return { buf: drumBank.arcade.tomM, vol: 0.90, rate: 1.0 };
+            if (role === 'tomL') return { buf: drumBank.arcade.tomL, vol: 0.92, rate: 1.0 };
+            if (isLiveMode && drumBank.arcade.razor) return { buf: drumBank.arcade.razor, vol: 0.86, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
+            return { buf: drumBank.arcade.tap, vol: 0.86, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
         }
         const bank = drumBank[kit] || drumBank.rock;
+        const isChillKit = (kit === 'jazz' || kit === 'rnb');
         switch (role) {
-            case 'crash':
-            case 'chord':   return { buf: bank.crash,   vol: 1.06, rate: 1.0 };
-            case 'tomH':    return { buf: bank.tomH,    vol: 0.98, rate: 1.0 };
-            case 'tomM':    return { buf: bank.tomM,    vol: 1.00, rate: 1.0 };
-            case 'tomL':    return { buf: bank.tomL,    vol: 1.04, rate: 1.0 };
-            case 'openhat': return { buf: bank.openhat, vol: 0.88, rate: 1.0 };
-            case 'ride':    return { buf: bank.ride,    vol: 0.84, rate: 1.0 };
-            case 'rim':     return { buf: bank.rim,     vol: 0.90, rate: 1.0 };
-            case 'snare':   return { buf: bank.snare,   vol: 0.96, rate: 1.0 };
-            case 'hat':     return { buf: bank.hat,     vol: 0.78, rate: 1.0 };
+            // ONLY genuine climax/chorus crash triggers Cymbal — smoothly balanced below harsh level!
+            case 'crash':      return { buf: bank.crash,   vol: isChillKit ? 0.68 : 0.78, rate: 1.0 };
+            // Regular 2-lane chords keep tight, punchy Drum Groove (ZERO cymbal spam!)
+            case 'chordSnare': return { buf: bank.snare,   vol: 1.02, rate: 0.97 };
+            case 'chordKick':
+            case 'chord':      return { buf: bank.kick,    vol: 1.04, rate: 0.97 };
+            case 'tomH':       return { buf: bank.tomH,    vol: 0.98, rate: 1.0 };
+            case 'tomM':       return { buf: bank.tomM,    vol: 1.00, rate: 1.0 };
+            case 'tomL':       return { buf: bank.tomL,    vol: 1.04, rate: 1.0 };
+            case 'openhat':    return { buf: bank.openhat, vol: isChillKit ? 0.56 : 0.64, rate: 1.0 };
+            case 'ride':       return { buf: bank.ride,    vol: isChillKit ? 0.58 : 0.60, rate: 1.0 };
+            case 'rim':        return { buf: bank.rim,     vol: 0.88, rate: 1.0 };
+            case 'snare':      return { buf: bank.snare,   vol: 0.96, rate: 1.0 };
+            case 'hat':        return { buf: bank.hat,     vol: isChillKit ? 0.52 : 0.60, rate: 1.0 };
             case 'kick':
-            default:        return { buf: bank.kick,    vol: 0.98, rate: 1.0 };
+            default:           return { buf: bank.kick,    vol: 0.98, rate: 1.0 };
         }
     }
 
@@ -894,9 +902,11 @@
         const dedup = [];
         for (let i = 0; i < notes.length; i++) {
             const nt = notes[i];
-            const role = nt.beatRole || (nt.kind === 'chord' ? 'crash' : 'kick');
+            const role = nt.beatRole || (nt.kind === 'chord' ? 'chordKick' : 'kick');
             if (dedup.length > 0 && Math.abs(nt.time - dedup[dedup.length - 1].time) < 0.018) {
-                dedup[dedup.length - 1].role = 'crash';
+                // Only promote to 'crash' if one of the paired notes is genuinely a climax crash!
+                if (role === 'crash') dedup[dedup.length - 1].role = 'crash';
+                else if (dedup[dedup.length - 1].role !== 'crash' && role === 'chordSnare') dedup[dedup.length - 1].role = 'chordSnare';
                 continue;
             }
             dedup.push({ time: nt.time, lane: nt.lane, role });
@@ -930,7 +940,7 @@
 
         const isEmptyTap = (grade === 'tap');
         const vol = isEmptyTap ? 0.50 : (grade === 'great' ? 0.90 : (grade === 'good' ? 0.76 : 1.0));
-        const role = (isChord || beatRole === 'crash' || beatRole === 'chord') ? 'crash' : (beatRole || ((lane === 0 || lane === 3) ? 'kick' : 'snare'));
+        const role = beatRole || (isChord ? 'chordKick' : ((lane === 0 || lane === 3) ? 'kick' : 'snare'));
         const smp = resolveSampleForKit(kit, role, lane, !kitOverride && hitSyncMode === 'live');
         if (!smp) return;
         playBufferInstant(c, smp.buf, Math.min(1.12, vol * smp.vol), smp.rate);

@@ -40,7 +40,8 @@
         { id: 'vocal_first',  icon: '🎤', name: '歌声ライブデビュー', cond: 'ボーカル曲を1曲クリアする（難易度不問）',           bonusBP: 300  },
         { id: 'vocal_all6',   icon: '🌟', name: 'ボーカル6曲制覇',    cond: '収録ボーカル曲を6曲以上クリアする（難易度不問）',   bonusBP: 1800 },
         { id: 'vocal_all13',  icon: '👑', name: 'ボーカル13曲制覇',      cond: '収録ボーカル曲を13曲以上クリアする（難易度不問）',   bonusBP: 2600 },
-        { id: 'vocal_all17',  icon: '💎', name: '全17曲ボーカル完全制覇', cond: '収録ボーカル全17曲をすべてクリアする（難易度不問）', bonusBP: 3200 },
+        { id: 'vocal_all17',  icon: '💎', name: 'ボーカル17曲制覇',      cond: '収録ボーカル曲を17曲以上クリアする（難易度不問）',   bonusBP: 3200 },
+        { id: 'vocal_all24',  icon: '🌈', name: '全24曲ボーカル完全制覇', cond: '収録ボーカル全24曲をすべてクリアする（難易度不問）', bonusBP: 4000 },
         { id: 'hard_clear',   icon: '🔥', name: '修羅ビートマスター', cond: '難易度「むずかしい」でいずれかの曲をクリア',       bonusBP: 700  },
         { id: 'oni_clear',    icon: '👹', name: '仏界・おに突破',     cond: '難易度「おに」でいずれかの曲をクリアする',         bonusBP: 1000 },
         { id: 'boss_oni',     icon: '⚡', name: '不動明王顕現',       cond: '『HALLOWEEN FUDOMYOO』をおにでクリアする',         bonusBP: 1800 },
@@ -182,8 +183,13 @@
             if (makeChord) {
                 const partnerLane = (lane <= 1) ? (lane + 2) : (lane - 2);
                 if (absBeat >= laneBusyUntil[partnerLane] + 0.30) {
-                    notes.push({ id: nextId++, kind: 'chord', lane, beatRole: 'chord', beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
-                    notes.push({ id: nextId++, kind: 'chord', lane: partnerLane, beatRole: 'chord', beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
+                    const barIdxC = Math.floor(c.beat / 4);
+                    const inBarC = c.beat - barIdxC * 4;
+                    const isDropCrash = (barIdxC === 16 || barIdxC === 28 || barIdxC === 32) && inBarC < 0.15;
+                    const baseChRole = getBeatRole(absBeat, undefined, false);
+                    const chRoleInst = isDropCrash ? 'crash' : (baseChRole === 'snare' ? 'chordSnare' : 'chordKick');
+                    notes.push({ id: nextId++, kind: 'chord', lane, beatRole: chRoleInst, beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane: partnerLane, beatRole: chRoleInst, beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
                     laneBusyUntil[lane] = absBeat;
                     laneBusyUntil[partnerLane] = absBeat;
                     prevLane = lane;
@@ -316,8 +322,10 @@
             if (!isEasy && on.strength >= chordStr) {
                 const partner = (lane <= 1) ? (lane + 2) : (lane - 2);
                 if (tSec >= laneBusyUntil[partner] + 0.16) {
-                    notes.push({ id: nextId++, kind: 'chord', lane, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
-                    notes.push({ id: nextId++, kind: 'chord', lane: partner, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    const baseARole = getBeatRole(bVal, undefined, false);
+                    const chARole = baseARole === 'snare' ? 'chordSnare' : 'chordKick';
+                    notes.push({ id: nextId++, kind: 'chord', lane, beatRole: chARole, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane: partner, beatRole: chARole, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
                     laneBusyUntil[lane] = tSec; laneBusyUntil[partner] = tSec;
                     laneHist[lane]++; laneHist[partner]++;
                     prevLane = lane;
@@ -497,7 +505,7 @@
                 const lA = isCrash ? (prevLane <= 1 ? 0 : 1) : lane;
                 const lB = isCrash ? (lA === 0 ? 3 : 2) : ((lane <= 1) ? (lane + 2) : (lane - 2));
                 if (tSec >= laneBusyUntil[lA] + 0.14 && tSec >= laneBusyUntil[lB] + 0.14) {
-                    const chRole = isCrash ? 'crash' : 'chord';
+                    const chRole = isCrash ? 'crash' : (finalRole === 'snare' ? 'chordSnare' : (finalRole === 'rim' ? 'rim' : 'chordKick'));
                     notes.push({ id: nextId++, kind: 'chord', lane: lA, subDiv: sub, beatRole: chRole, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
                     notes.push({ id: nextId++, kind: 'chord', lane: lB, subDiv: sub, beatRole: chRole, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
                     laneBusyUntil[lA] = tSec; laneBusyUntil[lB] = tSec;

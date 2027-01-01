@@ -723,11 +723,11 @@
         play.fastSlow = grade === 'perfect' ? '' : (deltaSec < 0 ? 'FAST' : 'SLOW');
         play.judgeTextTimer = 0.55;
 
-        const isCrashHit = (beatRole === 'crash' || isChord);
+        const isCrashHit = (beatRole === 'crash');
         const isTomHit = (beatRole === 'tomH' || beatRole === 'tomM' || beatRole === 'tomL');
-        const fxCol = isCrashHit ? '#fde047' : (isTomHit ? '#34d399' : play.judgeColor);
-        const fxDur = isCrashHit ? 0.24 : (isTomHit ? 0.19 : 0.16);
-        const fxScale = isCrashHit ? 1.48 : (isTomHit ? 1.18 : 1.0);
+        const fxCol = isCrashHit ? '#fef08a' : (isTomHit ? '#34d399' : (isChord ? '#fde047' : play.judgeColor));
+        const fxDur = isCrashHit ? 0.26 : (isTomHit ? 0.19 : 0.16);
+        const fxScale = isCrashHit ? 1.56 : (isTomHit ? 1.20 : (isChord ? 1.12 : 1.0));
         play.hitFx.push({ lane, color: fxCol, life: fxDur, maxLife: fxDur, scale: fxScale });
         if (!skipSfx) window.MB_MUSIC.playHitSfx(grade, lane, isChord, null, play.track, beatRole);
     }
@@ -1029,7 +1029,8 @@
             }).length;
             if (clearedVocalCnt >= 6) unlockTitleIfNew('vocal_all6', newTitles);
             if (clearedVocalCnt >= 13) unlockTitleIfNew('vocal_all13', newTitles);
-            if (bundledVocals.length > 0 && clearedVocalCnt >= bundledVocals.length) unlockTitleIfNew('vocal_all17', newTitles);
+            if (clearedVocalCnt >= 17) unlockTitleIfNew('vocal_all17', newTitles);
+            if (bundledVocals.length > 0 && clearedVocalCnt >= bundledVocals.length) unlockTitleIfNew('vocal_all24', newTitles);
             if (play.diff === 'hard') unlockTitleIfNew('hard_clear', newTitles);
             if (play.diff === 'oni') unlockTitleIfNew('oni_clear', newTitles);
             if (play.diff === 'oni' && play.track.id === 'halloween_fudomyoo') unlockTitleIfNew('boss_oni', newTitles);

@@ -1,6 +1,6 @@
 // ============================================================================
-// DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全17曲・tracks/*.mp3）
-// v13: 全17曲にタム回し＆シンバル解析＋ジャンル別ドラムキット(Rock/Jazz/R&B/Electro/Taiko)割当！
+// DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全24曲・tracks/*.mp3）
+// v15: vocal_18〜24 の7曲を新規収録！全24曲DPビート追従・タム回し＆シンバルバランス済
 // ============================================================================
 (function () {
     'use strict';
@@ -2650,6 +2650,658 @@
                 "startSec": 196.1,
                 "endSec": 209.0,
                 "text": "✨ 刻みながら… ♪ アウトロ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_18",
+        "num": 22,
+        "title": "bug sequence",
+        "sub": "🎤 電脳VOCAL ／ グリッチ＆フューチャーベース・サイバービート",
+        "genre": "電脳GLITCH",
+        "genreColor": "#06b6d4",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_18.mp3",
+        "bpm": 124,
+        "exactBpm": 123.63,
+        "durationSec": 162.12,
+        "previewStartSec": 89.1,
+        "color": "#22d3ee",
+        "hitKit": "electro",
+        "diffStars": {
+            "easy": 3,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 210,
+            "normal": 350,
+            "hard": 540,
+            "oni": 790
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 14.5,
+                "text": "💻 システム正常 異常なし…"
+            },
+            {
+                "startSec": 14.6,
+                "endSec": 23.0,
+                "text": "真夜中の回路 静かな呼吸 データは淀みなく流れるままに"
+            },
+            {
+                "startSec": 23.1,
+                "endSec": 31.5,
+                "text": "完璧なロジック 澄み切った空 何も恐れずただ揺れている"
+            },
+            {
+                "startSec": 31.6,
+                "endSec": 41.0,
+                "text": "⚡ シーケンスが少しずつずれてゆく リズムも時間も手放しそう"
+            },
+            {
+                "startSec": 41.1,
+                "endSec": 48.0,
+                "text": "待って 鼓動がスキップする 掴めない 溢れてく"
+            },
+            {
+                "startSec": 48.1,
+                "endSec": 59.5,
+                "text": "🔥 0 1 0 エラー コード壊して リセットして 破片になった心が制御を失う"
+            },
+            {
+                "startSec": 59.6,
+                "endSec": 72.0,
+                "text": "シーケンスがずれていく リズムも時間も混ざり合う 正常はノイズの海へ消えていく"
+            },
+            {
+                "startSec": 72.1,
+                "endSec": 96.0,
+                "text": "⚡ ♪ バグシステム サイバー・グリッチブレイク ♪"
+            },
+            {
+                "startSec": 96.1,
+                "endSec": 120.0,
+                "text": "🌀 ♪ シーケンス暴走 チップチューン・ドロップ ♪"
+            },
+            {
+                "startSec": 120.1,
+                "endSec": 140.0,
+                "text": "✨ ♪ 電脳リセット・アルペジオ ♪"
+            },
+            {
+                "startSec": 140.1,
+                "endSec": 161.5,
+                "text": "💻 システム停止… 停止…"
+            }
+        ]
+    },
+    {
+        "id": "vocal_19",
+        "num": 23,
+        "title": "Muscle WAR",
+        "sub": "🎤 筋トレRAP ／ 爆アゲ・ファンク＆ロック・マッスルアンセム",
+        "genre": "筋肉FUNK",
+        "genreColor": "#f97316",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_19.mp3",
+        "bpm": 120,
+        "exactBpm": 119.68,
+        "durationSec": 151.04,
+        "previewStartSec": 83.5,
+        "color": "#fb923c",
+        "hitKit": "electro",
+        "diffStars": {
+            "easy": 2,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 200,
+            "normal": 340,
+            "hard": 520,
+            "oni": 760
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 11.5,
+                "text": "💪 Yo! Yo! Yo! 鏡の前で縮こまるな！"
+            },
+            {
+                "startSec": 11.6,
+                "endSec": 21.5,
+                "text": "俺の腕は証明してるだろ 努力は裏切らないってこと 足も覚醒すれば最強だ！"
+            },
+            {
+                "startSec": 21.6,
+                "endSec": 31.5,
+                "text": "ほら見ろこの上腕二頭筋 軽くても回数重ねればガリガリは伝説になる！"
+            },
+            {
+                "startSec": 31.6,
+                "endSec": 43.0,
+                "text": "🔥 おいガリガリ 足を動かせ 俺の胸板に負けるな絶対！"
+            },
+            {
+                "startSec": 43.1,
+                "endSec": 51.5,
+                "text": "スクワット ランジ 踏み出せ今 下半身も主役にしてやるぜ！"
+            },
+            {
+                "startSec": 51.6,
+                "endSec": 63.0,
+                "text": "ほらまだ震えてるのか ふくらはぎも恥ずかしがらなくていい 俺の広背筋を見ろ胸張れ！"
+            },
+            {
+                "startSec": 63.1,
+                "endSec": 76.0,
+                "text": "バーベルの重さに怯むな 踏み込め 蹴り出せ チキンレッグ今日は俺が後押し！"
+            },
+            {
+                "startSec": 76.1,
+                "endSec": 94.0,
+                "text": "🔥 スクワット ランジ 限界なんて嘘だ 上も下も今こそ無敵だ!!"
+            },
+            {
+                "startSec": 94.1,
+                "endSec": 112.0,
+                "text": "腕は俺が守る 胸も俺の盾だ だが足はお前自身の戦場だ 一歩一歩重力に挑め！"
+            },
+            {
+                "startSec": 112.1,
+                "endSec": 132.0,
+                "text": "👑 おいガリガリ 足を動かせ 今日こそ足も誇りに輝け 上も下も俺たち無敵だ!!"
+            },
+            {
+                "startSec": 132.1,
+                "endSec": 150.5,
+                "text": "💪 君だ 君だ Woo!! ♪ マッスル・フィナーレ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_20",
+        "num": 24,
+        "title": "Neon Pulse",
+        "sub": "🎤 都市VOCAL ／ 真夜中のハイウェイを駆ける艶やかシティポップR&B",
+        "genre": "都市CITYPOP",
+        "genreColor": "#ec4899",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_20.mp3",
+        "bpm": 107,
+        "exactBpm": 107.14,
+        "durationSec": 267.32,
+        "previewStartSec": 80.3,
+        "color": "#f472b6",
+        "hitKit": "rnb",
+        "diffStars": {
+            "easy": 3,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 250,
+            "normal": 420,
+            "hard": 650,
+            "oni": 950
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 18.0,
+                "text": "🌃 ♪ スラップベース＆ネオン・イントロ ♪"
+            },
+            {
+                "startSec": 18.1,
+                "endSec": 29.0,
+                "text": "真夜中のハイウェイ 流れるライトの群れ 誰もが違う孤独を助手席に乗せている"
+            },
+            {
+                "startSec": 29.1,
+                "endSec": 42.0,
+                "text": "すれ違う横顔 数えきれないストーリー 不器用な優しさも形を変えた愛だと気づいた"
+            },
+            {
+                "startSec": 42.1,
+                "endSec": 54.5,
+                "text": "冷たいビルの隙間を縫って 確かな熱が胸を叩く Something is waking up inside!"
+            },
+            {
+                "startSec": 54.6,
+                "endSec": 68.0,
+                "text": "🔥 そうさ今 この星に生きている喜びを ステップに変えて 夜を踊り明かしたい！"
+            },
+            {
+                "startSec": 68.1,
+                "endSec": 82.0,
+                "text": "悲しみさえも グルーヴに溶かして 衝動のままに ただ体を揺らすよ"
+            },
+            {
+                "startSec": 82.1,
+                "endSec": 93.0,
+                "text": "✨ We're dancing in the pulse of love!"
+            },
+            {
+                "startSec": 93.1,
+                "endSec": 107.0,
+                "text": "枯れたブルースのように渋い痛みもあれば シュガーコートされた甘いだけの恋もある"
+            },
+            {
+                "startSec": 107.1,
+                "endSec": 120.5,
+                "text": "アスファルトを蹴るリズムが響く 言葉を超えた魂の叫び I feel so alive tonight!"
+            },
+            {
+                "startSec": 120.6,
+                "endSec": 135.0,
+                "text": "🔥 そうさ今 この星に生きている喜びを ステップに変えて 夜を踊り明かしたい！"
+            },
+            {
+                "startSec": 135.1,
+                "endSec": 152.0,
+                "text": "名もなき愛が導くこのメロディ We're dancing in the pulse of love!"
+            },
+            {
+                "startSec": 152.1,
+                "endSec": 175.0,
+                "text": "🌙 見上げてごらんビルの向こう 一瞬のフラッシュのようなこの時を 激しくもっと自由に！"
+            },
+            {
+                "startSec": 175.1,
+                "endSec": 199.0,
+                "text": "🎸 ♪ ファンキー・ギターソロ・ブレイク ♪"
+            },
+            {
+                "startSec": 199.1,
+                "endSec": 228.0,
+                "text": "👑 そうさ今 この星に生きている喜びを 衝動のままに ただ体を揺らすよ！"
+            },
+            {
+                "startSec": 228.1,
+                "endSec": 266.5,
+                "text": "💃 踊り続けよう この星の鼓動を感じて Diverse of love, infinite dance..."
+            }
+        ]
+    },
+    {
+        "id": "vocal_21",
+        "num": 25,
+        "title": "幾何学的な白昼夢",
+        "sub": "🎤 数理ROCK ／ チップチューン × シンコペーション高速変拍子風ロック",
+        "genre": "数理ROCK",
+        "genreColor": "#6366f1",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_21.mp3",
+        "bpm": 131,
+        "exactBpm": 130.81,
+        "durationSec": 194.84,
+        "previewStartSec": 101.5,
+        "color": "#818cf8",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 3,
+            "normal": 5,
+            "hard": 8,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 230,
+            "normal": 390,
+            "hard": 610,
+            "oni": 900
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 16.0,
+                "text": "🔷 ♪ 8bitチップ＆ドラム・イントロ ♪"
+            },
+            {
+                "startSec": 16.1,
+                "endSec": 25.0,
+                "text": "重力逆さま 3時が4回 紅茶の海をクロールで泳ぐ影"
+            },
+            {
+                "startSec": 25.1,
+                "endSec": 33.0,
+                "text": "数式が溶け出して水たまり 踏みしめれば昨日の味がした"
+            },
+            {
+                "startSec": 33.1,
+                "endSec": 45.0,
+                "text": "⚡ シンコペーションで心臓を叩く 右足は未来へ 左足は昨日を追い越したエスカレーター！"
+            },
+            {
+                "startSec": 45.1,
+                "endSec": 56.0,
+                "text": "🔥 回る色彩の幾何学 ドレミが四角く角を曲がれば"
+            },
+            {
+                "startSec": 56.1,
+                "endSec": 68.0,
+                "text": "鍵を忘れた記憶が歌い出す おかえり見知らぬ僕の友よ 重なる青の迷路の中で"
+            },
+            {
+                "startSec": 68.1,
+                "endSec": 80.0,
+                "text": "🎮 ♪ チップベース・インターバル ♪"
+            },
+            {
+                "startSec": 80.1,
+                "endSec": 91.0,
+                "text": "角砂糖グラム思考を止めて 点と線結んだら透明な嘘 メロディの出口が見当たらない"
+            },
+            {
+                "startSec": 91.1,
+                "endSec": 105.0,
+                "text": "⏰ カチ カチ 時計の針が今空を飛んだ カチ カチ カチ 名前のない朝へ！"
+            },
+            {
+                "startSec": 105.1,
+                "endSec": 124.0,
+                "text": "🔥 回る色彩の幾何学 鍵を忘れた記憶が歌い出す 重なる青の迷路の中で！"
+            },
+            {
+                "startSec": 124.1,
+                "endSec": 152.0,
+                "text": "⚡ カチ カチ 時計の針が今空を飛んだ ♪ 超絶チップ＆ギターソロ ♪"
+            },
+            {
+                "startSec": 152.1,
+                "endSec": 175.0,
+                "text": "👑 カチ カチ カチ 時計の針が今空を飛んだ 回る… 回る…"
+            },
+            {
+                "startSec": 175.1,
+                "endSec": 194.0,
+                "text": "🔷 ♪ 幾何学アウトロ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_22",
+        "num": 26,
+        "title": "決意の俺磨き",
+        "sub": "🎤 魂RAP ROCK ／ 立ち上がる決意を刻む熱血ラップ＆エモロック",
+        "genre": "魂RAP ROCK",
+        "genreColor": "#ef4444",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_22.mp3",
+        "bpm": 95,
+        "exactBpm": 95.34,
+        "durationSec": 154.96,
+        "previewStartSec": 85.9,
+        "color": "#f43f5e",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 2,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 200,
+            "normal": 340,
+            "hard": 530,
+            "oni": 780
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 10.5,
+                "text": "🔥 はぁ やぁ 行くぜ！"
+            },
+            {
+                "startSec": 10.6,
+                "endSec": 21.0,
+                "text": "弱さごと抱いて前だけ向いて 負け癖捨てたい でもまだ震えて 悔しさはどっかそれでも飲み干す"
+            },
+            {
+                "startSec": 21.1,
+                "endSec": 32.0,
+                "text": "鏡の中の情けない姿 今日こそ変わるって何回目だ 言い訳ばっかで現実ブリーズ"
+            },
+            {
+                "startSec": 32.1,
+                "endSec": 43.0,
+                "text": "転んだ数バカみたいに多い でも転び方なら誰よりもうまい 膝の傷数え起き上がる！"
+            },
+            {
+                "startSec": 43.1,
+                "endSec": 56.0,
+                "text": "🔥 強くなるから立ち上がる 叫び枯らして終わらせない 傷だらけのまんま握る未来"
+            },
+            {
+                "startSec": 56.1,
+                "endSec": 67.0,
+                "text": "誰が笑っても構わないスタイル 折れない芯を叩いて身が答える！"
+            },
+            {
+                "startSec": 67.1,
+                "endSec": 82.0,
+                "text": "弱音なら山ほど吐ける できない理由並べる癖 全部潰してマッシュアップ！"
+            },
+            {
+                "startSec": 82.1,
+                "endSec": 103.0,
+                "text": "🔥 強くなるから立ち上がる 闇の真ん中で自分を呼び戻し 折れない芯を叩いて身が答える！"
+            },
+            {
+                "startSec": 103.1,
+                "endSec": 116.0,
+                "text": "強さって何だって夜中に問う 答えはまだ胸の奥で眠る 今日の一歩で少しだけ目を開く！"
+            },
+            {
+                "startSec": 116.1,
+                "endSec": 129.0,
+                "text": "⚡ 強くなるまでまだ終わらせない 転んだ傷ごと自分のデザイン ここまで来たなって胸を張る未来！"
+            },
+            {
+                "startSec": 129.1,
+                "endSec": 154.0,
+                "text": "👑 強くなるまで何度でも立ち上がり 折れない芯を叩いて身が答える!!"
+            }
+        ]
+    },
+    {
+        "id": "vocal_23",
+        "num": 27,
+        "title": "残香モノクローム",
+        "sub": "🎤 涙バラード ／ 繊細なピアノとギターが胸を打つ切ないロックバラード",
+        "genre": "涙バラード",
+        "genreColor": "#3b82f6",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_23.mp3",
+        "bpm": 85,
+        "exactBpm": 84.59,
+        "durationSec": 264.8,
+        "previewStartSec": 77.1,
+        "color": "#60a5fa",
+        "hitKit": "rnb",
+        "diffStars": {
+            "easy": 2,
+            "normal": 4,
+            "hard": 6,
+            "oni": 8
+        },
+        "baseBP": {
+            "easy": 240,
+            "normal": 400,
+            "hard": 620,
+            "oni": 900
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 21.0,
+                "text": "🎹 ♪ ピアノ＆エモーショナルギター・イントロ ♪"
+            },
+            {
+                "startSec": 21.1,
+                "endSec": 33.0,
+                "text": "駅の改札 人混みの中で ふいに君と同じ香りがした"
+            },
+            {
+                "startSec": 33.1,
+                "endSec": 45.0,
+                "text": "反射的に振り向いた先には 知らない誰かの背中が遠ざかる"
+            },
+            {
+                "startSec": 45.1,
+                "endSec": 62.0,
+                "text": "また明日ねと笑い合えた スマホの奥に眠る二人の写真はまだ鮮やかな色のままで"
+            },
+            {
+                "startSec": 62.1,
+                "endSec": 76.0,
+                "text": "💧 君がいない世界は少しだけ広すぎて なくしたパズルのピースを探してる"
+            },
+            {
+                "startSec": 76.1,
+                "endSec": 92.0,
+                "text": "繋いだ手の温もりも優しいその声も 思い出になんてまだしたくないんだ"
+            },
+            {
+                "startSec": 92.1,
+                "endSec": 106.0,
+                "text": "消し忘れていたお揃いのプレイリスト 1曲目から進めないまま"
+            },
+            {
+                "startSec": 106.1,
+                "endSec": 122.0,
+                "text": "部屋の隅に置かれた飲みかけの紅茶が 君のいない時間を突きつけてくる"
+            },
+            {
+                "startSec": 122.1,
+                "endSec": 137.0,
+                "text": "もしもあの時素直になれたら 答えのない問いを繰り返す夜は月明かりさえも冷たくて"
+            },
+            {
+                "startSec": 137.1,
+                "endSec": 152.0,
+                "text": "💔 君がいない世界はモノクロに染まって 止まったままの時計眺めている"
+            },
+            {
+                "startSec": 152.1,
+                "endSec": 168.0,
+                "text": "「行かないで」の一言が言えていたのなら 今も隣で笑い合えたかな"
+            },
+            {
+                "startSec": 168.1,
+                "endSec": 191.0,
+                "text": "季節は巡り街は着替えても 君の幸せを願えるほど私はまだ強くはないけれど"
+            },
+            {
+                "startSec": 191.1,
+                "endSec": 212.0,
+                "text": "✨ 君がいない世界で一歩ずつ歩き出す いつかこの痛みさえも愛しく思えるまで"
+            },
+            {
+                "startSec": 212.1,
+                "endSec": 236.0,
+                "text": "大切な記憶 胸に抱きしめて さよなら愛しい人 ゆらゆらと揺れる切なさが溶けてゆく"
+            },
+            {
+                "startSec": 236.1,
+                "endSec": 264.0,
+                "text": "🎸 ♪ モノクローム・ギター＆ピアノ アウトロ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_24",
+        "num": 28,
+        "title": "脳内バグパーティー",
+        "sub": "🎤 電波POP ／ ピコピコ＆フューチャーベース・ハイテンション中毒曲",
+        "genre": "電波POP",
+        "genreColor": "#e879f9",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_24.mp3",
+        "bpm": 136,
+        "exactBpm": 135.54,
+        "durationSec": 116.2,
+        "previewStartSec": 62.7,
+        "color": "#e879f9",
+        "hitKit": "electro",
+        "diffStars": {
+            "easy": 3,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 190,
+            "normal": 320,
+            "hard": 500,
+            "oni": 740
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 13.0,
+                "text": "👾 なんかバグった いや仕様です 意味わからんまま再生リピート！"
+            },
+            {
+                "startSec": 13.1,
+                "endSec": 21.0,
+                "text": "起きたら画面の中で分身がダンスしてるし 寝癖でアンテナ立って電波変なとこ拾う"
+            },
+            {
+                "startSec": 21.1,
+                "endSec": 29.0,
+                "text": "宿題は机の裏で未来予知してる途中 真面目に生きなさいってアラームが説教してくる"
+            },
+            {
+                "startSec": 29.1,
+                "endSec": 38.0,
+                "text": "🎉 脳内バグパーティー 間違いだらけで気持ちいい 転んで笑って巻き戻し もう一回もうちょい！"
+            },
+            {
+                "startSec": 38.1,
+                "endSec": 46.0,
+                "text": "常識フリーズして ピコピコ変なリズムで 止められない止めたくない！"
+            },
+            {
+                "startSec": 46.1,
+                "endSec": 54.0,
+                "text": "信号全部まさかの青じゃなくてオレンジ 先生のネクタイだけずっとループで揺れてる"
+            },
+            {
+                "startSec": 54.1,
+                "endSec": 61.5,
+                "text": "テストの裏紙いっぱい落書きが世界征服 反省文を書きなさいってペンが勝手に踊る！"
+            },
+            {
+                "startSec": 61.6,
+                "endSec": 72.0,
+                "text": "🔥 脳内バグパーティー 教科書飛び越え落書きショー 笑いすぎて腹筋崩壊！"
+            },
+            {
+                "startSec": 72.1,
+                "endSec": 87.0,
+                "text": "右足で3拍子 左足はなんかラップ これが正解ですか？そんなボタン最初からなーい！"
+            },
+            {
+                "startSec": 87.1,
+                "endSec": 102.0,
+                "text": "👑 脳内バグパーティー 終わらせる気がさらさらない 明日も明後日も再生中 最初から！"
+            },
+            {
+                "startSec": 102.1,
+                "endSec": 115.5,
+                "text": "👾 もう一回最初から!! ♪ ピコピコ・アウトロ ♪"
             }
         ]
     }
