@@ -154,15 +154,46 @@
     // =========================================================================
     // 3. REALISTIC FISH ILLUSTRATION ENGINE (24 Species) + BACK-ALLEY JOKE ITEMS (6)
     // =========================================================================
-    function drawRealisticFish(ctx, sp, w, h, t) {
+    function drawRealisticFish(ctx, sp, w, h, t, onLoadedCb) {
         ctx.save();
-        ctx.translate(w * 0.5, h * 0.52);
 
         if (sp.bodyType === 'joke') {
+            ctx.translate(w * 0.5, h * 0.52);
             drawJokeItemVisual(ctx, sp, Math.min(w, h) * 0.42, t || 0);
             ctx.restore();
             return;
         }
+
+        // Priority: Pre-baked 3D Physically-Shaded Photorealistic Fish Sprite (fish_sprites.js)!
+        const bank = window.KF_FISH_SPRITES && window.KF_FISH_SPRITES.IMGS;
+        const spImg = bank && bank[sp.id];
+        if (spImg) {
+            if (spImg.complete && spImg.naturalWidth > 0) {
+                // Soft underwater museum spotlight & shadow
+                const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, 8, w * 0.5, h * 0.5, w * 0.54);
+                bg.addColorStop(0, sp.tier === 'phantom' ? 'rgba(253,224,71,0.22)' : 'rgba(56,189,248,0.18)');
+                bg.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.fillStyle = 'rgba(0,0,0,0.34)';
+                ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.84, w * 0.34, h * 0.06, 0, 0, Math.PI * 2); ctx.fill();
+
+                const pad = 6;
+                const sc = Math.min((w - pad * 2) / spImg.naturalWidth, (h - pad * 2) / spImg.naturalHeight);
+                const dw = spImg.naturalWidth * sc;
+                const dh = spImg.naturalHeight * sc;
+                ctx.imageSmoothingEnabled = true;
+                if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(spImg, (w - dw) * 0.5, (h - dh) * 0.48, dw, dh);
+                ctx.restore();
+                return;
+            } else if (typeof onLoadedCb === 'function') {
+                spImg.addEventListener('load', onLoadedCb, { once: true });
+            }
+        }
+
+        ctx.translate(w * 0.5, h * 0.52);
 
         const scale = Math.min(w / 240, h / 140);
         ctx.scale(scale, scale);
@@ -598,6 +629,7 @@
 
         const horizonY = isFight ? H * 0.31 : H * 0.27;
         const shoreY   = isFight ? H * 0.78 : H * 0.82;
+        st.seaAspect = W / Math.max(80, shoreY - horizonY);
 
         ctx.save();
         if (st.shake > 0) {
@@ -920,10 +952,12 @@
             ctx.setLineDash([]);
 
             if (st.phase === 'power') {
-                // Target landing ring gliding along aim line as power meter oscillates!
-                const pDist = st.castPower; // 0.12 .. 0.94 (higher = farther into sea -> smaller y)
-                const lx = (st.playerX + aimNorm * 0.36 * pDist) * W;
-                const ly = sy - 10 - (sy - 10 - farY) * pDist;
+                // Target landing ring gliding along aim line (EXACT same coordinates as cast landing!)
+                const pDist = st.castPower;
+                const txN = Math.max(0.08, Math.min(0.92, st.playerX + aimNorm * 0.36 * pDist));
+                const tyN = Math.max(0.10, Math.min(0.92, 0.94 - pDist * 0.84));
+                const lx = txN * W;
+                const ly = hy + tyN * seaH;
                 ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.6;
                 ctx.beginPath(); ctx.ellipse(lx, ly, 18, 8, 0, 0, Math.PI * 2); ctx.stroke();
                 ctx.fillStyle = 'rgba(253,224,71,0.28)'; ctx.fill();
@@ -1098,6 +1132,9 @@
         } else if (f.enraged) {
             ctx.fillStyle = '#fb7185';
             ctx.fillText('💢 激しく暴れている!! (赤注意)', px + panelW - 10, py + 17);
+        } else if (f.stamina <= f.maxStamina * 0.12) {
+            ctx.fillStyle = '#4ade80';
+            ctx.fillText('💦 魚がバテた!! 一気に巻き上げろ!!', px + panelW - 10, py + 17);
         } else {
             ctx.fillStyle = '#86efac';
             ctx.fillText('⚡ 引き寄せチャンス!! 巻け!', px + panelW - 10, py + 17);

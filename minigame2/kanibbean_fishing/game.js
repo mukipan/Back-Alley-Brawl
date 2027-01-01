@@ -223,6 +223,8 @@
             waitTimer: 0,
             biteTimer: 0, biteMax: 0.85,
             targetShadow: null,
+            seaAspect: 1.8,
+            _lastBoilSig: '',
             shadows,
             cutin: null,
             fight: null,
@@ -266,6 +268,34 @@
     function addFloatText(nx, ny, text, color, size) {
         if (!fishSt) return;
         fishSt.floatTexts.push({ x: nx, y: ny, text, color: color || '#fef08a', size: size || 17, life: 1.55 });
+    }
+
+    function resetAllShadowsToSwim(scareShadow) {
+        if (!fishSt) return;
+        for (const sh of fishSt.shadows) {
+            if (scareShadow && sh === scareShadow) {
+                sh.state = 'scared';
+                sh.scared = 1.45;
+                sh.nibbleCount = 0;
+                sh.nibbleTimer = 0;
+            } else if (sh.state === 'approach' || sh.state === 'nibble') {
+                sh.state = 'swim';
+                sh.nibbleCount = 0;
+                sh.nibbleTimer = 0;
+            }
+        }
+        fishSt.targetShadow = null;
+    }
+
+    function clearStickAndInputs() {
+        if (!fishSt) return;
+        fishSt.stick.active = false;
+        fishSt.stick.id = null;
+        fishSt.stickDx = 0;
+        fishSt.stickDy = 0;
+        fishSt.reelHeld = false;
+        const actBtn = document.getElementById('btn-action-main');
+        if (actBtn) actBtn.classList.remove('pressed');
     }
 
     function beginFightWith(shadow, isJustHook) {
@@ -313,10 +343,12 @@
 
         if (isJustHook) fishSt.boilGauge = Math.min(100, fishSt.boilGauge + 25);
 
-        // Remove the hooked shadow & spawn a replacement later
+        // Remove the hooked shadow & cleanly reset ALL other shadows so zero stale nibbles remain!
         const idx = fishSt.shadows.indexOf(shadow);
         if (idx !== -1) fishSt.shadows.splice(idx, 1);
-        fishSt.targetShadow = null;
+        resetAllShadowsToSwim(null);
+        // Keep only the fresh HIT! popup so explore texts never overlap
+        fishSt.floatTexts = fishSt.floatTexts.slice(-1);
 
         // Show dramatic Boss / Rare / Phantom / King Introduction Cut-In!
         if (sp.isBossFish || sp.tier === 'phantom' || isKing || sp.tier === 'legend') {
@@ -350,8 +382,9 @@
             const pDist = fishSt.castPower;
             fishSt.castStartX = fishSt.playerX;
             fishSt.castStartY = 0.96;
+            resetAllShadowsToSwim(null);
             fishSt.castEndX = Math.max(0.08, Math.min(0.92, fishSt.playerX + aimNorm * 0.36 * pDist));
-            fishSt.castEndY = Math.max(0.10, Math.min(0.88, 0.94 - pDist * 0.82));
+            fishSt.castEndY = Math.max(0.10, Math.min(0.92, 0.94 - pDist * 0.84));
             fishSt.castT = 0;
             fishSt.phase = 'casting';
             window.KF_AUDIO.playCast();
@@ -360,21 +393,26 @@
         }
         if (fishSt.phase === 'wait') {
             // Pull back early (or premature yank if nibbling!)
-            if (fishSt.targetShadow && fishSt.targetShadow.state === 'nibble') {
-                fishSt.targetShadow.state = 'scared';
-                fishSt.targetShadow.scared = 1.6;
+            const wasNibble = !!(fishSt.targetShadow && fishSt.targetShadow.state === 'nibble');
+            resetAllShadowsToSwim(wasNibble ? fishSt.targetShadow : null);
+            if (wasNibble) {
                 addFloatText(fishSt.bobberX, 0.45, '💦 早すぎた!! 空振り…', '#fb923c', 16);
                 window.KF_AUDIO.playEscape();
             } else {
                 addFloatText(fishSt.bobberX, 0.45, '↩ 仕掛けを回収', '#bae6fd', 14);
                 window.KF_AUDIO.playClick(520);
             }
-            fishSt.targetShadow = null;
             fishSt.phase = 'explore';
             syncFishingUi();
             return;
         }
         if (fishSt.phase === 'bite') {
+            if (!fishSt.targetShadow) {
+                resetAllShadowsToSwim(null);
+                fishSt.phase = 'explore';
+                syncFishingUi();
+                return;
+            }
             // HOOK IT!!
             const elapsed = fishSt.biteMax - fishSt.biteTimer;
             const isJust = elapsed <= 0.32;
@@ -447,7 +485,7 @@
         fishSt.shadows.push(createFishShadow(fishSt.spot, timeInfo, fishSt.playerX));
 
         fishSt.fight = null;
-        fishSt.reelHeld = false;
+        clearStickAndInputs();
         fishSt.boilTimer = 0;
         fishSt.phase = 'modal';
         window.KF_AUDIO.setBgm('calm');
@@ -462,7 +500,7 @@
         const timeInfo = window.KF_DATA.getTimePhase(fishSt.timeSec);
         fishSt.shadows.push(createFishShadow(fishSt.spot, timeInfo, fishSt.playerX));
         fishSt.fight = null;
-        fishSt.reelHeld = false;
+        clearStickAndInputs();
         fishSt.boilTimer = 0;
         fishSt.phase = 'explore';
         fishSt.shake = isSnap ? 0.65 : 0.25;
@@ -565,21 +603,34 @@
                     if (sh.scared <= 0) fishSt.shadows.splice(i, 1);
                     continue;
                 }
-                if (sh.state === 'approach' && fishSt.phase === 'wait') {
+                // Safety guard: non-target shadows can NEVER remain stuck in approach/nibble!
+                if ((sh.state === 'approach' || sh.state === 'nibble') && (fishSt.phase !== 'wait' || sh !== fishSt.targetShadow)) {
+                    if (fishSt.phase !== 'bite' || sh !== fishSt.targetShadow) {
+                        sh.state = 'swim';
+                        sh.nibbleCount = 0;
+                        sh.nibbleTimer = 0;
+                    }
+                }
+                if (sh.state === 'approach' && fishSt.phase === 'wait' && sh === fishSt.targetShadow) {
                     const dx = fishSt.bobberX - sh.x, dy = fishSt.bobberY - sh.y;
                     const dist = Math.hypot(dx, dy) || 0.001;
                     sh.ang = Math.atan2(dy, dx);
-                    const spd = 0.082 * timeInfo.spec.biteBonus * lure.biteMult;
+                    const spd = 0.095 * timeInfo.spec.biteBonus * lure.biteMult;
                     sh.x += (dx / dist) * spd * dt;
                     sh.y += (dy / dist) * spd * dt;
-                    if (dist < 0.024) {
+                    if (dist < 0.026) {
                         sh.state = 'nibble';
                         sh.nibbleCount = 1 + Math.floor(Math.random() * 3); // 1..3前アタリ!
-                        sh.nibbleTimer = 0.35 + Math.random() * 0.45;
+                        sh.nibbleTimer = 0.42 + Math.random() * 0.45;
                     }
                     continue;
                 }
-                if (sh.state === 'nibble' && fishSt.phase === 'wait') {
+                if (sh.state === 'nibble' && fishSt.phase === 'wait' && sh === fishSt.targetShadow) {
+                    // Must physically be at the bobber to nibble/bite!
+                    if (Math.hypot(fishSt.bobberX - sh.x, fishSt.bobberY - sh.y) > 0.07) {
+                        sh.state = 'approach';
+                        continue;
+                    }
                     sh.nibbleTimer -= dt;
                     if (sh.nibbleTimer <= 0) {
                         if (sh.nibbleCount > 0) {
@@ -657,29 +708,27 @@
         }
         else if (fishSt.phase === 'wait') {
             fishSt.waitTimer += dt;
-            // If no fish noticed initially, check again if a cruising fish wanders into sweet spot!
-            if (!fishSt.targetShadow && fishSt.waitTimer > 0.6) {
-                let best = null, bestD = 0.24;
+            // If no fish noticed initially, check again ONLY if a cruising fish physically swims near the bobber!
+            if (!fishSt.targetShadow && fishSt.waitTimer > 0.8) {
+                const asp = fishSt.seaAspect || 1.6;
+                let best = null, bestD = 0.22;
                 for (const sh of fishSt.shadows) {
                     if (sh.state !== 'swim') continue;
-                    const d = Math.hypot(sh.x - fishSt.bobberX, sh.y - fishSt.bobberY);
+                    const d = Math.hypot((sh.x - fishSt.bobberX) * asp, sh.y - fishSt.bobberY);
                     if (d < bestD) { bestD = d; best = sh; }
                 }
                 if (best) {
                     best.state = 'approach';
                     fishSt.targetShadow = best;
+                    addFloatText(fishSt.bobberX, 0.42, '👀 魚影が寄ってきた…！', '#86efac', 15);
                 }
             }
         }
         else if (fishSt.phase === 'bite') {
             fishSt.biteTimer -= dt;
             if (fishSt.biteTimer <= 0) {
-                // Missed the hook timing!
-                if (fishSt.targetShadow) {
-                    fishSt.targetShadow.state = 'scared';
-                    fishSt.targetShadow.scared = 1.4;
-                }
-                fishSt.targetShadow = null;
+                // Missed the hook timing! Reset ALL shadows cleanly!
+                resetAllShadowsToSwim(fishSt.targetShadow);
                 fishSt.phase = 'explore';
                 window.KF_AUDIO.playEscape();
                 addFloatText(fishSt.bobberX, 0.44, '💨 アワセ遅れ…エサだけ取られた！', '#fb923c', 16);
@@ -703,19 +752,22 @@
     }
 
     function evaluateCastLanding() {
+        resetAllShadowsToSwim(null);
+        const asp = fishSt.seaAspect || 1.6;
         let scaredAny = false;
         let best = null, bestD = 999;
 
         for (const sh of fishSt.shadows) {
             if (sh.state !== 'swim') continue;
-            const d = Math.hypot(sh.x - fishSt.bobberX, sh.y - fishSt.bobberY);
-            if (d < 0.062) {
+            // Aspect-corrected circular distance so visual proximity matches on BOTH portrait & landscape!
+            const d = Math.hypot((sh.x - fishSt.bobberX) * asp, sh.y - fishSt.bobberY);
+            if (d < 0.085) {
                 // TOO CLOSE! Splashed right on top of the fish -> spooked!
                 sh.state = 'scared';
                 sh.scared = 1.5;
                 sh.ang = Math.atan2(sh.y - fishSt.bobberY, sh.x - fishSt.bobberX);
                 scaredAny = true;
-            } else if (d < 0.27 && d < bestD) {
+            } else if (d < 0.28 && d < bestD) {
                 bestD = d;
                 best = sh;
             }
@@ -749,16 +801,21 @@
         if (f.linePosX <= -0.90) f.targetPullX = 0.85;
         if (f.linePosX >=  0.90) f.targetPullX = -0.85;
 
-        // Enrage (thrashing burst) vs Calm cycle
+        // Enrage (thrashing burst) vs Calm cycle — genuinely weakens when fish stamina is exhausted!
+        const exhausted = f.stamina <= f.maxStamina * 0.12;
         f.enrageTimer -= dt;
         if (f.enrageTimer <= 0) {
             f.enraged = !f.enraged;
-            f.enrageTimer = f.enraged
-                ? (1.35 + Math.min(1.5, sp.power * 0.45))
-                : (1.75 + Math.random() * 1.1);
             if (f.enraged) {
-                fishSt.shake = 0.25;
-                window.KF_AUDIO.playSplash(true);
+                f.enrageTimer = exhausted
+                    ? (0.68 + Math.min(0.55, sp.power * 0.18))
+                    : (1.25 + Math.min(1.35, sp.power * 0.40));
+                fishSt.shake = exhausted ? 0.12 : 0.25;
+                window.KF_AUDIO.playSplash(!exhausted);
+            } else {
+                f.enrageTimer = exhausted
+                    ? (2.55 + Math.random() * 0.9)
+                    : (1.85 + Math.random() * 1.0);
             }
         }
 
@@ -768,36 +825,36 @@
         f.counterGood = stickAlign >= 0.28;
 
         // 3. Tension Dynamics (Authentic Tension Tug-of-War!)
-        const stamFactor = 0.52 + 0.48 * (f.stamina / f.maxStamina);
-        const fishForce = sp.power * (f.enraged ? 1.56 : 0.84) * stamFactor;
-        const rodMitigation = f.counterGood ? (0.64 / Math.pow(gs.rodPower, 0.38)) : (stickAlign < -0.2 ? 1.35 : 1.05);
+        const stamRatio = f.stamina / f.maxStamina;
+        const stamFactor = 0.24 + 0.76 * stamRatio; // Exhausted fish truly loses pull strength!
+        const fishForce = sp.power * (f.enraged ? 1.52 : 0.80) * stamFactor;
+        const rodMitigation = f.counterGood ? (0.62 / Math.pow(gs.rodPower, 0.38)) : (stickAlign < -0.2 ? 1.38 : 1.06);
 
         let tensionDelta = 0;
         if (fishSt.reelHeld) {
-            // Reeling builds tension fast, especially when fish is enraged or not countered!
-            tensionDelta = (0.34 + fishForce * 0.36 * rodMitigation) * (boiled ? 0.48 : 1.0);
+            tensionDelta = (0.30 + fishForce * 0.38 * rodMitigation) * (boiled ? 0.45 : 1.0);
             if (fishSt.reelSfxCd <= 0) { fishSt.reelSfxCd = 0.085; window.KF_AUDIO.playReelTick(); }
         } else {
-            // Releasing reel lets line tension cool down smoothly (slower on huge enraged fish!)
-            tensionDelta = -0.46 + (f.enraged ? fishForce * 0.17 * rodMitigation : 0);
+            tensionDelta = -0.48 + (f.enraged ? fishForce * 0.16 * rodMitigation : 0);
             if (f.counterGood) tensionDelta -= 0.09;
         }
         f.tension = Math.max(0.04, Math.min(1.0, f.tension + tensionDelta * dt));
 
         // 4. Stamina Drain & Boil Gauge Charging
         if (f.counterGood) {
-            f.stamina = Math.max(0, f.stamina - (8.8 * gs.rodPower + (fishSt.reelHeld ? 6.2 : 2.2)) * dt);
-            if (!boiled) fishSt.boilGauge = Math.min(100, fishSt.boilGauge + (8.0 + (saveData.gear.reel - 1) * 0.9) * dt);
+            f.stamina = Math.max(0, f.stamina - (7.8 * gs.rodPower + (fishSt.reelHeld ? 5.8 : 2.0)) * dt);
+            if (!boiled) fishSt.boilGauge = Math.min(100, fishSt.boilGauge + (9.5 + (saveData.gear.reel - 1) * 1.0) * dt);
         } else if (fishSt.reelHeld) {
-            f.stamina = Math.max(0, f.stamina - 3.6 * gs.rodPower * dt);
-            if (!boiled) fishSt.boilGauge = Math.min(100, fishSt.boilGauge + 3.8 * dt);
+            f.stamina = Math.max(0, f.stamina - 3.2 * gs.rodPower * dt);
+            if (!boiled) fishSt.boilGauge = Math.min(100, fishSt.boilGauge + 4.2 * dt);
         }
 
-        // 5. Distance (m) Progress: Reel pulls in, Enraged/uncountered fish drags line out!
+        // 5. Distance (m) Progress: Reel pulls in crisply when exhausted or Boiled; Enraged fish drags out!
+        const exhaustPullBonus = exhausted ? 1.36 : 1.0;
         const reelPull = fishSt.reelHeld
-            ? gs.reelSpeed * (boiled ? 1.95 : 1.0) * (f.counterGood ? 1.18 : 0.80) * (f.enraged && !boiled ? 0.34 : 1.0)
+            ? gs.reelSpeed * exhaustPullBonus * (boiled ? 2.05 : 1.0) * (f.counterGood ? 1.20 : 0.82) * (f.enraged && !boiled ? (exhausted ? 0.65 : 0.38) : 1.0)
             : 0;
-        const fishDrag = fishForce * (f.enraged ? 2.45 : 1.05) * (f.counterGood ? 0.68 : 1.24) * (boiled ? 0.28 : 1.0);
+        const fishDrag = fishForce * (f.enraged ? 2.35 : 0.92) * (f.counterGood ? 0.62 : 1.25) * (boiled ? 0.22 : 1.0);
         f.distM = Math.max(0, f.distM + (fishDrag - reelPull) * dt);
 
         // 6. Red Danger Zone (Line Snap!) & Blue Slack Zone (Escape!)
@@ -883,18 +940,36 @@
         const b = document.getElementById('btn-boil');
         if (!b) return;
         const pct = Math.floor(fishSt.boilGauge);
+        let txt, cls, dis;
         if (fishSt.boilTimer > 0) {
-            b.textContent = `🔥 沸騰中 ${fishSt.boilTimer.toFixed(1)}s`;
-            b.className = 'boil-btn active';
-            b.disabled = true;
+            txt = `🔥 沸騰中 ${fishSt.boilTimer.toFixed(1)}s`;
+            cls = 'boil-btn active';
+            dis = true;
         } else if (pct >= 100 && fishSt.phase === 'fight') {
-            b.textContent = '🔥 沸騰覚醒!!';
-            b.className = 'boil-btn ready';
-            b.disabled = false;
+            txt = '🔥 沸騰覚醒!!';
+            cls = 'boil-btn ready';
+            dis = false;
+        } else if (pct >= 100) {
+            txt = '🔥 沸騰待機 100%';
+            cls = 'boil-btn';
+            dis = true;
         } else {
-            b.textContent = `🔥 沸騰 ${pct}%`;
-            b.className = 'boil-btn';
-            b.disabled = true;
+            txt = `🔥 沸騰 ${pct}%`;
+            cls = 'boil-btn';
+            dis = true;
+        }
+        const sig = txt + '|' + cls + '|' + (dis ? '1' : '0');
+        if (fishSt._lastBoilSig !== sig) {
+            fishSt._lastBoilSig = sig;
+            b.textContent = txt;
+            b.className = cls;
+            b.disabled = dis;
+        }
+        // Also dim return-to-port button during active fight
+        const pBtn = document.getElementById('btn-return-port');
+        if (pBtn) {
+            const locked = (fishSt.phase === 'fight' || fishSt.phase === 'cutin');
+            if (pBtn.disabled !== locked) pBtn.disabled = locked;
         }
     }
 
@@ -935,9 +1010,12 @@
 
         const cv = document.getElementById('cm-fish-canvas');
         if (cv) {
-            const c = cv.getContext('2d');
-            c.clearRect(0, 0, cv.width, cv.height);
-            window.KF_RENDERER.drawRealisticFish(c, sp, cv.width, cv.height, 0);
+            const drawCm = () => {
+                const c = cv.getContext('2d');
+                c.clearRect(0, 0, cv.width, cv.height);
+                window.KF_RENDERER.drawRealisticFish(c, sp, cv.width, cv.height, 0, drawCm);
+            };
+            drawCm();
         }
         modal.classList.remove('hidden');
     }
@@ -948,6 +1026,7 @@
         const haul = fishSt.haul;
         saveData.timeSec = fishSt.timeSec;
 
+        clearStickAndInputs();
         if (haul.length === 0) {
             persistSave();
             exitToPortMenu();
@@ -1109,7 +1188,11 @@
                 const sp = D.getSpeciesById(sid);
                 const c = cv.getContext('2d');
                 if (saveData.dex[sid]) {
-                    window.KF_RENDERER.drawRealisticFish(c, sp, cv.width, cv.height, 0);
+                    const drawDex = () => {
+                        c.clearRect(0, 0, cv.width, cv.height);
+                        window.KF_RENDERER.drawRealisticFish(c, sp, cv.width, cv.height, 0, drawDex);
+                    };
+                    drawDex();
                 } else {
                     c.fillStyle = '#0f172a'; c.fillRect(0, 0, cv.width, cv.height);
                     c.fillStyle = '#475569'; c.font = '900 22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -1198,7 +1281,9 @@
             };
 
             el.addEventListener('pointerdown', (e) => {
-                if (e.target.closest('button')) return;
+                if (e.target.closest('button') || e.target.closest('#control-deck') && el === stageArea) return;
+                // Already tracking an active stick finger -> never hijack secondary finger (e.g. Boil/Action tap!)
+                if (fishSt && fishSt.stick.active) return;
                 // On landscape overlay, only left 58% acts as stick (right side taps hook/cast!)
                 const rect = el.getBoundingClientRect();
                 if (el === stageArea && (e.clientX - rect.left) > rect.width * 0.58) {
@@ -1223,9 +1308,29 @@
         bindStickOn(stickArea);
         bindStickOn(stageArea);
 
+        // Multi-touch safe Action Button (touchstart + pointerdown with dedupe guard!)
         if (actBtn) {
-            actBtn.addEventListener('pointerdown', (e) => {
+            let lastActTouch = 0;
+            actBtn.addEventListener('touchstart', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
+                lastActTouch = performance.now();
+                actBtn.classList.add('pressed');
+                handlePrimaryButtonDown();
+            }, { passive: false });
+            const endActTouch = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                actBtn.classList.remove('pressed');
+                handlePrimaryButtonUp();
+            };
+            actBtn.addEventListener('touchend', endActTouch, { passive: false });
+            actBtn.addEventListener('touchcancel', endActTouch, { passive: false });
+
+            actBtn.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch' || performance.now() - lastActTouch < 400) return;
+                e.preventDefault();
+                e.stopPropagation();
                 try { actBtn.setPointerCapture(e.pointerId); } catch (_) {}
                 actBtn.classList.add('pressed');
                 handlePrimaryButtonDown();
@@ -1234,6 +1339,28 @@
             actBtn.addEventListener('pointerup', rel);
             actBtn.addEventListener('pointercancel', rel);
         }
+
+        // Multi-touch safe Boil Awaken Button (WORKS SIMULTANEOUSLY WHILE DRAGGING STICK ON iOS/ANDROID!)
+        const boilBtn = document.getElementById('btn-boil');
+        if (boilBtn) {
+            let lastBoilFire = 0;
+            const fireBoil = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const now = performance.now();
+                if (now - lastBoilFire < 220) return;
+                lastBoilFire = now;
+                triggerBoilAwaken();
+            };
+            boilBtn.addEventListener('touchstart', fireBoil, { passive: false });
+            boilBtn.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'touch') return;
+                fireBoil(e);
+            });
+        }
+
+        // Prevent stuck stick on focus loss / app switch
+        window.addEventListener('blur', clearStickAndInputs);
 
         window.addEventListener('keydown', (e) => {
             if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
@@ -1335,9 +1462,12 @@
             document.getElementById('dd-spot').textContent = `主な生息海域：${spotNm}`;
             const cv = document.getElementById('dd-canvas');
             if (cv) {
-                const c = cv.getContext('2d');
-                c.clearRect(0, 0, cv.width, cv.height);
-                window.KF_RENDERER.drawRealisticFish(c, sp, cv.width, cv.height, 0);
+                const drawDd = () => {
+                    const c = cv.getContext('2d');
+                    c.clearRect(0, 0, cv.width, cv.height);
+                    window.KF_RENDERER.drawRealisticFish(c, sp, cv.width, cv.height, 0, drawDd);
+                };
+                drawDd();
             }
             document.getElementById('dex-detail-modal').classList.remove('hidden');
         },

@@ -200,9 +200,11 @@
         @keyframes btnPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
 
         .boil-btn {
-            width: 112px; padding: 6px 4px; border-radius: 10px; border: 1.5px solid rgba(251, 146, 60, 0.45);
-            background: rgba(30, 41, 59, 0.85); color: #cbd5e1; font-size: 11px; font-weight: 900; cursor: pointer;
+            width: 112px; min-height: 40px; padding: 8px 4px; border-radius: 12px; border: 2px solid rgba(251, 146, 60, 0.48);
+            background: rgba(30, 41, 59, 0.88); color: #cbd5e1; font-size: 11.5px; font-weight: 900; cursor: pointer;
+            touch-action: none; pointer-events: auto;
         }
+        .tb-btn:disabled { opacity: 0.42; cursor: not-allowed; }
         .boil-btn.ready {
             background: linear-gradient(90deg, #dc2626, #f97316, #eab308); color: #fff; border-color: #fef08a;
             box-shadow: 0 0 16px rgba(249, 115, 22, 0.72); animation: btnPulse 0.45s infinite alternate;
@@ -219,13 +221,17 @@
         @media (orientation: landscape) {
             #control-deck {
                 position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
-                height: auto; padding: 0; background: transparent; border: none; z-index: 15;
+                height: auto; padding: 0; background: transparent; border: none; z-index: 25;
                 pointer-events: none;
             }
             #invisible-stick-zone { display: none; }
-            .deck-right { pointer-events: auto; }
-            .act-btn { width: 96px; height: 74px; font-size: 19px; opacity: 0.92; }
-            .boil-btn { width: 96px; font-size: 10px; }
+            .deck-right { pointer-events: auto; gap: 8px; }
+            .act-btn { width: 104px; height: 74px; font-size: 19px; opacity: 0.94; }
+            .boil-btn { width: 104px; min-height: 44px; font-size: 11px; }
+        }
+        @media (orientation: landscape) and (max-height: 450px) {
+            .modal-card { padding: 10px 14px; }
+            .fish-preview-cv { max-width: 240px; margin: 3px auto; }
         }
 
         /* ===== MODALS ===== */
@@ -344,7 +350,7 @@
                 <span class="tb-chip" id="hud-haul-count" style="color:#86efac;">🐟 0匹</span>
             </div>
             <div class="tb-right">
-                <button type="button" class="tb-btn port" onclick="KF_APP.returnToPort()">⚓ 帰港換金</button>
+                <button type="button" id="btn-return-port" class="tb-btn port" onclick="KF_APP.returnToPort()">⚓ 帰港換金</button>
                 <button type="button" class="tb-btn mute-btn" data-compact="1" onclick="KF_APP.toggleMute()">🔊</button>
             </div>
         </div>
@@ -360,7 +366,7 @@
             </div>
             <div class="deck-right">
                 <button type="button" id="btn-action-main" class="act-btn">🎣<br><span>キャスト</span></button>
-                <button type="button" id="btn-boil" class="boil-btn" disabled onclick="KF_APP.triggerBoil()">🔥 沸騰 0%</button>
+                <button type="button" id="btn-boil" class="boil-btn" disabled>🔥 沸騰 0%</button>
             </div>
         </div>
     </div>
@@ -437,9 +443,10 @@
     <script src="../../js/chars/kanibbean.js?v=2d133"></script>
     <script src="../../js/chars/kouramaru.js?v=2d133"></script>
 
-    <script src="data.js?v=1"></script>
-    <script src="audio.js?v=1"></script>
-    <script src="renderer.js?v=1"></script>
-    <script src="game.js?v=1"></script>
+    <script src="data.js?v=2"></script>
+    <script src="audio.js?v=2"></script>
+    <script src="fish_sprites.js?v=2"></script>
+    <script src="renderer.js?v=2"></script>
+    <script src="game.js?v=2"></script>
 </body>
 </html>
