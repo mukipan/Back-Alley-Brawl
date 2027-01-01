@@ -164,52 +164,60 @@
         }
         #fish-canvas { display: block; width: 100%; height: 100%; }
 
-        /* Portrait Dedicated Control Deck (Zero overlap with ocean!) */
+        /* Portrait Dedicated Control Deck (Zero overlap with ocean & safe above iOS home bar!) */
         #control-deck {
             flex-shrink: 0;
-            height: calc(148px + env(safe-area-inset-bottom));
-            padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+            height: calc(136px + env(safe-area-inset-bottom));
+            padding: 10px 10px max(18px, calc(env(safe-area-inset-bottom) + 10px));
             background: linear-gradient(180deg, #0b1329 0%, #040712 100%);
             border-top: 2px solid rgba(56, 189, 248, 0.42);
-            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
             touch-action: none;
         }
         #invisible-stick-zone {
-            flex: 1 1 50%; height: 100%; border-radius: 16px;
-            border: 1.5px dashed rgba(148, 163, 184, 0.25);
+            flex: 1 1 44%; height: 100%; border-radius: 16px;
+            border: 1.5px dashed rgba(148, 163, 184, 0.28);
             background: rgba(15, 23, 42, 0.35);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             text-align: center; padding: 6px; touch-action: none;
         }
-        .stick-hint-txt { font-size: 10.5px; color: rgba(186, 230, 253, 0.65); font-weight: 700; pointer-events: none; line-height: 1.35; }
+        .stick-hint-txt { font-size: 10px; color: rgba(186, 230, 253, 0.68); font-weight: 700; pointer-events: none; line-height: 1.35; }
         .deck-right {
-            flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+            flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px;
+            touch-action: none;
         }
         .act-btn {
-            width: 112px; height: 84px; border-radius: 18px; border: 2.5px solid #fef08a;
+            width: 98px; height: 84px; border-radius: 18px; border: 2.5px solid #fef08a;
             background: linear-gradient(145deg, #0284c7, #1d4ed8); color: #fff;
-            font-size: 22px; font-weight: 900; line-height: 1.15; cursor: pointer;
+            font-size: 21px; font-weight: 900; line-height: 1.15; cursor: pointer;
             box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45); touch-action: none;
         }
-        .act-btn span { font-size: 11px; }
+        .act-btn span { font-size: 10.5px; pointer-events: none; }
         .act-btn.pulse { background: linear-gradient(145deg, #d97706, #ea580c); animation: btnPulse 0.65s infinite alternate; }
         .act-btn.calm  { background: linear-gradient(145deg, #334155, #1e293b); border-color: #94a3b8; }
         .act-btn.bite  { background: linear-gradient(145deg, #dc2626, #f59e0b); animation: btnPulse 0.25s infinite alternate; }
         .act-btn.fight { background: linear-gradient(145deg, #16a34a, #047857); border-color: #86efac; }
-        .act-btn.pressed { transform: scale(0.93); filter: brightness(1.15); }
-        @keyframes btnPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+        .act-btn.pressed { transform: scale(0.92); filter: brightness(1.16); }
+        @keyframes btnPulse { from { transform: scale(1); } to { transform: scale(1.04); } }
 
         .boil-btn {
-            width: 112px; min-height: 40px; padding: 8px 4px; border-radius: 12px; border: 2px solid rgba(251, 146, 60, 0.48);
-            background: rgba(30, 41, 59, 0.88); color: #cbd5e1; font-size: 11.5px; font-weight: 900; cursor: pointer;
+            width: 82px; height: 80px; padding: 6px 4px; border-radius: 16px;
+            border: 2px solid rgba(251, 146, 60, 0.45);
+            background: rgba(30, 41, 59, 0.86); color: #94a3b8;
+            font-size: 11px; font-weight: 900; line-height: 1.25; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
             touch-action: none; pointer-events: auto;
         }
-        .tb-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+        .boil-btn span { pointer-events: none; }
+        .boil-btn.locked { opacity: 0.72; }
         .boil-btn.ready {
-            background: linear-gradient(90deg, #dc2626, #f97316, #eab308); color: #fff; border-color: #fef08a;
-            box-shadow: 0 0 16px rgba(249, 115, 22, 0.72); animation: btnPulse 0.45s infinite alternate;
+            background: linear-gradient(145deg, #dc2626, #f97316, #eab308); color: #fff; border-color: #fef08a;
+            box-shadow: 0 0 18px rgba(249, 115, 22, 0.82); opacity: 1;
+            animation: btnPulse 0.45s infinite alternate;
         }
-        .boil-btn.active { background: #991b1b; border-color: #fde047; color: #fef08a; }
+        .boil-btn.active { background: #991b1b; border-color: #fde047; color: #fef08a; opacity: 1; }
+        .boil-btn.pressed { transform: scale(0.92) !important; filter: brightness(1.18); }
+        .tb-btn:disabled { opacity: 0.42; cursor: not-allowed; }
         #action-sub-hint {
             position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
             background: rgba(3, 7, 18, 0.72); padding: 2px 10px; border-radius: 999px;
@@ -217,17 +225,19 @@
             overflow: hidden; text-overflow: ellipsis; pointer-events: none;
         }
 
-        /* Landscape Mobile / Desktop Overlay Layout (Full Wide Ocean!) */
+        /* Landscape Mobile / Desktop Overlay Layout (Side-by-side buttons safely above iOS home bar!) */
         @media (orientation: landscape) {
             #control-deck {
-                position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
-                height: auto; padding: 0; background: transparent; border: none; z-index: 25;
+                position: fixed;
+                right: max(14px, calc(env(safe-area-inset-right) + 8px));
+                bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+                height: auto; padding: 0; background: transparent; border: none; z-index: 30;
                 pointer-events: none;
             }
             #invisible-stick-zone { display: none; }
-            .deck-right { pointer-events: auto; gap: 8px; }
-            .act-btn { width: 104px; height: 74px; font-size: 19px; opacity: 0.94; }
-            .boil-btn { width: 104px; min-height: 44px; font-size: 11px; }
+            .deck-right { pointer-events: auto; flex-direction: row; gap: 10px; }
+            .act-btn { width: 96px; height: 80px; font-size: 19px; opacity: 0.94; }
+            .boil-btn { width: 80px; height: 74px; font-size: 11px; opacity: 0.92; }
         }
         @media (orientation: landscape) and (max-height: 450px) {
             .modal-card { padding: 10px 14px; }
@@ -365,8 +375,8 @@
                 <div class="stick-hint-txt">👈 見えないスティック操作エリア<br>探索：移動＆方向 ／ 格闘：糸の逆に倒す！</div>
             </div>
             <div class="deck-right">
-                <button type="button" id="btn-action-main" class="act-btn">🎣<br><span>キャスト</span></button>
-                <button type="button" id="btn-boil" class="boil-btn" disabled>🔥 沸騰 0%</button>
+                <button type="button" id="btn-boil" class="boil-btn locked" aria-label="沸騰覚醒"><span>🔥</span><span>沸騰 0%</span></button>
+                <button type="button" id="btn-action-main" class="act-btn" aria-label="アクション">🎣<br><span>キャスト</span></button>
             </div>
         </div>
     </div>
@@ -447,6 +457,6 @@
     <script src="audio.js?v=2"></script>
     <script src="fish_sprites.js?v=2"></script>
     <script src="renderer.js?v=2"></script>
-    <script src="game.js?v=2"></script>
+    <script src="game.js?v=3"></script>
 </body>
 </html>

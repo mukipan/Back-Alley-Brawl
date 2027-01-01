@@ -440,14 +440,23 @@
     }
 
     function triggerBoilAwaken() {
-        if (!fishSt || fishSt.phase !== 'fight' || fishSt.boilGauge < 100 || fishSt.boilTimer > 0) return;
+        if (!fishSt || fishSt.phase === 'modal') return;
+        window.KF_AUDIO.unlock();
+        if (fishSt.boilTimer > 0) return;
+        if (fishSt.phase !== 'fight' || fishSt.boilGauge < 99.5) {
+            window.KF_AUDIO.playClick(340);
+            if (fishSt.phase === 'fight') {
+                addFloatText(0.5, 0.52, `🔥 沸騰ゲージ ${Math.floor(fishSt.boilGauge)}% (100%で発動!)`, '#fed7aa', 13);
+            }
+            return;
+        }
         fishSt.boilGauge = 0;
         fishSt.boilTimer = 4.6;
         fishSt.shake = 0.65;
         window.KF_AUDIO.playBoilAwaken();
         addSplash(0.5, 0.72, '#fb923c', 20);
-        addFloatText(0.5, 0.42, '🔥🦀 ボイルド・キャプテン覚醒!! (切断無効＆巻取2.2倍!)', '#fde047', 16);
-        syncFishingUi();
+        addFloatText(0.5, 0.42, '🔥🦀 ボイルド・キャプテン覚醒!! (切断無効＆巻取2.0倍!)', '#fde047', 16);
+        syncBoilButton();
     }
 
     function onCatchSuccess(f) {
@@ -939,31 +948,42 @@
         if (!fishSt) return;
         const b = document.getElementById('btn-boil');
         if (!b) return;
-        const pct = Math.floor(fishSt.boilGauge);
-        let txt, cls, dis;
+        const pct = Math.min(100, Math.floor(fishSt.boilGauge));
+        let l1, l2, cls, ready;
         if (fishSt.boilTimer > 0) {
-            txt = `🔥 沸騰中 ${fishSt.boilTimer.toFixed(1)}s`;
+            l1 = '🔥🦀';
+            l2 = `覚醒 ${fishSt.boilTimer.toFixed(1)}s`;
             cls = 'boil-btn active';
-            dis = true;
+            ready = false;
         } else if (pct >= 100 && fishSt.phase === 'fight') {
-            txt = '🔥 沸騰覚醒!!';
+            l1 = '🔥🦀';
+            l2 = '沸騰覚醒!!';
             cls = 'boil-btn ready';
-            dis = false;
+            ready = true;
         } else if (pct >= 100) {
-            txt = '🔥 沸騰待機 100%';
-            cls = 'boil-btn';
-            dis = true;
+            l1 = '🔥';
+            l2 = '100%待機';
+            cls = 'boil-btn locked';
+            ready = false;
         } else {
-            txt = `🔥 沸騰 ${pct}%`;
-            cls = 'boil-btn';
-            dis = true;
+            l1 = '🔥';
+            l2 = `沸騰 ${pct}%`;
+            cls = 'boil-btn locked';
+            ready = false;
         }
-        const sig = txt + '|' + cls + '|' + (dis ? '1' : '0');
+        const sig = l1 + '|' + l2 + '|' + cls;
         if (fishSt._lastBoilSig !== sig) {
             fishSt._lastBoilSig = sig;
-            b.textContent = txt;
+            // NEVER toggle HTML disabled attribute (iOS Safari multi-touch killer!)
             b.className = cls;
-            b.disabled = dis;
+            b.setAttribute('aria-disabled', ready ? 'false' : 'true');
+            const spans = b.querySelectorAll('span');
+            if (spans.length >= 2) {
+                spans[0].textContent = l1;
+                spans[1].textContent = l2;
+            } else {
+                b.innerHTML = `<span>${l1}</span><span>${l2}</span>`;
+            }
         }
         // Also dim return-to-port button during active fight
         const pBtn = document.getElementById('btn-return-port');
@@ -1243,124 +1263,221 @@
         const stickArea = document.getElementById('invisible-stick-zone');
         const stageArea = document.getElementById('canvas-stage');
         const actBtn = document.getElementById('btn-action-main');
+        const boilBtn = document.getElementById('btn-boil');
         const MAX_R = 48;
 
+        // Shared touch timestamp so synthetic mouse/pointer events never double-fire on touchscreens!
+        let lastAnyTouchTs = 0;
+
+        function startStick(tid, x, y) {
+            if (!fishSt || fishSt.phase === 'modal') return;
+            window.KF_AUDIO.unlock();
+            if (fishSt.phase === 'bite') { handlePrimaryButtonDown(); return; }
+            const cvRect = document.getElementById('fish-canvas').getBoundingClientRect();
+            fishSt.stick = {
+                active: true, id: tid,
+                ox: x - cvRect.left, oy: y - cvRect.top,
+                cx: x - cvRect.left, cy: y - cvRect.top,
+                rawOx: x, rawOy: y
+            };
+            fishSt.stickDx = 0; fishSt.stickDy = 0;
+        }
+        function moveStick(tid, x, y) {
+            if (!fishSt || !fishSt.stick.active || fishSt.stick.id !== tid) return;
+            const dx = x - fishSt.stick.rawOx, dy = y - fishSt.stick.rawOy;
+            const dist = Math.hypot(dx, dy) || 1;
+            const clamped = Math.min(MAX_R, dist);
+            const nx = (dx / dist) * (clamped / MAX_R);
+            const ny = (dy / dist) * (clamped / MAX_R);
+            fishSt.stickDx = Math.abs(nx) < 0.08 ? 0 : nx;
+            fishSt.stickDy = Math.abs(ny) < 0.08 ? 0 : ny;
+            const cvRect = document.getElementById('fish-canvas').getBoundingClientRect();
+            fishSt.stick.cx = (fishSt.stick.rawOx + (dx / dist) * clamped) - cvRect.left;
+            fishSt.stick.cy = (fishSt.stick.rawOy + (dy / dist) * clamped) - cvRect.top;
+        }
+        function endStick(tid) {
+            if (!fishSt || !fishSt.stick.active || fishSt.stick.id !== tid) return;
+            fishSt.stick.active = false;
+            fishSt.stick.id = null;
+            fishSt.stickDx = 0; fishSt.stickDy = 0;
+        }
+
+        function isInsideElement(el, x, y, pad) {
+            if (!el) return false;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) return false;
+            const p = pad || 0;
+            return x >= r.left - p && x <= r.right + p && y >= r.top - p && y <= r.bottom + p;
+        }
+
+        // 1. MULTI-TOUCH SAFE STICK BINDING (Native Touch Events + Mouse Pointer Fallback, NO setPointerCapture!)
         function bindStickOn(el) {
             if (!el) return;
-            const onStart = (pid, x, y) => {
-                if (!fishSt || fishSt.phase === 'modal') return;
-                window.KF_AUDIO.unlock();
-                // During Bite phase, tapping anywhere on sea also hooks immediately!
-                if (fishSt.phase === 'bite') { handlePrimaryButtonDown(); return; }
-                const cvRect = document.getElementById('fish-canvas').getBoundingClientRect();
-                fishSt.stick = {
-                    active: true, id: pid,
-                    ox: x - cvRect.left, oy: y - cvRect.top,
-                    cx: x - cvRect.left, cy: y - cvRect.top,
-                    rawOx: x, rawOy: y
-                };
-                fishSt.stickDx = 0; fishSt.stickDy = 0;
-            };
-            const onMove = (pid, x, y) => {
-                if (!fishSt || !fishSt.stick.active || fishSt.stick.id !== pid) return;
-                const dx = x - fishSt.stick.rawOx, dy = y - fishSt.stick.rawOy;
-                const dist = Math.hypot(dx, dy) || 1;
-                const clamped = Math.min(MAX_R, dist);
-                const nx = (dx / dist) * (clamped / MAX_R);
-                const ny = (dy / dist) * (clamped / MAX_R);
-                fishSt.stickDx = Math.abs(nx) < 0.08 ? 0 : nx;
-                fishSt.stickDy = Math.abs(ny) < 0.08 ? 0 : ny;
-                const cvRect = document.getElementById('fish-canvas').getBoundingClientRect();
-                fishSt.stick.cx = (fishSt.stick.rawOx + (dx / dist) * clamped) - cvRect.left;
-                fishSt.stick.cy = (fishSt.stick.rawOy + (dy / dist) * clamped) - cvRect.top;
-            };
-            const onEnd = (pid) => {
-                if (!fishSt || !fishSt.stick.active || fishSt.stick.id !== pid) return;
-                fishSt.stick.active = false;
-                fishSt.stickDx = 0; fishSt.stickDy = 0;
-            };
+            let mouseStickActive = false;
 
+            el.addEventListener('touchstart', (e) => {
+                if (e.target && e.target.closest('button')) return;
+                lastAnyTouchTs = performance.now();
+                if (!fishSt || fishSt.phase === 'modal') return;
+                if (e.cancelable) e.preventDefault();
+
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const tc = e.changedTouches[i];
+                    // Safety net: if finger lands on Boil or Action button (including +8px margin), route straight to button!
+                    if (isInsideElement(boilBtn, tc.clientX, tc.clientY, 8)) {
+                        triggerBoilAwaken();
+                        continue;
+                    }
+                    if (isInsideElement(actBtn, tc.clientX, tc.clientY, 6)) {
+                        actBtn.classList.add('pressed');
+                        handlePrimaryButtonDown();
+                        continue;
+                    }
+                    const rect = el.getBoundingClientRect();
+                    if (el === stageArea && (tc.clientX - rect.left) > rect.width * 0.56) {
+                        if (fishSt.phase === 'bite' || fishSt.phase === 'power' || fishSt.phase === 'cutin') {
+                            handlePrimaryButtonDown();
+                        }
+                        continue;
+                    }
+                    if (!fishSt.stick.active) {
+                        startStick('t_' + tc.identifier, tc.clientX, tc.clientY);
+                    }
+                }
+            }, { passive: false });
+
+            el.addEventListener('touchmove', (e) => {
+                if (!fishSt || !fishSt.stick.active) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const tc = e.changedTouches[i];
+                    if (fishSt.stick.id === 't_' + tc.identifier) {
+                        if (e.cancelable) e.preventDefault();
+                        moveStick('t_' + tc.identifier, tc.clientX, tc.clientY);
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            const onTouchEnd = (e) => {
+                if (!fishSt || !fishSt.stick.active) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const tc = e.changedTouches[i];
+                    if (fishSt.stick.id === 't_' + tc.identifier) {
+                        endStick('t_' + tc.identifier);
+                        break;
+                    }
+                }
+            };
+            el.addEventListener('touchend', onTouchEnd, { passive: false });
+            el.addEventListener('touchcancel', onTouchEnd, { passive: false });
+
+            // PC / Mouse fallback (strictly ignored on touchscreens!)
             el.addEventListener('pointerdown', (e) => {
-                if (e.target.closest('button') || e.target.closest('#control-deck') && el === stageArea) return;
-                // Already tracking an active stick finger -> never hijack secondary finger (e.g. Boil/Action tap!)
-                if (fishSt && fishSt.stick.active) return;
-                // On landscape overlay, only left 58% acts as stick (right side taps hook/cast!)
+                if (e.pointerType === 'touch' || performance.now() - lastAnyTouchTs < 500) return;
+                if (e.target && e.target.closest('button')) return;
+                if (!fishSt || fishSt.phase === 'modal' || fishSt.stick.active) return;
                 const rect = el.getBoundingClientRect();
                 if (el === stageArea && (e.clientX - rect.left) > rect.width * 0.58) {
-                    if (fishSt && (fishSt.phase === 'bite' || fishSt.phase === 'power' || fishSt.phase === 'cutin')) {
+                    if (fishSt.phase === 'bite' || fishSt.phase === 'power' || fishSt.phase === 'cutin') {
                         handlePrimaryButtonDown();
                     }
                     return;
                 }
                 e.preventDefault();
-                try { el.setPointerCapture(e.pointerId); } catch (_) {}
-                onStart(e.pointerId, e.clientX, e.clientY);
+                mouseStickActive = true;
+                startStick('m_' + e.pointerId, e.clientX, e.clientY);
             });
-            el.addEventListener('pointermove', (e) => {
-                if (!fishSt || !fishSt.stick.active || fishSt.stick.id !== e.pointerId) return;
-                e.preventDefault();
-                onMove(e.pointerId, e.clientX, e.clientY);
+            window.addEventListener('pointermove', (e) => {
+                if (!mouseStickActive || !fishSt || fishSt.stick.id !== 'm_' + e.pointerId) return;
+                moveStick('m_' + e.pointerId, e.clientX, e.clientY);
             });
-            el.addEventListener('pointerup', (e) => onEnd(e.pointerId));
-            el.addEventListener('pointercancel', (e) => onEnd(e.pointerId));
+            const endMouse = (e) => {
+                if (!mouseStickActive || !fishSt || fishSt.stick.id !== 'm_' + e.pointerId) return;
+                mouseStickActive = false;
+                endStick('m_' + e.pointerId);
+            };
+            window.addEventListener('pointerup', endMouse);
+            window.addEventListener('pointercancel', endMouse);
         }
 
         bindStickOn(stickArea);
         bindStickOn(stageArea);
 
-        // Multi-touch safe Action Button (touchstart + pointerdown with dedupe guard!)
+        // 2. MULTI-TOUCH ACTION BUTTON (Tracks its own touch identifier independently of left stick!)
         if (actBtn) {
-            let lastActTouch = 0;
+            let actTouchId = null;
+            let actMouseActive = false;
+
             actBtn.addEventListener('touchstart', (e) => {
-                e.preventDefault();
+                if (e.cancelable) e.preventDefault();
                 e.stopPropagation();
-                lastActTouch = performance.now();
-                actBtn.classList.add('pressed');
-                handlePrimaryButtonDown();
+                lastAnyTouchTs = performance.now();
+                if (actTouchId === null && e.changedTouches.length > 0) {
+                    actTouchId = e.changedTouches[0].identifier;
+                    actBtn.classList.add('pressed');
+                    handlePrimaryButtonDown();
+                }
             }, { passive: false });
+
             const endActTouch = (e) => {
-                e.preventDefault();
+                if (e.cancelable) e.preventDefault();
                 e.stopPropagation();
-                actBtn.classList.remove('pressed');
-                handlePrimaryButtonUp();
+                if (actTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === actTouchId) {
+                        actTouchId = null;
+                        actBtn.classList.remove('pressed');
+                        handlePrimaryButtonUp();
+                        break;
+                    }
+                }
             };
             actBtn.addEventListener('touchend', endActTouch, { passive: false });
             actBtn.addEventListener('touchcancel', endActTouch, { passive: false });
 
             actBtn.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'touch' || performance.now() - lastActTouch < 400) return;
-                e.preventDefault();
-                e.stopPropagation();
-                try { actBtn.setPointerCapture(e.pointerId); } catch (_) {}
+                if (e.pointerType === 'touch' || performance.now() - lastAnyTouchTs < 500) return;
+                e.preventDefault(); e.stopPropagation();
+                actMouseActive = true;
                 actBtn.classList.add('pressed');
                 handlePrimaryButtonDown();
             });
-            const rel = () => { actBtn.classList.remove('pressed'); handlePrimaryButtonUp(); };
-            actBtn.addEventListener('pointerup', rel);
-            actBtn.addEventListener('pointercancel', rel);
+            const endActMouse = () => {
+                if (!actMouseActive) return;
+                actMouseActive = false;
+                actBtn.classList.remove('pressed');
+                handlePrimaryButtonUp();
+            };
+            window.addEventListener('pointerup', endActMouse);
+            window.addEventListener('pointercancel', endActMouse);
         }
 
-        // Multi-touch safe Boil Awaken Button (WORKS SIMULTANEOUSLY WHILE DRAGGING STICK ON iOS/ANDROID!)
-        const boilBtn = document.getElementById('btn-boil');
+        // 3. MULTI-TOUCH BOIL AWAKEN BUTTON (Zero disabled attr, independent touchstart + pointerdown!)
         if (boilBtn) {
             let lastBoilFire = 0;
             const fireBoil = (e) => {
-                e.preventDefault();
-                e.stopPropagation();
+                if (e && e.cancelable) e.preventDefault();
+                if (e) e.stopPropagation();
                 const now = performance.now();
-                if (now - lastBoilFire < 220) return;
+                if (now - lastBoilFire < 180) return;
                 lastBoilFire = now;
+                boilBtn.classList.add('pressed');
+                setTimeout(() => boilBtn.classList.remove('pressed'), 120);
                 triggerBoilAwaken();
             };
-            boilBtn.addEventListener('touchstart', fireBoil, { passive: false });
+            boilBtn.addEventListener('touchstart', (e) => {
+                lastAnyTouchTs = performance.now();
+                fireBoil(e);
+            }, { passive: false });
             boilBtn.addEventListener('pointerdown', (e) => {
-                if (e.pointerType === 'touch') return;
+                if (e.pointerType === 'touch' || performance.now() - lastAnyTouchTs < 500) return;
                 fireBoil(e);
             });
         }
 
         // Prevent stuck stick on focus loss / app switch
         window.addEventListener('blur', clearStickAndInputs);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) clearStickAndInputs(); });
 
         window.addEventListener('keydown', (e) => {
             if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
