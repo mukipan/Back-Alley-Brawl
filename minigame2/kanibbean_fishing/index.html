@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>カニビアンの路地裏一本釣り!! — BACK ALLEY ARCADE II</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; max-width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 10%, #172554 0%, #090d1f 62%, #03050d 100%);
+            color: #fff; font-family: 'Noto Sans JP', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+        .hidden { display: none !important; }
+
+        /* ===== PORT MENU SCREEN ===== */
+        #menu-screen {
+            width: 100%; max-width: 820px; min-height: 100dvh; margin: 0 auto;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        }
+        .port-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            border-bottom: 2px solid rgba(250, 204, 21, 0.42); padding-bottom: 10px; margin-bottom: 12px;
+        }
+        .hero-box { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        #menu-hero-canvas {
+            width: 66px; height: 66px; border-radius: 14px; flex-shrink: 0;
+            background: radial-gradient(circle, rgba(239,68,68,0.32), rgba(9,13,26,0.92));
+            border: 2px solid rgba(250, 204, 21, 0.72);
+        }
+        .game-title {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(19px, 4.6vw, 28px); line-height: 1.1;
+            background: linear-gradient(180deg, #fef9c3 0%, #f59e0b 55%, #ef4444 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .game-sub { font-size: 11px; color: #bae6fd; font-weight: 700; margin-top: 2px; }
+        .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .pill {
+            font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+            background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(148, 163, 184, 0.45); color: #e2e8f0;
+        }
+        .pill.gold { border-color: #facc15; color: #fef08a; background: rgba(120, 53, 15, 0.45); }
+        .pill.bp   { border-color: #38bdf8; color: #bae6fd; background: rgba(12, 74, 110, 0.45); }
+        .pill.time { border-color: #fb923c; color: #fed7aa; background: rgba(67, 20, 7, 0.50); }
+        .nav-btn {
+            font-size: 11px; font-weight: 900; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+            background: rgba(30, 41, 59, 0.9); border: 1.5px solid rgba(148, 163, 184, 0.55); color: #f8fafc;
+        }
+        .nav-btn:active { transform: scale(0.95); }
+
+        .tab-bar {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
+        }
+        .tab-btn {
+            padding: 9px 4px; border-radius: 12px; font-size: 12px; font-weight: 900; cursor: pointer;
+            background: rgba(15, 23, 42, 0.78); border: 1.5px solid rgba(148, 163, 184, 0.35); color: #cbd5e1;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #b91c1c, #ea580c); border-color: #fef08a; color: #fff;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.42);
+        }
+
+        .spots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        @media (max-width: 600px) { .spots-grid { grid-template-columns: minmax(0, 1fr); } }
+        .spot-card {
+            background: linear-gradient(160deg, rgba(15, 28, 56, 0.95), rgba(8, 13, 28, 0.98));
+            border: 2px solid rgba(56, 189, 248, 0.58); border-radius: 16px; padding: 12px;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .spot-card.locked { border-color: rgba(100, 116, 139, 0.45); opacity: 0.88; }
+        .spot-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .spot-name { font-size: 15px; font-weight: 900; color: #fff; }
+        .spot-rank { font-size: 11px; font-weight: 900; color: #fde047; }
+        .spot-desc { font-size: 11.5px; color: #cbd5e1; line-height: 1.45; }
+        .spot-meta { font-size: 11px; color: #7dd3fc; font-weight: 700; }
+        .go-btn {
+            margin-top: 4px; width: 100%; padding: 10px; border-radius: 12px; border: 2px solid #fef08a;
+            background: linear-gradient(90deg, #dc2626, #f59e0b); color: #fff; font-size: 13.5px; font-weight: 900; cursor: pointer;
+        }
+        .unlock-btn {
+            margin-top: 4px; width: 100%; padding: 10px; border-radius: 12px; border: 2px solid #facc15;
+            background: linear-gradient(90deg, #0f766e, #0284c7); color: #fff; font-size: 13px; font-weight: 900; cursor: pointer;
+        }
+        .unlock-btn:disabled, .buy-btn:disabled { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.6); }
+
+        .sec-head { font-size: 12px; font-weight: 900; color: #fde047; margin: 8px 0 6px; }
+        .gear-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            background: rgba(15, 23, 42, 0.84); border: 1.5px solid rgba(148, 163, 184, 0.32);
+            border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+        }
+        .gear-row.eq { border-color: #4ade80; background: rgba(6, 78, 59, 0.32); }
+        .gear-info { min-width: 0; flex: 1; }
+        .gear-name { font-size: 13px; font-weight: 900; color: #fff; }
+        .gear-desc { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+        .lv-tag { font-size: 10px; background: rgba(56,189,248,0.22); color: #7dd3fc; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+        .eq-tag { font-size: 10px; background: rgba(74,222,128,0.26); color: #86efac; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+        .buy-btn {
+            flex-shrink: 0; padding: 8px 12px; border-radius: 10px; border: 1.5px solid #fef08a;
+            background: linear-gradient(135deg, #d97706, #b45309); color: #fff; font-size: 12px; font-weight: 900; cursor: pointer;
+        }
+        .buy-btn.eq-btn { background: #15803d; border-color: #86efac; }
+
+        .dex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        @media (max-width: 520px) { .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .dex-card {
+            background: rgba(15, 23, 42, 0.88); border: 1.5px solid rgba(148, 163, 184, 0.35);
+            border-radius: 12px; padding: 7px; color: #fff; text-align: center; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+        }
+        .dex-card.found { border-color: rgba(56, 189, 248, 0.7); }
+        .dex-card.unfound { opacity: 0.65; cursor: default; }
+        .dex-cv { width: 100%; max-width: 110px; height: auto; border-radius: 8px; background: rgba(2, 6, 23, 0.65); }
+        .dex-nm { font-size: 11px; font-weight: 900; line-height: 1.25; }
+        .dex-b { font-size: 9px; color: #fde047; }
+        .dex-sz { font-size: 10px; color: #7dd3fc; }
+
+        .title-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: rgba(15, 23, 42, 0.84); border: 1.5px solid rgba(148, 163, 184, 0.28);
+            border-radius: 12px; padding: 9px 12px; margin-bottom: 7px;
+        }
+        .title-row.done { border-color: #4ade80; background: rgba(6, 78, 59, 0.28); }
+        .t-nm { font-size: 12.5px; font-weight: 900; }
+        .t-cd { font-size: 10.5px; color: #cbd5e1; margin-top: 2px; }
+        .t-bp { font-size: 12px; font-weight: 900; color: #fde047; flex-shrink: 0; }
+
+        .tips-box {
+            margin-top: 12px; background: rgba(15, 23, 42, 0.76); border: 1px solid rgba(56, 189, 248, 0.36);
+            border-radius: 12px; padding: 10px 12px; font-size: 11px; color: #cbd5e1; line-height: 1.58;
+        }
+
+        /* ===== FISHING GAMEPLAY SCREEN (ZERO-OVERFLOW PORTRAIT & LANDSCAPE!) ===== */
+        #fishing-screen {
+            position: fixed; inset: 0; width: 100vw; height: 100dvh;
+            display: flex; flex-direction: column; overflow: hidden;
+            background: #030712; touch-action: none;
+            padding-top: env(safe-area-inset-top);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+        .fish-topbar {
+            flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+            padding: 5px 8px; background: rgba(5, 10, 26, 0.94);
+            border-bottom: 1.5px solid rgba(56, 189, 248, 0.35); z-index: 10;
+        }
+        .tb-left, .tb-right { display: flex; align-items: center; gap: 4px; min-width: 0; }
+        .tb-chip {
+            font-size: 11px; font-weight: 900; padding: 3px 7px; border-radius: 8px;
+            background: rgba(30, 41, 59, 0.85); color: #e2e8f0; white-space: nowrap;
+        }
+        .tb-btn {
+            font-size: 11px; font-weight: 900; padding: 4px 8px; border-radius: 8px; cursor: pointer;
+            background: rgba(15, 23, 42, 0.9); border: 1.5px solid rgba(148, 163, 184, 0.5); color: #fff; white-space: nowrap;
+        }
+        .tb-btn.port { background: linear-gradient(135deg, #b45309, #d97706); border-color: #fef08a; color: #fffbeb; }
+
+        #canvas-stage {
+            position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; touch-action: none;
+        }
+        #fish-canvas { display: block; width: 100%; height: 100%; }
+
+        /* Portrait Dedicated Control Deck (Zero overlap with ocean!) */
+        #control-deck {
+            flex-shrink: 0;
+            height: calc(148px + env(safe-area-inset-bottom));
+            padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, #0b1329 0%, #040712 100%);
+            border-top: 2px solid rgba(56, 189, 248, 0.42);
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            touch-action: none;
+        }
+        #invisible-stick-zone {
+            flex: 1 1 50%; height: 100%; border-radius: 16px;
+            border: 1.5px dashed rgba(148, 163, 184, 0.25);
+            background: rgba(15, 23, 42, 0.35);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 6px; touch-action: none;
+        }
+        .stick-hint-txt { font-size: 10.5px; color: rgba(186, 230, 253, 0.65); font-weight: 700; pointer-events: none; line-height: 1.35; }
+        .deck-right {
+            flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+        }
+        .act-btn {
+            width: 112px; height: 84px; border-radius: 18px; border: 2.5px solid #fef08a;
+            background: linear-gradient(145deg, #0284c7, #1d4ed8); color: #fff;
+            font-size: 22px; font-weight: 900; line-height: 1.15; cursor: pointer;
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.45); touch-action: none;
+        }
+        .act-btn span { font-size: 11px; }
+        .act-btn.pulse { background: linear-gradient(145deg, #d97706, #ea580c); animation: btnPulse 0.65s infinite alternate; }
+        .act-btn.calm  { background: linear-gradient(145deg, #334155, #1e293b); border-color: #94a3b8; }
+        .act-btn.bite  { background: linear-gradient(145deg, #dc2626, #f59e0b); animation: btnPulse 0.25s infinite alternate; }
+        .act-btn.fight { background: linear-gradient(145deg, #16a34a, #047857); border-color: #86efac; }
+        .act-btn.pressed { transform: scale(0.93); filter: brightness(1.15); }
+        @keyframes btnPulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+        .boil-btn {
+            width: 112px; padding: 6px 4px; border-radius: 10px; border: 1.5px solid rgba(251, 146, 60, 0.45);
+            background: rgba(30, 41, 59, 0.85); color: #cbd5e1; font-size: 11px; font-weight: 900; cursor: pointer;
+        }
+        .boil-btn.ready {
+            background: linear-gradient(90deg, #dc2626, #f97316, #eab308); color: #fff; border-color: #fef08a;
+            box-shadow: 0 0 16px rgba(249, 115, 22, 0.72); animation: btnPulse 0.45s infinite alternate;
+        }
+        .boil-btn.active { background: #991b1b; border-color: #fde047; color: #fef08a; }
+        #action-sub-hint {
+            position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+            background: rgba(3, 7, 18, 0.72); padding: 2px 10px; border-radius: 999px;
+            font-size: 10px; color: #e0f2fe; font-weight: 700; white-space: nowrap; max-width: 94%;
+            overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+        }
+
+        /* Landscape Mobile / Desktop Overlay Layout (Full Wide Ocean!) */
+        @media (orientation: landscape) {
+            #control-deck {
+                position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
+                height: auto; padding: 0; background: transparent; border: none; z-index: 15;
+                pointer-events: none;
+            }
+            #invisible-stick-zone { display: none; }
+            .deck-right { pointer-events: auto; }
+            .act-btn { width: 96px; height: 74px; font-size: 19px; opacity: 0.92; }
+            .boil-btn { width: 96px; font-size: 10px; }
+        }
+
+        /* ===== MODALS ===== */
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 50; background: rgba(2, 6, 18, 0.84);
+            display: flex; align-items: center; justify-content: center; padding: 14px;
+        }
+        .modal-card {
+            width: 100%; max-width: 440px; max-height: 90dvh; overflow-y: auto;
+            background: linear-gradient(165deg, #132245, #090e1e);
+            border: 2px solid #facc15; border-radius: 18px; padding: 16px; text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
+        }
+        .fish-preview-cv {
+            width: 100%; max-width: 300px; height: auto; margin: 6px auto; display: block;
+            border-radius: 12px; background: radial-gradient(circle, rgba(14,116,144,0.42), rgba(2,6,23,0.92));
+            border: 1.5px solid rgba(125, 211, 252, 0.45);
+        }
+        .sell-list {
+            max-height: 220px; overflow-y: auto; text-align: left; margin: 10px 0;
+            background: rgba(2, 6, 23, 0.65); border-radius: 10px; padding: 8px;
+        }
+        .sell-row {
+            display: flex; justify-content: space-between; gap: 6px; padding: 5px 4px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.18); font-size: 12px;
+        }
+        .sell-total {
+            background: rgba(120, 53, 15, 0.45); border: 1.5px solid #facc15; border-radius: 12px;
+            padding: 10px; font-size: 13.5px; color: #fef08a; margin-bottom: 10px;
+        }
+        .title-unlock-box {
+            background: rgba(6, 78, 59, 0.55); border: 1.5px solid #4ade80; border-radius: 10px;
+            padding: 7px; font-size: 11.5px; color: #bbf7d0; font-weight: 900; margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOCK OVERLAY (If Kanibbean not yet unlocked in Main Game) -->
+    <div id="lock-overlay" class="modal-bg hidden">
+        <div class="modal-card">
+            <div style="font-size:44px;">🔒</div>
+            <div class="game-title" style="margin:6px 0;">カニビアン 未解放!!</div>
+            <p style="font-size:12.5px;color:#cbd5e1;line-height:1.6;">
+                『カニビアンの路地裏一本釣り!!』は <b>パイレーツ・オブ・カニビアン専用</b> ミニゲームです。<br>
+                本編で『カニビアン』を解放するとプレイできます！
+            </p>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+                <button type="button" class="go-btn" style="margin:0;" onclick="window.location.href='../hub.html'">🎮 ミニゲーム館Ⅱへ</button>
+                <button type="button" class="nav-btn" style="flex:1;padding:10px;border-radius:12px;" onclick="window.location.href='../../index.html'">🏠 本編へ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PORT MENU SCREEN -->
+    <div id="menu-screen">
+        <header class="port-header">
+            <div class="hero-box">
+                <canvas id="menu-hero-canvas" width="96" height="96"></canvas>
+                <div>
+                    <div style="font-size:10px;font-weight:900;color:#fde047;letter-spacing:0.1em;">KANIBBEAN EXCLUSIVE • TENSION FISHING</div>
+                    <div class="game-title">🦀 路地裏一本釣り!!</div>
+                    <div class="game-sub">朝・昼・夕・夜中と移り変わる海で、大物＆路地裏珍品とガチ格闘！</div>
+                </div>
+            </div>
+            <div class="pill-row">
+                <span class="pill gold" id="menu-gold-pill">⚓ 0 G</span>
+                <span class="pill bp" id="menu-bp-pill">💰 本編BP</span>
+                <span class="pill time" id="menu-time-pill">🌅 朝マズメ</span>
+                <button type="button" class="nav-btn mute-btn" onclick="KF_APP.toggleMute()">🔊 音ON</button>
+                <button type="button" class="nav-btn" onclick="window.location.href='../hub.html'">🎮 館Ⅱ</button>
+                <button type="button" class="nav-btn" onclick="window.location.href='../../index.html'">🏠 本編</button>
+            </div>
+        </header>
+
+        <nav class="tab-bar">
+            <button type="button" id="tab-btn-spots"  class="tab-btn active" onclick="KF_APP.switchTab('spots')">🗺️ 釣りに行く</button>
+            <button type="button" id="tab-btn-gear"   class="tab-btn"        onclick="KF_APP.switchTab('gear')">🎣 装備強化</button>
+            <button type="button" id="tab-btn-dex"    class="tab-btn"        onclick="KF_APP.switchTab('dex')">📖 図鑑(30)</button>
+            <button type="button" id="tab-btn-titles" class="tab-btn"        onclick="KF_APP.switchTab('titles')">🏆 称号(16)</button>
+        </nav>
+
+        <section id="tab-panel-spots">
+            <div id="spots-grid" class="spots-grid"></div>
+            <div class="tips-box">
+                <b>🎮 遊び方（のんびりフリー釣行＆帰港換金）：</b><br>
+                ① 左スライド（見えないスティック）で魚影の前へ移動し、<b>「🎣 キャスト」→ 動く飛距離ゲージをタップ止め</b>で投入！（近すぎると逃げ、遠すぎると来ません）<br>
+                ② ウキが<b>ズボッと沈んだ瞬間にアワセ</b>！大物や主は異名カットインが炸裂！<br>
+                ③ <b>格闘開始：</b>沈んだ糸が海中で左右へ走ったら、<b>左スティックを逆方向へ倒し続けながら「⚙️ 糸を巻く」長押し</b>！赤い危険表示は指を離して耐え、緩みすぎ逃げにも注意。<b>朝→昼→夕→夜中</b>は数分で変化し、イレギュラーで幻の魚や路地裏珍品も掛かります！
+            </div>
+        </section>
+
+        <section id="tab-panel-gear" class="hidden">
+            <div class="sec-head">⚙️ 釣り装備強化（船長ゴールドで永続強化・本編BPは減りません）</div>
+            <div id="gear-list"></div>
+            <div class="sec-head" style="margin-top:14px;">🦐 エサ・海賊ルアー切替</div>
+            <div id="lure-list"></div>
+        </section>
+
+        <section id="tab-panel-dex" class="hidden">
+            <div class="sec-head" id="dex-summary">📖 釣果図鑑</div>
+            <div id="dex-grid" class="dex-grid"></div>
+        </section>
+
+        <section id="tab-panel-titles" class="hidden">
+            <div class="sec-head" id="titles-summary">🏆 称号ミッション</div>
+            <div id="titles-grid"></div>
+        </section>
+    </div>
+
+    <!-- FISHING GAMEPLAY SCREEN -->
+    <div id="fishing-screen" class="hidden">
+        <div class="fish-topbar">
+            <div class="tb-left">
+                <span class="tb-chip" id="hud-spot-name">路地裏運河</span>
+                <span class="tb-chip" id="hud-time-badge" style="color:#fed7aa;">🌅朝</span>
+                <span class="tb-chip" id="hud-haul-count" style="color:#86efac;">🐟 0匹</span>
+            </div>
+            <div class="tb-right">
+                <button type="button" class="tb-btn port" onclick="KF_APP.returnToPort()">⚓ 帰港換金</button>
+                <button type="button" class="tb-btn mute-btn" data-compact="1" onclick="KF_APP.toggleMute()">🔊</button>
+            </div>
+        </div>
+
+        <div id="canvas-stage">
+            <canvas id="fish-canvas"></canvas>
+            <div id="action-sub-hint">左スライドで移動→魚影の手前を狙ってキャスト！</div>
+        </div>
+
+        <div id="control-deck">
+            <div id="invisible-stick-zone">
+                <div class="stick-hint-txt">👈 見えないスティック操作エリア<br>探索：移動＆方向 ／ 格闘：糸の逆に倒す！</div>
+            </div>
+            <div class="deck-right">
+                <button type="button" id="btn-action-main" class="act-btn">🎣<br><span>キャスト</span></button>
+                <button type="button" id="btn-boil" class="boil-btn" disabled onclick="KF_APP.triggerBoil()">🔥 沸騰 0%</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATCH RESULT MODAL -->
+    <div id="catch-modal" class="modal-bg hidden">
+        <div class="modal-card">
+            <div id="cm-kicker" style="font-size:11px;font-weight:900;color:#fde047;"></div>
+            <div id="cm-name" class="game-title" style="margin:3px 0;"></div>
+            <canvas id="cm-fish-canvas" class="fish-preview-cv" width="300" height="175"></canvas>
+            <div id="cm-size" style="font-size:14px;font-weight:900;color:#7dd3fc;margin:4px 0;"></div>
+            <div id="cm-val" style="font-size:12px;font-weight:900;color:#fef08a;margin-bottom:6px;"></div>
+            <div id="cm-desc" style="font-size:11.5px;color:#cbd5e1;line-height:1.5;"></div>
+            <div id="cm-titles" class="title-unlock-box hidden"></div>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+                <button type="button" class="go-btn" style="margin:0;flex:1.4;" onclick="KF_APP.continueFishing()">🎣 続けて釣る</button>
+                <button type="button" class="unlock-btn" style="margin:0;flex:1;" onclick="KF_APP.returnToPort()">⚓ 帰港換金</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PORT APPRAISAL MODAL -->
+    <div id="sell-modal" class="modal-bg hidden">
+        <div class="modal-card">
+            <div style="font-size:11px;font-weight:900;color:#7dd3fc;">PORT APPRAISAL • 帰港査定</div>
+            <div class="game-title" style="margin:4px 0;">⚓ 釣果一括換金!!</div>
+            <div id="sell-list" class="sell-list"></div>
+            <div id="sell-total" class="sell-total"></div>
+            <button type="button" class="go-btn" onclick="KF_APP.finishSellAndMenu()">🏴‍☠️ 港メニューへ戻る ▶</button>
+        </div>
+    </div>
+
+    <!-- DEX DETAIL MODAL -->
+    <div id="dex-detail-modal" class="modal-bg hidden" onclick="if(event.target===this)KF_APP.closeDexDetail()">
+        <div class="modal-card">
+            <div id="dd-title" style="font-size:11px;font-weight:900;color:#fde047;"></div>
+            <div id="dd-name" class="game-title" style="margin:3px 0;"></div>
+            <canvas id="dd-canvas" class="fish-preview-cv" width="320" height="185"></canvas>
+            <div id="dd-stats" style="font-size:12px;font-weight:900;color:#7dd3fc;margin:5px 0;"></div>
+            <div id="dd-spot" style="font-size:11px;color:#86efac;font-weight:700;margin-bottom:6px;"></div>
+            <div id="dd-desc" style="font-size:12px;color:#e2e8f0;line-height:1.55;"></div>
+            <button type="button" class="go-btn" style="margin-top:12px;" onclick="KF_APP.closeDexDetail()">閉じる</button>
+        </div>
+    </div>
+
+    <!-- Main-Game Read-Only Renderer Shim -->
+    <script>
+        (function() {
+            window.gameState = 'playing'; window.gameMode = 'vs'; window.frameCounter = 0;
+            window.player1 = null; window.player2 = null; window.equippedAuraId = 'none';
+            window.AURA_CATALOG = []; window.superFreezeFrames = 0; window.superFreezeMax = 24;
+            window.superAttacker = null; window.shakeTime = 0; window.shakeMag = 0;
+            window.survivalStreak = 0; window.challengeStageIndex = 0;
+            window.challengeUnlocked = {}; window.vsUnlocked = {}; window.charUpgrades = {};
+            window.intrusionState = { active: false, charId: null };
+            window.isOnlineActive = function() { return false; };
+            window.isChallengeLoop2Active = function() { return false; };
+            window.isIntrusionCharId = function() { return false; };
+            window.getActiveChallengeStageIndex = function() { return 0; };
+            window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+            window.buildCharacterSelectDOM = function() {};
+            window.refreshCharacterCardsUI = function() {};
+            window.updateTitleUnlockStatus = function() {};
+            window.resolveHit = function() {};
+            window.checkKO = function() {};
+            window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+                get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+            });
+        })();
+    </script>
+    <script src="../../js/characters.js?v=2d133"></script>
+    <script src="../../js/char-registry.js?v=2d133"></script>
+    <script src="../../js/renderer.js?v=2d133"></script>
+    <script src="../../js/chars/kanibbean.js?v=2d133"></script>
+    <script src="../../js/chars/kouramaru.js?v=2d133"></script>
+
+    <script src="data.js?v=1"></script>
+    <script src="audio.js?v=1"></script>
+    <script src="renderer.js?v=1"></script>
+    <script src="game.js?v=1"></script>
+</body>
+</html>

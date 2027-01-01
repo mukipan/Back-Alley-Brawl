@@ -80,6 +80,7 @@
         .game-card.mofu    { border-color: rgba(250, 204, 21, 0.92); }
         .game-card.koura   { border-color: rgba(74, 222, 128, 0.92); }
         .game-card.tanaka  { border-color: rgba(96, 165, 250, 0.94); }
+        .game-card.kani    { border-color: rgba(239, 68, 68, 0.94); }
         .game-card.soon    { border-color: rgba(100, 116, 139, 0.45); opacity: 0.78; }
         .game-card.locked  { filter: grayscale(0.35); opacity: 0.92; }
 
@@ -102,6 +103,7 @@
         .tag-mofu    { background: rgba(180, 83, 9, 0.38); color: #fef08a; border: 1px solid #facc15; }
         .tag-koura   { background: rgba(21, 128, 61, 0.38); color: #fef08a; border: 1px solid #4ade80; }
         .tag-tanaka  { background: rgba(29, 78, 216, 0.42); color: #fef08a; border: 1px solid #60a5fa; }
+        .tag-kani    { background: rgba(185, 28, 28, 0.42); color: #fef08a; border: 1px solid #ef4444; }
         .tag-soon    { background: rgba(51, 65, 85, 0.45); color: #cbd5e1; border: 1px solid #64748b; }
 
         .card-title { font-size: 17.5px; font-weight: 900; color: #fff; line-height: 1.2; }
@@ -309,7 +311,30 @@
                 </div>
             </section>
 
-            <!-- 拡張枠（第7弾追加用） -->
+            <!-- 第7弾：パイレーツ・オブ・カニビアン専用 本格テンション一本釣り -->
+            <section class="game-card kani" id="card-kani">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-kani" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-kani">🦀 カニビアン専用</span>
+                            <div class="card-title">カニビアンの路地裏一本釣り!!</div>
+                            <div class="card-char">主役：カニビアン ／ 本格テンション格闘＆リアル魚図鑑</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">朝・昼・夕・夜中と移り変わる4つの海で魚影を探し、絶妙な距離へキャスト＆アワセ！海中に沈んだ糸の逆へスティックを倒して大物・幻の魚・路地裏珍品（AIKIのパンツ・甲羅丸・龍のGパン）とガチ格闘し帰港換金しよう！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🎣 全4海域＆朝昼夕夜変化 ／ リアル魚＆珍品30種＆16称号</div>
+                        <div id="hub-kani-reward">のんびりフリー釣行＆帰港一括換金で船長ゴールド＆本編BP獲得！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-kani-status">🔒 本編で『カニビアン』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-kani-btn" disabled>🔒 カニビアン未解放</button>
+                </div>
+            </section>
+
+            <!-- 拡張枠（第8弾追加用） -->
             <section class="game-card soon">
                 <div>
                     <div class="card-head">
@@ -317,7 +342,7 @@
                         <div>
                             <span class="genre-tag tag-soon">COMING SOON</span>
                             <div class="card-title">新作ミニゲーム 準備中!!</div>
-                            <div class="card-char">ミニゲーム館Ⅱ・第7弾スロット</div>
+                            <div class="card-char">ミニゲーム館Ⅱ・第8弾スロット</div>
                         </div>
                     </div>
                     <p class="card-desc">次なる新作ミニゲームがここに追加されます！リクエストがあればいつでも拡張可能です！</p>
@@ -374,6 +399,7 @@
     <script src="../js/chars/mofumofu.js?v=2d133"></script>
     <script src="../js/chars/kouramaru.js?v=2d133"></script>
     <script src="../js/chars/tanaka.js?v=2d133"></script>
+    <script src="../js/chars/kanibbean.js?v=2d133"></script>
 
     <script>
         (function() {
@@ -385,6 +411,7 @@
             const CRANE_SAVE_KEY = 'back_alley_mofumofu_crane_save_v1';
             const BILLIARDS_SAVE_KEY = 'back_alley_kouramaru_billiards_save_v1';
             const TD_SAVE_KEY = 'back_alley_tanaka_defense_save_v1';
+            const KANI_SAVE_KEY = 'back_alley_kanibbean_fishing_save_v1';
 
             let mainSave = null;
             let hasFullPass = false;
@@ -639,6 +666,39 @@
                 tBtn.disabled = true;
             }
             drawPortrait('hub-cv-tanaka', 'tanaka', !tanakaUnlocked);
+
+            const kaniUnlocked = isMainCharUnlocked('kanibbean');
+            const kaCard = document.getElementById('card-kani');
+            const kaSt   = document.getElementById('hub-kani-status');
+            const kaBtn  = document.getElementById('hub-kani-btn');
+            const kaRew  = document.getElementById('hub-kani-reward');
+            try {
+                const rawKf = localStorage.getItem(KANI_SAVE_KEY);
+                if (rawKf && kaRew) {
+                    const kf = JSON.parse(rawKf);
+                    const dexCnt = kf.dex ? Object.keys(kf.dex).length : 0;
+                    const tCnt   = kf.titles ? Object.keys(kf.titles).filter((k) => kf.titles[k]).length : 0;
+                    const totC   = kf.stats ? Number(kf.stats.totalCaught || 0) : 0;
+                    if (dexCnt > 0 || tCnt > 0 || totC > 0) {
+                        kaRew.textContent = `📖 図鑑 ${dexCnt}/30種 ／ 🐟 累計釣果 ${totC}匹 ／ 🏆 称号 ${tCnt}/16`;
+                    }
+                }
+            } catch (_) {}
+
+            if (kaniUnlocked) {
+                kaSt.className = 'status-line status-open';
+                kaSt.textContent = '✅ プレイ可能（本編『カニビアン』解放済み！）';
+                kaBtn.disabled = false;
+                kaBtn.classList.remove('disabled');
+                kaBtn.textContent = '🦀 『路地裏一本釣り!!』へ出航 ▶';
+                kaBtn.onclick = function() { window.location.href = 'kanibbean_fishing/index.html'; };
+            } else {
+                kaCard.classList.add('locked');
+                kaSt.className = 'status-line status-lock';
+                kaSt.textContent = '🔒 未解放：本編で『カニビアン』を解放すると遊べます';
+                kaBtn.disabled = true;
+            }
+            drawPortrait('hub-cv-kani', 'kanibbean', !kaniUnlocked);
         })();
     </script>
 </body>
