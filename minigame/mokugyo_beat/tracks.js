@@ -1,6 +1,6 @@
 // ============================================================================
-// DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全24曲・tracks/*.mp3）
-// v15: vocal_18〜24 の7曲を新規収録！全24曲DPビート追従・タム回し＆シンバルバランス済
+// DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全30曲・tracks/*.mp3）
+// v17: vocal_25〜30 の6曲を新規収録！全30曲DPビート追従・タム回し＆シンバルバランス済
 // ============================================================================
 (function () {
     'use strict';
@@ -3302,6 +3302,562 @@
                 "startSec": 102.1,
                 "endSec": 115.5,
                 "text": "👾 もう一回最初から!! ♪ ピコピコ・アウトロ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_25",
+        "num": 29,
+        "title": "Duppy Orbit",
+        "sub": "🎤 パトワ＆日本語RAP ／ 漆黒のレゲエ・ロック・ハイブリッド",
+        "genre": "ダークRAP ROCK",
+        "genreColor": "#dc2626",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_25.mp3",
+        "bpm": 118,
+        "exactBpm": 118.42,
+        "durationSec": 217.36,
+        "previewStartSec": 87.2,
+        "color": "#ef4444",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 3,
+            "normal": 5,
+            "hard": 8,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 240,
+            "normal": 400,
+            "hard": 620,
+            "oni": 900
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 21.0,
+                "text": "🌑 Dark side of the moon... Turn off the lights!!"
+            },
+            {
+                "startSec": 21.1,
+                "endSec": 33.0,
+                "text": "Out inna di alley where di shadows creep, watching while di whole city sleep"
+            },
+            {
+                "startSec": 33.1,
+                "endSec": 45.0,
+                "text": "Iron pon mi chest, mi no fear no ghost! Listen to di thunder rolling under di street"
+            },
+            {
+                "startSec": 45.1,
+                "endSec": 53.0,
+                "text": "⚡ Static sky turning red, no escape from the orbit inside!"
+            },
+            {
+                "startSec": 53.1,
+                "endSec": 66.0,
+                "text": "🔥 BLACKOUT! We're rising to the midnight sky! Watch Babylon fall down tonight!"
+            },
+            {
+                "startSec": 66.1,
+                "endSec": 82.0,
+                "text": "You hear my voice burning through the cold and the dark! Lost inside the orbit 'til the break of day!"
+            },
+            {
+                "startSec": 82.1,
+                "endSec": 96.0,
+                "text": "黒い空の下響くノイズ 眠らない街に浮かぶゴーストのボイス 腐りきったルール蹴飛ばして"
+            },
+            {
+                "startSec": 96.1,
+                "endSec": 109.0,
+                "text": "赤いネオン照らす路地裏の影 信じられるものはこの鼓動だけ 闇の軌道からぶち抜くぜハイウェイ！"
+            },
+            {
+                "startSec": 109.1,
+                "endSec": 122.0,
+                "text": "⚡ 手を上げな 光が消えても俺たちは止まらねえ 3, 2, 1 Watch the sky collide!"
+            },
+            {
+                "startSec": 122.1,
+                "endSec": 148.0,
+                "text": "🔥 BLACKOUT! We're rising to the midnight sky! Never gonna fade away!"
+            },
+            {
+                "startSec": 148.1,
+                "endSec": 174.0,
+                "text": "⚔️ Walk through the fire, 闇を切り裂く黒いトラック 闇の底へ叩き落とすビート BLACKOUT!!"
+            },
+            {
+                "startSec": 174.1,
+                "endSec": 202.0,
+                "text": "👑 BLACKOUT! Breaking out the orbit in the neon light! Lost inside the orbit 'til the break of day!"
+            },
+            {
+                "startSec": 202.1,
+                "endSec": 216.5,
+                "text": "🌑 BLACKOUT... ♪ アウトロ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_26",
+        "num": 30,
+        "title": "クラシック・カルーセル",
+        "sub": "🎤 ゴシックVOCAL ／ 月夜のメリーゴーランド・ダークアニメOP",
+        "genre": "ゴシックANIME",
+        "genreColor": "#a855f7",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_26.mp3",
+        "bpm": 142,
+        "exactBpm": 142.41,
+        "durationSec": 255.0,
+        "previewStartSec": 143.7,
+        "color": "#c084fc",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 3,
+            "normal": 6,
+            "hard": 8,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 250,
+            "normal": 420,
+            "hard": 660,
+            "oni": 960
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 24.5,
+                "text": "🎠 ♪ 月夜のオルゴール＆ゴシック・イントロ ♪"
+            },
+            {
+                "startSec": 24.6,
+                "endSec": 36.0,
+                "text": "午前0時の鐘が鳴ったら 眠る街から抜け出すの 秘密の森に幻の光が灯るから"
+            },
+            {
+                "startSec": 36.1,
+                "endSec": 49.0,
+                "text": "ガラスの靴を鳴らしながら 鏡の扉を開けたなら 泣き顔のピエロが囁くの 願いを一つ叶えよう"
+            },
+            {
+                "startSec": 49.1,
+                "endSec": 67.0,
+                "text": "甘い匂いに目が眩んで 帰る道さえ忘れてく ねぇ止めてよ 止まらないの！"
+            },
+            {
+                "startSec": 67.1,
+                "endSec": 83.0,
+                "text": "🌙 回れよクラシック・カルーセル 月夜の罠に閉じ込められて 煌めく光は甘い毒 降りられない夢の檻"
+            },
+            {
+                "startSec": 83.1,
+                "endSec": 99.0,
+                "text": "笑って泣いて迷い込む ガラスのティアラが砕ける前に 誰か私を見つけ出して 幻が覚める前に"
+            },
+            {
+                "startSec": 99.1,
+                "endSec": 113.0,
+                "text": "🎸 ♪ チェンバロ＆シンセ・間奏 ♪"
+            },
+            {
+                "startSec": 113.1,
+                "endSec": 124.0,
+                "text": "ねぇ聞いて本当の声を 作られた笑顔の裏側で 心の欠片がひとつずつ銀色に変わってく"
+            },
+            {
+                "startSec": 124.1,
+                "endSec": 135.0,
+                "text": "綺麗なおとぎ話 ページをめくれば闇の中 ねぇ聞こえる 壊れる音！"
+            },
+            {
+                "startSec": 135.1,
+                "endSec": 166.0,
+                "text": "🔥 回れよクラシック・カルーセル 月夜の罠に閉じ込められて 誰か私を見つけ出して 幻が覚める前に"
+            },
+            {
+                "startSec": 166.1,
+                "endSec": 191.0,
+                "text": "🎹 信じてた魔法のステッキも 今はもう君を傷つけるだけ それでも手を離せないまま また夜が始まるの！"
+            },
+            {
+                "startSec": 191.1,
+                "endSec": 236.0,
+                "text": "👑 回れよクラシック・カルーセル 降りられない夢の檻 誰か私を見つけ出して この夜が終わる前に！"
+            },
+            {
+                "startSec": 236.1,
+                "endSec": 254.0,
+                "text": "🎠 クラシック・カルーセル… ♪ オルゴール・アウトロ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_27",
+        "num": 31,
+        "title": "スターライト・ランデブー",
+        "sub": "🎤 レトロアニソン ／ 銀色の月に恋する90年代風キラキラシンセPOP",
+        "genre": "レトロANIME",
+        "genreColor": "#f472b6",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_27.mp3",
+        "bpm": 132,
+        "exactBpm": 132.35,
+        "durationSec": 217.92,
+        "previewStartSec": 120.6,
+        "color": "#f472b6",
+        "hitKit": "electro",
+        "diffStars": {
+            "easy": 2,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 230,
+            "normal": 390,
+            "hard": 600,
+            "oni": 880
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 18.0,
+                "text": "🌟 ♪ キラキラ90sブラス＆シンセ・イントロ ♪"
+            },
+            {
+                "startSec": 18.1,
+                "endSec": 30.0,
+                "text": "ダメだねまた強がってばかりで 本当はずっと待ってたのに 胸のテレパシーパンクしそうなの"
+            },
+            {
+                "startSec": 30.1,
+                "endSec": 43.0,
+                "text": "ガラスの向こう映る横顔 大人のふりで隠した涙 今宵の月に見透かされてるわ"
+            },
+            {
+                "startSec": 43.1,
+                "endSec": 56.0,
+                "text": "会いたい夜は時計を止めて 秘密の魔法をかけてほしいの ねぇ聞こえる ドキドキする音！"
+            },
+            {
+                "startSec": 56.1,
+                "endSec": 70.0,
+                "text": "✨ 踊るよスターライト・ランデブー 銀色の月に誘われて 私の心を真夜中の風がさらってゆくの"
+            },
+            {
+                "startSec": 70.1,
+                "endSec": 84.0,
+                "text": "巡るよ何度でも不思議な運命 夢の続きで抱きしめてよ 今夜あなたに恋をするの！"
+            },
+            {
+                "startSec": 84.1,
+                "endSec": 98.0,
+                "text": "🎹 ♪ スターライト・シンセ間奏 ♪"
+            },
+            {
+                "startSec": 98.1,
+                "endSec": 112.0,
+                "text": "ねぇどうしてこんなに切ないの 二人はきっと昔から知ってた 星屑のドレス着替えたなら"
+            },
+            {
+                "startSec": 112.1,
+                "endSec": 126.0,
+                "text": "待ちきれないの秘密の合図 心のダイヤルあなたに合わせて ねぇ見つけて 夜空の真ん中！"
+            },
+            {
+                "startSec": 126.1,
+                "endSec": 154.0,
+                "text": "💖 踊るよスターライト・ランデブー 巡るよ何度でも不思議な運命 今夜あなたに恋をするの！"
+            },
+            {
+                "startSec": 154.1,
+                "endSec": 171.0,
+                "text": "🌙 もしも明日すべてが消えても この星のどこかでまた出会えるよね"
+            },
+            {
+                "startSec": 171.1,
+                "endSec": 202.0,
+                "text": "👑 踊るよスターライト・ランデブー 煌めくロマンス止まらない予感 今夜あなたに会いに行くの！"
+            },
+            {
+                "startSec": 202.1,
+                "endSec": 217.0,
+                "text": "🌟 スターライト・ランデブー ♪ フィナーレ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_28",
+        "num": 32,
+        "title": "ミス・マジェスティ",
+        "sub": "🎤 魔女アニソン ／ 高貴で愉快な天才見習い魔女のシアトリカルPOP ROCK",
+        "genre": "魔女POPROCK",
+        "genreColor": "#e11d48",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_28.mp3",
+        "bpm": 136,
+        "exactBpm": 135.54,
+        "durationSec": 239.0,
+        "previewStartSec": 134.5,
+        "color": "#fb7185",
+        "hitKit": "rock",
+        "diffStars": {
+            "easy": 3,
+            "normal": 5,
+            "hard": 8,
+            "oni": 10
+        },
+        "baseBP": {
+            "easy": 240,
+            "normal": 410,
+            "hard": 640,
+            "oni": 920
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 18.0,
+                "text": "🎩 おーほっほっほ！ さあ、跪きなさい!!"
+            },
+            {
+                "startSec": 18.1,
+                "endSec": 31.0,
+                "text": "鏡よ鏡 聞くまでもないわ この世で一番美しいのは誰？ まだ見習い？ ふん、格が違うのよ！"
+            },
+            {
+                "startSec": 31.1,
+                "endSec": 45.0,
+                "text": "大鍋の中で怪しく光るポーション ピンクの煙がぼわっと吹き出したけど これぞ貴族の高貴なアレンジよ！"
+            },
+            {
+                "startSec": 45.1,
+                "endSec": 61.0,
+                "text": "黒猫ちゃんもうっとり見とれてる ねぇ見てちょうだい私の才能を 準備はいいかしら？"
+            },
+            {
+                "startSec": 61.1,
+                "endSec": 76.0,
+                "text": "👑 褒めてちょうだいミス・マジェスティ 天才魔女の登場よ 美しくって賢くってちょっとだけ危ないの"
+            },
+            {
+                "startSec": 76.1,
+                "endSec": 95.0,
+                "text": "ひれ伏しなさいミス・マジェスティ 黒薔薇の魔法に酔ってみなさい 私今日も完璧すぎるの！"
+            },
+            {
+                "startSec": 95.1,
+                "endSec": 111.0,
+                "text": "特注の箒はベルベット上品仕様 今呪文をちょっとだけ噛んだかしら？ あれは最新の秘密コードよ！"
+            },
+            {
+                "startSec": 111.1,
+                "endSec": 134.0,
+                "text": "夜の帳に銀色の月が笑う ねぇ覚えときなさい私の名前を 世界が私を待っているの！"
+            },
+            {
+                "startSec": 134.1,
+                "endSec": 164.0,
+                "text": "🔥 褒めてちょうだいミス・マジェスティ 見習いなんて呼ばせないわ 私今日も完璧すぎるの！"
+            },
+            {
+                "startSec": 164.1,
+                "endSec": 197.0,
+                "text": "🌙 満月の夜本気を出したら… なんてね！ 夜更かしはお肌の敵よ 10時になったらティータイムして寝るわ"
+            },
+            {
+                "startSec": 197.1,
+                "endSec": 227.0,
+                "text": "👑 褒めてちょうだいミス・マジェスティ 黒薔薇の魔法は無敵なんだから だって私高貴な魔女様！"
+            },
+            {
+                "startSec": 227.1,
+                "endSec": 238.5,
+                "text": "✨ 今日も自分に100点満点!!"
+            }
+        ]
+    },
+    {
+        "id": "vocal_29",
+        "num": 33,
+        "title": "レイニー・シルエット",
+        "sub": "🎤 昭和CITYPOP ／ 真夜中の雨と艶やかサックスが沁みる80sアーバンPOP",
+        "genre": "昭和CITYPOP",
+        "genreColor": "#0ea5e9",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_29.mp3",
+        "bpm": 110,
+        "exactBpm": 110.29,
+        "durationSec": 257.36,
+        "previewStartSec": 123.5,
+        "color": "#38bdf8",
+        "hitKit": "rnb",
+        "diffStars": {
+            "easy": 2,
+            "normal": 5,
+            "hard": 7,
+            "oni": 9
+        },
+        "baseBP": {
+            "easy": 240,
+            "normal": 400,
+            "hard": 620,
+            "oni": 900
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 19.5,
+                "text": "🎷 ♪ 艶やかサックス＆80sシティポップ・イントロ ♪"
+            },
+            {
+                "startSec": 19.6,
+                "endSec": 35.0,
+                "text": "フロントガラスに弾ける雨粒 ワイパーが刻む真夜中のビート"
+            },
+            {
+                "startSec": 35.1,
+                "endSec": 51.0,
+                "text": "濡れたアスファルト滲むネオンライト 冷たくなったコーヒーを一口"
+            },
+            {
+                "startSec": 51.1,
+                "endSec": 66.0,
+                "text": "降り止まない雨が街を塗り替えて ラジオのボリュームを少しだけ上げて"
+            },
+            {
+                "startSec": 66.1,
+                "endSec": 83.0,
+                "text": "🌧️ 揺れるレイニー・シルエット 真夜中の街で ネオンの雫が心を濡らすの Stay in the rain"
+            },
+            {
+                "startSec": 83.1,
+                "endSec": 100.0,
+                "text": "溶けるレイニー・シルエット 雨音の中で 今夜だけはただそばにいて 夢を見させて"
+            },
+            {
+                "startSec": 100.1,
+                "endSec": 127.0,
+                "text": "🎷 ♪ 真夜中のメロウ・サックスソロ ♪"
+            },
+            {
+                "startSec": 127.1,
+                "endSec": 144.0,
+                "text": "交差点の向こう霞むテールランプ 助手席の窓に指で書いた文字"
+            },
+            {
+                "startSec": 144.1,
+                "endSec": 161.0,
+                "text": "明日になればまた別の世界 分かっているけどまだ終わらせない"
+            },
+            {
+                "startSec": 161.1,
+                "endSec": 177.0,
+                "text": "ガラス越し見えた遠い街の明かり ハイウェイのカーブを抜けるその前に"
+            },
+            {
+                "startSec": 177.1,
+                "endSec": 212.0,
+                "text": "👑 揺れるレイニー・シルエット Stay in the rain 雨が止むまで踊っていたいの"
+            },
+            {
+                "startSec": 212.1,
+                "endSec": 256.5,
+                "text": "🎷 ♪ 昭和ミッドナイト・サックスアウトロ ♪"
+            }
+        ]
+    },
+    {
+        "id": "vocal_30",
+        "num": 34,
+        "title": "Tin Can Hero",
+        "sub": "🎤 英語FUNK RAP ／ ブラス＆コーラスが跳ねる風刺グルーヴ・マーチ",
+        "genre": "英語FUNK RAP",
+        "genreColor": "#f59e0b",
+        "hasVocal": true,
+        "isExternal": true,
+        "audioUrl": "tracks/vocal_30.mp3",
+        "bpm": 93,
+        "exactBpm": 92.98,
+        "durationSec": 187.68,
+        "previewStartSec": 44.8,
+        "color": "#fbbf24",
+        "hitKit": "jazz",
+        "diffStars": {
+            "easy": 2,
+            "normal": 4,
+            "hard": 6,
+            "oni": 8
+        },
+        "baseBP": {
+            "easy": 210,
+            "normal": 360,
+            "hard": 560,
+            "oni": 820
+        },
+        "lyrics": [
+            {
+                "startSec": 0.0,
+                "endSec": 16.0,
+                "text": "🎺 ♪ Quirky Brass & Funk Beat Intro ♪"
+            },
+            {
+                "startSec": 16.1,
+                "endSec": 28.0,
+                "text": "I got a plastic medal hanging on a crooked wire, walking through the desert while the radio is on fire"
+            },
+            {
+                "startSec": 28.1,
+                "endSec": 39.0,
+                "text": "Everybody's marching to a shiny little tune, counting all the shadows underneath the paper moon"
+            },
+            {
+                "startSec": 39.1,
+                "endSec": 55.0,
+                "text": "🥁 Hey! We need a Tin Can Hero just to keep the party clean! Wind him up and watch him dance inside the big machine!"
+            },
+            {
+                "startSec": 55.1,
+                "endSec": 66.0,
+                "text": "Yeah, I just wanna keep my head down low — March, march, marching in a sunny little row!"
+            },
+            {
+                "startSec": 66.1,
+                "endSec": 84.0,
+                "text": "They painted up the cardboard like a palace in the sand, smiling for the cameras while the dust gets in my eyes"
+            },
+            {
+                "startSec": 84.1,
+                "endSec": 103.0,
+                "text": "🥁 Hey! We need a Tin Can Hero! March, march, marching in a sunny little row!"
+            },
+            {
+                "startSec": 103.1,
+                "endSec": 122.0,
+                "text": "⚡ Step into the grit, look at the suit it's all alloy! Keep the beat bouncing while the sirens sing along!"
+            },
+            {
+                "startSec": 122.1,
+                "endSec": 146.0,
+                "text": "🔥 Hey! We need a Tin Can Hero! Wind him up and watch him dance inside the big machine!"
+            },
+            {
+                "startSec": 146.1,
+                "endSec": 173.0,
+                "text": "👑 March, march, marching while the music starts to play! Tin Can Hero! Wind him up and watch him go!"
+            },
+            {
+                "startSec": 173.1,
+                "endSec": 187.0,
+                "text": "🎺 ♪ Funky March Outro ♪"
             }
         ]
     }

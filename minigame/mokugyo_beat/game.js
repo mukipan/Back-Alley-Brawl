@@ -591,6 +591,7 @@
             counts: { perfect: 0, great: 0, good: 0, miss: 0 },
             hitDeltasMs: [],
             bellHits: 0,
+            bellGaugeGained: 0,
             bellActive: false,
             bellRemainingSec: 0,
             bellShake: 0,
@@ -647,6 +648,7 @@
         play.bellEvent = built.bellEvent;
         play.durationSec = built.durationSec;
         play.bellActive = false;
+        play.bellGaugeGained = 0;
         play.soulGauge = Math.min(100, play.soulGauge + 22);
 
         const bonusBP = Math.round(90 * (1 + (play.endlessStage - 1) * 0.15) * play.offeringMult);
@@ -752,7 +754,19 @@
             play.lastHitAge = 0;
             play.score += 140;
             play.liveBP += Math.round(4 * play.offeringMult);
-            play.soulGauge = Math.min(100, play.soulGauge + 0.9);
+            // Strict Bell Norma balance: small last-push bonus only (hard-capped per song so bell mash alone can NEVER carry a clear!)
+            const bellStep = play.isEndless
+                ? 0.20
+                : (play.diff === 'oni' ? 0.08 : (play.diff === 'hard' ? 0.12 : (play.diff === 'normal' ? 0.15 : 0.20)));
+            const bellCap = play.isEndless
+                ? 8.0
+                : (play.diff === 'oni' ? 3.0 : (play.diff === 'hard' ? 5.0 : (play.diff === 'normal' ? 6.0 : 8.0)));
+            const curGained = play.bellGaugeGained || 0;
+            if (curGained < bellCap) {
+                const addG = Math.min(bellStep, bellCap - curGained);
+                play.bellGaugeGained = curGained + addG;
+                play.soulGauge = Math.min(100, play.soulGauge + addG);
+            }
             play.hitFx.push({ lane, color: '#fde047', life: 0.22, maxLife: 0.22 });
             updatePlayHud();
             return;
@@ -1030,7 +1044,8 @@
             if (clearedVocalCnt >= 6) unlockTitleIfNew('vocal_all6', newTitles);
             if (clearedVocalCnt >= 13) unlockTitleIfNew('vocal_all13', newTitles);
             if (clearedVocalCnt >= 17) unlockTitleIfNew('vocal_all17', newTitles);
-            if (bundledVocals.length > 0 && clearedVocalCnt >= bundledVocals.length) unlockTitleIfNew('vocal_all24', newTitles);
+            if (clearedVocalCnt >= 24) unlockTitleIfNew('vocal_all24', newTitles);
+            if (bundledVocals.length > 0 && clearedVocalCnt >= bundledVocals.length) unlockTitleIfNew('vocal_all30', newTitles);
             if (play.diff === 'hard') unlockTitleIfNew('hard_clear', newTitles);
             if (play.diff === 'oni') unlockTitleIfNew('oni_clear', newTitles);
             if (play.diff === 'oni' && play.track.id === 'halloween_fudomyoo') unlockTitleIfNew('boss_oni', newTitles);
