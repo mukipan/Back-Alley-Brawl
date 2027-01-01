@@ -84,6 +84,8 @@
         .game-card.slot  { border-color: rgba(250, 204, 21, 0.88); }
         .game-card.karin   { border-color: rgba(244, 63, 94, 0.86); }
         .game-card.mokugyo { border-color: rgba(249, 115, 22, 0.88); }
+        .game-card.locker  { border-color: rgba(220, 38, 38, 0.92); background: linear-gradient(165deg, rgba(48, 12, 20, 0.95) 0%, rgba(12, 8, 16, 0.98) 100%); }
+        .game-card.gray    { border-color: rgba(99, 102, 241, 0.78); }
         .game-card.locked { filter: grayscale(0.35); opacity: 0.9; }
 
         .card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -105,6 +107,8 @@
         .tag-slot  { background: rgba(234, 179, 8, 0.25); color: #fef08a; border: 1px solid #facc15; }
         .tag-karin   { background: rgba(244, 63, 94, 0.26); color: #fecdd3; border: 1px solid #fb7185; }
         .tag-mokugyo { background: rgba(168, 85, 247, 0.28); color: #fef08a; border: 1px solid #f97316; }
+        .tag-locker  { background: rgba(185, 28, 28, 0.34); color: #fecaca; border: 1px solid #ef4444; }
+        .tag-gray    { background: rgba(79, 70, 229, 0.30); color: #c7d2fe; border: 1px solid #818cf8; }
 
         .card-title { font-size: 18px; font-weight: 900; color: #fff; line-height: 1.2; }
         .card-char { font-size: 11px; color: #fde68a; font-weight: 700; margin-top: 2px; }
@@ -322,7 +326,7 @@
                             <div class="card-char">主役：DJ和尚 ／ ハロウィン寺院4レーン本格音ゲー</div>
                         </div>
                     </div>
-                    <p class="card-desc">本物ボーカル6曲（日本語／英語／お経ラップ／アイドル）＋インスト4曲の全10曲（試聴・歌詞付）＋♾️エンドレス108！4レーンのガチ音ゲー譜面で煩悩を成仏させ、サビの除夜の鐘連打で爆音お布施BPを稼げ！</p>
+                    <p class="card-desc">本物ボーカル30曲＋インスト4曲の全34曲（試聴・歌詞付・ジャンル別ドラム＆タム回し対応）＋♾️エンドレス108！ジャスト同期4レーン譜面で煩悩を成仏させ、爆音お布施BPを稼げ！</p>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     <div class="reward-box">
@@ -331,6 +335,52 @@
                     </div>
                     <div class="status-line status-lock" id="hub-mokugyo-status">🔒 本編で『DJ和尚』を解放するとプレイ可能</div>
                     <button type="button" class="play-btn disabled" id="hub-mokugyo-btn" disabled>🔒 DJ和尚未解放</button>
+                </div>
+            </section>
+
+            <!-- 8. コインロッカー404専用（locker_404/） -->
+            <section class="game-card locker" id="card-locker404">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box" style="border-color:rgba(220,38,38,0.65);"><canvas id="hub-cv-locker404" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-locker">🚪 コインロッカー404専用</span>
+                            <div class="card-title">コインロッカー404</div>
+                            <div class="card-char">怪異ホラー物理パズル ／ 全11段階＋2モード＆脅かし演出</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">存在しない404番ロッカーに呪物を詰め込み、呪物→幽霊→怨霊→悪霊→悪霊集合体→『深淵の化け物』へと合体進化させろ！追視する瞳・怪奇現象・ジャンプスケア搭載の本気Jホラー物理パズル！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box" style="border-color:rgba(239,68,68,0.45);">
+                        <div class="reward-title">📖 怪異図鑑(全11体) ＆ 🏆 怪異称号(全14種)でBP獲得！</div>
+                        <div id="hub-locker-reward">標準＆呪怨カオス(BP1.25倍)！初発見＆称号で大量BP連動！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-locker-status">🔒 本編で『コインロッカー404』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-locker-btn" disabled>🔒 コインロッカー404未解放</button>
+                </div>
+            </section>
+
+            <!-- 9. 観測者グレイ専用（gray_survivor/） -->
+            <section class="game-card gray" id="card-gray">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box" style="border-color:rgba(56,189,248,0.75);"><canvas id="hub-cv-gray" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-gray">🛸 観測者グレイ専用</span>
+                            <div class="card-title">星屑サバイバー</div>
+                            <div class="card-char">専用操作：観測者グレイ ／ ネオン宇宙ローグライトSTG</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">全方位から迫るSF宇宙生命体＆迷子の路地裏キャラを自動武装で薙ぎ払え！6種の武器×パッシブ超進化・リロール・宝箱ルーレット・ボスアピール演出搭載の3分観測＆♾️深宇宙エンドレス！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box" style="border-color:rgba(56,189,248,0.45);">
+                        <div class="reward-title">🔬 宇宙ラボ永続強化 ＆ 🎰 宝箱5連JACKPOTで大量BP！</div>
+                        <div id="hub-gray-reward">3分ボス撃破＆♾️エンドレス＋全14種称号でBP自動連動！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-gray-status">🔒 本編で『観測者グレイ』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-gray-btn" disabled>🔒 観測者グレイ未解放</button>
                 </div>
             </section>
         </main>
@@ -380,6 +430,8 @@
     <script src="../js/chars/bitbraver.js?v=2d133"></script>
     <script src="../js/chars/karin.js?v=2d133"></script>
     <script src="../js/chars/mokugyo.js?v=2d133"></script>
+    <script src="../js/chars/locker404.js?v=2d133"></script>
+    <script src="../js/chars/zeta00.js?v=2d133"></script>
     <script>
         (function() {
             const MAIN_SAVE_KEY = 'back_alley_brawl_save_v2';
@@ -607,7 +659,7 @@
                     const crGold = crownVals.filter((v) => v >= 2).length;
                     const tCnt = Array.isArray(mb.unlockedTitles) ? mb.unlockedTitles.length : 0;
                     if (crAll > 0 || tCnt > 0) {
-                        mokugyoRewardEl.textContent = `👑 王冠 ${crAll}個（金/虹 ${crGold}個） ／ 🏆 称号 ${tCnt}/16`;
+                        mokugyoRewardEl.textContent = `👑 王冠 ${crAll}個（金/虹 ${crGold}個） ／ 🏆 称号 ${tCnt}/20`;
                     }
                 }
             } catch (e) {}
@@ -622,6 +674,146 @@
                 mokugyoCard.classList.add('locked');
                 mokugyoSt.className = 'status-line status-lock';
                 mokugyoSt.textContent = '🔒 未解放：本編で『DJ和尚』を解放すると遊べます';
+            }
+
+            const grayCharId = 'zeta00';
+            const isGrayCharUnlocked = () => isMainCharUnlocked('zeta00');
+
+            // 4F. コインロッカー404 unlock & live progress
+            const lockerUnlocked = isMainCharUnlocked('locker404');
+            const lockerCard = document.getElementById('card-locker404');
+            const lockerSt = document.getElementById('hub-locker-status');
+            const lockerBtn = document.getElementById('hub-locker-btn');
+            const lockerRewardEl = document.getElementById('hub-locker-reward');
+            try {
+                const rawL4 = localStorage.getItem('back_alley_locker404_save_v1');
+                if (rawL4 && lockerRewardEl) {
+                    const l4 = JSON.parse(rawL4);
+                    const best = Math.max(Number(l4.bestScoreStandard) || 0, Number(l4.bestScoreChaos) || 0);
+                    const discCnt = l4.discovered ? Object.keys(l4.discovered).filter((k) => l4.discovered[k] > 0).length : 0;
+                    const tCnt = l4.titles ? Object.keys(l4.titles).filter((k) => l4.titles[k]).length : 0;
+                    if (best > 0 || discCnt > 0 || tCnt > 0) {
+                        lockerRewardEl.textContent = `🏆 最高 ${best.toLocaleString()}点 ／ 📖 図鑑 ${discCnt}/11体 ／ 称号 ${tCnt}/14`;
+                    }
+                }
+            } catch (e) {}
+            if (lockerUnlocked) {
+                lockerSt.className = 'status-line status-open';
+                lockerSt.textContent = '✅ プレイ可能（本編『コインロッカー404』解放済み！）';
+                lockerBtn.disabled = false; lockerBtn.classList.remove('disabled');
+                lockerBtn.style.background = 'linear-gradient(90deg,#7f1d1d 0%,#dc2626 50%,#581c87 100%)';
+                lockerBtn.style.borderColor = '#fca5a5';
+                lockerBtn.textContent = '🚪 『コインロッカー404』を開く ▶';
+                lockerBtn.onclick = function() { window.location.href = 'locker_404/index.html'; };
+            } else {
+                lockerCard.classList.add('locked');
+                lockerSt.className = 'status-line status-lock';
+                lockerSt.textContent = '🔒 未解放：本編で『コインロッカー404』を解放すると遊べます';
+            }
+
+            // 4G. 観測者グレイの星屑サバイバー unlock & live progress
+            const grayUnlocked = isGrayCharUnlocked();
+            const grayCard = document.getElementById('card-gray');
+            const graySt = document.getElementById('hub-gray-status');
+            const grayBtn = document.getElementById('hub-gray-btn');
+            const grayRewardEl = document.getElementById('hub-gray-reward');
+            try {
+                const rawGs = localStorage.getItem('back_alley_gray_survivor_save_v1');
+                if (rawGs && grayRewardEl) {
+                    const gs = JSON.parse(rawGs);
+                    const clr = Number(gs.missionClears) || 0;
+                    const bk = Number(gs.bestKills) || 0;
+                    const tCnt = gs.titles ? Object.keys(gs.titles).filter((k) => gs.titles[k]).length : 0;
+                    if (clr > 0 || bk > 0 || tCnt > 0) {
+                        grayRewardEl.textContent = `👑 3分クリア ${clr}回 ／ ☄️ 最高 ${bk.toLocaleString()}体撃破 ／ 🏆 称号 ${tCnt}/14`;
+                    }
+                }
+            } catch (e) {}
+            if (grayUnlocked) {
+                graySt.className = 'status-line status-open';
+                graySt.textContent = '✅ プレイ可能（本編『観測者グレイ』解放済み！）';
+                grayBtn.disabled = false; grayBtn.classList.remove('disabled');
+                grayBtn.style.background = 'linear-gradient(90deg,#0284c7 0%,#7e22ce 50%,#ec4899 100%)';
+                grayBtn.style.borderColor = '#7dd3fc';
+                grayBtn.textContent = '🛸 『星屑サバイバー』へ出撃する ▶';
+                grayBtn.onclick = function() { window.location.href = 'gray_survivor/index.html'; };
+            } else {
+                grayCard.classList.add('locked');
+                graySt.className = 'status-line status-lock';
+                graySt.textContent = '🔒 未解放：本編で『観測者グレイ』を解放すると遊べます';
+            }
+
+            function drawLocker404Fallback(c) {
+                c.fillStyle = '#27272a'; c.fillRect(6, 5, 52, 54);
+                c.strokeStyle = '#7f1d1d'; c.lineWidth = 2; c.strokeRect(6, 5, 52, 54);
+                c.fillStyle = '#030305'; c.fillRect(30, 7, 26, 50);
+                c.fillStyle = '#dc2626'; c.font = '900 10px monospace'; c.textAlign = 'center'; c.fillText('404', 18, 35);
+                c.fillStyle = '#fef2f2'; c.beginPath(); c.ellipse(43, 28, 9, 6.5, 0, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#dc2626'; c.beginPath(); c.arc(42, 28, 4.2, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#050507'; c.beginPath(); c.ellipse(42, 28, 1.4, 3.8, 0, 0, Math.PI * 2); c.fill();
+            }
+            function isPortraitCanvasBlank(cv) {
+                try {
+                    const c = cv.getContext('2d', { willReadFrequently: true });
+                    const bg = c.getImageData(6, 6, 1, 1).data;
+                    const mid = c.getImageData(14, 14, 36, 36).data;
+                    let maxDiff = 0;
+                    for (let i = 0; i < mid.length; i += 16) {
+                        const d = Math.abs(mid[i] - bg[0]) + Math.abs(mid[i + 1] - bg[1]) + Math.abs(mid[i + 2] - bg[2]);
+                        if (d > maxDiff) maxDiff = d;
+                    }
+                    return maxDiff < 55;
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function drawGrayFallback(c) {
+                c.clearRect(0, 0, 64, 64);
+                const bg = c.createRadialGradient(32, 26, 4, 32, 32, 38);
+                bg.addColorStop(0, '#312e81');
+                bg.addColorStop(0.65, '#0f172a');
+                bg.addColorStop(1, '#040612');
+                c.fillStyle = bg; c.fillRect(0, 0, 64, 64);
+                // Starfield & neon UFO halo
+                c.fillStyle = '#bae6fd';
+                [[8,10],[54,12],[10,50],[55,46],[20,7],[48,20]].forEach(([sx,sy]) => c.fillRect(sx, sy, 2, 2));
+                c.strokeStyle = 'rgba(56,189,248,0.55)'; c.lineWidth = 1.6;
+                c.beginPath(); c.ellipse(32, 54, 22, 6, 0, 0, Math.PI * 2); c.stroke();
+                // Observer dark collar/shoulders
+                c.fillStyle = '#1e1b4b';
+                c.strokeStyle = '#818cf8'; c.lineWidth = 1.4;
+                c.beginPath(); c.moveTo(14, 62); c.quadraticCurveTo(20, 44, 32, 44); c.quadraticCurveTo(44, 44, 50, 62); c.closePath(); c.fill(); c.stroke();
+                // Glowing cyan core gem
+                c.fillStyle = '#38bdf8';
+                c.beginPath(); c.moveTo(32, 48); c.lineTo(36, 54); c.lineTo(32, 60); c.lineTo(28, 54); c.closePath(); c.fill();
+                // Iconic Pale-Silver Pear-Shaped Grey Alien Head
+                const hg = c.createRadialGradient(27, 22, 2, 32, 28, 22);
+                hg.addColorStop(0, '#f8fafc'); hg.addColorStop(0.6, '#cbd5e1'); hg.addColorStop(1, '#64748b');
+                c.fillStyle = hg; c.strokeStyle = '#334155'; c.lineWidth = 1.5;
+                c.beginPath();
+                c.moveTo(32, 8);
+                c.bezierCurveTo(50, 8, 50, 29, 39, 43);
+                c.quadraticCurveTo(32, 48, 25, 43);
+                c.bezierCurveTo(14, 29, 14, 8, 32, 8);
+                c.closePath(); c.fill(); c.stroke();
+                // Large Glossy Almond Black Eyes with Starlight Highlights
+                [-1, 1].forEach((s) => {
+                    c.save();
+                    c.translate(32 + s * 7.8, 27.5);
+                    c.rotate(s * -0.34);
+                    c.fillStyle = '#030712';
+                    c.beginPath(); c.ellipse(0, 0, 5.8, 8.2, 0, 0, Math.PI * 2); c.fill();
+                    c.strokeStyle = 'rgba(56,189,248,0.75)'; c.lineWidth = 1.1; c.stroke();
+                    c.fillStyle = '#7dd3fc';
+                    c.beginPath(); c.ellipse(-s * 1.4, -2.8, 1.8, 2.8, 0, 0, Math.PI * 2); c.fill();
+                    c.fillStyle = '#ffffff';
+                    c.beginPath(); c.arc(-s * 1.6, -3.5, 1.0, 0, Math.PI * 2); c.fill();
+                    c.restore();
+                });
+                // Serene alien mouth
+                c.strokeStyle = '#475569'; c.lineWidth = 1.2;
+                c.beginPath(); c.moveTo(29, 39); c.lineTo(35, 39); c.stroke();
             }
 
             // 5. Render authentic main-game portraits
@@ -657,9 +849,23 @@
                 drawPortrait('hub-cv-slotjack', 'slotjack', !slotUnlocked);
                 drawPortrait('hub-cv-karin', 'karin', !karinUnlocked);
                 drawPortrait('hub-cv-mokugyo', 'mokugyo', !mokugyoUnlocked);
+                drawPortrait('hub-cv-locker404', 'locker404', !lockerUnlocked);
+                if (lockerUnlocked) {
+                    const c8 = document.getElementById('hub-cv-locker404');
+                    if (c8 && (typeof drawHudFighterPortrait !== 'function' || isPortraitCanvasBlank(c8))) {
+                        drawLocker404Fallback(c8.getContext('2d'));
+                    }
+                }
+                drawPortrait('hub-cv-gray', grayCharId, !grayUnlocked);
+                if (grayUnlocked) {
+                    const c9 = document.getElementById('hub-cv-gray');
+                    if (c9 && (typeof drawHudFighterPortrait !== 'function' || isPortraitCanvasBlank(c9))) {
+                        drawGrayFallback(c9.getContext('2d'));
+                    }
+                }
             };
             renderAll();
-            setTimeout(renderAll, 150);
+            setTimeout(renderAll, 180);
         })();
     </script>
 </body>
