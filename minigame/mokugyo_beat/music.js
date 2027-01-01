@@ -19,14 +19,17 @@
     let bgmVol = 0.85;
     let vocalVol = 0.92;
     let sfxVol = 0.80;
-    let hitKitPref = 'arcade'; // 'arcade' | 'beatdrum' | 'beatrock' | 'beattaiko' | 'off'
+    let hitKitPref = 'auto'; // 'auto' | 'rock' | 'jazz' | 'rnb' | 'electro' | 'taiko' | 'arcade' | 'off'
 
     const HIT_KITS = [
-        { id: 'arcade',    label: '✨ 王道タップ' },
-        { id: 'beatdrum',  label: '🥁 拍連動ドラム' },
-        { id: 'beatrock',  label: '🎸 拍連動ロック' },
-        { id: 'beattaiko', label: '🏯 拍連動和太鼓' },
-        { id: 'off',       label: '🔇 打撃音OFF' }
+        { id: 'auto',    label: '🎵 曲に最適(自動)' },
+        { id: 'rock',    label: '🎸 ロックドラム' },
+        { id: 'jazz',    label: '🎷 ジャズドラム' },
+        { id: 'rnb',     label: '🌙 R&B / チル' },
+        { id: 'electro', label: '⚡ エレクトロPOP' },
+        { id: 'taiko',   label: '🏯 和モダン和太鼓' },
+        { id: 'arcade',  label: '✨ 王道タップ' },
+        { id: 'off',     label: '🔇 打撃音OFF' }
     ];
 
     const HIT_SYNC_MODES = [
@@ -458,53 +461,216 @@
         return normalizeIntoBuffer(c, out, spec.peak || 0.96);
     }
 
-    function bakeClosedHat(c, seed, brightScale) {
+    function bakeClosedHat(c, seed, brightScale, hpHz, decaySec, peak) {
         const sr = c.sampleRate;
-        const n = Math.max(1024, Math.floor(sr * 0.052));
-        const nz = filterBandNoise(n, sr, 6000, 14500, seed || 703);
+        const dec = decaySec || 0.014;
+        const n = Math.max(1024, Math.floor(sr * Math.max(0.048, dec * 3.6)));
+        const nz = filterBandNoise(n, sr, hpHz || 6000, 14500, seed || 703);
         const out = new Float32Array(n);
         const twoPi = Math.PI * 2;
         const bs = brightScale || 1.0;
         for (let i = 0; i < n; i++) {
             const t = i / sr;
-            const metal = (Math.sin(twoPi * 4120 * bs * t) + Math.sin(twoPi * 5870 * bs * t) + Math.sin(twoPi * 7640 * bs * t)) * 0.14 * Math.exp(-t / 0.009);
-            const hiss = nz[i] * Math.exp(-t / 0.014) * 1.15;
+            const metal = (Math.sin(twoPi * 4120 * bs * t) + Math.sin(twoPi * 5870 * bs * t) + Math.sin(twoPi * 7640 * bs * t)) * 0.13 * Math.exp(-t / (dec * 0.65));
+            const hiss = nz[i] * Math.exp(-t / dec) * 1.15;
             out[i] = softClip(metal + hiss, 1.6);
         }
-        return normalizeIntoBuffer(c, out, 0.80);
+        return normalizeIntoBuffer(c, out, peak || 0.80);
     }
 
-    function bakeArcadeTap(c, isChord) {
+    function bakeOpenHat(c, seed, hpHz, decaySec, peak) {
         const sr = c.sampleRate;
-        const n = Math.max(1024, Math.floor(sr * (isChord ? 0.085 : 0.048)));
+        const dec = decaySec || 0.075;
+        const n = Math.max(2048, Math.floor(sr * Math.min(0.24, dec * 2.7 + 0.03)));
+        const nz = filterBandNoise(n, sr, hpHz || 5400, 14500, seed || 751);
+        const out = new Float32Array(n);
+        const twoPi = Math.PI * 2;
+        for (let i = 0; i < n; i++) {
+            const t = i / sr;
+            const metal = (Math.sin(twoPi * 3920 * t) + Math.sin(twoPi * 5610 * t) + Math.sin(twoPi * 7390 * t)) * 0.11 * Math.exp(-t / (dec * 0.48));
+            const sizz = nz[i] * Math.exp(-t / dec) * 1.15;
+            out[i] = softClip(metal + sizz, 1.68);
+        }
+        return normalizeIntoBuffer(c, out, peak || 0.86);
+    }
+
+    function bakeRideCymbal(c, bellFreq, decaySec, seed, peak) {
+        const sr = c.sampleRate;
+        const dec = decaySec || 0.12;
+        const n = Math.max(2048, Math.floor(sr * Math.min(0.32, dec * 2.4 + 0.05)));
+        const nz = filterBandNoise(n, sr, 5000, 13800, seed || 761);
+        const out = new Float32Array(n);
+        const twoPi = Math.PI * 2;
+        const bf = bellFreq || 1920;
+        for (let i = 0; i < n; i++) {
+            const t = i / sr;
+            const ping = (Math.sin(twoPi * bf * t) * 0.46 + Math.sin(twoPi * bf * 1.48 * t) * 0.30 + Math.sin(twoPi * bf * 2.21 * t) * 0.18) * Math.exp(-t / (dec * 0.52));
+            const tip  = Math.sin(twoPi * bf * 2.9 * t) * Math.exp(-t / 0.005) * 0.38;
+            const wash = nz[i] * Math.exp(-t / dec) * 0.86;
+            out[i] = softClip(ping + tip + wash, 1.65);
+        }
+        return normalizeIntoBuffer(c, out, peak || 0.84);
+    }
+
+    function bakeTom(c, fStart, fEnd, decaySec, durSec, seed, drive, peak) {
+        const sr = c.sampleRate;
+        const n = Math.max(2048, Math.floor(sr * (durSec || 0.24)));
+        const nz = filterBandNoise(n, sr, 1350, 6200, seed || 811);
+        const out = new Float32Array(n);
+        const twoPi = Math.PI * 2;
+        let ph1 = 0, ph2 = 0;
+        const dec = decaySec || 0.12;
+        for (let i = 0; i < n; i++) {
+            const t = i / sr;
+            const f = fEnd + (fStart - fEnd) * Math.exp(-t / 0.022);
+            ph1 += (twoPi * f) / sr;
+            ph2 += (twoPi * f * 1.58) / sr;
+            const body = (Math.sin(ph1) + Math.sin(ph2) * 0.24 * Math.exp(-t / (dec * 0.45))) * Math.exp(-t / dec);
+            const stick = nz[i] * Math.exp(-t / 0.0065) * 0.78 + Math.sin(twoPi * (fStart * 3.1) * t) * Math.exp(-t / 0.0042) * 0.32;
+            out[i] = softClip(body * 1.15 + stick, drive || 1.85);
+        }
+        return normalizeIntoBuffer(c, out, peak || 0.94);
+    }
+
+    function bakeCrashCymbal(c, kickEndHz, cymHpHz, cymDecay, brightGain, seed, isTaikoBronze) {
+        const sr = c.sampleRate;
+        const dec = cymDecay || 0.24;
+        const n = Math.max(4096, Math.floor(sr * Math.min(0.76, dec * 2.6 + 0.12)));
+        const nzHi  = filterBandNoise(n, sr, cymHpHz || 4000, 14500, seed || 901);
+        const nzMid = filterBandNoise(n, sr, 2300, 7400, (seed || 901) + 17);
+        const out = new Float32Array(n);
+        const twoPi = Math.PI * 2;
+        const mFreqs = isTaikoBronze
+            ? [420, 680, 1020, 1480, 2190, 3150]
+            : [318, 472, 628, 845, 1180, 1690];
+        let phK = 0;
+        for (let i = 0; i < n; i++) {
+            const t = i / sr;
+            const fk = (kickEndHz || 56) + 175 * Math.exp(-t / 0.020);
+            phK += (twoPi * fk) / sr;
+            const kick = Math.sin(phK) * Math.exp(-t / 0.095) * 1.12;
+            let metal = 0;
+            for (let k = 0; k < mFreqs.length; k++) metal += Math.sin(twoPi * mFreqs[k] * t);
+            metal *= (isTaikoBronze ? 0.095 : 0.065) * Math.exp(-t / (dec * 0.56));
+            const wash = (nzHi[i] * 0.95 + nzMid[i] * 0.45) * (0.45 + 0.55 * (1 - Math.exp(-t / 0.008))) * Math.exp(-t / dec) * (brightGain || 1.10);
+            out[i] = softClip(kick + metal + wash, 1.95);
+        }
+        return normalizeIntoBuffer(c, out, 0.98);
+    }
+
+    function bakeCrossStick(c, woodHz, seed, peak) {
+        const sr = c.sampleRate;
+        const n = Math.max(1024, Math.floor(sr * 0.070));
+        const nz = filterBandNoise(n, sr, 1550, 6400, seed || 851);
+        const out = new Float32Array(n);
+        const twoPi = Math.PI * 2;
+        const fw = woodHz || 920;
+        for (let i = 0; i < n; i++) {
+            const t = i / sr;
+            const wood = (Math.sin(twoPi * fw * t) * 0.82 + Math.sin(twoPi * fw * 1.68 * t) * 0.45) * Math.exp(-t / 0.013);
+            const snap = nz[i] * Math.exp(-t / 0.007) * 0.72;
+            out[i] = softClip(wood + snap, 1.7);
+        }
+        return normalizeIntoBuffer(c, out, peak || 0.88);
+    }
+
+    function bakeArcadeTap(c, isChord, pitchMult) {
+        const sr = c.sampleRate;
+        const pm = pitchMult || 1.0;
+        const n = Math.max(1024, Math.floor(sr * (isChord ? 0.095 : 0.050)));
         const nz = filterBandNoise(n, sr, isChord ? 3400 : 2800, isChord ? 13000 : 11000, isChord ? 702 : 701);
         const out = new Float32Array(n);
         const twoPi = Math.PI * 2;
         let ph = 0;
         for (let i = 0; i < n; i++) {
             const t = i / sr;
-            const f = (isChord ? 1320 : 1150) + (isChord ? 2100 : 1850) * Math.exp(-t / (isChord ? 0.005 : 0.0045));
+            const f = ((isChord ? 1320 : 1150) + (isChord ? 2100 : 1850) * Math.exp(-t / (isChord ? 0.005 : 0.0045))) * pm;
             ph += (twoPi * f) / sr;
-            const tick = Math.sin(ph) * Math.exp(-t / (isChord ? 0.010 : 0.0085)) * 0.92;
+            const tick = Math.sin(ph) * Math.exp(-t / (isChord ? 0.011 : 0.0085)) * 0.92;
             const shimmer = isChord
-                ? (Math.sin(twoPi * 2640 * t) * 0.34 + Math.sin(twoPi * 3960 * t) * 0.24) * Math.exp(-t / 0.026)
-                : Math.sin(twoPi * 3420 * t) * Math.exp(-t / 0.011) * 0.30;
-            const crisp = nz[i] * Math.exp(-t / (isChord ? 0.020 : 0.012)) * 0.92;
+                ? (Math.sin(twoPi * 2640 * t) * 0.36 + Math.sin(twoPi * 3960 * t) * 0.26) * Math.exp(-t / 0.030)
+                : Math.sin(twoPi * 3420 * pm * t) * Math.exp(-t / 0.011) * 0.30;
+            const crisp = nz[i] * Math.exp(-t / (isChord ? 0.024 : 0.012)) * 0.92;
             out[i] = softClip(tick + shimmer + crisp, 1.65);
         }
-        return normalizeIntoBuffer(c, out, isChord ? 0.95 : 0.90);
+        return normalizeIntoBuffer(c, out, isChord ? 0.96 : 0.90);
     }
 
     function buildDrumBank(c) {
         if (!c || drumBank) return;
-        const stdHat  = bakeClosedHat(c, 703, 1.0);
-        const rockHat = bakeClosedHat(c, 704, 1.08);
         drumBank = {
-            // ✨ 案A: 王道スマホ音ゲー式（短くキレの良い統一タップ音・曲のドラムと絶対喧嘩しない！）
+            // 🎸 ロックドラム (Tight rock kick, cracking rimshot snare, resonant rock toms & bright shimmering crash!)
+            rock: {
+                kick:    bakeKitSample(c, { dur: 0.20, fStart: 235, fEnd: 56, fDecay: 0.017, bodyGain: 1.24, bodyDecay: 0.084, harmRatio: 2.0, harmGain: 0.20, clickFreq: 1950, clickDecay: 0.0045, clickGain: 0.68, n1Gain: 1.02, n1Hp: 1850, n1Lp: 6500, n1Decay: 0.007, drive: 2.2, peak: 0.97, seed: 201 }),
+                snare:   bakeKitSample(c, { dur: 0.18, fStart: 395, fEnd: 194, fDecay: 0.012, bodyGain: 0.92, bodyDecay: 0.048, harmRatio: 1.62, harmGain: 0.30, clickFreq: 2500, clickDecay: 0.004, clickGain: 0.52, n1Gain: 1.32, n1Hp: 1450, n1Lp: 10400, n1Decay: 0.072, drive: 2.0, peak: 0.96, seed: 202 }),
+                rim:     bakeCrossStick(c, 1080, 203, 0.88),
+                hat:     bakeClosedHat(c, 204, 1.08, 6200, 0.014, 0.80),
+                openhat: bakeOpenHat(c, 205, 5600, 0.078, 0.88),
+                ride:    bakeRideCymbal(c, 2280, 0.115, 206, 0.84),
+                tomH:    bakeTom(c, 320, 222, 0.105, 0.21, 207, 1.95, 0.95),
+                tomM:    bakeTom(c, 240, 156, 0.125, 0.23, 208, 1.95, 0.95),
+                tomL:    bakeTom(c, 172,  98, 0.155, 0.27, 209, 2.00, 0.96),
+                crash:   bakeCrashCymbal(c, 56, 4200, 0.25, 1.15, 210, false)
+            },
+            // 🎷 ジャズドラム (Warm feathered acoustic bass drum, crisp jazz brush/snare, singing bebop toms & Turkish ride!)
+            jazz: {
+                kick:    bakeKitSample(c, { dur: 0.22, fStart: 172, fEnd: 62, fDecay: 0.025, bodyGain: 1.12, bodyDecay: 0.105, harmRatio: 1.85, harmGain: 0.15, clickFreq: 780, clickDecay: 0.008, clickGain: 0.30, n1Gain: 0.48, n1Hp: 800, n1Lp: 3200, n1Decay: 0.010, drive: 1.55, peak: 0.93, seed: 301 }),
+                snare:   bakeKitSample(c, { dur: 0.17, fStart: 360, fEnd: 215, fDecay: 0.013, bodyGain: 0.78, bodyDecay: 0.044, harmRatio: 1.52, harmGain: 0.22, clickFreq: 1850, clickDecay: 0.005, clickGain: 0.34, n1Gain: 1.18, n1Hp: 1750, n1Lp: 11200, n1Decay: 0.064, drive: 1.60, peak: 0.92, seed: 302 }),
+                rim:     bakeCrossStick(c, 840, 303, 0.86),
+                hat:     bakeClosedHat(c, 304, 0.94, 5200, 0.015, 0.76),
+                openhat: bakeOpenHat(c, 305, 4800, 0.085, 0.84),
+                ride:    bakeRideCymbal(c, 1860, 0.135, 306, 0.88),
+                tomH:    bakeTom(c, 385, 275, 0.115, 0.22, 307, 1.65, 0.93),
+                tomM:    bakeTom(c, 285, 198, 0.135, 0.24, 308, 1.65, 0.93),
+                tomL:    bakeTom(c, 210, 136, 0.160, 0.27, 309, 1.70, 0.94),
+                crash:   bakeCrashCymbal(c, 62, 3300, 0.28, 0.98, 310, false)
+            },
+            // 🌙 R&B / チルドラム (Warm sub-kissed neo-soul kick, tight dry pocket snare, silky sidestick, mellow deep toms!)
+            rnb: {
+                kick:    bakeKitSample(c, { dur: 0.24, fStart: 175, fEnd: 46, fDecay: 0.024, bodyGain: 1.28, bodyDecay: 0.115, harmRatio: 2.0, harmGain: 0.10, clickFreq: 980, clickDecay: 0.006, clickGain: 0.36, n1Gain: 0.45, n1Hp: 1100, n1Lp: 4200, n1Decay: 0.007, drive: 1.85, peak: 0.96, seed: 401 }),
+                snare:   bakeKitSample(c, { dur: 0.14, fStart: 315, fEnd: 172, fDecay: 0.012, bodyGain: 0.86, bodyDecay: 0.038, harmRatio: 1.50, harmGain: 0.18, clickFreq: 1950, clickDecay: 0.004, clickGain: 0.40, n1Gain: 1.15, n1Hp: 1650, n1Lp: 8600, n1Decay: 0.046, clapDouble: true, drive: 1.75, peak: 0.94, seed: 402 }),
+                rim:     bakeCrossStick(c, 960, 403, 0.90),
+                hat:     bakeClosedHat(c, 404, 1.02, 6800, 0.011, 0.74),
+                openhat: bakeOpenHat(c, 405, 6200, 0.068, 0.82),
+                ride:    bakeRideCymbal(c, 2050, 0.110, 406, 0.80),
+                tomH:    bakeTom(c, 275, 192, 0.100, 0.20, 407, 1.75, 0.93),
+                tomM:    bakeTom(c, 205, 136, 0.120, 0.22, 408, 1.75, 0.93),
+                tomL:    bakeTom(c, 150,  88, 0.145, 0.26, 409, 1.80, 0.94),
+                crash:   bakeCrashCymbal(c, 48, 3800, 0.22, 0.96, 410, false)
+            },
+            // ⚡ エレクトロ / POP (Punchy 909 EDM kick, snappy layered snare+clap, crisp synth toms & bright splash crash!)
+            electro: {
+                kick:    bakeKitSample(c, { dur: 0.21, fStart: 245, fEnd: 50, fDecay: 0.019, bodyGain: 1.28, bodyDecay: 0.092, harmRatio: 2.0, harmGain: 0.14, clickFreq: 1700, clickDecay: 0.0045, clickGain: 0.60, n1Gain: 0.75, n1Hp: 2100, n1Lp: 7600, n1Decay: 0.006, drive: 2.1, peak: 0.98, seed: 501 }),
+                snare:   bakeKitSample(c, { dur: 0.16, fStart: 365, fEnd: 188, fDecay: 0.013, bodyGain: 0.82, bodyDecay: 0.042, harmRatio: 1.5, harmGain: 0.18, clickFreq: 2100, clickDecay: 0.004, clickGain: 0.38, n1Gain: 1.28, n1Hp: 1500, n1Lp: 9600, n1Decay: 0.056, clapDouble: true, drive: 1.88, peak: 0.96, seed: 502 }),
+                rim:     bakeCrossStick(c, 1280, 503, 0.88),
+                hat:     bakeClosedHat(c, 504, 1.14, 7200, 0.012, 0.80),
+                openhat: bakeOpenHat(c, 505, 6400, 0.072, 0.88),
+                ride:    bakeRideCymbal(c, 2550, 0.105, 506, 0.84),
+                tomH:    bakeTom(c, 355, 248, 0.095, 0.19, 507, 1.95, 0.95),
+                tomM:    bakeTom(c, 260, 172, 0.115, 0.21, 508, 1.95, 0.95),
+                tomL:    bakeTom(c, 185, 108, 0.145, 0.25, 509, 2.00, 0.96),
+                crash:   bakeCrashCymbal(c, 50, 4800, 0.24, 1.18, 510, false)
+            },
+            // 🏯 和モダン和太鼓 (Thunderous Nagado-daiko DON, Shime-daiko & Fuchi KA, 3-step Taiko roll & Chappa bronze crash!)
+            taiko: {
+                kick:    bakeKitSample(c, { dur: 0.23, fStart: 215, fEnd: 64, fDecay: 0.026, bodyGain: 1.22, bodyDecay: 0.115, harmRatio: 2.03, harmGain: 0.26, clickFreq: 480, clickDecay: 0.012, clickGain: 0.46, n1Gain: 0.94, n1Hp: 900, n1Lp: 3800, n1Decay: 0.009, drive: 1.95, peak: 0.97, seed: 601 }),
+                snare:   bakeKitSample(c, { dur: 0.14, fStart: 560, fEnd: 235, fDecay: 0.011, bodyGain: 0.86, bodyDecay: 0.036, harmRatio: 1.54, harmGain: 0.38, clickFreq: 960, clickDecay: 0.012, clickGain: 0.40, n1Gain: 1.18, n1Hp: 1550, n1Lp: 6600, n1Decay: 0.019, drive: 1.88, peak: 0.95, seed: 602 }),
+                rim:     bakeCrossStick(c, 1180, 603, 0.90),
+                hat:     bakeKitSample(c, { dur: 0.095, fStart: 720, fEnd: 290, fDecay: 0.009, bodyGain: 0.72, bodyDecay: 0.022, harmRatio: 1.58, harmGain: 0.34, clickFreq: 1180, clickDecay: 0.010, clickGain: 0.38, n1Gain: 1.08, n1Hp: 1850, n1Lp: 7400, n1Decay: 0.014, drive: 1.75, peak: 0.86, seed: 604 }),
+                openhat: bakeOpenHat(c, 605, 4600, 0.075, 0.86),
+                ride:    bakeRideCymbal(c, 1680, 0.125, 606, 0.86),
+                tomH:    bakeTom(c, 420, 315, 0.090, 0.18, 607, 1.90, 0.95), // 小太鼓 (Shime-daiko high)
+                tomM:    bakeTom(c, 295, 205, 0.115, 0.22, 608, 1.95, 0.95), // 中太鼓 (Chudaiko mid)
+                tomL:    bakeTom(c, 195, 112, 0.155, 0.27, 609, 2.00, 0.97), // 大太鼓 (Odaiko low)
+                crash:   bakeCrashCymbal(c, 62, 3600, 0.28, 1.15, 610, true)  // チャッパ＋大太鼓!!
+            },
+            // ✨ 王道タップ (Uniform ProSeka/Bandori crisp tick + subtle pitch-shifted fill ticks + sparkling crash chord!)
             arcade: {
-                tap:   bakeArcadeTap(c, false),
-                chord: bakeArcadeTap(c, true),
-                // Razor-short 18ms live tactile tick (zero low-end, zero tail -> minimizes flam in Live mode!)
+                tap:   bakeArcadeTap(c, false, 1.0),
+                tomH:  bakeArcadeTap(c, false, 1.18),
+                tomM:  bakeArcadeTap(c, false, 1.05),
+                tomL:  bakeArcadeTap(c, false, 0.92),
+                chord: bakeArcadeTap(c, true,  1.0),
                 razor: (function () {
                     const sr = c.sampleRate;
                     const n = Math.max(512, Math.floor(sr * 0.020));
@@ -519,35 +685,14 @@
                     return normalizeIntoBuffer(c, out, 0.82);
                 })()
             },
-            // 🥁 案B-1: 拍連動スタジオドラム（1&3拍=キック / 2&4拍=スネア / 裏拍=チッ）
-            beatdrum: {
-                don:   bakeKitSample(c, { dur: 0.20, fStart: 205, fEnd: 52, fDecay: 0.020, bodyGain: 1.20, bodyDecay: 0.088, harmRatio: 2.02, harmGain: 0.16, clickFreq: 1480, clickDecay: 0.005, clickGain: 0.56, n1Gain: 0.85, n1Hp: 1450, n1Lp: 5600, n1Decay: 0.007, drive: 2.05, peak: 0.96, seed: 101 }),
-                ka:    bakeKitSample(c, { dur: 0.16, fStart: 340, fEnd: 180, fDecay: 0.013, bodyGain: 0.88, bodyDecay: 0.044, harmRatio: 1.56, harmGain: 0.24, clickFreq: 2150, clickDecay: 0.004, clickGain: 0.42, n1Gain: 1.22, n1Hp: 1400, n1Lp: 9200, n1Decay: 0.060, drive: 1.88, peak: 0.95, seed: 102 }),
-                hat:   stdHat,
-                chord: bakeKitSample(c, { dur: 0.26, fStart: 228, fEnd: 54, fDecay: 0.021, bodyGain: 1.25, bodyDecay: 0.105, harmRatio: 1.80, harmGain: 0.24, clickFreq: 1850, clickDecay: 0.005, clickGain: 0.54, n1Gain: 1.02, n1Hp: 1450, n1Lp: 8500, n1Decay: 0.064, n2Gain: 0.60, n2Hp: 4600, n2Lp: 13000, n2Decay: 0.15, drive: 2.05, peak: 0.98, seed: 103 })
-            },
-            // 🎸 案B-2: 拍連動ロックドラム（タイトなロックキック＆リムショットスネア＆クローズドハット）
-            beatrock: {
-                don:   bakeKitSample(c, { dur: 0.19, fStart: 235, fEnd: 56, fDecay: 0.017, bodyGain: 1.24, bodyDecay: 0.082, harmRatio: 2.0, harmGain: 0.20, clickFreq: 1950, clickDecay: 0.0045, clickGain: 0.68, n1Gain: 1.02, n1Hp: 1850, n1Lp: 6500, n1Decay: 0.007, drive: 2.2, peak: 0.97, seed: 201 }),
-                ka:    bakeKitSample(c, { dur: 0.18, fStart: 395, fEnd: 194, fDecay: 0.012, bodyGain: 0.92, bodyDecay: 0.048, harmRatio: 1.62, harmGain: 0.30, clickFreq: 2500, clickDecay: 0.004, clickGain: 0.52, n1Gain: 1.32, n1Hp: 1450, n1Lp: 10400, n1Decay: 0.072, drive: 2.0, peak: 0.96, seed: 202 }),
-                hat:   rockHat,
-                chord: bakeKitSample(c, { dur: 0.27, fStart: 245, fEnd: 58, fDecay: 0.019, bodyGain: 1.28, bodyDecay: 0.100, harmRatio: 1.62, harmGain: 0.26, clickFreq: 2200, clickDecay: 0.005, clickGain: 0.58, n1Gain: 1.12, n1Hp: 1500, n1Lp: 9600, n1Decay: 0.072, n2Gain: 0.68, n2Hp: 4500, n2Lp: 13500, n2Decay: 0.17, drive: 2.15, peak: 0.98, seed: 203 })
-            },
-            // 🏯 案B-3: 拍連動和太鼓（表拍=ドン、裏拍=フチ打ちカッ！）
-            beattaiko: {
-                don:   bakeKitSample(c, { dur: 0.22, fStart: 210, fEnd: 64, fDecay: 0.025, bodyGain: 1.20, bodyDecay: 0.110, harmRatio: 2.03, harmGain: 0.26, clickFreq: 460, clickDecay: 0.012, clickGain: 0.44, n1Gain: 0.92, n1Hp: 900, n1Lp: 3800, n1Decay: 0.009, drive: 1.92, peak: 0.96, seed: 301 }),
-                ka:    bakeKitSample(c, { dur: 0.12, fStart: 620, fEnd: 245, fDecay: 0.010, bodyGain: 0.80, bodyDecay: 0.028, harmRatio: 1.54, harmGain: 0.40, clickFreq: 940, clickDecay: 0.013, clickGain: 0.38, n1Gain: 1.18, n1Hp: 1600, n1Lp: 6400, n1Decay: 0.016, drive: 1.82, peak: 0.94, seed: 302 }),
-                hat:   bakeKitSample(c, { dur: 0.10, fStart: 700, fEnd: 280, fDecay: 0.009, bodyGain: 0.72, bodyDecay: 0.024, harmRatio: 1.58, harmGain: 0.36, clickFreq: 1120, clickDecay: 0.011, clickGain: 0.38, n1Gain: 1.10, n1Hp: 1800, n1Lp: 7200, n1Decay: 0.014, drive: 1.75, peak: 0.88, seed: 304 }),
-                chord: bakeKitSample(c, { dur: 0.25, fStart: 235, fEnd: 60, fDecay: 0.027, bodyGain: 1.32, bodyDecay: 0.120, harmRatio: 2.01, harmGain: 0.32, clickFreq: 540, clickDecay: 0.013, clickGain: 0.48, n1Gain: 1.08, n1Hp: 1100, n1Lp: 5200, n1Decay: 0.015, n2Gain: 0.38, n2Hp: 3200, n2Lp: 9500, n2Decay: 0.10, drive: 2.0, peak: 0.98, seed: 303 })
-            },
             // Muted gentle wooden thump for miss
-            miss: bakeKitSample(c, { dur: 0.072, fStart: 120, fEnd: 62, fDecay: 0.024, bodyGain: 0.62, bodyDecay: 0.034, n1Gain: 0.32, n1Hp: 220, n1Lp: 650, n1Decay: 0.018, drive: 1.3, peak: 0.38, seed: 501 }),
+            miss: bakeKitSample(c, { dur: 0.072, fStart: 120, fEnd: 62, fDecay: 0.024, bodyGain: 0.62, bodyDecay: 0.034, n1Gain: 0.32, n1Hp: 220, n1Lp: 650, n1Decay: 0.018, drive: 1.3, peak: 0.38, seed: 599 }),
             // Pre-baked Joya-no-Kane Bell Hit
             bell: (function () {
                 const sr = c.sampleRate;
                 const n = Math.floor(sr * 0.40);
                 const out = new Float32Array(n);
-                const nz = filterBandNoise(n, sr, 900, 3200, 601);
+                const nz = filterBandNoise(n, sr, 900, 3200, 699);
                 const base = 110;
                 const partials = [[1.0, 0.42, 0.27], [2.0, 0.24, 0.21], [2.44, 0.16, 0.16], [3.02, 0.10, 0.12]];
                 let phKick = 0;
@@ -594,15 +739,28 @@
     }
 
     function normalizeKitId(id) {
-        if (id === 'arcade' || id === 'beatdrum' || id === 'beatrock' || id === 'beattaiko' || id === 'off') return id;
-        if (id === 'taiko' || id === 'temple') return 'beattaiko';
-        if (id === 'rock') return 'beatrock';
-        if (id === 'drum') return 'beatdrum';
-        return 'arcade';
+        if (id === 'auto' || id === 'rock' || id === 'jazz' || id === 'rnb' || id === 'electro' || id === 'taiko' || id === 'arcade' || id === 'off') return id;
+        if (id === 'beattaiko' || id === 'temple') return 'taiko';
+        if (id === 'beatrock') return 'rock';
+        if (id === 'beatdrum' || id === 'drum') return 'rnb';
+        if (id === 'pop') return 'electro';
+        return 'auto';
     }
 
     function resolveHitKit(trackObj) {
-        return normalizeKitId(hitKitPref);
+        const pref = normalizeKitId(hitKitPref);
+        if (pref !== 'auto') return pref;
+        const tr = trackObj || seqTrack;
+        if (tr && tr.hitKit) {
+            const tk = normalizeKitId(tr.hitKit);
+            if (tk !== 'auto' && tk !== 'off') return tk;
+        }
+        return 'rock';
+    }
+
+    function getKitShortLabel(kitId) {
+        const map = { rock: '🎸ロック', jazz: '🎷ジャズ', rnb: '🌙R&B', electro: '⚡エレクトロ', taiko: '🏯和太鼓', arcade: '✨タップ', off: '🔇OFF' };
+        return map[kitId] || '🎸ロック';
     }
 
     // Hardware speaker output buffer latency (seconds): keeps visual notes, calibration & speaker output 1:1!
@@ -641,20 +799,28 @@
     function resolveSampleForKit(kit, role, lane, isLiveMode) {
         if (!drumBank || kit === 'off') return null;
         if (kit === 'arcade') {
-            if (role === 'chord') return { buf: drumBank.arcade.chord, vol: 0.94, rate: 1.0 };
+            if (role === 'crash' || role === 'chord') return { buf: drumBank.arcade.chord, vol: 0.96, rate: 1.0 };
+            if (role === 'tomH') return { buf: drumBank.arcade.tomH, vol: 0.92, rate: 1.0 };
+            if (role === 'tomM') return { buf: drumBank.arcade.tomM, vol: 0.92, rate: 1.0 };
+            if (role === 'tomL') return { buf: drumBank.arcade.tomL, vol: 0.94, rate: 1.0 };
             if (isLiveMode && drumBank.arcade.razor) return { buf: drumBank.arcade.razor, vol: 0.88, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
-            return { buf: drumBank.arcade.tap, vol: 0.92, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
+            return { buf: drumBank.arcade.tap, vol: 0.90, rate: (lane === 1 || lane === 2 ? 1.04 : 0.98) };
         }
-        const bank = drumBank[kit] || drumBank.beatdrum;
-        if (role === 'chord') return { buf: bank.chord, vol: 1.02, rate: 1.0 };
-        if (kit === 'beattaiko') {
-            if (role === 'kick')  return { buf: bank.don, vol: 0.96, rate: 0.98 };
-            if (role === 'snare') return { buf: bank.don, vol: 0.96, rate: 1.08 };
-            return { buf: bank.ka, vol: 0.84, rate: 1.02 };
+        const bank = drumBank[kit] || drumBank.rock;
+        switch (role) {
+            case 'crash':
+            case 'chord':   return { buf: bank.crash,   vol: 1.06, rate: 1.0 };
+            case 'tomH':    return { buf: bank.tomH,    vol: 0.98, rate: 1.0 };
+            case 'tomM':    return { buf: bank.tomM,    vol: 1.00, rate: 1.0 };
+            case 'tomL':    return { buf: bank.tomL,    vol: 1.04, rate: 1.0 };
+            case 'openhat': return { buf: bank.openhat, vol: 0.88, rate: 1.0 };
+            case 'ride':    return { buf: bank.ride,    vol: 0.84, rate: 1.0 };
+            case 'rim':     return { buf: bank.rim,     vol: 0.90, rate: 1.0 };
+            case 'snare':   return { buf: bank.snare,   vol: 0.96, rate: 1.0 };
+            case 'hat':     return { buf: bank.hat,     vol: 0.78, rate: 1.0 };
+            case 'kick':
+            default:        return { buf: bank.kick,    vol: 0.98, rate: 1.0 };
         }
-        if (role === 'kick')  return { buf: bank.don, vol: 0.96, rate: 1.0 };
-        if (role === 'snare') return { buf: bank.ka,  vol: 0.96, rate: 1.0 };
-        return { buf: bank.hat, vol: 0.78, rate: 1.0 };
     }
 
     // Guitar-Hero style 0ms Hardware-Scheduled Beat-Lock Stem!
@@ -692,7 +858,6 @@
         const outLat = getSpeakerOutputLatency();
 
         if (activeAudioEl) {
-            // HTMLAudioElement fallback path: align to speaker clock using PLL minus Web Audio outputLatency!
             const rawSongT = getSongTimeSec();
             if (activeAudioEl.paused && rawSongT <= 0.01) return;
             while (stemCursor < stemEvents.length) {
@@ -726,14 +891,12 @@
     function startBeatLockStem(notes) {
         stopBeatLockStem();
         if (!notes || !notes.length) return;
-        // Deduplicate simultaneous 2-lane chords into ONE crisp scheduled beat event!
         const dedup = [];
         for (let i = 0; i < notes.length; i++) {
             const nt = notes[i];
-            const isCh = nt.kind === 'chord';
-            const role = isCh ? 'chord' : (nt.beatRole || 'kick');
+            const role = nt.beatRole || (nt.kind === 'chord' ? 'crash' : 'kick');
             if (dedup.length > 0 && Math.abs(nt.time - dedup[dedup.length - 1].time) < 0.018) {
-                dedup[dedup.length - 1].role = 'chord';
+                dedup[dedup.length - 1].role = 'crash';
                 continue;
             }
             dedup.push({ time: nt.time, lane: nt.lane, role });
@@ -745,12 +908,9 @@
         pumpBeatLockStem();
     }
 
-    // Play ultra-low-latency hit feedback:
-    //   - `arcade` mode: uniform crisp arcade tick (+ sparkling chord) -> zero clash with BGM drums!
-    //   - `beatdrum` / `beatrock` / `beattaiko` mode: strictly follows `beatRole` ('kick' | 'snare' | 'hat' | 'chord')!
     function playHitSfx(grade, lane, isChord, kitOverride, trackObj, beatRole) {
         if (muted || sfxVol <= 0.01) return;
-        const kit = kitOverride ? normalizeKitId(kitOverride) : resolveHitKit(trackObj);
+        const kit = kitOverride ? (kitOverride === 'auto' ? resolveHitKit(trackObj) : normalizeKitId(kitOverride)) : resolveHitKit(trackObj);
         if (kit === 'off') return;
         const c = init(); if (!c) return;
         if (!drumBank) buildDrumBank(c);
@@ -765,14 +925,12 @@
             return;
         }
 
-        // Coalesce simultaneous 2-lane chord hits (within 12ms) into ONE clean hit!
         if (!kitOverride && (nowMs - lastHitSfxAt < 12)) return;
         lastHitSfxAt = nowMs;
 
         const isEmptyTap = (grade === 'tap');
-        let vol = isEmptyTap ? 0.50 : (grade === 'great' ? 0.90 : (grade === 'good' ? 0.76 : 1.0));
-
-        const role = (isChord || beatRole === 'chord') ? 'chord' : (beatRole || ((lane === 0 || lane === 3) ? 'kick' : 'snare'));
+        const vol = isEmptyTap ? 0.50 : (grade === 'great' ? 0.90 : (grade === 'good' ? 0.76 : 1.0));
+        const role = (isChord || beatRole === 'crash' || beatRole === 'chord') ? 'crash' : (beatRole || ((lane === 0 || lane === 3) ? 'kick' : 'snare'));
         const smp = resolveSampleForKit(kit, role, lane, !kitOverride && hitSyncMode === 'live');
         if (!smp) return;
         playBufferInstant(c, smp.buf, Math.min(1.12, vol * smp.vol), smp.rate);
@@ -787,22 +945,22 @@
         playBufferInstant(c, drumBank.bell, 0.95, rate);
     }
 
+    // Play an exhilarating 1-bar demo: Kick -> Hat -> Snare -> TomH -> TomM -> TomL -> CRASH!!
     function testHitSfx(kitOverride, trackObj) {
-        const kit = kitOverride ? normalizeKitId(kitOverride) : resolveHitKit(trackObj);
+        const kit = kitOverride ? (kitOverride === 'auto' ? resolveHitKit(trackObj) : normalizeKitId(kitOverride)) : resolveHitKit(trackObj);
         if (kit === 'off') return;
-        if (kit === 'arcade') {
-            playHitSfx('perfect', 0, false, kit, trackObj, 'kick');
-            setTimeout(() => playHitSfx('perfect', 1, false, kit, trackObj, 'hat'), 150);
-            setTimeout(() => playHitSfx('perfect', 2, false, kit, trackObj, 'snare'), 300);
-            setTimeout(() => playHitSfx('perfect', 0, true,  kit, trackObj, 'chord'), 450);
-            return;
-        }
-        // Play a crisp 1-bar groove: Kick(ドン) -> Hat(チッ) -> Snare(タン) -> Hat(チッ) -> Chord!
-        playHitSfx('perfect', 0, false, kit, trackObj, 'kick');
-        setTimeout(() => playHitSfx('perfect', 1, false, kit, trackObj, 'hat'),   165);
-        setTimeout(() => playHitSfx('perfect', 2, false, kit, trackObj, 'snare'), 330);
-        setTimeout(() => playHitSfx('perfect', 3, false, kit, trackObj, 'hat'),   495);
-        setTimeout(() => playHitSfx('perfect', 0, true,  kit, trackObj, 'chord'), 660);
+        const seq = [
+            [0,   'kick',  0, false],
+            [150, 'hat',   1, false],
+            [300, 'snare', 2, false],
+            [450, 'tomH',  0, false],
+            [560, 'tomM',  1, false],
+            [670, 'tomL',  2, false],
+            [800, 'crash', 3, true]
+        ];
+        seq.forEach(([ms, role, ln, ch]) => {
+            setTimeout(() => playHitSfx('perfect', ln, ch, kit, trackObj, role), ms);
+        });
     }
 
     // Precision Metronome Click for 5-Second Auto-Calibration!
@@ -982,7 +1140,7 @@
 
         return {
             id: 'pumpkin_swing',
-            hitKit: 'temple',
+            hitKit: 'jazz',
             num: 1,
             title: 'PUMPKIN MOKUGYO SWING',
             sub: 'ハロウィンスウィング × 爆音木魚グルーヴ',
@@ -1062,7 +1220,7 @@
 
         return {
             id: 'obake_funk',
-            hitKit: 'pop',
+            hitKit: 'electro',
             num: 2,
             title: 'MIDNIGHT OBAKE FUNK',
             sub: '怪奇スラップベース × テルミン＆読経ファンク',
@@ -1174,7 +1332,7 @@
 
         return {
             id: 'trick_or_joubutsu',
-            hitKit: 'pop',
+            hitKit: 'electro',
             num: 3,
             title: 'TRICK OR JOU-BUTSU',
             sub: 'ゴシックハープシコード × サイバー除夜の鐘エレクトロ',
@@ -1989,6 +2147,7 @@
         },
         getHitSfxVol() { return sfxVol; },
         resolveHitKit,
+        getKitShortLabel,
         testHitSfx,
         playHitSfx,
         playBellHitSfx,

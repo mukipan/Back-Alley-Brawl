@@ -75,7 +75,10 @@
         return base;
     }
 
-    // Determine musical drum role by beat position (1&3拍=kick, 2&4拍=snare, offbeats=hat, chord=chord)
+    const ROLE_NAMES = ['kick', 'snare', 'hat', 'rim', 'openhat', 'ride', 'tomH', 'tomM', 'tomL', 'crash'];
+    function isTomRole(r) { return r === 'tomH' || r === 'tomM' || r === 'tomL'; }
+
+    // Determine musical drum role by beat position (1&3拍=kick, 2&4拍=snare, offbeats=hat, chord=crash)
     function getBeatRole(beatVal, subDiv, isChord) {
         if (isChord) return 'chord';
         const isQuarter = (subDiv === 0) || (subDiv === undefined && Math.abs(beatVal - Math.round(beatVal)) < 0.16);
@@ -188,9 +191,31 @@
                 }
             }
 
-            notes.push({ id: nextId++, kind: 'tap', lane, beatRole: getBeatRole(absBeat, undefined, false), beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
+            // Built-in tracks: add Tom Fills in last 2 beats before Chorus/Climax (bars 16, 28, 32) & Crash on entry!
+            const barIdx = Math.floor(c.beat / 4);
+            const inBarBeat = c.beat - barIdx * 4;
+            let instRole = getBeatRole(absBeat, undefined, false);
+            const isDropBar = (barIdx === 16 || barIdx === 28 || barIdx === 32) && inBarBeat < 0.15;
+            const isFillBar = (barIdx === 15 || barIdx === 27 || barIdx === 31) && inBarBeat >= 1.95;
+            if (isDropBar) {
+                instRole = 'crash';
+            } else if (isFillBar) {
+                instRole = inBarBeat < 2.6 ? 'tomH' : (inBarBeat < 3.3 ? 'tomM' : 'tomL');
+            }
+            notes.push({ id: nextId++, kind: 'tap', lane, beatRole: instRole, beat: absBeat, time: timeSec, endTime: timeSec, judged: false, missed: false });
             laneBusyUntil[lane] = absBeat;
             prevLane = lane;
+        }
+
+        // Sweep lanes cleanly on consecutive built-in tom fills!
+        let fillRun = 0;
+        for (let i = 0; i < notes.length; i++) {
+            if (isTomRole(notes[i].beatRole)) {
+                notes[i].lane = fillRun % 4;
+                fillRun++;
+            } else {
+                fillRun = 0;
+            }
         }
 
         const bellEvent = {
@@ -341,26 +366,35 @@
         const cands = [];
         let lastT = -99;
         for (let i = 0; i < raw.length; i++) {
-            const pt = raw[i]; // [tSec, strength, bright, sustainSec, subDiv(0=4th,2=8th,1/3=16th)]
+            const pt = raw[i]; // [tSec, strength, bright, sustainSec, subDiv(0=4th,2=8th,1/3=16th), roleCode(0..9)]
             const tSec = pt[0], str = pt[1], sub = pt[4];
+            const rc = (pt.length >= 6 && pt[5] !== undefined) ? pt[5] : -1;
+            const isCrash = (rc === 9);
+            const isFillTom = (rc === 6 || rc === 7 || rc === 8);
+
             if (tSec >= bellStart - 0.35 && tSec <= bellEnd + 0.35) continue;
             if (cfg.subMode === 'q' && sub !== 0) continue;
             if (cfg.subMode === 'e8' && sub !== 0 && sub !== 2) continue;
-            if (str < cfg.thr) continue;
-            // Groove Regularity Filter (Hard): prune isolated erratic 16th-note blips so rhythm stays tight & musical!
-            if (isHard && (sub === 1 || sub === 3) && str < cfg.thr + 0.14) {
+
+            // Protect Crash downbeats & cohesive Fill Toms so every difficulty gets thrilling fills -> crash!
+            const effThr = isCrash ? Math.min(cfg.thr, 0.55) : (isFillTom && (sub === 0 || sub === 2) ? Math.min(cfg.thr, 0.60) : cfg.thr);
+            if (str < effThr) continue;
+
+            // Groove Regularity Filter (Hard): prune isolated erratic 16th-note blips (never prune real tom fills!)
+            if (isHard && !isFillTom && (sub === 1 || sub === 3) && str < cfg.thr + 0.14) {
                 const prevPt = i > 0 ? raw[i - 1] : null;
                 const nextPt = i + 1 < raw.length ? raw[i + 1] : null;
                 const nearPrev = prevPt && (tSec - prevPt[0] <= beatSec * 0.30) && prevPt[1] >= cfg.thr;
                 const nearNext = nextPt && (nextPt[0] - tSec <= beatSec * 0.30) && nextPt[1] >= cfg.thr;
                 if (!nearPrev && !nearNext) continue;
             }
-            if (tSec - lastT < cfg.minGap) continue;
+            const effGap = isFillTom ? Math.min(cfg.minGap, beatSec * (isEasy ? 0.85 : (isNormal ? 0.44 : 0.22))) : cfg.minGap;
+            if (tSec - lastT < effGap) continue;
             cands.push(pt);
             lastT = tSec;
         }
 
-        // Gentle max-gap fill for quiet intros/verses so easy/normal never have awkward 6-10s dead zones while music plays!
+        // Gentle max-gap fill for quiet intros/verses so easy/normal never have awkward dead zones!
         if ((isEasy || isNormal) && cands.length >= 2) {
             const maxAllowedGap = isEasy ? 3.2 : 2.6;
             const extras = [];
@@ -368,7 +402,6 @@
                 const tA = cands[i][0], tB = cands[i + 1][0];
                 if (tA < bellStart && tB > bellEnd) continue;
                 if (tB - tA <= maxAllowedGap) continue;
-                // Find real quarter-beat onset points inside (tA + 1.0 .. tB - 1.0)
                 let cursorT = tA;
                 while (tB - cursorT > maxAllowedGap) {
                     const winLo = cursorT + Math.max(0.95, beatSec * 1.8);
@@ -377,17 +410,13 @@
                     let bestPt = null;
                     for (let j = 0; j < raw.length; j++) {
                         const r = raw[j];
-                        if (r[4] !== 0) continue; // Strictly on real quarter beats!
+                        if (r[4] !== 0) continue;
                         if (r[0] < winLo || r[0] > winHi) continue;
                         if (r[0] >= bellStart - 0.35 && r[0] <= bellEnd + 0.35) continue;
                         if (!bestPt || r[1] > bestPt[1]) bestPt = r;
                     }
-                    if (bestPt) {
-                        extras.push(bestPt);
-                        cursorT = bestPt[0];
-                    } else {
-                        break;
-                    }
+                    if (bestPt) { extras.push(bestPt); cursorT = bestPt[0]; }
+                    else break;
                 }
             }
             if (extras.length) {
@@ -396,7 +425,7 @@
             }
         }
 
-        // Quantile-based 4-lane distribution so ALL 4 lanes get a balanced ~25% share!
+        // Quantile-based 4-lane distribution so ALL 4 lanes get balanced play!
         const brts = cands.map((pt) => pt[2]).sort((a, b) => a - b);
         const nC = brts.length;
         const p25 = nC ? brts[Math.floor(nC * 0.25)] : 0.25;
@@ -408,35 +437,49 @@
         let prevLane = -1;
         const laneBusyUntil = [-99, -99, -99, -99];
         const laneHist = [0, 0, 0, 0];
+        let fillSeqIdx = 0;
+        let fillSweepDir = 1; // Alternate 1->2->3->4 and 4->3->2->1 on each tom roll for exhilarating hand flow!
 
         for (let i = 0; i < cands.length; i++) {
             const pt = cands[i];
             const tSec = pt[0], str = pt[1], brt = pt[2], sus = pt[3], sub = pt[4];
-            const dpRole = (pt.length >= 6 && pt[5] !== undefined)
-                ? (pt[5] === 0 ? 'kick' : (pt[5] === 1 ? 'snare' : 'hat'))
-                : null;
+            const dpRole = (pt.length >= 6 && pt[5] !== undefined && ROLE_NAMES[pt[5]]) ? ROLE_NAMES[pt[5]] : null;
+            const bVal = (tSec - phaseSec) / beatSec;
+            const finalRole = dpRole || getBeatRole(bVal, sub, false);
+            const isTom = isTomRole(finalRole);
+            const isCrash = (finalRole === 'crash');
 
-            let lane = brt < p25 ? 0 : (brt < p50 ? 1 : (brt < p75 ? 2 : 3));
-            if (lane === prevLane && (i % 2 === 1)) {
-                const lL = (lane + 3) % 4, lR = (lane + 1) % 4;
-                lane = laneHist[lL] <= laneHist[lR] ? lL : lR;
+            let lane;
+            if (isTom) {
+                // Sweeping staircase lane progression across the 4 pads (`タム回し`!)
+                if (fillSeqIdx === 0) {
+                    fillSweepDir = (prevLane >= 2) ? -1 : 1;
+                }
+                lane = fillSweepDir > 0 ? (fillSeqIdx % 4) : (3 - (fillSeqIdx % 4));
+                fillSeqIdx++;
+            } else {
+                fillSeqIdx = 0;
+                lane = brt < p25 ? 0 : (brt < p50 ? 1 : (brt < p75 ? 2 : 3));
+                if (lane === prevLane && (i % 2 === 1)) {
+                    const lL = (lane + 3) % 4, lR = (lane + 1) % 4;
+                    lane = laneHist[lL] <= laneHist[lR] ? lL : lR;
+                }
             }
-            if (tSec < laneBusyUntil[lane] + 0.16) {
-                const free = [0, 1, 2, 3].filter((l) => tSec >= laneBusyUntil[l] + 0.16);
+
+            if (tSec < laneBusyUntil[lane] + 0.14) {
+                const free = [0, 1, 2, 3].filter((l) => tSec >= laneBusyUntil[l] + 0.14);
                 if (!free.length) continue;
                 lane = free.reduce((a, b) => laneHist[a] <= laneHist[b] ? a : b);
             }
 
-            const bVal = (tSec - phaseSec) / beatSec;
-
-            // Musical Hold note on sustained phrases (compare against ACTUAL next candidate!)
+            // Musical Hold note (never overwrite a Tom Fill or Crash downbeat!)
             const nextPt = cands[i + 1];
             const gapToNext = nextPt ? (nextPt[0] - tSec) : 1.5;
-            if (!isOni && sus >= 0.45 && gapToNext >= 0.58 && (tSec + 0.45 < bellStart - 0.35) && (i % 7 === 0)) {
+            if (!isOni && !isTom && !isCrash && sus >= 0.45 && gapToNext >= 0.58 && (tSec + 0.45 < bellStart - 0.35) && (i % 7 === 0)) {
                 const holdDur = Math.min(1.05, sus, gapToNext - 0.16);
                 if (holdDur >= 0.38) {
                     notes.push({
-                        id: nextId++, kind: 'hold', lane, subDiv: sub, beatRole: dpRole || getBeatRole(bVal, sub, false),
+                        id: nextId++, kind: 'hold', lane, subDiv: sub, beatRole: finalRole,
                         beat: bVal, endBeat: (tSec + holdDur - phaseSec) / beatSec,
                         time: tSec, endTime: tSec + holdDur,
                         judged: false, holding: false, completed: false, missed: false, lastTickTime: tSec
@@ -448,20 +491,23 @@
                 }
             }
 
-            // Simultaneous 2-lane chord ONLY on real strong downbeats (`sub === 0`) for ultra-tight feel!
-            if (!isEasy && sub === 0 && str >= cfg.chordThr) {
-                const partner = (lane <= 1) ? (lane + 2) : (lane - 2);
-                if (tSec >= laneBusyUntil[partner] + 0.16) {
-                    notes.push({ id: nextId++, kind: 'chord', lane, subDiv: sub, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
-                    notes.push({ id: nextId++, kind: 'chord', lane: partner, subDiv: sub, beatRole: 'chord', beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
-                    laneBusyUntil[lane] = tSec; laneBusyUntil[partner] = tSec;
-                    laneHist[lane]++; laneHist[partner]++;
-                    prevLane = lane;
+            // Simultaneous 2-lane Gold Crash Chord on major Crash downbeats (or strong downbeats)!
+            if (!isEasy && sub === 0 && (isCrash || str >= cfg.chordThr)) {
+                // On Crash after a sweep, place symmetrical outer/balanced pair (0+3 or 1+2) for huge visual impact!
+                const lA = isCrash ? (prevLane <= 1 ? 0 : 1) : lane;
+                const lB = isCrash ? (lA === 0 ? 3 : 2) : ((lane <= 1) ? (lane + 2) : (lane - 2));
+                if (tSec >= laneBusyUntil[lA] + 0.14 && tSec >= laneBusyUntil[lB] + 0.14) {
+                    const chRole = isCrash ? 'crash' : 'chord';
+                    notes.push({ id: nextId++, kind: 'chord', lane: lA, subDiv: sub, beatRole: chRole, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    notes.push({ id: nextId++, kind: 'chord', lane: lB, subDiv: sub, beatRole: chRole, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+                    laneBusyUntil[lA] = tSec; laneBusyUntil[lB] = tSec;
+                    laneHist[lA]++; laneHist[lB]++;
+                    prevLane = lB;
                     continue;
                 }
             }
 
-            notes.push({ id: nextId++, kind: 'tap', lane, subDiv: sub, beatRole: dpRole || getBeatRole(bVal, sub, false), beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
+            notes.push({ id: nextId++, kind: 'tap', lane, subDiv: sub, beatRole: finalRole, beat: bVal, time: tSec, endTime: tSec, judged: false, missed: false });
             laneBusyUntil[lane] = tSec;
             laneHist[lane]++;
             prevLane = lane;

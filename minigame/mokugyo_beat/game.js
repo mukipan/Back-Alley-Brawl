@@ -82,9 +82,10 @@
             offeringLv: 1,
             hiSpeed: 1.4,
             offsetMs: 0,
-            hitKit: 'arcade',
+            hitKit: 'auto',
+            kitSchemaVer: 13,
             hitSyncMode: 'just',
-            hitSfxVol: 80,
+            hitSfxVol: 85,
             clearedTracks: {},  // { trackId: { easy, normal, hard, oni } }
             crowns: {},         // { `${trackId}_${diff}`: 0|1(銀)|2(金ノーミス)|3(虹全良) }
             bestScores: {},     // { `${trackId}_${diff}`: { score, rank, acc, fc, ap, crown } }
@@ -102,15 +103,21 @@
                 m.offeringLv = Math.max(1, Math.min(5, Number(m.offeringLv) || 1));
                 m.hiSpeed = Math.max(0.8, Math.min(2.6, Number(m.hiSpeed) || 1.4));
                 m.offsetMs = Math.max(-200, Math.min(200, Math.round(Number(m.offsetMs) || 0)));
-                if (typeof m.hitKit !== 'string') m.hitKit = 'arcade';
-                if (!['arcade', 'beatdrum', 'beatrock', 'beattaiko', 'off'].includes(m.hitKit)) {
-                    if (m.hitKit === 'taiko' || m.hitKit === 'temple') m.hitKit = 'beattaiko';
-                    else if (m.hitKit === 'rock') m.hitKit = 'beatrock';
-                    else if (m.hitKit === 'drum') m.hitKit = 'beatdrum';
-                    else m.hitKit = 'arcade';
+                if ((Number(m.kitSchemaVer) || 0) < 13) {
+                    // Upgrade seamlessly to v13 Genre Auto-Match (preserve explicit 'off'!)
+                    if (m.hitKit !== 'off') m.hitKit = 'auto';
+                    m.kitSchemaVer = 13;
+                }
+                if (typeof m.hitKit !== 'string') m.hitKit = 'auto';
+                if (!['auto', 'rock', 'jazz', 'rnb', 'electro', 'taiko', 'arcade', 'off'].includes(m.hitKit)) {
+                    if (m.hitKit === 'beattaiko' || m.hitKit === 'temple') m.hitKit = 'taiko';
+                    else if (m.hitKit === 'beatrock') m.hitKit = 'rock';
+                    else if (m.hitKit === 'beatdrum' || m.hitKit === 'drum') m.hitKit = 'rnb';
+                    else if (m.hitKit === 'pop') m.hitKit = 'electro';
+                    else m.hitKit = 'auto';
                 }
                 m.hitSyncMode = (m.hitSyncMode === 'live') ? 'live' : 'just';
-                m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 80)));
+                m.hitSfxVol = Math.max(0, Math.min(100, Math.round(m.hitSfxVol !== undefined ? Number(m.hitSfxVol) : 85)));
                 if (!m.clearedTracks || typeof m.clearedTracks !== 'object') m.clearedTracks = {};
                 if (!m.bestScores || typeof m.bestScores !== 'object') m.bestScores = {};
                 if (!m.crowns || typeof m.crowns !== 'object') m.crowns = {};
@@ -395,7 +402,12 @@
         const kitEl = document.getElementById('cfg-kit-btn');
         if (kitEl && window.MB_MUSIC && window.MB_MUSIC.HIT_KITS) {
             const ko = window.MB_MUSIC.HIT_KITS.find((k) => k.id === saveData.hitKit) || window.MB_MUSIC.HIT_KITS[0];
-            kitEl.textContent = ko.label;
+            if (saveData.hitKit === 'auto' && window.MB_MUSIC.resolveHitKit && window.MB_MUSIC.getKitShortLabel) {
+                const eff = window.MB_MUSIC.resolveHitKit(tr);
+                kitEl.textContent = `🎵 自動(${window.MB_MUSIC.getKitShortLabel(eff)})`;
+            } else {
+                kitEl.textContent = ko.label;
+            }
         }
         const syncEl = document.getElementById('cfg-sync-btn');
         if (syncEl && window.MB_MUSIC && window.MB_MUSIC.HIT_SYNC_MODES) {
@@ -645,6 +657,7 @@
         play.judgeTextTimer = 1.4;
 
         lastLyricCur = null; lastLyricNxt = null;
+        updatePadLabels();
         clearAllPadPressed();
         updateLyricsBar();
         window.MB_MUSIC.startTrack(play.track, { speed: play.speedMult, leadInSec: (play.track.isExternal && !window.MB_MUSIC.isBufferDecoded(play.track.id)) ? 0 : 1.2, loop: false });
@@ -654,7 +667,7 @@
         updatePlayHud();
     }
 
-    function registerJudgment(grade, lane, deltaSec, isChord, skipSfx) {
+    function registerJudgment(grade, lane, deltaSec, isChord, skipSfx, beatRole) {
         if (!play) return;
         play.counts[grade]++;
         play.lastHitAge = 0;
@@ -710,8 +723,13 @@
         play.fastSlow = grade === 'perfect' ? '' : (deltaSec < 0 ? 'FAST' : 'SLOW');
         play.judgeTextTimer = 0.55;
 
-        play.hitFx.push({ lane, color: play.judgeColor, life: 0.16, maxLife: 0.16 });
-        if (!skipSfx) window.MB_MUSIC.playHitSfx(grade, lane, isChord);
+        const isCrashHit = (beatRole === 'crash' || isChord);
+        const isTomHit = (beatRole === 'tomH' || beatRole === 'tomM' || beatRole === 'tomL');
+        const fxCol = isCrashHit ? '#fde047' : (isTomHit ? '#34d399' : play.judgeColor);
+        const fxDur = isCrashHit ? 0.24 : (isTomHit ? 0.19 : 0.16);
+        const fxScale = isCrashHit ? 1.48 : (isTomHit ? 1.18 : 1.0);
+        play.hitFx.push({ lane, color: fxCol, life: fxDur, maxLife: fxDur, scale: fxScale });
+        if (!skipSfx) window.MB_MUSIC.playHitSfx(grade, lane, isChord, null, play.track, beatRole);
     }
 
     function onLanePress(lane) {
@@ -804,12 +822,12 @@
             } else {
                 bestNote.holding = true;
                 bestNote.lastTickTime = songT;
-                registerJudgment(grade, lane, bestDelta, false, true);
+                registerJudgment(grade, lane, bestDelta, false, true, beatRole);
             }
         } else {
             bestNote.completed = true;
             if (grade === 'miss') bestNote.missed = true;
-            registerJudgment(grade, lane, bestDelta, bestNote.kind === 'chord', true);
+            registerJudgment(grade, lane, bestDelta, bestNote.kind === 'chord', true, beatRole);
         }
         updatePlayHud();
     }
@@ -1237,15 +1255,20 @@
     }
 
     function updatePadLabels() {
-        const kit = window.MB_MUSIC && window.MB_MUSIC.resolveHitKit ? window.MB_MUSIC.resolveHitKit(play && play.track) : 'arcade';
-        const defs = kit === 'arcade'
-            ? [['✨ 1', 'タップ (D/1)'], ['✨ 2', 'タップ (F/2)'], ['✨ 3', 'タップ (J/3)'], ['✨ 4', 'タップ (K/4)']]
-            : (kit === 'beattaiko'
-                ? [['🏯 1', '太鼓 (D/1)'], ['🏯 2', '太鼓 (F/2)'], ['🏯 3', '太鼓 (J/3)'], ['🏯 4', '太鼓 (K/4)']]
-                : [['🥁 1', '拍連動 (D/1)'], ['🥁 2', '拍連動 (F/2)'], ['🥁 3', '拍連動 (J/3)'], ['🥁 4', '拍連動 (K/4)']]);
+        const kit = window.MB_MUSIC && window.MB_MUSIC.resolveHitKit ? window.MB_MUSIC.resolveHitKit(play && play.track) : 'rock';
+        const meta = {
+            rock:    ['🎸', 'ロック'],
+            jazz:    ['🎷', 'ジャズ'],
+            rnb:     ['🌙', 'R&B'],
+            electro: ['⚡', 'エレクトロ'],
+            taiko:   ['🏯', '和太鼓'],
+            arcade:  ['✨', 'タップ'],
+            off:     ['🎵', '静音']
+        }[kit] || ['🥁', 'ドラム'];
+        const keys = ['D/1', 'F/2', 'J/3', 'K/4'];
         for (let l = 0; l < 4; l++) {
             const p = document.getElementById(`pad-l${l}`);
-            if (p) p.innerHTML = `${defs[l][0]}<span class="pad-sub">${defs[l][1]}</span>`;
+            if (p) p.innerHTML = `${meta[0]} ${l + 1}<span class="pad-sub">${meta[1]} (${keys[l]})</span>`;
         }
     }
 

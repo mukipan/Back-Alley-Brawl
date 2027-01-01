@@ -1,6 +1,6 @@
 // ============================================================================
 // DJ和尚の爆音木魚 108ビート!! — 同梱ボーカル楽曲カタログ（全17曲・tracks/*.mp3）
-// v12: vocal_14〜17 の4曲を新規収録！DPビート追従・ジャスト同期(0ms)＆歌詞対応
+// v13: 全17曲にタム回し＆シンバル解析＋ジャンル別ドラムキット(Rock/Jazz/R&B/Electro/Taiko)割当！
 // ============================================================================
 (function () {
     'use strict';
@@ -16,7 +16,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_01.mp3",
-        "bpm": 124,
+        "bpm": 125,
         "durationSec": 180.79,
         "previewStartSec": 64.0,
         "color": "#f43f5e",
@@ -214,8 +214,8 @@
                 "text": "🔔 除夜の鐘フィーバー!!"
             }
         ],
-        "exactBpm": 124.0,
-        "hitKit": "temple"
+        "exactBpm": 124.53,
+        "hitKit": "taiko"
     },
     {
         "id": "vocal_02",
@@ -460,8 +460,8 @@
                 "text": "✨ ♪ フィナーレ・除夜の鐘フィーバー ♪"
             }
         ],
-        "exactBpm": 150.0,
-        "hitKit": "pop"
+        "exactBpm": 149.8,
+        "hitKit": "electro"
     },
     {
         "id": "vocal_03",
@@ -714,7 +714,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_04.mp3",
-        "bpm": 124,
+        "bpm": 125,
         "durationSec": 180.82,
         "previewStartSec": 64.0,
         "color": "#f97316",
@@ -897,7 +897,7 @@
                 "text": "😈 Watch out! Ahahaha!"
             }
         ],
-        "exactBpm": 124.06,
+        "exactBpm": 124.53,
         "hitKit": "rock"
     },
     {
@@ -910,7 +910,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_05.mp3",
-        "bpm": 106,
+        "bpm": 105,
         "durationSec": 181.34,
         "previewStartSec": 18.5,
         "color": "#ef4444",
@@ -1063,8 +1063,8 @@
                 "text": "…全ては空に帰る。静かに、眠れ。"
             }
         ],
-        "exactBpm": 106.0,
-        "hitKit": "temple"
+        "exactBpm": 105.47,
+        "hitKit": "taiko"
     },
     {
         "id": "vocal_06",
@@ -1076,7 +1076,7 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_06.mp3",
-        "bpm": 160,
+        "bpm": 159,
         "durationSec": 181.71,
         "previewStartSec": 45.2,
         "color": "#f472b6",
@@ -1254,8 +1254,8 @@
                 "text": "💖 キラキラ光る このステージで… Thank you! ありがとう！"
             }
         ],
-        "exactBpm": 159.98,
-        "hitKit": "pop"
+        "exactBpm": 159.01,
+        "hitKit": "electro"
     },
     {
         "id": "vocal_07",
@@ -1267,8 +1267,8 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_07.mp3",
-        "bpm": 133,
-        "exactBpm": 133.0,
+        "bpm": 132,
+        "exactBpm": 132.35,
         "durationSec": 276.4,
         "previewStartSec": 58.0,
         "color": "#a855f7",
@@ -1433,12 +1433,12 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_08.mp3",
-        "bpm": 138,
-        "exactBpm": 137.5,
+        "bpm": 137,
+        "exactBpm": 137.2,
         "durationSec": 217.48,
         "previewStartSec": 50.0,
         "color": "#f43f5e",
-        "hitKit": "pop",
+        "hitKit": "electro",
         "diffStars": {
             "easy": 3,
             "normal": 5,
@@ -1569,7 +1569,7 @@
         "durationSec": 167.0,
         "previewStartSec": 50.0,
         "color": "#38bdf8",
-        "hitKit": "pop",
+        "hitKit": "rock",
         "diffStars": {
             "easy": 2,
             "normal": 5,
@@ -1676,7 +1676,7 @@
         "isExternal": true,
         "audioUrl": "tracks/vocal_10.mp3",
         "bpm": 181,
-        "exactBpm": 181.44,
+        "exactBpm": 181.45,
         "durationSec": 213.4,
         "previewStartSec": 51.0,
         "color": "#818cf8",
@@ -1822,11 +1822,11 @@
         "isExternal": true,
         "audioUrl": "tracks/vocal_11.mp3",
         "bpm": 98,
-        "exactBpm": 97.68,
+        "exactBpm": 97.83,
         "durationSec": 222.0,
         "previewStartSec": 54.0,
         "color": "#fb923c",
-        "hitKit": "drum",
+        "hitKit": "rnb",
         "diffStars": {
             "easy": 2,
             "normal": 4,
@@ -1958,11 +1958,11 @@
         "isExternal": true,
         "audioUrl": "tracks/vocal_12.mp3",
         "bpm": 89,
-        "exactBpm": 89.18,
+        "exactBpm": 88.58,
         "durationSec": 176.0,
         "previewStartSec": 60.0,
         "color": "#f59e0b",
-        "hitKit": "drum",
+        "hitKit": "jazz",
         "diffStars": {
             "easy": 2,
             "normal": 4,
@@ -2063,8 +2063,8 @@
         "hasVocal": true,
         "isExternal": true,
         "audioUrl": "tracks/vocal_13.mp3",
-        "bpm": 157,
-        "exactBpm": 156.6,
+        "bpm": 156,
+        "exactBpm": 156.25,
         "durationSec": 247.32,
         "previewStartSec": 92.0,
         "color": "#e11d48",
@@ -2204,7 +2204,7 @@
         "durationSec": 148.88,
         "previewStartSec": 36.4,
         "color": "#06b6d4",
-        "hitKit": "beatdrum",
+        "hitKit": "rnb",
         "diffStars": {
             "easy": 2,
             "normal": 4,
@@ -2315,7 +2315,7 @@
         "durationSec": 224.4,
         "previewStartSec": 75.4,
         "color": "#fb923c",
-        "hitKit": "beatdrum",
+        "hitKit": "rnb",
         "diffStars": {
             "easy": 2,
             "normal": 4,
@@ -2441,7 +2441,7 @@
         "durationSec": 174.0,
         "previewStartSec": 74.6,
         "color": "#c084fc",
-        "hitKit": "beattaiko",
+        "hitKit": "taiko",
         "diffStars": {
             "easy": 3,
             "normal": 5,
@@ -2547,7 +2547,7 @@
         "durationSec": 209.92,
         "previewStartSec": 101.6,
         "color": "#facc15",
-        "hitKit": "beatdrum",
+        "hitKit": "rnb",
         "diffStars": {
             "easy": 2,
             "normal": 5,

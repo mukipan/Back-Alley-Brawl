@@ -441,7 +441,7 @@
             ctx.beginPath(); ctx.moveTo(eA.cx, py.y); ctx.lineTo(eB.cx, py.y); ctx.stroke();
         });
 
-        // Crisp Solid Arcade Note Capsules (Pixel-snapped, zero ghosting / zero double-line blur!)
+        // Crisp Solid Arcade Note Capsules (Pixel-snapped, zero ghosting / distinct Tom Fill & Crash visual pop!)
         const baseNoteH = m.isCompactLand ? 13 : 16;
         visibleNotes.forEach(({ nt, uHead }) => {
             if (nt.holding) return;
@@ -451,9 +451,11 @@
             const le = laneEdgesX(nt.lane, py.halfW, W);
             const lc = LANE_COLORS[nt.lane];
             const isChord = nt.kind === 'chord';
-            const pad = Math.max(3, le.laneW * 0.08);
+            const isCrash = (nt.beatRole === 'crash');
+            const isTom   = (nt.beatRole === 'tomH' || nt.beatRole === 'tomM' || nt.beatRole === 'tomL');
+            const pad = Math.max(3, le.laneW * (isCrash ? 0.05 : 0.08));
             const nw = Math.max(8, le.laneW - pad * 2);
-            const nh = Math.max(6, Math.round(baseNoteH * py.scale));
+            const nh = Math.max(6, Math.round((isCrash ? baseNoteH + 2 : baseNoteH) * py.scale));
             const rad = Math.max(3, nh * 0.45);
             const x0 = pxSnap(le.x0 + pad);
             const y0 = pxSnap(cy - nh * 0.5);
@@ -464,29 +466,30 @@
             ctx.roundRect(x0 - 1.5, y0 - 1.5, nw + 3, nh + 3, rad + 1.5);
             ctx.fill();
 
-            // Solid vivid note body
-            ctx.fillStyle = isChord ? '#fde047' : lc.main;
+            // Solid vivid note body (Crash/Chord = Gold, Tom Fill = Emerald Mint, Standard = Lane Color!)
+            ctx.fillStyle = (isCrash || isChord) ? '#fde047' : (isTom ? '#34d399' : lc.main);
             ctx.beginPath();
             ctx.roundRect(x0, y0, nw, nh, rad);
             ctx.fill();
 
-            // Crisp bright border (no floating inner double-bar!)
-            ctx.strokeStyle = isChord ? '#ffffff' : lc.hi;
-            ctx.lineWidth = isChord ? Math.max(1.6, 2.2 * py.scale) : Math.max(1.2, 1.6 * py.scale);
+            // Crisp bright border
+            ctx.strokeStyle = (isCrash || isChord) ? '#ffffff' : (isTom ? '#ecfdf5' : lc.hi);
+            ctx.lineWidth = (isCrash || isChord) ? Math.max(1.8, 2.5 * py.scale) : (isTom ? Math.max(1.5, 2.0 * py.scale) : Math.max(1.2, 1.6 * py.scale));
             ctx.stroke();
         });
 
-        // Snappy Compact Hit Burst Rings
+        // Snappy Hit Burst Rings (Bigger golden/emerald burst on Crash & Tom Fill hits!)
         state.hitFx.forEach((fx) => {
             const le = laneEdgesX(fx.lane, pJdg.halfW, W);
             const prog = 1 - fx.life / fx.maxLife;
             const alpha = Math.max(0, fx.life / fx.maxLife);
+            const sc = fx.scale || 1.0;
             ctx.save();
-            ctx.globalAlpha = alpha * 0.85;
+            ctx.globalAlpha = alpha * (sc > 1.1 ? 0.95 : 0.85);
             ctx.strokeStyle = fx.color;
-            ctx.lineWidth = 2.6 * (1 - prog) + 0.8;
+            ctx.lineWidth = (2.6 * sc) * (1 - prog) + 0.8;
             ctx.beginPath();
-            ctx.ellipse(le.cx, pJdg.y, le.laneW * (0.30 + prog * 0.34), 7 + prog * 12, 0, 0, Math.PI * 2);
+            ctx.ellipse(le.cx, pJdg.y, le.laneW * (0.30 + prog * 0.36) * sc, (7 + prog * 13) * sc, 0, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
         });
