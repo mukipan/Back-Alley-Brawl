@@ -81,6 +81,7 @@
         .game-card.koura   { border-color: rgba(74, 222, 128, 0.92); }
         .game-card.tanaka  { border-color: rgba(96, 165, 250, 0.94); }
         .game-card.kani    { border-color: rgba(239, 68, 68, 0.94); }
+        .game-card.bpan    { border-color: rgba(249, 115, 22, 0.95); }
         .game-card.soon    { border-color: rgba(100, 116, 139, 0.45); opacity: 0.78; }
         .game-card.locked  { filter: grayscale(0.35); opacity: 0.92; }
 
@@ -104,6 +105,7 @@
         .tag-koura   { background: rgba(21, 128, 61, 0.38); color: #fef08a; border: 1px solid #4ade80; }
         .tag-tanaka  { background: rgba(29, 78, 216, 0.42); color: #fef08a; border: 1px solid #60a5fa; }
         .tag-kani    { background: rgba(185, 28, 28, 0.42); color: #fef08a; border: 1px solid #ef4444; }
+        .tag-bpan    { background: rgba(194, 65, 12, 0.44); color: #fef08a; border: 1px solid #fb923c; }
         .tag-soon    { background: rgba(51, 65, 85, 0.45); color: #cbd5e1; border: 1px solid #64748b; }
 
         .card-title { font-size: 17.5px; font-weight: 900; color: #fff; line-height: 1.2; }
@@ -334,7 +336,30 @@
                 </div>
             </section>
 
-            <!-- 拡張枠（第8弾追加用） -->
+            <!-- 第8弾：B-PAN専用 背後越しパンチアウト風本格ボクシング -->
+            <section class="game-card bpan" id="card-bpan">
+                <div>
+                    <div class="card-head">
+                        <div class="portrait-box"><canvas id="hub-cv-bpan" width="64" height="64"></canvas></div>
+                        <div>
+                            <span class="genre-tag tag-bpan">🥊 B-PAN専用</span>
+                            <div class="card-title">B-PANの路地裏パンチアウト!!</div>
+                            <div class="card-char">主役：B-PAN ／ 3R＆3ダウンTKO本格ボクシング</div>
+                        </div>
+                    </div>
+                    <p class="card-desc">B-PAN背後越しのリングで本編7名＋固有スキル持ちの怪物ボス群＆【20人抜き制覇戦】10・15・20戦目の3大裏ボスまで全15体！コンボ加速・スロー再生KOリプレイ・3択パークで地下リングの頂点へ！</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="reward-box">
+                        <div class="reward-title">🥊 全15体（固有スキルボス＆3大裏ボス）＆🏆20人抜き ／ 26称号</div>
+                        <div id="hub-bpan-reward">回避成功＆ガードで体力を回復しながら3ノックダウンTKOを狙え！</div>
+                    </div>
+                    <div class="status-line status-lock" id="hub-bpan-status">🔒 本編で『B-PAN』を解放するとプレイ可能</div>
+                    <button type="button" class="play-btn disabled" id="hub-bpan-btn" disabled>🔒 B-PAN未解放</button>
+                </div>
+            </section>
+
+            <!-- 拡張枠（第9弾追加用） -->
             <section class="game-card soon">
                 <div>
                     <div class="card-head">
@@ -342,7 +367,7 @@
                         <div>
                             <span class="genre-tag tag-soon">COMING SOON</span>
                             <div class="card-title">新作ミニゲーム 準備中!!</div>
-                            <div class="card-char">ミニゲーム館Ⅱ・第8弾スロット</div>
+                            <div class="card-char">ミニゲーム館Ⅱ・第9弾スロット</div>
                         </div>
                     </div>
                     <p class="card-desc">次なる新作ミニゲームがここに追加されます！リクエストがあればいつでも拡張可能です！</p>
@@ -412,6 +437,7 @@
             const BILLIARDS_SAVE_KEY = 'back_alley_kouramaru_billiards_save_v1';
             const TD_SAVE_KEY = 'back_alley_tanaka_defense_save_v1';
             const KANI_SAVE_KEY = 'back_alley_kanibbean_fishing_save_v1';
+            const BPB_SAVE_KEY = 'back_alley_bpan_boxing_save_v1';
 
             let mainSave = null;
             let hasFullPass = false;
@@ -699,6 +725,40 @@
                 kaBtn.disabled = true;
             }
             drawPortrait('hub-cv-kani', 'kanibbean', !kaniUnlocked);
+
+            const bpanUnlocked = hasFullPass || !mainSave || isMainCharUnlocked('takeshi');
+            const bpCard = document.getElementById('card-bpan');
+            const bpSt   = document.getElementById('hub-bpan-status');
+            const bpBtn  = document.getElementById('hub-bpan-btn');
+            const bpRew  = document.getElementById('hub-bpan-reward');
+            try {
+                const rawBp = localStorage.getItem(BPB_SAVE_KEY);
+                if (rawBp && bpRew) {
+                    const bp = JSON.parse(rawBp);
+                    const bCnt = Array.isArray(bp.beaten) ? bp.beaten.filter(Boolean).length : 0;
+                    const tCnt = bp.titles ? Object.keys(bp.titles).filter((k) => bp.titles[k]).length : 0;
+                    const eBest = Number(bp.endlessBest || 0);
+                    const wTot = bp.stats ? Number(bp.stats.wins || 0) : 0;
+                    if (bCnt > 0 || tCnt > 0 || wTot > 0 || eBest > 0) {
+                        bpRew.textContent = `🥊 撃破 ${bCnt}/15人 ／ 🏆 20人抜き ${eBest}/20 ／ 🎖️ 称号 ${tCnt}/26`;
+                    }
+                }
+            } catch (_) {}
+
+            if (bpanUnlocked) {
+                bpSt.className = 'status-line status-open';
+                bpSt.textContent = '✅ プレイ可能（本編『B-PAN』参戦中！）';
+                bpBtn.disabled = false;
+                bpBtn.classList.remove('disabled');
+                bpBtn.textContent = '🥊 『路地裏パンチアウト!!』へ上がる ▶';
+                bpBtn.onclick = function() { window.location.href = 'bpan_boxing/index.html'; };
+            } else {
+                bpCard.classList.add('locked');
+                bpSt.className = 'status-line status-lock';
+                bpSt.textContent = '🔒 未解放：本編で『B-PAN』を解放すると遊べます';
+                bpBtn.disabled = true;
+            }
+            drawPortrait('hub-cv-bpan', 'takeshi', !bpanUnlocked);
         })();
     </script>
 </body>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>B-PANの路地裏パンチアウト!! — BACK ALLEY ARCADE II</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:,">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; max-width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 10%, #2b0f18 0%, #0d0914 60%, #040308 100%);
+            color: #fff; font-family: 'Noto Sans JP', system-ui, sans-serif;
+            overflow-x: hidden;
+        }
+        .hidden { display: none !important; }
+
+        /* ===== MENU SCREEN ===== */
+        #menu-screen {
+            width: 100%; max-width: 860px; min-height: 100dvh; margin: 0 auto;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+        }
+        .gym-header {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+            border-bottom: 2px solid rgba(239, 68, 68, 0.50); padding-bottom: 10px; margin-bottom: 12px;
+        }
+        .hero-box { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        #menu-hero-canvas {
+            width: 66px; height: 66px; border-radius: 14px; flex-shrink: 0;
+            background: radial-gradient(circle, rgba(220,38,38,0.36), rgba(9,9,18,0.94));
+            border: 2px solid rgba(250, 204, 21, 0.78);
+        }
+        .game-title {
+            font-family: 'Black Ops One', 'Noto Sans JP', sans-serif;
+            font-size: clamp(19px, 4.6vw, 28px); line-height: 1.1;
+            background: linear-gradient(180deg, #fef9c3 0%, #f97316 55%, #dc2626 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .game-sub { font-size: 11px; color: #fecaca; font-weight: 700; margin-top: 2px; }
+        .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .pill {
+            font-size: 11px; font-weight: 900; padding: 4px 10px; border-radius: 999px;
+            background: rgba(24, 24, 34, 0.88); border: 1.5px solid rgba(148, 163, 184, 0.45); color: #e2e8f0;
+        }
+        .pill.money { border-color: #facc15; color: #fef08a; background: rgba(120, 53, 15, 0.48); }
+        .pill.bp    { border-color: #38bdf8; color: #bae6fd; background: rgba(12, 74, 110, 0.45); }
+        .pill.clr   { border-color: #4ade80; color: #bbf7d0; background: rgba(6, 78, 59, 0.45); }
+        .nav-btn {
+            font-size: 11px; font-weight: 900; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+            background: rgba(30, 41, 59, 0.9); border: 1.5px solid rgba(148, 163, 184, 0.55); color: #f8fafc;
+        }
+        .nav-btn:active { transform: scale(0.95); }
+
+        .tab-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
+        .tab-btn {
+            padding: 10px 4px; border-radius: 12px; font-size: 12.5px; font-weight: 900; cursor: pointer;
+            background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(148, 163, 184, 0.35); color: #cbd5e1;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #dc2626, #ea580c); border-color: #fef08a; color: #fff;
+            box-shadow: 0 4px 16px rgba(220, 38, 38, 0.45);
+        }
+
+        .ladder-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        @media (max-width: 760px) { .ladder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 480px) { .ladder-grid { grid-template-columns: minmax(0, 1fr); } }
+        .opp-card {
+            background: linear-gradient(160deg, rgba(28, 16, 30, 0.95), rgba(10, 8, 18, 0.98));
+            border: 2px solid rgba(248, 113, 113, 0.58); border-radius: 15px; padding: 11px;
+            display: flex; flex-direction: column; gap: 7px;
+        }
+        .opp-card.boss { border-color: #facc15; background: linear-gradient(160deg, rgba(60, 18, 22, 0.96), rgba(14, 7, 14, 0.99)); }
+        .opp-card.secret { border-color: #e879f9; background: linear-gradient(160deg, rgba(59, 7, 100, 0.96), rgba(12, 4, 22, 0.99)); box-shadow: 0 0 18px rgba(192, 38, 211, 0.32); }
+        .fight-btn.secret-btn { background: linear-gradient(90deg, #9333ea, #dc2626, #f59e0b); border-color: #f5d0fe; }
+        .endless-hero {
+            background: linear-gradient(150deg, rgba(59, 7, 100, 0.92), rgba(127, 29, 29, 0.78), rgba(9, 9, 20, 0.98));
+            border: 2px solid #e879f9; border-radius: 16px; padding: 14px;
+            display: flex; flex-direction: column; gap: 10px;
+            box-shadow: 0 10px 30px rgba(162, 28, 175, 0.28);
+        }
+        .perk-btn {
+            width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98));
+            border: 2px solid rgba(250, 204, 21, 0.75); color: #fff; cursor: pointer;
+        }
+        .perk-btn:active { transform: scale(0.97); }
+        .pk-nm { font-size: 13.5px; font-weight: 900; color: #fef08a; }
+        .pk-ds { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+        .opp-card.locked { border-color: rgba(100, 116, 139, 0.42); opacity: 0.72; filter: grayscale(0.45); }
+        .opp-top { display: flex; align-items: center; gap: 9px; }
+        .opp-cv { width: 58px; height: 58px; border-radius: 11px; border: 1.5px solid rgba(255,255,255,0.22); flex-shrink: 0; }
+        .opp-info { min-width: 0; flex: 1; }
+        .opp-rank { font-size: 10px; font-weight: 900; color: #fde047; }
+        .opp-name { font-size: 15px; font-weight: 900; color: #fff; line-height: 1.2; }
+        .opp-title { font-size: 10.5px; color: #cbd5e1; margin-top: 2px; }
+        .opp-meta { font-size: 10.5px; color: #7dd3fc; font-weight: 700; }
+        .skill-pill {
+            font-size: 10px; font-weight: 800; color: #fef08a; line-height: 1.3;
+            background: rgba(88, 28, 135, 0.45); border: 1px solid rgba(232, 121, 249, 0.55);
+            border-radius: 8px; padding: 3px 7px;
+        }
+        .fight-btn {
+            width: 100%; padding: 9px; border-radius: 11px; border: 2px solid #fef08a;
+            background: linear-gradient(90deg, #dc2626, #f59e0b); color: #fff; font-size: 13px; font-weight: 900; cursor: pointer;
+        }
+        .fight-btn.locked-btn { background: #334155; border-color: #64748b; color: #cbd5e1; cursor: not-allowed; }
+
+        .gym-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            background: rgba(15, 23, 42, 0.86); border: 1.5px solid rgba(148, 163, 184, 0.34);
+            border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+        }
+        .gym-info { min-width: 0; flex: 1; }
+        .gym-name { font-size: 13px; font-weight: 900; color: #fff; }
+        .gym-desc { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+        .lv-tag { font-size: 10px; background: rgba(250,204,21,0.22); color: #fde047; padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
+        .buy-btn {
+            flex-shrink: 0; padding: 8px 12px; border-radius: 10px; border: 1.5px solid #fef08a;
+            background: linear-gradient(135deg, #d97706, #b45309); color: #fff; font-size: 12px; font-weight: 900; cursor: pointer;
+        }
+        .buy-btn:disabled { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.6); }
+
+        .title-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            background: rgba(15, 23, 42, 0.84); border: 1.5px solid rgba(148, 163, 184, 0.28);
+            border-radius: 12px; padding: 9px 12px; margin-bottom: 7px;
+        }
+        .title-row.done { border-color: #4ade80; background: rgba(6, 78, 59, 0.28); }
+        .t-nm { font-size: 12.5px; font-weight: 900; }
+        .t-cd { font-size: 10.5px; color: #cbd5e1; margin-top: 2px; }
+        .t-bp { font-size: 12px; font-weight: 900; color: #fde047; flex-shrink: 0; }
+        .tips-box {
+            margin-top: 12px; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(248, 113, 113, 0.42);
+            border-radius: 12px; padding: 10px 12px; font-size: 11px; color: #e2e8f0; line-height: 1.58;
+        }
+
+        /* ===== RING GAMEPLAY SCREEN (ZERO-OVERFLOW PORTRAIT & LANDSCAPE!) ===== */
+        #ring-screen {
+            position: fixed; inset: 0; width: 100vw; height: 100dvh;
+            display: flex; flex-direction: column; overflow: hidden;
+            background: #05060f; touch-action: none;
+            padding-top: env(safe-area-inset-top);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+        .ring-topbar {
+            flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 4px 8px; background: rgba(7, 9, 20, 0.94);
+            border-bottom: 1.5px solid rgba(239, 68, 68, 0.40); z-index: 10;
+        }
+        .tb-btn {
+            font-size: 11px; font-weight: 900; padding: 4px 9px; border-radius: 8px; cursor: pointer;
+            background: rgba(30, 41, 59, 0.9); border: 1.5px solid rgba(148, 163, 184, 0.5); color: #fff; white-space: nowrap;
+        }
+
+        #ring-stage {
+            position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; touch-action: none;
+        }
+        #ring-canvas { display: block; width: 100%; height: 100%; }
+
+        /* Portrait Dedicated Boxing Control Deck (Left Invisible Stick | Right 5 Boxing Buttons + Dempsey!) */
+        #boxing-deck {
+            flex-shrink: 0;
+            height: calc(184px + env(safe-area-inset-bottom));
+            padding: 8px 8px max(16px, calc(env(safe-area-inset-bottom) + 8px));
+            background: linear-gradient(180deg, #130b1c 0%, #05060f 100%);
+            border-top: 2px solid rgba(239, 68, 68, 0.46);
+            display: flex; align-items: stretch; justify-content: space-between; gap: 8px;
+            touch-action: none;
+        }
+        #invisible-stick-zone {
+            flex: 1 1 38%; height: 100%; border-radius: 14px;
+            border: 1.5px dashed rgba(148, 163, 184, 0.28);
+            background: rgba(15, 23, 42, 0.35);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 6px; touch-action: none;
+        }
+        .stick-hint { font-size: 9.8px; color: rgba(203, 213, 225, 0.72); font-weight: 700; line-height: 1.38; pointer-events: none; }
+
+        .btn-cluster {
+            flex: 0 0 auto; width: 206px;
+            display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr);
+            gap: 6px; touch-action: none;
+        }
+        .pad-btn, .sp-btn {
+            border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.55);
+            color: #fff; font-weight: 900; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            line-height: 1.1; padding: 2px; touch-action: none; pointer-events: auto;
+        }
+        .pad-btn span, .sp-btn span { pointer-events: none; }
+        .pad-btn .b-ic { font-size: 13px; }
+        .pad-btn .b-tx { font-size: 10px; }
+        .pad-btn.jab      { background: linear-gradient(145deg, #0284c7, #1d4ed8); border-color: #bae6fd; }
+        .pad-btn.straight { background: linear-gradient(145deg, #ea580c, #b91c1c); border-color: #fed7aa; }
+        .pad-btn.hook     { background: linear-gradient(145deg, #9333ea, #6d28d9); border-color: #e9d5ff; }
+        .pad-btn.upper    { background: linear-gradient(145deg, #d97706, #b45309); border-color: #fef08a; }
+        .pad-btn.guard    { background: linear-gradient(145deg, #059669, #0f766e); border-color: #a7f3d0; }
+        .pad-btn.pressed, .sp-btn.pressed { transform: scale(0.92); filter: brightness(1.22); }
+
+        .sp-btn {
+            background: rgba(30, 41, 59, 0.90); border-color: rgba(251, 146, 60, 0.50);
+            color: #cbd5e1; font-size: 10px;
+        }
+        .sp-btn.ready {
+            background: linear-gradient(135deg, #dc2626, #f97316, #eab308);
+            border-color: #fef08a; color: #fff;
+            box-shadow: 0 0 16px rgba(249, 115, 22, 0.85);
+            animation: btnPulse 0.45s infinite alternate;
+        }
+        .sp-btn.active { background: #991b1b; border-color: #fde047; color: #fef08a; }
+        @keyframes btnPulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+        /* Landscape Mobile / Desktop Overlay Layout (Full Wide Ring + Compact Right Cluster safely above Home Bar!) */
+        @media (orientation: landscape) {
+            #boxing-deck {
+                position: fixed;
+                right: max(12px, calc(env(safe-area-inset-right) + 6px));
+                bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+                height: auto; padding: 0; background: transparent; border: none; z-index: 30;
+                pointer-events: none;
+            }
+            #invisible-stick-zone { display: none; }
+            .btn-cluster {
+                pointer-events: auto; width: 196px; height: 158px; gap: 5px;
+            }
+            .pad-btn, .sp-btn { opacity: 0.90; }
+        }
+
+        /* ===== MODALS ===== */
+        .modal-bg {
+            position: fixed; inset: 0; z-index: 50; background: rgba(4, 3, 12, 0.86);
+            display: flex; align-items: center; justify-content: center; padding: 14px;
+        }
+        .modal-card {
+            width: 100%; max-width: 440px; max-height: 90dvh; overflow-y: auto;
+            background: linear-gradient(165deg, #24101c, #0a0914);
+            border: 2px solid #facc15; border-radius: 18px; padding: 16px; text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.80);
+        }
+        .quote-box {
+            background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(250, 204, 21, 0.35);
+            border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #fef9c3; font-weight: 700; margin: 8px 0;
+        }
+        .rew-box {
+            background: rgba(120, 53, 15, 0.44); border: 1.5px solid #facc15; border-radius: 12px;
+            padding: 10px; font-size: 13px; color: #fef08a; margin: 8px 0;
+        }
+        .title-unlock-box {
+            background: rgba(6, 78, 59, 0.55); border: 1.5px solid #4ade80; border-radius: 10px;
+            padding: 7px; font-size: 11.5px; color: #bbf7d0; font-weight: 900; margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOCK OVERLAY -->
+    <div id="lock-overlay" class="modal-bg hidden">
+        <div class="modal-card">
+            <div style="font-size:44px;">🔒</div>
+            <div class="game-title" style="margin:6px 0;">B-PAN 未解放!!</div>
+            <p style="font-size:12.5px;color:#cbd5e1;line-height:1.6;">
+                『B-PANの路地裏パンチアウト!!』は <b>B-PAN専用</b> ミニゲームです。<br>
+                本編で『B-PAN』を解放するとプレイできます！
+            </p>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+                <button type="button" class="fight-btn" style="flex:1;" onclick="window.location.href='../hub.html'">🎮 ミニゲーム館Ⅱへ</button>
+                <button type="button" class="nav-btn" style="flex:1;padding:10px;border-radius:11px;" onclick="window.location.href='../../index.html'">🏠 本編へ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MENU / GYM SCREEN -->
+    <div id="menu-screen">
+        <header class="gym-header">
+            <div class="hero-box">
+                <canvas id="menu-hero-canvas" width="96" height="96"></canvas>
+                <div>
+                    <div style="font-size:10px;font-weight:900;color:#fde047;letter-spacing:0.1em;">B-PAN EXCLUSIVE • UNDERGROUND BOXING</div>
+                    <div class="game-title">🥊 路地裏パンチアウト!!</div>
+                    <div class="game-sub">3ラウンド制＆3ダウンTKO！全15体＆【20人抜き制覇戦】の頂点に立て！</div>
+                </div>
+            </div>
+            <div class="pill-row">
+                <span class="pill money" id="menu-money-pill">🥊 0 G</span>
+                <span class="pill bp" id="menu-bp-pill">💰 本編BP</span>
+                <span class="pill clr" id="menu-clear-pill">🏆 撃破 0/15</span>
+                <span class="pill" style="border-color:#facc15;color:#fef08a;background:rgba(120,53,15,0.52);" id="menu-endless-pill">🏆 20人抜き 0/20</span>
+                <button type="button" class="nav-btn mute-btn" onclick="BPB_APP.toggleMute()">🔊 音ON</button>
+                <button type="button" class="nav-btn" onclick="window.location.href='../hub.html'">🎮 館Ⅱ</button>
+                <button type="button" class="nav-btn" onclick="window.location.href='../../index.html'">🏠 本編</button>
+            </div>
+        </header>
+
+        <nav class="tab-bar">
+            <button type="button" id="tab-btn-ladder"  class="tab-btn active" onclick="BPB_APP.switchTab('ladder')">🥊 対戦(15)</button>
+            <button type="button" id="tab-btn-endless" class="tab-btn"        onclick="BPB_APP.switchTab('endless')">🏆 20人抜き</button>
+            <button type="button" id="tab-btn-gym"     class="tab-btn"        onclick="BPB_APP.switchTab('gym')">🏋️ 特訓(5)</button>
+            <button type="button" id="tab-btn-titles"  class="tab-btn"        onclick="BPB_APP.switchTab('titles')">🎖️ 称号(26)</button>
+        </nav>
+
+        <section id="tab-panel-ladder">
+            <div id="ladder-grid" class="ladder-grid"></div>
+            <div class="tips-box">
+                <b>🥊 操作＆体力・ガード戦術ガイド：</b><br>
+                ① <b>見えない左スティック</b>を <b>◀左 / 右▶</b> に倒してスウェー回避、<b>▼後方</b> に倒してバックステップ回避！（回避は少し体力を使うが、<b>回避成功で体力が大きく回復＆カウンター大チャンス!!</b>）<br>
+                ② <b>ジャブ / ストレート / フック（左スティック左右と併用で左・右フック打ち分け！） / アッパー</b> で攻撃！<b>🛡️ ガード</b>長押し中は体力が速く回復するが、受けすぎると <b>💥ガード崩壊（のけぞり解除）</b> になるので注意！<br>
+                ③ <b>⚡ コンビネーション加速：</b>ヒット後に<b>別の技（または左↔右フック）</b>へ繋ぐと硬直キャンセル＆<b>最大48%高速化＋威力1.5倍の4連フィニッシュ!!</b>（単発だと遅いアッパーも「ジャブ→ストレート→フック→アッパー」で超高速・極重の一撃に！）<br>④ <b>💨 体力（スタミナ）が切れるとコンボ加速が無効＆攻撃・回避が鈍化</b>するため、緩急と <b>🔥 デンプシーロール</b> を使い分けて3ダウンTKOを狙え！
+            </div>
+        </section>
+
+        <section id="tab-panel-endless" class="hidden">
+            <div class="endless-hero">
+                <div>
+                    <div style="font-size:10.5px;font-weight:900;color:#fde047;letter-spacing:0.08em;">UNDERGROUND 20-BOUT CHAMPIONSHIP GAUNTLET</div>
+                    <div style="font-size:20px;font-weight:900;color:#fef08a;">🏆 地下リング・20人抜き制覇戦</div>
+                    <div style="font-size:12px;color:#e2e8f0;margin-top:2px;">最高到達記録：<b id="endless-best-val" style="color:#4ade80;font-size:15px;">0 / 20 戦突破</b></div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+                    <div style="background:rgba(10,12,26,0.82);border:1.5px solid #38bdf8;border-radius:12px;padding:7px;text-align:center;">
+                        <div style="font-size:9.5px;font-weight:900;color:#7dd3fc;margin-bottom:4px;">🌌 第10戦・裏ボス</div>
+                        <canvas id="gauntlet-boss-cv-12" width="128" height="128" style="width:62px;height:62px;border-radius:10px;border:1.5px solid #38bdf8;"></canvas>
+                        <div id="gauntlet-boss-nm-12" style="font-size:10px;font-weight:900;color:#fff;margin-top:3px;">？？？</div>
+                    </div>
+                    <div style="background:rgba(10,12,26,0.82);border:1.5px solid #facc15;border-radius:12px;padding:7px;text-align:center;">
+                        <div style="font-size:9.5px;font-weight:900;color:#fef08a;margin-bottom:4px;">⚡ 第15戦・超裏ボス</div>
+                        <canvas id="gauntlet-boss-cv-13" width="128" height="128" style="width:62px;height:62px;border-radius:10px;border:1.5px solid #facc15;"></canvas>
+                        <div id="gauntlet-boss-nm-13" style="font-size:10px;font-weight:900;color:#fff;margin-top:3px;">？？？</div>
+                    </div>
+                    <div style="background:rgba(30,8,18,0.90);border:1.5px solid #ef4444;border-radius:12px;padding:7px;text-align:center;">
+                        <div style="font-size:9.5px;font-weight:900;color:#fca5a5;margin-bottom:4px;">👑 第20戦・最強神</div>
+                        <canvas id="gauntlet-boss-cv-14" width="128" height="128" style="width:62px;height:62px;border-radius:10px;border:1.5px solid #ef4444;"></canvas>
+                        <div id="gauntlet-boss-nm-14" style="font-size:10px;font-weight:900;color:#fde047;margin-top:3px;">？？？</div>
+                    </div>
+                </div>
+                <div id="endless-secret-status" style="font-size:11.5px;font-weight:900;color:#fef08a;background:rgba(15,23,42,0.78);border:1px solid rgba(250,204,21,0.55);border-radius:10px;padding:8px 10px;">
+                    🚨 5戦目・10戦目・15戦目・20戦目に固有スキル持ちの強敵ボスが待ち受ける!!
+                </div>
+                <div style="font-size:11.5px;color:#e2e8f0;line-height:1.58;">
+                    ・全20戦を勝ち抜いて完全制覇を目指す究極の勝ち抜き戦！<b>1勝ごとに「3択パーク（HP特効回復・攻撃力+15%・速度+10%・開幕デンプシーMAX等）」</b>でB-PANを強化可能！<br>
+                    ・<b>10戦目『アビス・オメガ』 ＜ 15戦目『雷帝ライジン』 ＜ 最終20戦目『本作最強・絶対拳神』</b>と段階的に強くなる3大裏ボスに挑み、遭遇すれば対戦カードのEX枠も解禁！<br>
+                    ・全20戦を制覇すると<b>完全制覇ボーナス（🥊+15,000G ＆ 💰+5,000BP）</b>獲得!!
+                </div>
+                <button type="button" class="fight-btn secret-btn" style="padding:12px;font-size:15px;" onclick="BPB_APP.startEndless()">🏆 20人抜き制覇戦へ出撃する!! ▶</button>
+            </div>
+        </section>
+
+        <section id="tab-panel-gym" class="hidden">
+            <div style="font-size:12px;font-weight:900;color:#fde047;margin:6px 0 8px;">🏋️ B-PANジム特訓（ファイトマネーで永続強化・本編BPは減りません）</div>
+            <div id="gym-list"></div>
+        </section>
+
+        <section id="tab-panel-titles" class="hidden">
+            <div id="titles-summary" style="font-size:12px;font-weight:900;color:#fde047;margin:6px 0 8px;">🏆 称号</div>
+            <div id="titles-grid"></div>
+        </section>
+    </div>
+
+    <!-- RING GAMEPLAY SCREEN -->
+    <div id="ring-screen" class="hidden">
+        <div class="ring-topbar">
+            <span style="font-size:11px;font-weight:900;color:#fde047;">🥊 B-PANの路地裏パンチアウト!! (3R / 3ダウンTKO)</span>
+            <div style="display:flex;gap:5px;">
+                <button type="button" class="tb-btn mute-btn" data-compact="1" onclick="BPB_APP.toggleMute()">🔊</button>
+                <button type="button" class="tb-btn" onclick="BPB_APP.exitToMenu()">🚪 ジムへ戻る</button>
+            </div>
+        </div>
+
+        <div id="ring-stage">
+            <canvas id="ring-canvas"></canvas>
+            <button type="button" id="btn-skip-replay" class="hidden" onclick="BPB_APP.skipReplay()" style="position:absolute;top:10px;right:12px;z-index:40;padding:6px 12px;border-radius:999px;border:1.5px solid #fde047;background:rgba(9,13,28,0.88);color:#fef08a;font-size:11.5px;font-weight:900;cursor:pointer;">⏭ リプレイスキップ</button>
+        </div>
+
+        <div id="boxing-deck">
+            <div id="invisible-stick-zone">
+                <div class="stick-hint">👈 見えないスティック<br>◀左/右▶ スウェー回避<br>▼後方 バックステップ<br>(左右＋フックで左右打ち分け!)</div>
+            </div>
+            <div class="btn-cluster">
+                <button type="button" id="btn-jab"      class="pad-btn jab"><span class="b-ic">👊 ジャブ</span><span class="b-tx">超最速・軽</span></button>
+                <button type="button" id="btn-straight" class="pad-btn straight"><span class="b-ic">💥 ストレート</span><span class="b-tx">中速・鋭い</span></button>
+                <button type="button" id="btn-hook"     class="pad-btn hook"><span class="b-ic">🌪️ フック</span><span class="b-tx" id="lbl-hook-dir">重・左右打分</span></button>
+                <button type="button" id="btn-upper"    class="pad-btn upper"><span class="b-ic">⬆️ アッパー</span><span class="b-tx">最重・必殺級</span></button>
+                <button type="button" id="btn-guard"    class="pad-btn guard"><span class="b-ic">🛡️ ガード</span><span class="b-tx">長押し防御</span></button>
+                <button type="button" id="btn-dempsey"  class="sp-btn"><span>🔥</span><span>必殺 0%</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT MODAL -->
+    <div id="result-modal" class="modal-bg hidden">
+        <div class="modal-card">
+            <div id="res-kicker" style="font-size:12px;font-weight:900;color:#fde047;"></div>
+            <div id="res-title" class="game-title" style="margin:4px 0;"></div>
+            <div id="res-method" style="font-size:13px;font-weight:900;color:#7dd3fc;"></div>
+            <div id="res-quote" class="quote-box"></div>
+            <div id="res-reward" class="rew-box"></div>
+            <div id="res-titles" class="title-unlock-box hidden"></div>
+            <button type="button" id="btn-res-replay" class="fight-btn hidden" style="margin-bottom:8px;background:linear-gradient(90deg,#7e22ce,#db2777);" onclick="BPB_APP.watchKoReplay()">🎬 スロー再生KOリプレイを見る</button>
+            <button type="button" id="btn-res-next" class="fight-btn hidden" style="margin-bottom:8px;">▶ 次の対戦相手へ</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="fight-btn" style="flex:1;background:linear-gradient(90deg,#0284c7,#2563eb);" onclick="BPB_APP.rematch()">🔁 リマッチ</button>
+                <button type="button" class="nav-btn" style="flex:1;padding:10px;border-radius:11px;" onclick="BPB_APP.exitToMenu()">🏋️ ジム・選択へ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 20-BOUT GAUNTLET BETWEEN-MATCH 3-CHOICE PERK MODAL -->
+    <div id="perk-modal" class="modal-bg hidden">
+        <div class="modal-card" style="border-color:#e879f9;">
+            <div id="pk-kicker" style="font-size:12px;font-weight:900;color:#f5d0fe;"></div>
+            <div id="pk-title" class="game-title" style="margin:4px 0;font-size:20px;"></div>
+            <div id="pk-sub" style="font-size:11.5px;color:#e2e8f0;margin:6px 0 10px;line-height:1.5;"></div>
+            <div style="font-size:12px;font-weight:900;color:#fde047;margin-bottom:8px;">🔥 セコンド特別指示（1つ選んで次戦へ！）</div>
+            <div id="pk-list"></div>
+            <button type="button" class="nav-btn" style="width:100%;padding:9px;border-radius:11px;margin-top:4px;" onclick="BPB_APP.exitToMenu()">🚪 ここで制覇戦を終えてジムへ戻る（報酬は獲得済）</button>
+        </div>
+    </div>
+
+    <!-- Main-Game Read-Only Renderer Shim -->
+    <script>
+        (function() {
+            window.gameState = 'playing'; window.gameMode = 'vs'; window.frameCounter = 0;
+            window.player1 = null; window.player2 = null; window.equippedAuraId = 'none';
+            window.AURA_CATALOG = []; window.superFreezeFrames = 0; window.superFreezeMax = 24;
+            window.superAttacker = null; window.shakeTime = 0; window.shakeMag = 0;
+            window.survivalStreak = 0; window.challengeStageIndex = 0;
+            window.challengeUnlocked = {}; window.vsUnlocked = {}; window.charUpgrades = {};
+            window.intrusionState = { active: false, charId: null };
+            window.isOnlineActive = function() { return false; };
+            window.isChallengeLoop2Active = function() { return false; };
+            window.isIntrusionCharId = function() { return false; };
+            window.getActiveChallengeStageIndex = function() { return 0; };
+            window.getActiveChallengeScaling = function() { return { hpMult: 1, atkMult: 1, aiRate: 0.5 }; };
+            window.buildCharacterSelectDOM = function() {};
+            window.refreshCharacterCardsUI = function() {};
+            window.updateTitleUnlockStatus = function() {};
+            window.resolveHit = function() {};
+            window.checkKO = function() {};
+            window.sfx = new Proxy({ seEnabled: false, init: function() {} }, {
+                get: function(target, prop) { return (prop in target) ? target[prop] : function() {}; }
+            });
+        })();
+    </script>
+    <script src="../../js/characters.js?v=2d133"></script>
+    <script src="../../js/char-registry.js?v=2d133"></script>
+    <script src="../../js/renderer.js?v=8d133"></script>
+    <script src="../../js/chars/unko.js?v=2d133"></script>
+    <script src="../../js/chars/kinokobaa.js?v=2d133"></script>
+
+    <script src="assets.js?v=3"></script>
+    <script src="data.js?v=13"></script>
+    <script src="audio.js?v=13"></script>
+    <script src="boss_renderer.js?v=13"></script>
+    <script src="renderer.js?v=13"></script>
+    <script src="game.js?v=13"></script>
+</body>
+</html>
